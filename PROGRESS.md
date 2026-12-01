@@ -4,9 +4,9 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：v0.0.6
-- **当前阶段**：M2 并行模块（5 个子代理并行开发中）
-- **下一步**：S2.1–S2.5 汇合，依次提交 v0.0.3–v0.0.7
+- **当前版本**：v0.0.7
+- **当前阶段**：M3 业务层
+- **下一步**：S3.1 services（单个子代理），完成后 S3.2 agent 和 S3.3 pipeline 并行
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -21,7 +21,7 @@
 | S2.2 | db | v0.0.4 | ✅ | 子代理 DbBuilder |
 | S2.3 | vector + graph | v0.0.5 | ✅ | 子代理 VectorGraphBuilder |
 | S2.4 | llm | v0.0.6 | ✅ | 子代理 LlmBuilder |
-| S2.5 | ml + analytics | v0.0.7 | 🔄 | 子代理 |
+| S2.5 | ml + analytics | v0.0.7 | ✅ | 子代理 MlAnalyticsBuilder |
 | S3.1 | services + checklists | v0.0.8 | ⬜ | 子代理 |
 | S3.2 | agent + chat | v0.0.9 | ⬜ | 子代理 |
 | S3.3 | pipeline | v0.0.10 | ⬜ | 子代理 |
@@ -39,6 +39,7 @@
 | v0.0.4 | 2026-12-01 | db：审计钩子（INSERT/UPDATE 差异/SOFT_DELETE/RESTORE，禁止物理删除）、方言工具（upsert、GET_LOCK 咨询锁、FULLTEXT/LIKE）、`BulkSynchronizer`（按 content_hash 分成四类，每批 1000，批量写审计，重复导入 0 写入）、`SnapshotLoader`、`UnitOfWork`、8 个 repository（keyset 分页、IN 分块、人工标签优先于模型预测）。59 个单元测试和 5 个 MySQL 集成测试通过 |
 | v0.0.5 | 2026-12-01 | vector：`HashingEmbedder`（确定性，作为离线兜底）、`FastEmbedEmbedder`（懒加载加锁，bge-small-en-v1.5，384 维）、`CachedEmbedder`、`QdrantVectorStore`（payload 索引、按批 upsert、假删除、带过滤检索）。graph：`Neo4jGraphStore`（唯一约束、`UNWIND … MERGE` 分批写入、按 run_id 做标记-清除式假删除、关联事故加权打分、公司画像）。29 个单元测试和 8 个集成测试（Qdrant 服务、neo4j-test、真实 fastembed）通过 |
 | v0.0.6 | 2026-12-01 | llm：`strict_schema_for`（pydantic 转 strict JSON Schema）、`OpenAIResponsesClient`（Responses API、json_schema strict、`store=false`、异常映射）、`StructuredOutputRunner`（L1 theine + L2 MySQL 两级缓存、命中后重新校验、按 key single-flight、熔断、并发信号量、网络重试、格式错误重试 3 次并附纠正提示、每次尝试写 `llm_call_log`）、`SqlLLMCallStore`、`DisabledStructuredOutput`、`build_structured_output`。47 个单元测试通过（全部用 fake，不联网） |
+| v0.0.7 | 2026-12-01 | ml：3 个候选分类器（TF-IDF + LogReg / 校准 LinearSVC / ComplementNB）、`ModelTrainer`（分层 5 折交叉验证，macro-F1，混淆矩阵，数据指纹决定版本号）、`SklearnRiskModel`、`ModelRegistry`（joblib 原子写入，`ml_models` 幂等登记，保证只有一个激活模型）、`ActiveModelHolder`（加锁原子替换）。analytics：`IncidentAnalytics`（年/月趋势加 `partial_period_end`、Top-N 公司、风险分布、标签覆盖率、公司时间线）。55 个单元测试通过；修复了一个多线程测试的忙等问题（单元测试总耗时从 200 秒降到 19 秒）。M2 汇合后共 314 个单元测试通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
