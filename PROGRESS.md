@@ -4,7 +4,7 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：v0.0.4
+- **当前版本**：v0.0.5
 - **当前阶段**：M2 并行模块（5 个子代理并行开发中）
 - **下一步**：S2.1–S2.5 汇合，依次提交 v0.0.3–v0.0.7
 
@@ -19,7 +19,7 @@
 | S1.4 | 测试隔离环境（MySQL 测试库、neo4j-test 容器）+ analytics/ml 帧契约 | v0.0.2 | ✅ | 主线 |
 | S2.1 | ingestion | v0.0.3 | ✅ | 子代理 IngestionBuilder |
 | S2.2 | db | v0.0.4 | ✅ | 子代理 DbBuilder |
-| S2.3 | vector + graph | v0.0.5 | 🔄 | 子代理 |
+| S2.3 | vector + graph | v0.0.5 | ✅ | 子代理 VectorGraphBuilder |
 | S2.4 | llm | v0.0.6 | 🔄 | 子代理 |
 | S2.5 | ml + analytics | v0.0.7 | 🔄 | 子代理 |
 | S3.1 | services + checklists | v0.0.8 | ⬜ | 子代理 |
@@ -37,6 +37,7 @@
 | v0.0.2 | 2026-12-01 | MySQL 参数改为命令行传入（Windows 挂载的 cnf 会被忽略）；新增 `risk_radar_test` 测试库（init 脚本）和 `neo4j-test` 容器（profile test，端口 7688，tmpfs）；集成测试只连隔离资源；新增 analytics 输入帧和 ML 训练帧的列契约；`.env` 改为 LF 换行 |
 | v0.0.3 | 2026-12-01 | ingestion：组员的下载脚本改写为 `SnapshotCatalog` / `SnapshotDownloader`（Range 续传、sha256 旁路文件）/ `SnapshotExtractor`（防路径穿越、幂等）/ `SnapshotSource`；`AiidCsvReader`（reports 分块读取、跳过正文）；清洗规则包括 JSON 列表、链式重复、别名、日期、孤儿链接；`CleanSnapshotBuilder`；aiid_mini 测试数据。78 个单元测试和真实快照集成测试通过。真实快照清洗后：incidents 1834、reports 7379、organizations 6035、incident_entities 15514、incident_reports 7057、classifications 2038、duplicates 13 |
 | v0.0.4 | 2026-12-01 | db：审计钩子（INSERT/UPDATE 差异/SOFT_DELETE/RESTORE，禁止物理删除）、方言工具（upsert、GET_LOCK 咨询锁、FULLTEXT/LIKE）、`BulkSynchronizer`（按 content_hash 分成四类，每批 1000，批量写审计，重复导入 0 写入）、`SnapshotLoader`、`UnitOfWork`、8 个 repository（keyset 分页、IN 分块、人工标签优先于模型预测）。59 个单元测试和 5 个 MySQL 集成测试通过 |
+| v0.0.5 | 2026-12-01 | vector：`HashingEmbedder`（确定性，作为离线兜底）、`FastEmbedEmbedder`（懒加载加锁，bge-small-en-v1.5，384 维）、`CachedEmbedder`、`QdrantVectorStore`（payload 索引、按批 upsert、假删除、带过滤检索）。graph：`Neo4jGraphStore`（唯一约束、`UNWIND … MERGE` 分批写入、按 run_id 做标记-清除式假删除、关联事故加权打分、公司画像）。29 个单元测试和 8 个集成测试（Qdrant 服务、neo4j-test、真实 fastembed）通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -50,6 +51,8 @@
 - Ruling: 只把 `Published=True` 的 MIT 行合并进 incidents 的 MIT 列；别名只加 `facebook→meta`、`x-(twitter)→twitter`、`amazon-web-services-(aws)→amazon-web-services` 三条 — 不确定的不合并（例如 alphabet/google）— 代价是少数同一公司会分开统计。
 - Ruling: `upsert_statement` / `fulltext_condition` 需要显式传入 `dialect` 参数 — Core 的 Table 对象不知道自己绑定的引擎 — 代价是调用方多传一个参数。
 - Ruling: "活跃事故" = 未删除且 `canonical_incident_id IS NULL`；搜索的风险领域过滤只看人工标签 — 和训练集定义保持一致 — 代价是只有模型预测标签的事故不会被这个过滤器选中。
+- Ruling: Neo4j 托管事务的超时通过 `neo4j.unit_of_work(timeout=...)` 设置 — 6.4 版驱动不接受在事务里传 `Query` 对象 — 代价：无。
+- Ruling: `build_embedder` 的查询缓存 TTL 由容器传入 `CacheSettings.default_ttl_seconds`，不新增配置项 — 避免改动共享契约 — 代价是不能单独调这个 TTL。
 
 ## 已知问题 / 待办
 - 本机 shell 里没有设置 `OPENAI_API_KEY`：做 LLM 真实调用的冒烟测试（S5.3）之前，需要把 key 写进 `.env`。

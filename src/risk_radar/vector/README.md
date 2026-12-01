@@ -1,6 +1,34 @@
 # risk_radar.vector
 
-Contract (owned by the main thread): `base.py` — `Embedder`, `VectorStore` protocols, `VectorPoint`, `VectorHit`, payload key constants.
-Implementations (`FastEmbedEmbedder`, `HashingEmbedder`, `CachedEmbedder`, `QdrantVectorStore`) are added in step S2.3.
+Turns incident text into embeddings and stores them in Qdrant for semantic search.
 
-Last updated: v0.0.1
+## Modules
+| File | Contents |
+|---|---|
+| `base.py` | Contract (main thread): `Embedder`, `VectorStore` protocols, `VectorPoint`, `VectorHit`, payload key constants. |
+| `embedders.py` | `HashingEmbedder`, `FastEmbedEmbedder`, `CachedEmbedder`, `build_embedder(settings, cache)`. |
+| `qdrant_store.py` | `QdrantVectorStore`, `build_qdrant_client(settings)`, `collection_name_for(prefix, model, dim)`. |
+
+## Collaboration
+`build_embedder` picks the backend from `EmbeddingSettings.backend` (`fastembed` or `hashing`) and, when a
+`CacheService` is given, wraps it in `CachedEmbedder` (namespace `embed_query`, key = model name + text,
+single-flight). The ingestion pipeline embeds documents and calls `QdrantVectorStore.upsert`; search embeds
+the query and calls `search(vector, limit, filters)`.
+
+## Invariants
+- `HashingEmbedder` is deterministic across processes (blake2b, never `hash()`), uses lower-cased word unigrams
+  and bigrams with signed hashing, and returns L2-normalised vectors (all-zero for token-less text).
+- `FastEmbedEmbedder` loads the model lazily under a lock, retries the (possibly downloading) load through
+  `RetryPolicy`, and verifies the model dimension equals the configured one. Queries use `query_embed`,
+  documents use batched `passage_embed`.
+- One collection per model and dimension (`incidents__bge-small-en-v1_5__384`), COSINE distance, payload indexes
+  on `year`, `mit_risk_domain`, `deployers`, `is_deleted`. `ensure_collection` is idempotent.
+- Point id = incident id. `upsert` always writes `is_deleted=False`; `mark_deleted` is a soft delete via payload.
+  `search` and `count()` always exclude deleted points; `count(include_deleted=True)` does not.
+
+## Errors
+- Model load failure or dimension mismatch, existing collection with a different vector size → `ConfigurationError`.
+- Qdrant/httpx failures → `VectorStoreError` (connection problems and 5xx retryable, 4xx not), retried by the
+  injected `RetryPolicy`.
+
+Last updated: v0.0.5
