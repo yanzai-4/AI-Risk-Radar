@@ -11,6 +11,9 @@ through the database, never through memory.
 - `pipeline.py`: `IngestionPipeline(stages, db, locks, *, lock_timeout_seconds=5)`.
   `run(snapshot_id, *, only=None, force=False) -> PipelineReport`.
 - `stages.py`: the six stages (constructor injection only) and `GraphSnapshotReader`.
+- `mitigation_stages.py`: `LoadMitigationsStage(source, reader, synchronizer, *, on_data_changed)` and
+  `IndexMitigationsStage(db, embedder, store, *, embed_batch_size=64)` for the MIT AI Risk Mitigation Repository;
+  `MITIGATION_CLEANING_VERSION`.
 
 ## Stages (in order)
 | Stage | Fingerprint | Work |
@@ -21,6 +24,12 @@ through the database, never through memory.
 | `sync_graph` | data version | `GraphSnapshotReader` reads live incidents (duplicates keep their canonical id), canonical organizations, de-duplicated canonical entity links, human MIT risk links and report links; `GraphStore.sync(run_id=<stage run id>)`. |
 | `train_model` | `ModelTrainer.training_fingerprint(training_frame())` | reuses a registered model with the same training fingerprint, otherwise trains and registers; activates it and swaps it into `ActiveModelHolder`; notifies when the active version changed. |
 | `predict_risks` | data version + active model version | predicts `prediction_input_frame()` (unlabelled active incidents) in batches; `PredictionRepository.upsert_many`; notifies when rows were written. |
+
+### Mitigation stages
+| Stage | Fingerprint | Work |
+|---|---|---|
+| `load_mitigations` | workbook sha256 + `MITIGATION_CLEANING_VERSION` | `MitigationWorkbookSource.acquire` (once per run, cached in `ctx.state`) → `MitigationReader.read` → `BulkSynchronizer.sync(Mitigation, records, snapshot_id="mit-<data_version>")`; stats = `SyncStats` + quality report; notifies `on_data_changed` when rows were written. |
+| `index_mitigations` | run id of the latest successful `load_mitigations` + collection + embedding model + dimension | ensures the mitigation collection; embeds `name + ". " + definition` (batched) only for active rows whose `content_hash` differs from the stored payload hash; upserts points keyed by `point_id` with payload `mitigation_id`, `name`, `actor`, `content_hash` and `mit_risk_domain` (omitted when uncoded); soft-deletes points of soft-deleted mitigations. |
 
 The data version is `IngestionRunRepository.data_version()` (`<snapshot_id>:<run_id>` of the latest successful
 `load_relational`), so downstream stages re-run exactly when the relational load ran again.
@@ -52,4 +61,4 @@ Stage errors propagate unchanged (domain errors from the injected collaborators)
 acquired CSV paths raises `DataQualityError`; invalid batch sizes or duplicate stage names raise
 `InputValidationError`; a held lock raises `IngestionLockedError`.
 
-Last updated: v0.0.12
+Last updated: v0.1.4

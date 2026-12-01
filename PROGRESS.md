@@ -4,7 +4,7 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：v0.1.3
+- **当前版本**：v0.1.4
 - **当前阶段**：M5.5 接入 MIT 风险缓解措施库
 - **下一步**：S5.5b 导入（子代理）和 S5.5c 服务与接口（子代理）并行开发
 
@@ -30,7 +30,7 @@
 | S4.x | container + API + CLI | v0.0.13 | ✅ | 子代理 ApiBuilder |
 | S5.x | 集成验证 + 文档 + 第二轮审查修复 | v0.1.0 | ✅ | 主线 + ApiBuilder / AgentBuilder |
 | S5.5a | MIT 缓解措施库：契约 | v0.1.3 | ✅ | 主线 |
-| S5.5b | MIT 缓解措施库：下载、清洗、导入和向量化 | v0.1.4 | 🔄 | 子代理 |
+| S5.5b | MIT 缓解措施库：下载、清洗、导入和向量化 | v0.1.4 | ✅ | 子代理 MitigationIngestBuilder |
 | S5.5c | MIT 缓解措施库：推荐服务、评估、聊天工具、API | v0.1.5 | 🔄 | 子代理 |
 | M6 | 前端 | v0.2.0 | ⏸ 等待指示 | — |
 
@@ -55,6 +55,7 @@
 | v0.1.1 | 2026-12-01 | S5.3 LLM 模式真实验证（`gpt-6.2-sol`）：评估摘要、聊天规划、聊天回答三类调用都是第一次尝试就通过结构化校验，引用的事故编号都真实存在（例如银行语音诈骗问答引用了 #564、#147）；评估耗时约 13 秒，聊天约 23 秒。缓存：重复的评估请求走一级缓存（约 0.005 秒）；重复的聊天在新会话里走一级缓存（0.04 秒）；重启 API 后聊天走二级 LLM 缓存（0.42 秒，`llm_call_log` 没有新增，`chat_plan` / `chat_answer` 的 `hit_count` 加 1）。这次没有在重启后重测评估；按设计，评估会先复用 `risk_assessments` 里按 input_hash 存好的结果，根本不会调用 LLM，所以 `assessment_summary` 的二级缓存只有单元测试覆盖，没有做真实验证 |
 | v0.1.2 | 2026-12-01 | 文档：根 README 新增"数据局限"一节：AIID 的日期多是公开报道的日期，所以趋势里有一部分反映的是媒体关注度；报道偏差和以英文为主；2026 年数据不完整、标签覆盖率低；评估结果不能证明系统安全。修正 v0.1.1 对二级缓存验证范围的描述 |
 | v0.1.3 | 2026-12-01 | MIT 缓解措施库契约：`MitigationSettings`（固定 URL 和 sha256）、`mitigations` 表、`MitigationRef`、`mitigations/schema.py`；依赖新增 openpyxl |
+| v0.1.4 | 2026-12-01 | MIT 缓解措施库导入：`MitigationWorkbookSource`（固定 sha256 校验，已有就复用，原子写入）、`MitigationReader`（pandas 清洗：402 条缺定义的用"补充信息"补上，82 条完全没有定义的丢弃，24 条未标注领域的保留，领域按编码对应 MIT 标签）、`MitigationRepository`（keyset 分页、FULLTEXT 检索）、`load_mitigations` 和 `index_mitigations` 两个 pipeline 阶段（重复导入 0 写入，只重算内容变化的向量）。真实工作簿 2,206 行，清洗后 2,124 行。`mitigations.name` 加宽到 1024 字符（最长的名称 987 字符）。34 个单元测试和真实数据集成测试通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -75,8 +76,9 @@
 - Ruling: 接受 `RiskAssessmentService` 直接查询 `Incident.description` 来组装 prompt（未新增 repository 方法）— 只读查询，范围小 — 代价是 services 里多了一处直接访问 ORM 的代码，后续可以收进 `IncidentRepository.descriptions()`。
 - Ruling: 并行执行工具时不调用 `run_with_timeout`，改为一起提交到线程池并共享一个截止时间 — `run_with_timeout` 会阻塞，逐个调用就变成串行 — 代价：无（超时语义和上下文传递不变）。
 - Ruling: API 进程每 30 秒最多查一次当前激活的模型版本，变化时刷新 — 导入在另一个进程里运行 — 代价是新模型最多延迟 30 秒生效。
+- Ruling: 缺少 Definition 的措施，用 "Additional information" 补上定义，不直接丢弃 — 否则会丢掉 484 行（22%）— 代价是这 402 条的"定义"其实是原表里的补充说明。
 
 ## 已知问题 / 待办
 - ~~待补测：S5.3 的 LLM 模式~~：已在 v0.1.1 完成。
-- 安全：用户在聊天里直接发过一次 OpenAI key（已写入被 git 忽略的 `.env`，没有进入仓库）。建议到 OpenAI 后台作废这个 key、换一个新的，再更新 `.env`。
+- ~~安全：用户在聊天里直接发过一次 OpenAI key~~：用户已换了新 key，并验证可用（`models.retrieve("gpt-6.2-sol")` 成功，`doctor` 显示 llm ok）。
 - 候选外部数据（M6 之后再决定是否接入）：MIT AI Risk Mitigation Database（CC BY 4.0，2,206 条缓解措施，可用来扩充检查清单）；MITRE ATLAS（Apache 2.0，AI 攻击技术和案例）；Anthropic Economic Index（CC BY）和 OpenAI Signals（AI 使用分布，可做"使用量 vs 事故"的对比）。

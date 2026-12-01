@@ -6,6 +6,7 @@ from risk_radar.db.repositories.assessments import AssessmentRepository
 from risk_radar.db.repositories.audit import AuditRepository
 from risk_radar.db.repositories.chat import ChatRepository
 from risk_radar.db.repositories.incidents import IncidentRepository
+from risk_radar.db.repositories.mitigations import MitigationRepository
 from risk_radar.db.repositories.organizations import OrganizationRepository
 from risk_radar.db.repositories.predictions import PredictionRepository
 from risk_radar.db.repositories.runs import IngestionRunRepository
@@ -17,6 +18,7 @@ __all__ = [
     "ChatRepository",
     "IncidentRepository",
     "IngestionRunRepository",
+    "MitigationRepository",
     "OrganizationRepository",
     "PredictionRepository",
     "SnapshotRepository",

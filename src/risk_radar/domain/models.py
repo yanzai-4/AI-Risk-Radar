@@ -150,6 +150,7 @@ class MitigationRef:
     source_url: str | None
     score: float | None = None
 
+
 @dataclass(frozen=True, slots=True)
 class Page(Generic[T]):
     """A keyset-paginated slice of results."""

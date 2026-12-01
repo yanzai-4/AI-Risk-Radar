@@ -228,7 +228,7 @@ class Mitigation(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
     id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     mitigation_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     point_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
-    name: Mapped[str] = mapped_column(String(512), nullable=False)
+    name: Mapped[str] = mapped_column(String(1024), nullable=False)
     definition: Mapped[str] = mapped_column(Text, nullable=False)
     additional_information: Mapped[str | None] = mapped_column(Text, nullable=True)
     risk_domain: Mapped[str | None] = mapped_column(String(128), nullable=True)

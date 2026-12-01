@@ -23,12 +23,15 @@ MySQL system of record (SQLite in unit tests): schema, audit trail, bulk snapsho
   missing and writes them with batched Core statements plus batched audit rows, all in one transaction per table.
   Returns `SyncStats`. `SnapshotLoader(sync).load(clean, snapshot_id=...)` maps `FRAME_SPECS` onto `SNAPSHOT_TABLES`.
 - `unit_of_work.py`: `with UnitOfWork(db) as uow:` opens one session, exposes lazily created repositories
-  (`incidents`, `organizations`, `audit`, `runs`, `snapshots`, `predictions`, `assessments`, `chat`), commits on
+  (`incidents`, `organizations`, `audit`, `runs`, `snapshots`, `predictions`, `assessments`, `chat`,
+  `mitigations`), commits on
   success and rolls back on error.
 - `repositories/`: session-bound queries. `IncidentRepository` (get/require, summaries, detail, keyset search, vector
   rows, inactive ids, analytics/training/prediction frames), `OrganizationRepository` (prefix search, alias
   resolution, incident ids, role counts), `AuditRepository`, `IngestionRunRepository` (start/succeed/fail,
-  skip lookups, `data_version()`), `SnapshotRepository`, `PredictionRepository`, `AssessmentRepository`, `ChatRepository`.
+  skip lookups, `data_version()`), `SnapshotRepository`, `PredictionRepository`, `AssessmentRepository`, `ChatRepository`,
+  `MitigationRepository` (`vector_rows`, `inactive_point_ids`, `by_point_ids` -> `MitigationRef`, keyset `search` by
+  risk domains / actors / full text on name+definition with `id` descending, `count_active`; active rows only).
 
 ## Invariants
 - Deletes are always soft: physical deletes of soft-delete rows, `audit_log` or `llm_call_log` (ORM `delete()` or
@@ -48,4 +51,4 @@ MySQL system of record (SQLite in unit tests): schema, audit trail, bulk snapsho
 - `IngestionLockedError` when an advisory lock is held; `ConfigurationError` for unsupported dialects or models;
   `DataQualityError` for records that do not fit the table; `DatabaseError` wraps SQLAlchemy failures.
 
-Last updated: v0.0.12
+Last updated: v0.1.4

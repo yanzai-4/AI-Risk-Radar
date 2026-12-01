@@ -15,6 +15,7 @@ from risk_radar.db.repositories import (
     ChatRepository,
     IncidentRepository,
     IngestionRunRepository,
+    MitigationRepository,
     OrganizationRepository,
     PredictionRepository,
     SnapshotRepository,
@@ -107,3 +108,8 @@ class UnitOfWork:
     def chat(self) -> ChatRepository:
         """Return the chat repository."""
         return self._repo(ChatRepository)
+
+    @property
+    def mitigations(self) -> MitigationRepository:
+        """Return the mitigation repository."""
+        return self._repo(MitigationRepository)
