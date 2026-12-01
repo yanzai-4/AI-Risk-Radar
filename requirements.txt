@@ -1,0 +1,2 @@
+# Single source of dependency truth is pyproject.toml; this installs the package + dev tools.
+-e .[dev]

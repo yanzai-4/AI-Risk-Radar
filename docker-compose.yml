@@ -1,0 +1,65 @@
+# Local data services for AI Risk Radar. Usage: `docker compose up -d`.
+# All ports bind to 127.0.0.1 only; credentials come from `.env`.
+name: risk-radar
+
+services:
+  mysql:
+    image: mysql:8.4.13
+    container_name: risk-radar-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${RR_MYSQL_ROOT_PASSWORD:?set RR_MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${RR_MYSQL_DATABASE:-risk_radar}
+      MYSQL_USER: ${RR_MYSQL_USER:-risk_radar}
+      MYSQL_PASSWORD: ${RR_MYSQL_PASSWORD:?set RR_MYSQL_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${RR_MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql/conf.d:/etc/mysql/conf.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    container_name: risk-radar-qdrant
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  neo4j:
+    image: neo4j:2026.10.2-community
+    container_name: risk-radar-neo4j
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: ${RR_NEO4J_USER:-neo4j}/${RR_NEO4J_PASSWORD:?set RR_NEO4J_PASSWORD in .env}
+      NEO4J_server_memory_heap_max__size: 1G
+      NEO4J_server_memory_pagecache_size: 512M
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/7687' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  mysql-data:
+  qdrant-data:
+  neo4j-data:
+  neo4j-logs:

@@ -1,0 +1,48 @@
+# --- Secrets (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# --- Runtime data, models, logs ---
+data/
+artifacts/
+logs/
+*.log
+*.joblib
+*.tar.bz2
+*.part
+
+# --- Local service storage (if run outside docker volumes) ---
+qdrant_storage/
+neo4j_data/
+mysql_data/
+
+# --- Agent scratch space ---
+.superpowers/
+.work/
+
+# --- Editors / OS ---
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
