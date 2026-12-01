@@ -21,7 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from risk_radar.core.clock import utc_now
 from risk_radar.db.base import AuditMixin, Base, IngestedMixin, SoftDeleteMixin
-from risk_radar.db.types import BigIntPK, JsonDoc, LongText, UTCDateTime
+from risk_radar.db.types import BigIntPK, JsonDoc, LongText, SlugString, UTCDateTime
 
 # --------------------------------------------------------------------------- lineage
 
@@ -124,9 +124,9 @@ class Organization(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
     __natural_key__ = ("slug",)
 
     id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
-    slug: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    slug: Mapped[str] = mapped_column(SlugString, unique=True, nullable=False)
     display_name: Mapped[str] = mapped_column(String(255), nullable=False)
-    canonical_slug: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    canonical_slug: Mapped[str] = mapped_column(SlugString, nullable=False, index=True)
 
 
 class IncidentEntity(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
@@ -144,7 +144,7 @@ class IncidentEntity(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
         Integer, ForeignKey("incidents.incident_id"), nullable=False
     )
     organization_slug: Mapped[str] = mapped_column(
-        String(255), ForeignKey("organizations.slug"), nullable=False
+        SlugString, ForeignKey("organizations.slug"), nullable=False
     )
     role: Mapped[str] = mapped_column(String(16), nullable=False)
 

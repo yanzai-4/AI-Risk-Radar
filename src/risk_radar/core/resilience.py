@@ -100,10 +100,14 @@ class CircuitState(StrEnum):
 
 
 def _counts_as_failure(exc: BaseException) -> bool:
-    """Return True for availability failures that should trip a breaker."""
-    return isinstance(exc, (ExternalServiceError, OperationTimeoutError)) and not isinstance(
-        exc, CircuitOpenError
-    )
+    """Return True for transient availability failures that should trip a breaker.
+
+    Permanent errors (retryable=False, e.g. a 400 for one malformed request) are excluded so
+    that one bad request type cannot open the breaker for every caller.
+    """
+    if isinstance(exc, CircuitOpenError):
+        return False
+    return isinstance(exc, (ExternalServiceError, OperationTimeoutError)) and exc.retryable
 
 
 class CircuitBreaker:

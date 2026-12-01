@@ -13,8 +13,9 @@ from risk_radar.core.errors import (
     IngestionLockedError,
     InputValidationError,
 )
-from risk_radar.db.models import AuditLog, IngestionRun, RiskPredictionRow, Snapshot
+from risk_radar.db.models import AuditLog, Incident, IngestionRun, RiskPredictionRow, Snapshot
 from risk_radar.domain.enums import RunStatus
+from risk_radar.ingestion.aliases import AliasResolver
 from risk_radar.pipeline import IngestionPipeline, PipelineContext
 from risk_radar.pipeline.stages import LoadRelationalStage
 
@@ -232,14 +233,14 @@ def test_only_rejects_unknown_stage(harness: Harness) -> None:
 
 def test_duplicate_stage_names_rejected(harness: Harness) -> None:
     """A pipeline cannot contain two stages with the same name."""
-    stage = LoadRelationalStage(None, None, lambda: None)  # type: ignore[arg-type]
+    stage = LoadRelationalStage(None, None, lambda: None, aliases=AliasResolver({}))  # type: ignore[arg-type]
     with pytest.raises(InputValidationError):
         IngestionPipeline([stage, stage], harness.db, None)  # type: ignore[arg-type]
 
 
 def test_load_requires_acquired_paths() -> None:
     """Without the acquire stage's CSV paths the relational fingerprint cannot be computed."""
-    stage = LoadRelationalStage(None, None, lambda: None)  # type: ignore[arg-type]
+    stage = LoadRelationalStage(None, None, lambda: None, aliases=AliasResolver({}))  # type: ignore[arg-type]
     with pytest.raises(DataQualityError):
         stage.fingerprint(PipelineContext(snapshot_id=SNAPSHOT_ID, pipeline_run_id="p"))
 
@@ -257,3 +258,55 @@ def test_soft_deleted_incident_hidden_in_vectors(harness: Harness) -> None:
     assert report.outcome("load_relational").stats["tables"]["incidents"]["soft_deleted"] == 1
     assert report.outcome("index_vectors").stats["soft_deleted"] >= 1
     assert harness.store.count() == active_before - 1
+
+
+def _rewrite(h: Harness, old: str, new: str) -> None:
+    """Replace one unique fragment of the fixture incidents.csv."""
+    path = h.raw_dir / "incidents.csv"
+    text = path.read_text(encoding="utf-8")
+    assert text.count(old) == 1
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+def test_alias_change_reruns_load_relational(harness: Harness) -> None:
+    """Changing the alias mapping with identical CSVs changes the fingerprint and reloads."""
+    harness.pipeline.run(SNAPSHOT_ID)
+    aliases = dict(AliasResolver.from_yaml().aliases)
+    aliases["navya"] = "keolis-north-america"
+    report = harness.make_pipeline(AliasResolver(aliases)).run(SNAPSHOT_ID)
+    assert report.outcome("load_relational").status is RunStatus.SUCCEEDED
+    tables = report.outcome("load_relational").stats["tables"]
+    assert tables["organizations"]["updated"] >= 1
+
+
+def test_restored_incident_found_again_by_vector_search(harness: Harness) -> None:
+    """An incident dropped in run 2 and restored unchanged in run 3 is searchable again."""
+    harness.pipeline.run(SNAPSHOT_ID)
+    path = harness.raw_dir / "incidents.csv"
+    original = path.read_text(encoding="utf-8")
+    lines = original.splitlines(keepends=True)
+    path.write_text("".join(line for line in lines if ",90002," not in line), encoding="utf-8")
+    harness.pipeline.run(SNAPSHOT_ID)
+    query = harness.embedder.embed_query("Synthetic bad date incident. ")
+    assert 90002 not in {h.point_id for h in harness.store.search(query, limit=50)}
+    path.write_text(original, encoding="utf-8")
+    report = harness.pipeline.run(SNAPSHOT_ID)
+    assert report.outcome("load_relational").stats["tables"]["incidents"]["restored"] == 1
+    hits = harness.store.search(query, limit=50)
+    assert 90002 in {h.point_id for h in hits}
+
+
+def test_snapshot_a_b_a_reloads_a(harness: Harness) -> None:
+    """Rolling back to an earlier snapshot reloads it instead of skipping, restoring A's data."""
+    first = harness.pipeline.run(SNAPSHOT_ID)
+    _rewrite(harness, "Synthetic bad date incident", "Synthetic bad date incident B")
+    harness.pipeline.run(SNAPSHOT_ID)
+    _rewrite(harness, "Synthetic bad date incident B", "Synthetic bad date incident")
+    third = harness.pipeline.run(SNAPSHOT_ID)
+    load = third.outcome("load_relational")
+    assert load.status is RunStatus.SUCCEEDED
+    assert load.fingerprint == first.outcome("load_relational").fingerprint
+    assert load.stats["tables"]["incidents"]["updated"] == 1
+    with harness.db.session() as s:
+        title = s.scalar(select(Incident.title).where(Incident.incident_id == 90002))
+    assert title == "Synthetic bad date incident"

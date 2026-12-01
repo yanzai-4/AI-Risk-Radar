@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import JSON, BigInteger, DateTime, Integer, Text
+from sqlalchemy import JSON, BigInteger, DateTime, Integer, String, Text
 from sqlalchemy.dialects import mysql
 from sqlalchemy.engine import Dialect
 from sqlalchemy.types import TypeDecorator
@@ -15,6 +15,11 @@ BigIntPK = BigInteger().with_variant(Integer(), "sqlite")
 
 #: Unbounded text: LONGTEXT on MySQL (TEXT caps at 64 KB), TEXT elsewhere.
 LongText = Text().with_variant(mysql.LONGTEXT(), "mysql")
+
+#: Case- and accent-sensitive key string. MySQL's default utf8mb4_0900_ai_ci treats 'nestlé' and
+#: 'nestle' as equal in unique indexes, while Python compares exactly; binary collation keeps
+#: database uniqueness identical to the bulk-sync planner's notion of equality.
+SlugString = String(255).with_variant(mysql.VARCHAR(255, collation="utf8mb4_bin"), "mysql")
 
 #: JSON document column (native JSON on MySQL, TEXT-backed JSON on SQLite).
 JsonDoc = JSON().with_variant(mysql.JSON(), "mysql")

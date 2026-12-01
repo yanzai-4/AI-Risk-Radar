@@ -107,18 +107,19 @@ class ChatService:
         return session_id
 
     def send(self, session_id: str, message: str) -> ChatTurn:
-        """Persist the user message, answer it with the agent and persist the reply."""
+        """Answer a message, then persist the user and assistant messages in one transaction."""
         question = validate_question(message)
         with UnitOfWork(self._db) as uow:
+            uow.chat.require_session(session_id)
             history: list[dict[str, str]] = []
             if self._history_turns:
                 rows = uow.chat.recent_messages(session_id, limit=self._history_turns)
                 history = [{"role": r.role, "content": r.content} for r in rows]
-            uow.chat.add_message(session_id=session_id, role=ChatRole.USER, content=question)
         reply = self._agent.respond(question, history)
         plan = reply.plan.model_dump()
         plan["planner"] = reply.planner
         with UnitOfWork(self._db) as uow:
+            uow.chat.add_message(session_id=session_id, role=ChatRole.USER, content=question)
             row = uow.chat.add_message(
                 session_id=session_id,
                 role=ChatRole.ASSISTANT,

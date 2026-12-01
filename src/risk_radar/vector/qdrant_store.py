@@ -31,6 +31,7 @@ _logger = get_logger(__name__)
 
 _UNSAFE_RE = re.compile(r"[^A-Za-z0-9_-]+")
 _READ_BATCH = 1000
+_DELETED_PAYLOAD = {PAYLOAD_IS_DELETED: True, PAYLOAD_CONTENT_HASH: ""}
 
 PAYLOAD_INDEXES: dict[str, models.PayloadSchemaType] = {
     PAYLOAD_YEAR: models.PayloadSchemaType.INTEGER,
@@ -204,14 +205,14 @@ class QdrantVectorStore:
         return hashes
 
     def mark_deleted(self, point_ids: Sequence[int]) -> int:
-        """Soft-delete points by setting `is_deleted=True`; return how many were targeted."""
+        """Soft-delete points (`is_deleted=True`, blank content hash so a restore re-upserts)."""
         ids = list(dict.fromkeys(point_ids))
         for start in range(0, len(ids), self._batch):
             chunk = ids[start : start + self._batch]
             self._call(
                 "set_payload",
                 lambda c=chunk: self._client.set_payload(
-                    self._collection, payload={PAYLOAD_IS_DELETED: True}, points=c, wait=True
+                    self._collection, payload=_DELETED_PAYLOAD, points=c, wait=True
                 ),
             )
         if ids:

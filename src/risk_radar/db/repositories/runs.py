@@ -79,18 +79,17 @@ class IngestionRunRepository:
         self._s.flush()
 
     def last_success(self, stage: str, input_fingerprint: str) -> IngestionRun | None:
-        """Return the latest successful run of a stage with the same input fingerprint."""
+        """Return the stage's most recent run if it succeeded with this fingerprint, else None."""
         stmt = (
             select(IngestionRun)
-            .where(
-                IngestionRun.stage == stage,
-                IngestionRun.input_fingerprint == input_fingerprint,
-                IngestionRun.status == RunStatus.SUCCEEDED.value,
-            )
-            .order_by(IngestionRun.finished_at.desc(), IngestionRun.id.desc())
+            .where(IngestionRun.stage == stage)
+            .order_by(IngestionRun.id.desc())
             .limit(1)
         )
-        return self._s.execute(stmt).scalar_one_or_none()
+        run = self._s.execute(stmt).scalar_one_or_none()
+        if run is None or run.status != RunStatus.SUCCEEDED.value:
+            return None
+        return run if run.input_fingerprint == input_fingerprint else None
 
     def latest_success(self, stage: str) -> IngestionRun | None:
         """Return the latest successful run of a stage."""

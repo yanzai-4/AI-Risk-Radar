@@ -47,9 +47,11 @@ single-turn structured LLM calls, each with a deterministic offline fallback, pl
 means implementing `Tool` and passing it to `ToolRegistry`; the plan schema, prompt and validation follow (OCP).
 
 ## Persistence
-`send` validates the message, loads the last `history_turns` messages and stores the user message in one unit of
-work, runs the agent, then stores the assistant message with mode, citations, plan (`QueryPlan` + `planner`),
-evidence and LLM call ids. `ChatTurn` / `ChatMessageView` are frozen dataclasses with `to_dict()`.
+`send` validates the message, verifies the session and loads the last `history_turns` messages in a short unit of
+work, runs the agent outside any transaction, then stores the user message and the assistant message (mode,
+citations, plan (`QueryPlan` + `planner`), evidence, LLM call ids) together in ONE unit of work, user first. If the
+agent raises, nothing is persisted and the error propagates, so no orphan user turn is left behind.
+`ChatTurn` / `ChatMessageView` are frozen dataclasses with `to_dict()`.
 
 ## Errors
 - `InputValidationError`: invalid question/message, tool arguments, `messages` limit outside 1..200.
@@ -57,4 +59,4 @@ evidence and LLM call ids. `ChatTurn` / `ChatMessageView` are frozen dataclasses
 - `delete_session` soft-deletes the session and its messages; nothing is physically deleted.
 - Database errors propagate unchanged.
 
-Last updated: v0.0.11
+Last updated: v0.0.12

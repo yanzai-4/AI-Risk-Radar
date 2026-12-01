@@ -112,14 +112,16 @@ def test_full_pipeline_real_snapshot(
     registry = ModelRegistry(mysql_db, tmp_path / "models")
     holder = ActiveModelHolder()
     changes: list[str] = []
+    aliases = AliasResolver.from_yaml()
     with httpx.Client(timeout=5) as http:
         catalog = SnapshotCatalog(real_settings.snapshot, http, RetryPolicy())
         stages = [
             AcquireStage(LocalArchiveSource(ARCHIVE, tmp_path / "raw"), catalog, mysql_db),
             LoadRelationalStage(
-                CleanSnapshotBuilder(AiidCsvReader(), AliasResolver.from_yaml()),
+                CleanSnapshotBuilder(AiidCsvReader(), aliases),
                 SnapshotLoader(BulkSynchronizer(mysql_db)),
                 lambda: changes.append("load"),
+                aliases=aliases,
             ),
             IndexVectorsStage(mysql_db, HashingEmbedder(DIM), vectors, embed_batch_size=256),
             SyncGraphStage(mysql_db, graph),

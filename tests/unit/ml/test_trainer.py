@@ -126,6 +126,18 @@ def test_fingerprint_ignores_row_order(corpus: pd.DataFrame, trained) -> None:
     )
 
 
+def test_fingerprint_depends_on_training_setup(corpus: pd.DataFrame, trained) -> None:
+    """Same data with different candidate params, folds or seed gives a different fingerprint."""
+    base = trained[0].training_fingerprint
+    assert ModelTrainer(cv_folds=3).training_fingerprint(corpus) == base
+    spec = DEFAULT_CANDIDATES[0]
+    tweaked = CandidateSpec(spec.name, {**spec.params, "extra": 1}, spec.build)
+    changed = (tweaked, *DEFAULT_CANDIDATES[1:])
+    assert ModelTrainer(changed, cv_folds=3).training_fingerprint(corpus) != base
+    assert ModelTrainer(cv_folds=4).training_fingerprint(corpus) != base
+    assert ModelTrainer(cv_folds=3, random_state=7).training_fingerprint(corpus) != base
+
+
 def test_input_not_mutated(corpus: pd.DataFrame) -> None:
     """Fingerprinting does not modify the caller's frame."""
     before = corpus.copy()

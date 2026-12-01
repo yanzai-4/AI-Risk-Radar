@@ -4,9 +4,9 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：v0.0.11
-- **当前阶段**：M3/M4（agent 和 API 并行开发）
-- **下一步**：S3.2 agent（v0.0.11）和 S4 container/API/CLI（v0.0.12）并行开发，通过 `build_chat_service` 工厂签名对接
+- **当前版本**：v0.0.12
+- **当前阶段**：M4 收尾
+- **下一步**：提交 API（v0.0.13），然后进入 M5 集成验证（真实库导入、端到端冒烟、文档、最终审查）
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -26,7 +26,8 @@
 | S3.3 | pipeline | v0.0.9 | ✅ | 子代理 PipelineBuilder |
 | S2.1b | acquire 快速路径（解压清单，跳过重复解压） | v0.0.10 | ✅ | 子代理 IngestionBuilder |
 | S3.2 | agent + chat | v0.0.11 | ✅ | 子代理 AgentBuilder |
-| S4.x | container + API + CLI | v0.0.12 | 🔄 | 子代理 |
+| R1 | 独立审查修复（12 项） | v0.0.12 | ✅ | 主线 + 7 个子代理 |
+| S4.x | container + API + CLI | v0.0.13 | 🔄 | 子代理 ApiBuilder |
 | S5.x | 集成验证 + 文档 | v0.1.0 | ⬜ | 主线 |
 | M6 | 前端 | v0.2.0 | ⏸ 等待指示 | — |
 
@@ -45,6 +46,7 @@
 | v0.0.9 | 2026-12-01 | pipeline：`Stage` 协议、`PipelineContext`（提交后执行的延迟回调）、`IngestionPipeline`（GET_LOCK 导入锁、按输入指纹跳过已完成阶段、记录每次 run、失败后续跑、`only` / `force`）和 6 个阶段（acquire、load_relational、index_vectors（只重算 hash 变化的向量）、sync_graph、train_model（数据指纹相同就不重新训练）、predict_risks）。12 个单元测试和真实快照集成测试通过。真实快照首次运行：load 12.3s、index 3.8s、graph 5.7s、train 7.4s、predict 1.0s；第二次运行除 acquire 外全部跳过 |
 | v0.0.10 | 2026-12-01 | acquire 快速路径：解压后写 `.extract-manifest.json`（记录归档 sha256 和各文件大小），下次哈希和文件都匹配时不再解压 124 MB 归档（原来每次导入都要多花 30–40 秒）；`AcquiredSnapshot.archive_url`。96 个 ingestion/pipeline 单元测试通过 |
 | v0.0.11 | 2026-12-01 | agent：`ToolRegistry` 和 5 个工具（语义检索、事故详情、图谱关联、公司画像、风险统计）；`LLMQueryPlanner`（运行时生成 `tool` 字段的 Literal，加工具不用改 schema）+ `HeuristicPlanner` 兜底；`LLMAnswerComposer`（校验引用）+ `TemplateAnswerComposer` 兜底；`ChatAgent` 在线程池并行执行工具，共享一个截止时间，超时的工具只产生警告；`ChatService` 持久化会话并支持假删除；`build_chat_service` 工厂。40 个单元测试通过 |
+| v0.0.12 | 2026-12-01 | 独立审查修复（12 项，每项都有回归测试）：恢复的事故重新进入向量检索；导入跳过只看该阶段最新一次 run（A→B→A 回滚和半途失败都会重跑）；LLM 超时退回离线摘要；离线兜底结果不进缓存；评估只读一次当前模型；slug 列在 MySQL 用 `utf8mb4_bin` 排序规则；熔断器只统计可重试错误；LLM 并发名额等待有超时；别名文件变化会触发重新导入；训练指纹包含候选模型参数、交叉验证设置和库版本；数据库错误详情和日志不带 SQL 和参数（`hide_parameters=True`）；日志文件按进程分开（api / cli），避免 Windows 上轮转冲突；聊天的用户消息和助手回复在同一事务里写入。单元测试 516 个、集成测试 23 个（一起跑）全部通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。

@@ -154,3 +154,21 @@ def test_search_zero_limit(store: QdrantVectorStore) -> None:
 def test_health(store: QdrantVectorStore) -> None:
     """Health passes on a working client."""
     store.health()
+
+
+def test_restore_after_delete_reupserts(store: QdrantVectorStore) -> None:
+    """Deleting blanks the hash, so a restored identical incident is re-upserted and found."""
+    store.mark_deleted([1])
+    assert store.content_hashes([1]) == {1: ""}
+    store.upsert(
+        [
+            VectorPoint(
+                point_id=1,
+                vector=_query(TEXTS[1][0]),
+                payload={"incident_id": 1, "year": 2018, "content_hash": "h1"},
+            )
+        ]
+    )
+    hits = store.search(_query(TEXTS[1][0]), limit=1)
+    assert hits[0].point_id == 1
+    assert store.content_hashes([1]) == {1: "h1"}

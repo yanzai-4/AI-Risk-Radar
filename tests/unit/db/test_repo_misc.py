@@ -94,7 +94,7 @@ def test_ingestion_runs_lifecycle(sqlite_db: Database) -> None:
         with pytest.raises(NotFoundError):
             uow.runs.fail("missing", {})
     with UnitOfWork(sqlite_db) as uow:
-        assert uow.runs.last_success("load_relational", "f1").run_id == r1
+        assert uow.runs.last_success("load_relational", "f1") is None  # f2 ran after it
         assert uow.runs.last_success("load_relational", "f2") is None
         assert uow.runs.latest_success("load_relational").stats == {"rows": 3}
         assert uow.runs.latest_success("other") is None
@@ -242,3 +242,54 @@ def test_unit_of_work_commit_rollback_and_reuse(sqlite_db: Database) -> None:
     for name in ("organizations", "audit", "runs", "snapshots", "predictions", "assessments"):
         with UnitOfWork(sqlite_db) as uow:
             assert getattr(uow, name) is getattr(uow, name)
+
+
+def _run(uow: UnitOfWork, fingerprint: str, *, ok: bool = True) -> str:
+    """Start and finish one load_relational run with a fingerprint."""
+    run_id = uow.runs.start(
+        pipeline_run_id="p",
+        stage="load_relational",
+        snapshot_id=fingerprint,
+        input_fingerprint=fingerprint,
+    )
+    if ok:
+        uow.runs.succeed(run_id, {})
+    else:
+        uow.runs.fail(run_id, {"code": "X"})
+    return run_id
+
+
+@pytest.mark.parametrize(
+    ("history", "expected_index"),
+    [
+        ([("A", True), ("B", True)], None),  # rollback A -> B -> A must reload A
+        ([("A", True), ("B", False)], None),  # failed partial B leaves mixed data
+        ([("B", True), ("A", True)], 1),  # A is the latest success -> skip
+    ],
+)
+def test_last_success_only_matches_latest_run(sqlite_db: Database, history, expected_index) -> None:  # type: ignore[no-untyped-def]
+    """last_success returns a run only if the stage's most recent run succeeded with A."""
+    with UnitOfWork(sqlite_db) as uow:
+        ids = [_run(uow, fp, ok=ok) for fp, ok in history]
+        found = uow.runs.last_success("load_relational", "A")
+    assert (found.run_id if found else None) == (
+        None if expected_index is None else ids[expected_index]
+    )
+
+
+def test_bulk_sync_error_details_hide_sql(audited_db: Database, make_incident) -> None:  # type: ignore[no-untyped-def]
+    """Database failures expose only error type and code, never SQL or parameters."""
+    from risk_radar.core.errors import DatabaseError
+    from risk_radar.db.bulk import BulkSynchronizer
+    from risk_radar.db.models import IncidentEntity
+    from risk_radar.ingestion.schema import INCIDENT_ENTITIES, content_hash_of
+
+    record = {"incident_id": 404, "organization_slug": "secret-slug", "role": "deployer"}
+    record["content_hash"] = content_hash_of(record, INCIDENT_ENTITIES)
+    with pytest.raises(DatabaseError) as info:
+        BulkSynchronizer(audited_db).sync(IncidentEntity, [record], snapshot_id="s")
+    details = info.value.details
+    assert set(details) == {"table", "error_type", "code"}
+    assert details["error_type"] == "IntegrityError"
+    assert "secret-slug" not in repr(details)
+    assert "INSERT" not in repr(details)

@@ -155,10 +155,16 @@ class ModelTrainer:
         texts = [str(t) for t in rows["text"]]
         label_values = [str(v) for v in rows["label"]]
         fp = fingerprint(
-            [
-                [int(i), lab, sha256_hex(t)]
-                for i, lab, t in zip(rows["incident_id"], label_values, texts, strict=True)
-            ]
+            {
+                "rows": [
+                    [int(i), lab, sha256_hex(t)]
+                    for i, lab, t in zip(rows["incident_id"], label_values, texts, strict=True)
+                ],
+                "candidates": [[c.name, c.params] for c in self._candidates],
+                "cv_folds": self._cv_folds,
+                "random_state": self._random_state,
+                "library_versions": library_versions(),
+            }
         )
         _logger.debug("training rows prepared", extra=kv(n_samples=len(rows), classes=len(kept)))
         return _PreparedData(

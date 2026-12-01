@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import shutil
 import threading
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -139,6 +139,7 @@ class Harness:
     store: QdrantVectorStore
     registry: ModelRegistry
     holder: ActiveModelHolder
+    make_pipeline: Callable[[AliasResolver], IngestionPipeline]
     changes: list[int] = field(default_factory=list)
 
 
@@ -171,16 +172,35 @@ def harness(tmp_path: Path, raw_dir: Path) -> Iterator[Harness]:
         """Count data-change notifications."""
         changes.append(1)
 
-    builder = CleanSnapshotBuilder(AiidCsvReader(), AliasResolver.from_yaml())
-    stages = [
-        AcquireStage(source, FakeCatalog(), db),
-        LoadRelationalStage(builder, SnapshotLoader(BulkSynchronizer(db)), changed),
-        IndexVectorsStage(db, embedder, store, embed_batch_size=4),
-        SyncGraphStage(db, graph),
-        TrainModelStage(db, ModelTrainer(LOGREG_ONLY, cv_folds=2), registry, holder, changed),
-        PredictRisksStage(db, registry, holder, changed, batch_size=1),
-    ]
-    pipeline = IngestionPipeline(stages, db, AdvisoryLocks(db), lock_timeout_seconds=0)
-    yield Harness(db, pipeline, raw_dir, source, graph, embedder, store, registry, holder, changes)
+    locks = AdvisoryLocks(db)
+
+    def make_pipeline(aliases: AliasResolver) -> IngestionPipeline:
+        """Wire all six stages over the shared stores with the given alias resolver."""
+        builder = CleanSnapshotBuilder(AiidCsvReader(), aliases)
+        loader = SnapshotLoader(BulkSynchronizer(db))
+        stages = [
+            AcquireStage(source, FakeCatalog(), db),
+            LoadRelationalStage(builder, loader, changed, aliases=aliases),
+            IndexVectorsStage(db, embedder, store, embed_batch_size=4),
+            SyncGraphStage(db, graph),
+            TrainModelStage(db, ModelTrainer(LOGREG_ONLY, cv_folds=2), registry, holder, changed),
+            PredictRisksStage(db, registry, holder, changed, batch_size=1),
+        ]
+        return IngestionPipeline(stages, db, locks, lock_timeout_seconds=0)
+
+    pipeline = make_pipeline(AliasResolver.from_yaml())
+    yield Harness(
+        db,
+        pipeline,
+        raw_dir,
+        source,
+        graph,
+        embedder,
+        store,
+        registry,
+        holder,
+        make_pipeline,
+        changes,
+    )
     client.close()
     db.dispose()

@@ -16,7 +16,7 @@ through the database, never through memory.
 | Stage | Fingerprint | Work |
 |---|---|---|
 | `acquire` (always runs) | snapshot id | `SnapshotSource.acquire` (reuses the archive, skips extracted files), `SnapshotRepository.record`; puts CSV paths into `ctx.state["csv_paths"]`. |
-| `load_relational` | sha256 of the CSV file hashes + `CLEANING_VERSION` | `CleanSnapshotBuilder` → `SnapshotLoader`; stats = per-table `SyncStats` + quality report; notifies `on_data_changed` when any table was written. |
+| `load_relational` | sha256 of the CSV file hashes + alias mapping + `CLEANING_VERSION` | `CleanSnapshotBuilder` → `SnapshotLoader`; stats = per-table `SyncStats` + quality report; notifies `on_data_changed` when any table was written. |
 | `index_vectors` | data version + collection + embedding model + dimension | ensures the collection; embeds (batched) only active incidents whose point hash (incident `content_hash` + deployers) differs from the stored payload hash; upserts; soft-deletes points of inactive incidents. |
 | `sync_graph` | data version | `GraphSnapshotReader` reads live incidents (duplicates keep their canonical id), canonical organizations, de-duplicated canonical entity links, human MIT risk links and report links; `GraphStore.sync(run_id=<stage run id>)`. |
 | `train_model` | `ModelTrainer.training_fingerprint(training_frame())` | reuses a registered model with the same training fingerprint, otherwise trains and registers; activates it and swaps it into `ActiveModelHolder`; notifies when the active version changed. |
@@ -52,4 +52,4 @@ Stage errors propagate unchanged (domain errors from the injected collaborators)
 acquired CSV paths raises `DataQualityError`; invalid batch sizes or duplicate stage names raise
 `InputValidationError`; a held lock raises `IngestionLockedError`.
 
-Last updated: v0.0.9
+Last updated: v0.0.12

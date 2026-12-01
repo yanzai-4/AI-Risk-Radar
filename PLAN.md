@@ -185,7 +185,7 @@ flowchart LR
 | CRITICAL | 启动时配置无效，导致服务无法运行 |
 
 - 每条日志都自动带上 `request_id`、`run_id`、`actor`（通过 contextvars 传递）。
-- 控制台输出人类可读格式；文件输出 JSON Lines：`logs/app.jsonl` 记 DEBUG 及以上，`logs/error.jsonl` 记 WARNING 及以上，按大小轮转。
+- 控制台输出人类可读格式；文件输出 JSON Lines：`logs/<进程名>.jsonl` 记 DEBUG 及以上，`logs/<进程名>-error.jsonl` 记 WARNING 及以上，按大小轮转。API 和 CLI 用不同的进程名，避免在 Windows 上两个进程轮转同一个文件时失败。
 - 用 `log_duration()` 上下文管理器统一记录耗时和失败。
 
 ### 5.2 错误体系

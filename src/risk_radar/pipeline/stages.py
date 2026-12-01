@@ -28,6 +28,7 @@ from risk_radar.graph.base import (
     GraphSnapshot,
     GraphStore,
 )
+from risk_radar.ingestion.aliases import AliasResolver
 from risk_radar.ingestion.builder import CleanSnapshotBuilder
 from risk_radar.ingestion.snapshot import AcquiredSnapshot, SnapshotRef
 from risk_radar.ml.registry import ActiveModelHolder, ModelRegistry
@@ -151,16 +152,25 @@ class LoadRelationalStage:
         builder: CleanSnapshotBuilder,
         loader: SnapshotLoader,
         on_data_changed: OnDataChanged,
+        *,
+        aliases: AliasResolver,
     ) -> None:
-        """Wire the snapshot builder, the table loader and the data-change notification."""
+        """Wire the builder, loader, change notification and the builder's alias resolver."""
         self._builder = builder
         self._loader = loader
         self._on_data_changed = on_data_changed
+        self._aliases = aliases
 
     def fingerprint(self, ctx: PipelineContext) -> str:
-        """Return sha256 over the CSV file hashes plus the cleaning version."""
+        """Return sha256 over the CSV file hashes, the alias mapping and the cleaning version."""
         files = {name: _file_sha256(path) for name, path in sorted(_csv_paths(ctx).items())}
-        return fingerprint({"cleaning_version": CLEANING_VERSION, "files": files})
+        return fingerprint(
+            {
+                "cleaning_version": CLEANING_VERSION,
+                "aliases": dict(sorted(self._aliases.aliases.items())),
+                "files": files,
+            }
+        )
 
     def run(self, ctx: PipelineContext) -> dict[str, Any]:
         """Build and load the snapshot; notify data consumers when any table changed."""

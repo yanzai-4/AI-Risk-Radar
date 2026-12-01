@@ -38,11 +38,15 @@ data version as cache version.
 7. Summary: if `include_summary` and `llm.available`, `StructuredOutputPort.run(purpose="assessment_summary",
    schema=AssessmentSummary)` with `SummaryCitationValidator` (every cited id must be a retrieved incident, every
    domain a ranked one). The prompt holds only the description and retrieved incident titles/descriptions/labels.
-   `LLMUnavailableError`, `CircuitOpenError`, `LLMFormatError`, `LLMRefusalError` -> `TemplateSummaryBuilder`,
+   `LLMUnavailableError`, `CircuitOpenError`, `OperationTimeoutError`, `LLMFormatError`, `LLMRefusalError` ->
+   `TemplateSummaryBuilder`,
    `mode=offline`, warning. Without an LLM the template is used directly.
 8. Persist with `AssessmentRepository.save` (uuid id, `input_hash` = fingerprint of the normalised request, data
    version, model version, mode, full result JSON) and cache in namespace `assessment` keyed by input hash + model
-   version + LLM availability, with the data version as cache version.
+   version + LLM availability, with the data version as cache version. Concurrent identical requests are
+   single-flighted with a per-key lock. An offline result produced because the requested LLM failed is returned but
+   NOT cached, so identical requests retry the LLM once it recovers. The active model is read once per request and
+   the same instance is used for the key, the stored row and the classification.
 
 Reproducibility: an identical request returns the cached result; after a cache loss the newest stored assessment
 with the same input hash, data version and model version is reused (unless the LLM is now available and the
@@ -61,4 +65,4 @@ stored one was offline).
   graph) yields the MySQL part plus a warning, and that partial profile is not cached.
 - Other infrastructure errors (`DatabaseError`, `VectorStoreError`) propagate unchanged.
 
-Last updated: v0.0.8
+Last updated: v0.0.12

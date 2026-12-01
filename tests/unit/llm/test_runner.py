@@ -14,6 +14,7 @@ from risk_radar.core.errors import (
     LLMFormatError,
     LLMRefusalError,
     LLMUnavailableError,
+    OperationTimeoutError,
 )
 from risk_radar.core.resilience import CircuitBreaker
 from risk_radar.llm.base import AttemptStatus, CachedLLMResponse, LLMMessage
@@ -283,3 +284,32 @@ def test_invalid_arguments(make_runner, purpose, messages) -> None:
 def test_available(make_runner) -> None:
     """The runner reports itself available."""
     assert make_runner().available is True
+
+
+def test_concurrency_slot_timeout(make_runner, client, store, make_raw) -> None:
+    """A caller waiting longer than the lock timeout for a slot gets OperationTimeoutError."""
+    release = threading.Event()
+    entered = threading.Event()
+    client.default = make_raw(GOOD)
+
+    def block() -> None:
+        """Hold the only slot until released."""
+        entered.set()
+        release.wait(5)
+
+    client.on_call = block
+    runner = make_runner(max_concurrency=1, lock_timeout_seconds=0.1)
+    holder = threading.Thread(target=lambda: _run(runner, purpose="first"))
+    holder.start()
+    assert entered.wait(5)
+    try:
+        with pytest.raises(OperationTimeoutError) as info:
+            _run(runner, purpose="second")
+    finally:
+        release.set()
+        holder.join()
+    assert info.value.details["purpose"] == "second"
+    assert info.value.details["max_concurrency"] == 1
+    assert len(client.calls) == 1
+    second = [r for r in store.records if r.purpose == "second"]
+    assert [r.status for r in second] == [AttemptStatus.TRANSPORT_ERROR]

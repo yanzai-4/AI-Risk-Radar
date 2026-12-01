@@ -88,8 +88,16 @@ def _short(value: Any, limit: int = 120) -> str:
     return text if len(text) <= limit else text[: limit - 3] + "..."
 
 
-def configure_logging(settings: LogSettings, logs_dir: Path, *, force: bool = False) -> None:
-    """Install console and rotating file handlers on the app logger (idempotent)."""
+def configure_logging(
+    settings: LogSettings, logs_dir: Path, *, force: bool = False, process_label: str = "app"
+) -> None:
+    """Install console and rotating file handlers on the app logger (idempotent).
+
+    Files are named `<process_label>.jsonl` and `<process_label>-error.jsonl` so that
+    concurrently running processes (API, CLI) never rotate the same file, which fails on Windows.
+    """
+    if not process_label or not process_label.replace("-", "").replace("_", "").isalnum():
+        raise ValueError(f"invalid process_label: {process_label!r}")
     global _configured
     with _configure_lock:
         if _configured and not force:
@@ -110,7 +118,11 @@ def configure_logging(settings: LogSettings, logs_dir: Path, *, force: bool = Fa
 
         if settings.to_files:
             logs_dir.mkdir(parents=True, exist_ok=True)
-            for filename, level in (("app.jsonl", settings.file_level), ("error.jsonl", "WARNING")):
+            files = (
+                (f"{process_label}.jsonl", settings.file_level),
+                (f"{process_label}-error.jsonl", "WARNING"),
+            )
+            for filename, level in files:
                 handler = logging.handlers.RotatingFileHandler(
                     logs_dir / filename,
                     maxBytes=settings.max_bytes,

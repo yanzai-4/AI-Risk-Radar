@@ -20,9 +20,11 @@ from risk_radar.core.errors import (
     LLMFormatError,
     LLMRefusalError,
     LLMUnavailableError,
+    OperationTimeoutError,
 )
 from risk_radar.core.hashing import fingerprint
 from risk_radar.core.logging import get_logger, kv, log_duration
+from risk_radar.core.resilience import KeyedLock
 from risk_radar.db.models import Incident
 from risk_radar.db.repositories._common import chunked
 from risk_radar.db.session import Database
@@ -32,7 +34,7 @@ from risk_radar.domain.models import SimilarIncident
 from risk_radar.domain.risk import MIT_RISK_DOMAINS
 from risk_radar.knowledge.checklists import ChecklistProvider, ChecklistSection
 from risk_radar.llm.base import StructuredOutputPort
-from risk_radar.ml.base import ActiveModelProvider
+from risk_radar.ml.base import ActiveModelProvider, RiskModel
 from risk_radar.services.models import AssessmentRequest, RankedRisk, SubdomainShare
 from risk_radar.services.search import SimilarIncidentSearch, normalize_text
 from risk_radar.services.summary import (
@@ -90,6 +92,7 @@ class _Context:
     request: AssessmentRequest
     input_hash: str
     data_version: str
+    model: RiskModel | None
     model_version: str | None
     llm_requested: bool
 
@@ -170,6 +173,7 @@ class RiskAssessmentService:
         *,
         clock: Clock,
         template: TemplateSummaryBuilder | None = None,
+        lock_timeout_seconds: float = 120.0,
     ) -> None:
         """Wire every collaborator; all of them are injected."""
         self._search = search
@@ -181,17 +185,24 @@ class RiskAssessmentService:
         self._versions = versions
         self._clock = clock
         self._template = template or TemplateSummaryBuilder()
+        self._lock_timeout = lock_timeout_seconds
+        self._locks = KeyedLock()
 
     # ----------------------------------------------------------------- public
 
     def assess(self, request: AssessmentRequest) -> AssessmentResult:
-        """Assess a system description; identical requests return the identical result."""
+        """Assess a system description; identical requests return the identical result.
+
+        Single-flight per cache key (KeyedLock). Results that fell back offline although the LLM
+        was requested are returned but not cached, so the LLM summary is retried after recovery.
+        """
         request = self._normalize(request)
         model = self._models.current()
         ctx = _Context(
             request=request,
             input_hash=fingerprint(request.to_dict()),
             data_version=self._versions.current(),
+            model=model,
             model_version=None if model is None else model.version,
             llm_requested=request.include_summary and self._llm.available,
         )
@@ -200,12 +211,24 @@ class RiskAssessmentService:
             "model_version": ctx.model_version,
             "llm": ctx.llm_requested,
         }
-        return self._cache.get_or_compute(
-            ASSESSMENT_NAMESPACE,
-            params,
-            lambda: self._reuse_or_compute(ctx),
-            version=ctx.data_version,
-        )
+        version = ctx.data_version
+        cached, found = self._cache.get(ASSESSMENT_NAMESPACE, params, version=version)
+        if found:
+            return cached
+        key = self._cache.build_key(ASSESSMENT_NAMESPACE, params, version=version)
+        with self._locks.hold(key, timeout_seconds=self._lock_timeout):
+            cached, found = self._cache.get(ASSESSMENT_NAMESPACE, params, version=version)
+            if found:
+                return cached
+            result = self._reuse_or_compute(ctx)
+            if ctx.llm_requested and result.mode is AnswerMode.OFFLINE:
+                _logger.debug(
+                    "offline fallback result not cached",
+                    extra=kv(assessment_id=result.assessment_id),
+                )
+            else:
+                self._cache.set(ASSESSMENT_NAMESPACE, params, result, version=version)
+            return result
 
     def get(self, assessment_id: str) -> AssessmentResult:
         """Return a stored assessment or raise NotFoundError."""
@@ -258,7 +281,7 @@ class RiskAssessmentService:
             if looks_non_english(request.description):
                 warnings.append(WARN_NON_ENGLISH)
             similar = self._search.search(request.description, k=request.k, filters=request.filters)
-            model = self._models.current()
+            model = ctx.model
             probabilities: dict[str, float] | None = None
             if model is None:
                 warnings.append(WARN_NO_MODEL)
@@ -313,7 +336,13 @@ class RiskAssessmentService:
                 messages=messages,
                 validators=(SummaryCitationValidator(ids, [r.domain for r in ranked]),),
             )
-        except (LLMUnavailableError, CircuitOpenError, LLMFormatError, LLMRefusalError) as exc:
+        except (
+            LLMUnavailableError,
+            CircuitOpenError,
+            OperationTimeoutError,
+            LLMFormatError,
+            LLMRefusalError,
+        ) as exc:
             _logger.warning(
                 "assessment summary fell back to offline template",
                 extra=kv(error_code=exc.code.value, error=exc.message),

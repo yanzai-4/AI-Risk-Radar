@@ -18,6 +18,7 @@ from risk_radar.core.errors import (
     LLMRefusalError,
     LLMUnavailableError,
     NotFoundError,
+    OperationTimeoutError,
 )
 from risk_radar.db.session import Database
 from risk_radar.domain.enums import AnswerMode, RiskLabelSource
@@ -168,6 +169,7 @@ def test_llm_summary_success(
         CircuitOpenError("open"),
         LLMFormatError("bad"),
         LLMRefusalError("no"),
+        OperationTimeoutError("slow"),
     ],
 )
 def test_llm_errors_fall_back_to_template(
@@ -289,3 +291,64 @@ def test_template_requires_ranked_risks(checklists: ChecklistProvider) -> None:
     summary = builder.build(ranked, [_similar(1, 0.5, DT)], checklists.all())
     assert len(summary.recommended_actions) == 6
     assert summary.key_risks[0].cited_incident_ids == [1]
+
+
+def test_offline_fallback_not_cached_and_llm_retried(
+    make_service: Factory, similar_search: SimilarIncidentSearch, fakes: SimpleNamespace
+) -> None:
+    """After an LLM failure, an identical request calls the LLM again and gets the LLM summary."""
+    ids = [s.incident.incident_id for s in similar_search.search(TEXT, k=5)][:1]
+    llm = fakes.ScriptedLLM(error=LLMUnavailableError("down"))
+    service = make_service(llm=llm)
+    first = service.assess(AssessmentRequest(description=TEXT, k=5))
+    assert first.mode is AnswerMode.OFFLINE
+    llm.error = None
+    llm.value = _summary_value(ids, SAFETY)
+    second = service.assess(AssessmentRequest(description=TEXT, k=5))
+    assert len(llm.calls) == 2
+    assert second.mode is AnswerMode.LLM
+    assert service.assess(AssessmentRequest(description=TEXT, k=5)) is second
+
+
+class _SwappingProvider:
+    """ActiveModelProvider returning a different model on every call."""
+
+    def __init__(self, models: list[Any]) -> None:
+        """Store the models to hand out in order (last one repeats)."""
+        self._models = models
+        self.calls = 0
+
+    def current(self) -> Any:
+        """Return the next model."""
+        model = self._models[min(self.calls, len(self._models) - 1)]
+        self.calls += 1
+        return model
+
+
+def test_model_read_once_per_request(
+    similar_search: SimilarIncidentSearch,
+    checklists: ChecklistProvider,
+    db: Database,
+    cache: CacheService,
+    versions: DataVersionProvider,
+    clock: Any,
+    fakes: SimpleNamespace,
+) -> None:
+    """A model swap mid-request cannot mix versions: one model is used for key and compute."""
+    old = fakes.FixedModel({DT: 0.9}, version="aaa111")
+    new = fakes.FixedModel({SAFETY: 0.9}, version="bbb222")
+    provider = _SwappingProvider([old, new])
+    service = RiskAssessmentService(
+        similar_search,
+        provider,
+        checklists,
+        fakes.ScriptedLLM(available=False),
+        db,
+        cache,
+        versions,
+        clock=clock,
+    )
+    result = service.assess(AssessmentRequest(description=TEXT, k=5))
+    assert provider.calls == 1
+    assert result.model_version == "aaa111"
+    assert (old.calls, new.calls) == (1, 0)

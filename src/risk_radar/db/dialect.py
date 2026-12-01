@@ -20,7 +20,7 @@ from risk_radar.core.errors import (
 )
 from risk_radar.core.hashing import sha256_hex
 from risk_radar.core.logging import get_logger, kv
-from risk_radar.db.session import Database
+from risk_radar.db.session import Database, db_error_details
 
 _logger = get_logger(__name__)
 
@@ -157,7 +157,9 @@ class AdvisoryLocks:
         try:
             conn = self._db.engine.connect()
         except SQLAlchemyError as exc:
-            raise DatabaseError("cannot open lock connection", details={"error": str(exc)}) from exc
+            raise DatabaseError(
+                "cannot open lock connection", details=db_error_details(exc)
+            ) from exc
         try:
             try:
                 got = conn.execute(
@@ -165,7 +167,7 @@ class AdvisoryLocks:
                     {"name": lock_name, "timeout": timeout_seconds},
                 ).scalar()
             except SQLAlchemyError as exc:
-                raise DatabaseError("GET_LOCK failed", details={"error": str(exc)}) from exc
+                raise DatabaseError("GET_LOCK failed", details=db_error_details(exc)) from exc
             if got != 1:
                 raise IngestionLockedError(
                     "lock is held by another process",

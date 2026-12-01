@@ -26,3 +26,17 @@ def test_incidents_has_fulltext_index(mysql_db: Database) -> None:
             text("SHOW INDEX FROM incidents WHERE Index_type = 'FULLTEXT'")
         ).fetchall()
     assert {row[4] for row in rows} == {"title", "description"}
+
+
+def test_slug_columns_use_binary_collation(mysql_db: Database) -> None:
+    """Slug keys compare exactly (accent/case-sensitive), matching the bulk-sync planner."""
+    with mysql_db.engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT table_name, column_name, collation_name FROM information_schema.columns "
+                "WHERE table_schema = DATABASE() AND column_name IN "
+                "('slug', 'canonical_slug', 'organization_slug')"
+            )
+        ).fetchall()
+    assert len(rows) == 3
+    assert {row[2] for row in rows} == {"utf8mb4_bin"}

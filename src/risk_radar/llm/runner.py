@@ -20,6 +20,7 @@ from risk_radar.core.errors import (
     InputValidationError,
     LLMFormatError,
     LLMRefusalError,
+    OperationTimeoutError,
     RiskRadarError,
 )
 from risk_radar.core.hashing import fingerprint
@@ -88,6 +89,7 @@ class StructuredOutputRunner:
         self._breaker = breaker
         self._transport_retry = transport_retry
         self._format_retries = format_retries
+        self._max_concurrency = max_concurrency
         self._semaphore = threading.BoundedSemaphore(max_concurrency)
         self._cache_ttl = cache_ttl
         self._max_output_tokens = max_output_tokens
@@ -235,7 +237,7 @@ class StructuredOutputRunner:
 
             attempt_start = time.perf_counter()
             try:
-                raw = self._call(conversation, fmt)
+                raw = self._call(conversation, fmt, purpose)
             except CircuitOpenError as exc:
                 record(AttemptStatus.CIRCUIT_OPEN, _ms_since(attempt_start), error=exc.to_dict())
                 raise
@@ -327,9 +329,20 @@ class StructuredOutputRunner:
         )
         self._safe_store(partial(self._store.record_attempt, rec), "record_attempt", purpose)
 
-    def _call(self, conversation: Sequence[LLMMessage], fmt: JsonSchemaFormat) -> LLMRawResponse:
+    def _call(
+        self, conversation: Sequence[LLMMessage], fmt: JsonSchemaFormat, purpose: str
+    ) -> LLMRawResponse:
         """One bounded, breaker-guarded, transport-retried completion."""
-        with self._semaphore:
+        if not self._semaphore.acquire(timeout=self._lock_timeout):
+            raise OperationTimeoutError(
+                "timed out waiting for an LLM concurrency slot",
+                details={
+                    "purpose": purpose,
+                    "max_concurrency": self._max_concurrency,
+                    "timeout_seconds": self._lock_timeout,
+                },
+            )
+        try:
             return self._breaker.call(
                 lambda: self._transport_retry.call(
                     lambda: self._client.complete(
@@ -341,6 +354,8 @@ class StructuredOutputRunner:
                     logger=_logger,
                 )
             )
+        finally:
+            self._semaphore.release()
 
 
 def _ms_since(start: float) -> int:

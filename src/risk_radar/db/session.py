@@ -47,6 +47,14 @@ def _enable_sqlite_foreign_keys(engine: Engine) -> None:
         cursor.close()
 
 
+def db_error_details(exc: BaseException) -> dict[str, object]:
+    """Return safe error details: exception type and driver error code, never SQL or values."""
+    orig = getattr(exc, "orig", None) or exc
+    args = getattr(orig, "args", ())
+    code = args[0] if args and isinstance(args[0], int) else None
+    return {"error_type": type(orig).__name__, "code": code}
+
+
 class Database:
     """Owns the engine and session factory; hands out one session per unit of work."""
 
@@ -73,6 +81,7 @@ class Database:
             pool_timeout=settings.pool_timeout_seconds,
             pool_pre_ping=True,
             echo=settings.echo_sql,
+            hide_parameters=True,
             connect_args={
                 "connect_timeout": settings.connect_timeout_seconds,
                 "read_timeout": settings.read_timeout_seconds,
@@ -90,6 +99,7 @@ class Database:
             url,
             connect_args={"check_same_thread": False},
             poolclass=StaticPool if url in ("sqlite://", "sqlite:///:memory:") else None,
+            hide_parameters=True,
         )
         _enable_sqlite_foreign_keys(engine)
         return cls(engine, session_hooks=session_hooks)
@@ -114,18 +124,20 @@ class Database:
         except StaleDataError as exc:
             session.rollback()
             raise ConflictError(
-                "row was modified concurrently; reload and retry", details={"error": str(exc)}
+                "row was modified concurrently; reload and retry",
+                details={"error_type": type(exc).__name__},
             ) from exc
         except RiskRadarError:
             session.rollback()
             raise
         except OperationalError as exc:
             session.rollback()
-            raise DatabaseError("database operation failed", details={"error": str(exc)}) from exc
+            _logger.warning("database operation failed", extra=kv(**db_error_details(exc)))
+            raise DatabaseError("database operation failed", details=db_error_details(exc)) from exc
         except SQLAlchemyError as exc:
             session.rollback()
             raise DatabaseError(
-                "database error", details={"error": str(exc)}, retryable=False
+                "database error", details=db_error_details(exc), retryable=False
             ) from exc
         except BaseException:
             session.rollback()
@@ -138,7 +150,7 @@ class Database:
         try:
             Base.metadata.create_all(self._engine, checkfirst=True)
         except SQLAlchemyError as exc:
-            raise DatabaseError("schema creation failed", details={"error": str(exc)}) from exc
+            raise DatabaseError("schema creation failed", details=db_error_details(exc)) from exc
         _logger.info(
             "database schema ensured",
             extra=kv(dialect=self.dialect_name, tables=len(Base.metadata.tables)),
@@ -150,7 +162,7 @@ class Database:
             with self._engine.connect() as conn:
                 conn.execute(text("SELECT 1"))
         except SQLAlchemyError as exc:
-            raise DatabaseError("database unreachable", details={"error": str(exc)}) from exc
+            raise DatabaseError("database unreachable", details=db_error_details(exc)) from exc
 
     def dispose(self) -> None:
         """Close every pooled connection."""

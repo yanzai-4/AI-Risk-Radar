@@ -23,7 +23,8 @@ the query and calls `search(vector, limit, filters)`.
   documents use batched `passage_embed`.
 - One collection per model and dimension (`incidents__bge-small-en-v1_5__384`), COSINE distance, payload indexes
   on `year`, `mit_risk_domain`, `deployers`, `is_deleted`. `ensure_collection` is idempotent.
-- Point id = incident id. `upsert` always writes `is_deleted=False`; `mark_deleted` is a soft delete via payload.
+- Point id = incident id. `upsert` always writes `is_deleted=False`; `mark_deleted` is a soft delete via payload
+  that also blanks `content_hash` (`content_hashes` reports `""`), so a restored incident is always re-upserted.
   `search` and `count()` always exclude deleted points; `count(include_deleted=True)` does not.
 
 ## Errors
@@ -31,4 +32,4 @@ the query and calls `search(vector, limit, filters)`.
 - Qdrant/httpx failures → `VectorStoreError` (connection problems and 5xx retryable, 4xx not), retried by the
   injected `RetryPolicy`.
 
-Last updated: v0.0.5
+Last updated: v0.0.12

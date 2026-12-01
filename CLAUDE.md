@@ -13,6 +13,7 @@ Read these first, every session: `PLAN.md` (design authority, Chinese), `PROGRES
 - Unit tests (no services): `.venv/Scripts/python.exe -m pytest`
 - Integration tests: `.venv/Scripts/python.exe -m pytest -m integration` (they only touch the `risk_radar_test` database, the `neo4j-test` container and throw-away Qdrant collections — never application data).
 - Lint: `.venv/Scripts/python.exe -m ruff check src tests` and `ruff format --check src tests`
+- Remote: `origin` = https://github.com/yanzai-4/cs5130-ai-risk-radar (PUBLIC). Push `main` after each committed step; run a secret scan first (`git ls-files` must not list `.env`, `data/`, `logs/`, `artifacts/`).
 
 ## Code rules
 - SOLID; services depend on Protocols/ABCs; only `container.py` wires concrete classes.

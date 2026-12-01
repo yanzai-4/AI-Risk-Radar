@@ -140,6 +140,19 @@ def test_breaker_ignores_non_availability_errors() -> None:
     assert breaker.state is CircuitState.CLOSED
 
 
+def test_breaker_ignores_permanent_external_errors() -> None:
+    """Non-retryable dependency errors (e.g. one rejected request) never open the circuit."""
+    breaker = CircuitBreaker("t", failure_threshold=1, clock=_FakeClock())
+
+    def rejected() -> None:
+        raise ExternalServiceError("400 bad request", retryable=False)
+
+    for _ in range(3):
+        with pytest.raises(ExternalServiceError):
+            breaker.call(rejected)
+    assert breaker.state is CircuitState.CLOSED
+
+
 def test_run_with_timeout_returns_and_propagates_context() -> None:
     """The callable runs in the pool with the caller's context."""
     from risk_radar.core.resilience import run_with_timeout

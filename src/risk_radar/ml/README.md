@@ -24,7 +24,8 @@ Risk-domain text classifiers: candidate comparison, training, model registry and
 
 ## Invariants
 - Classes with fewer than `cv_folds` samples are dropped (WARNING, listed in `dropped_labels`); blank labels are ignored.
-- `training_fingerprint` = fingerprint of rows sorted by incident_id as `(incident_id, label, sha256(text))`.
+- `training_fingerprint` = fingerprint of the rows sorted by incident_id `(incident_id, label, sha256(text))` plus
+  candidates (names + params), cv_folds, random_state and `library_versions()`; any change forces retraining.
 - Version = first 16 hex of fingerprint(training_fingerprint, best name, best params, sklearn version):
   same data gives the same version and identical probabilities.
 - Artifacts are loaded only from `models_dir`, and the embedded version must equal the requested one.
@@ -33,4 +34,4 @@ Risk-domain text classifiers: candidate comparison, training, model registry and
 - Missing training columns → `DataQualityError`; empty frame, no labelled rows or < 2 usable classes → `InputValidationError`.
 - Unknown version or missing artifact file → `NotFoundError`; unreadable/mismatched artifact → `DataQualityError`.
 
-Last updated: v0.0.7
+Last updated: v0.0.12

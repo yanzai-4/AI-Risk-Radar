@@ -21,7 +21,7 @@ from risk_radar.core.logging import get_logger, kv, log_duration
 from risk_radar.db.audit import AuditRecord, build_audit_rows, insert_audit_rows, natural_key_of
 from risk_radar.db.base import Base, IngestedMixin, SoftDeleteMixin
 from risk_radar.db.models import SNAPSHOT_TABLES
-from risk_radar.db.session import Database
+from risk_radar.db.session import Database, db_error_details
 from risk_radar.domain.enums import AuditAction
 from risk_radar.ingestion.schema import CONTENT_HASH, FRAME_SPECS, CleanSnapshot, frame_to_records
 
@@ -118,7 +118,8 @@ class BulkSynchronizer:
                 raise
             except SQLAlchemyError as exc:
                 raise DatabaseError(
-                    "bulk sync failed", details={"table": table.name, "error": str(exc)}
+                    "bulk sync failed",
+                    details={"table": table.name, **db_error_details(exc)},
                 ) from exc
             result.update(stats.to_dict())
         return stats

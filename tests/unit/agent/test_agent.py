@@ -19,9 +19,11 @@ from risk_radar.agent.service import ChatService
 from risk_radar.agent.tools import ToolResult
 from risk_radar.core.context import bind_context, current_request_id
 from risk_radar.core.errors import (
+    CircuitOpenError,
     InputValidationError,
     LLMFormatError,
     NotFoundError,
+    OperationTimeoutError,
     RiskRadarError,
 )
 from risk_radar.domain.enums import AnswerMode
@@ -301,3 +303,64 @@ def test_chat_service_rejects_invalid_input(chat: ChatService) -> None:
     with pytest.raises(InputValidationError):
         chat.messages(session_id, limit=0)
     assert chat.messages(session_id) == []
+
+
+class _BrokenAgent:
+    """Agent fake that fails once, then delegates."""
+
+    def __init__(self, inner) -> None:
+        """Wrap a real agent."""
+        self._inner = inner
+        self.fail = True
+        self.histories: list[list[dict]] = []
+
+    def respond(self, question, history=()):
+        """Record history, then fail or delegate."""
+        self.histories.append(list(history))
+        if self.fail:
+            raise RiskRadarError("database down")
+        return self._inner.respond(question, history)
+
+
+def test_agent_failure_persists_nothing(fakes, executor, sqlite_db) -> None:
+    """A failing agent stores no messages; the next send sees unchanged history."""
+    registry = _search_registry(fakes)
+    inner = _agent(
+        registry, HeuristicPlanner(registry, max_actions=3), TemplateAnswerComposer(), executor
+    )
+    broken = _BrokenAgent(inner)
+    service = ChatService(sqlite_db, broken, history_turns=4)
+    session_id = service.create_session()
+    with pytest.raises(RiskRadarError, match="database down"):
+        service.send(session_id, "first")
+    assert service.messages(session_id) == []
+    broken.fail = False
+    service.send(session_id, "second")
+    assert broken.histories[1] == []
+    assert next((m.role, m.content) for m in service.messages(session_id)) == ("user", "second")
+
+
+def test_successful_send_stores_two_rows_in_order(chat: ChatService) -> None:
+    """One send stores exactly the user then the assistant message."""
+    session_id = chat.create_session()
+    turn = chat.send(session_id, "hello")
+    messages = chat.messages(session_id)
+    assert [m.role for m in messages] == ["user", "assistant"]
+    assert messages[1].message_id == turn.message_id
+
+
+@pytest.mark.parametrize(
+    "error",
+    [OperationTimeoutError("llm slow"), CircuitOpenError("circuit open")],
+)
+def test_llm_timeout_or_open_circuit_falls_back(fakes, executor, error) -> None:
+    """Timeouts and open circuits in both LLM calls degrade to heuristic plan + offline answer."""
+    port = fakes.ScriptedPort({"chat_plan": [error], "chat_answer": [error]})
+    registry = _search_registry(fakes)
+    agent = _agent(
+        registry, LLMQueryPlanner(port, registry, max_actions=3), LLMAnswerComposer(port), executor
+    )
+    reply = agent.respond("q")
+    assert reply.planner == "heuristic"
+    assert reply.mode is AnswerMode.OFFLINE
+    assert len(reply.warnings) == 2

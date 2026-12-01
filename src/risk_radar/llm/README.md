@@ -24,7 +24,8 @@ Validated, cached, retried structured outputs from OpenAI (`gpt-6.2-sol`, Respon
 4. Single-flight per key (`KeyedLock`), caches re-checked inside the lock: identical concurrent requests call the
    LLM once.
 5. Up to `1 + format_retries` attempts. Each attempt runs inside a bounded semaphore (`max_concurrency`) as
-   `breaker.call(transport_retry.call(client.complete))`.
+   `breaker.call(transport_retry.call(client.complete))`. Waiting for a slot is bounded by `lock_timeout_seconds`;
+   on expiry the attempt is recorded as `transport_error` and `OperationTimeoutError` is raised.
    - Transport failures / open circuit: recorded (`transport_error` / `circuit_open`) and re-raised; not format retries.
    - Refusal: recorded, `LLMRefusalError`, no retry.
    - Incomplete, empty, invalid JSON, schema or validator failure: recorded, then the next attempt appends the
@@ -41,4 +42,4 @@ Validated, cached, retried structured outputs from OpenAI (`gpt-6.2-sol`, Respon
   restored); `touch_hit` is an atomic SQL increment; `record_attempt` is append-only and tagged with
   actor/request_id/run_id from `core.context`. No physical deletes.
 
-Last updated: v0.0.6
+Last updated: v0.0.12

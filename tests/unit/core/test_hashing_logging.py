@@ -74,7 +74,7 @@ def test_log_duration_logs_error_and_reraises(logs_dir: Path) -> None:
     logger = get_logger("test.duration")
     with pytest.raises(RuntimeError), log_duration(logger, "explode", step="x"):
         raise RuntimeError("boom")
-    errors = _read_json_lines(logs_dir / "error.jsonl")
+    errors = _read_json_lines(logs_dir / "app-error.jsonl")
     assert errors[-1]["level"] == "ERROR"
     assert "boom" in errors[-1]["exception"]
     assert errors[-1]["fields"]["error_type"] == "RuntimeError"
