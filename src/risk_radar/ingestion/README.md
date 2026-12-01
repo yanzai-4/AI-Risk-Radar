@@ -16,9 +16,12 @@ frames (contract in `schema.py`, owned by the main thread).
     hash mismatch.
   - `SnapshotExtractor.extract(archive, out_dir, members=REQUIRED_CSVS)`: streams the bz2 tar,
     matches members by basename only (archive paths are never trusted), skips targets that already
-    exist with the member size, writes temp file + rename.
+    exist with the member size, writes temp file + rename. With `archive_sha256=` it writes
+    `out_dir/.extract-manifest.json` (`archive_sha256`, member sizes) atomically and, on later calls,
+    returns immediately without opening the archive when hash and all file sizes still match;
+    a corrupt or stale manifest logs WARNING and triggers a full extraction.
   - `SnapshotSource(catalog, downloader, extractor, raw_dir).acquire(id)` → `AcquiredSnapshot`,
-    CSVs land in `raw_dir/<id>/`.
+    CSVs land in `raw_dir/<id>/`; passes the archive hash to the extractor and exposes `archive_url`.
 - `readers.py` — `AiidCsvReader`: one method per file, all cells as `string` (blank → NA),
   required-column check; `reports(path, chunksize=2000)` reads only the used columns (never `text`).
 - `aliases.py` + `aliases.yaml` — `AliasResolver`: one-hop slug → canonical slug map
@@ -70,4 +73,4 @@ frames (contract in `schema.py`, owned by the main thread).
 - Bad snapshot id → `InputValidationError`; unreadable alias file → `ConfigurationError`.
 - Missing CSV columns, missing/corrupt archive members, missing CSV paths → `DataQualityError`.
 
-Last updated: v0.0.3
+Last updated: v0.0.10

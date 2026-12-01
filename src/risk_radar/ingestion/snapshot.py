@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -35,6 +36,7 @@ REQUIRED_CSVS: tuple[str, ...] = (
     "duplicates.csv",
 )
 
+MANIFEST_NAME = ".extract-manifest.json"
 SNAPSHOT_ID_RE = re.compile(r"^\d{14}$")
 ARCHIVE_LINK_RE = re.compile(r"https?://[^\"'\s<>]+/backup-(\d{14})\.tar\.bz2")
 USER_AGENT = "risk-radar/ingestion (+https://incidentdatabase.ai)"
@@ -82,6 +84,7 @@ class AcquiredSnapshot:
     sha256: str
     size_bytes: int
     csv_paths: dict[str, Path] = field(default_factory=dict)
+    archive_url: str = ""
 
 
 def _translate_status(response: httpx.Response, operation: str) -> None:
@@ -277,11 +280,20 @@ class SnapshotExtractor:
     """Extracts selected members from a bz2 tar by basename, idempotently."""
 
     def extract(
-        self, archive_path: Path, out_dir: Path, members: Iterable[str] = REQUIRED_CSVS
+        self,
+        archive_path: Path,
+        out_dir: Path,
+        members: Iterable[str] = REQUIRED_CSVS,
+        *,
+        archive_sha256: str | None = None,
     ) -> dict[str, Path]:
         """Extract the wanted members into `out_dir`; raise DataQualityError if any is missing."""
         wanted = set(members)
         out_dir.mkdir(parents=True, exist_ok=True)
+        if archive_sha256 is not None:
+            cached = self._manifest_hit(out_dir, wanted, archive_sha256)
+            if cached is not None:
+                return cached
         found: dict[str, Path] = {}
         with log_duration(_logger, "snapshot.extract", archive=str(archive_path)) as result:
             try:
@@ -301,7 +313,56 @@ class SnapshotExtractor:
                     "archive is missing required members", details={"missing": missing}
                 )
             result.update(members=len(found))
+        if archive_sha256 is not None:
+            self._write_manifest(out_dir, archive_sha256, found)
         return found
+
+    @staticmethod
+    def _manifest_hit(out_dir: Path, wanted: set[str], sha256: str) -> dict[str, Path] | None:
+        """Return the extracted paths when the manifest proves they are current, else None."""
+        manifest = out_dir / MANIFEST_NAME
+        if not manifest.exists():
+            return None
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            recorded = {str(k): int(v) for k, v in data["members"].items()}
+            recorded_sha = str(data["archive_sha256"])
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            _logger.warning(
+                "corrupt extraction manifest, extracting again",
+                extra=kv(manifest=str(manifest), error=str(exc)),
+            )
+            return None
+        stale = [
+            name
+            for name in sorted(wanted)
+            if name not in recorded
+            or not (out_dir / name).is_file()
+            or (out_dir / name).stat().st_size != recorded[name]
+        ]
+        if recorded_sha != sha256 or stale:
+            _logger.warning(
+                "extraction manifest mismatch, extracting again",
+                extra=kv(manifest=str(manifest), sha_match=recorded_sha == sha256, stale=stale),
+            )
+            return None
+        _logger.debug("extraction manifest hit", extra=kv(manifest=str(manifest)))
+        return {name: out_dir / name for name in sorted(wanted)}
+
+    @staticmethod
+    def _write_manifest(out_dir: Path, sha256: str, found: dict[str, Path]) -> None:
+        """Atomically record the archive hash and extracted member sizes."""
+        payload = {
+            "archive_sha256": sha256,
+            "members": {name: path.stat().st_size for name, path in sorted(found.items())},
+        }
+        target = out_dir / MANIFEST_NAME
+        tmp = target.with_name(f"{target.name}.{uuid.uuid4().hex}.tmp")
+        try:
+            tmp.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+            os.replace(tmp, target)
+        finally:
+            tmp.unlink(missing_ok=True)
 
     @staticmethod
     def _write_member(tar: tarfile.TarFile, member: tarfile.TarInfo, target: Path) -> Path:
@@ -342,7 +403,9 @@ class SnapshotSource:
         """Download (or reuse) and extract the snapshot's required CSVs."""
         ref = self._catalog.ref(snapshot_id)
         archive = self._downloader.download(ref, self._raw_dir)
-        paths = self._extractor.extract(archive.path, self._raw_dir / snapshot_id)
+        paths = self._extractor.extract(
+            archive.path, self._raw_dir / snapshot_id, archive_sha256=archive.sha256
+        )
         return AcquiredSnapshot(
-            snapshot_id, archive.path, archive.sha256, archive.size_bytes, paths
+            snapshot_id, archive.path, archive.sha256, archive.size_bytes, paths, ref.archive_url
         )

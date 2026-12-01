@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import logging
 import tarfile
 from collections.abc import Callable
@@ -304,3 +305,95 @@ def test_source_acquire(tmp_path: Path) -> None:
     assert acquired.sha256 == hashlib.sha256(archive_bytes).hexdigest()
     assert acquired.csv_paths["reports.csv"].parent == tmp_path / "raw" / SID
     assert str(server.requests[0].url) == URL
+    assert acquired.archive_url == URL
+    assert (tmp_path / "raw" / SID / ".extract-manifest.json").exists()
+
+
+def _forbid_tar_open(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make any tarfile.open call fail the test."""
+
+    def boom(*args: object, **kwargs: object) -> None:
+        """Fail on archive access."""
+        raise AssertionError("archive was opened")
+
+    monkeypatch.setattr(tarfile, "open", boom)
+
+
+def _extract_with_manifest(tmp_path: Path) -> tuple[Path, Path]:
+    """Extract a test archive with a sha so the manifest is written; return (archive, out)."""
+    archive = _make_tar(tmp_path / "a.tar.bz2", _all_members())
+    out = tmp_path / "out"
+    SnapshotExtractor().extract(archive, out, archive_sha256="abc")
+    return archive, out
+
+
+def test_manifest_hit_skips_archive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A matching manifest returns the paths without opening the archive."""
+    archive, out = _extract_with_manifest(tmp_path)
+    manifest = json.loads((out / ".extract-manifest.json").read_text())
+    assert manifest["archive_sha256"] == "abc"
+    assert manifest["members"]["duplicates.csv"] == len(b"data of duplicates.csv")
+    _forbid_tar_open(monkeypatch)
+    paths = SnapshotExtractor().extract(archive, out, archive_sha256="abc")
+    assert paths == {name: out / name for name in REQUIRED_CSVS}
+
+
+def _counting_open(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """Count tarfile.open calls while delegating to the real function."""
+    calls: list[int] = []
+    real = tarfile.open
+
+    def counting(*args: object, **kwargs: object) -> tarfile.TarFile:
+        """Record and delegate one open."""
+        calls.append(1)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(tarfile, "open", counting)
+    return calls
+
+
+def test_manifest_sha_mismatch_reextracts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A different archive hash re-extracts and rewrites the manifest."""
+    archive, out = _extract_with_manifest(tmp_path)
+    calls = _counting_open(monkeypatch)
+    SnapshotExtractor().extract(archive, out, archive_sha256="def")
+    assert len(calls) == 1
+    assert json.loads((out / ".extract-manifest.json").read_text())["archive_sha256"] == "def"
+
+
+@pytest.mark.parametrize("damage", ["delete", "resize"])
+def test_manifest_stale_file_reextracts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, damage: str
+) -> None:
+    """A deleted or resized extracted file forces a real extraction that restores it."""
+    archive, out = _extract_with_manifest(tmp_path)
+    target = out / "reports.csv"
+    if damage == "delete":
+        target.unlink()
+    else:
+        target.write_bytes(b"x")
+    calls = _counting_open(monkeypatch)
+    SnapshotExtractor().extract(archive, out, archive_sha256="abc")
+    assert len(calls) == 1
+    assert target.read_bytes() == b"data of reports.csv"
+
+
+def test_corrupt_manifest_reextracts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """An unparseable manifest triggers extraction and is rewritten."""
+    archive, out = _extract_with_manifest(tmp_path)
+    (out / ".extract-manifest.json").write_text("{not json")
+    calls = _counting_open(monkeypatch)
+    SnapshotExtractor().extract(archive, out, archive_sha256="abc")
+    assert len(calls) == 1
+    assert json.loads((out / ".extract-manifest.json").read_text())["archive_sha256"] == "abc"
+
+
+def test_no_sha_ignores_manifest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without archive_sha256 the archive is always scanned and no manifest is written."""
+    archive = _make_tar(tmp_path / "a.tar.bz2", _all_members())
+    out = tmp_path / "out"
+    calls = _counting_open(monkeypatch)
+    SnapshotExtractor().extract(archive, out)
+    SnapshotExtractor().extract(archive, out)
+    assert len(calls) == 2
+    assert not (out / ".extract-manifest.json").exists()
