@@ -1,0 +1,9 @@
+# Organization slug aliases: raw AIID slug -> canonical slug.
+# Only add an alias when the data shows two slugs for the same legal entity.
+aliases:
+  # Facebook, Inc. renamed itself Meta Platforms in 2021; AIID lists both as deployers/developers.
+  facebook: meta
+  # Same company as `twitter`, recorded after the 2023 rebrand with the old name in parentheses.
+  x-(twitter): twitter
+  # Same entity as `amazon-web-services`; the acronym was appended in parentheses.
+  amazon-web-services-(aws): amazon-web-services

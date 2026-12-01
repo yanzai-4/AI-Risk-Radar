@@ -1,0 +1,298 @@
+Namespace,Incident ID,Published,Known AI Goal,Known AI Goal Snippets,Known AI Goal Classification Discussion,Potential AI Goal,Potential AI Goal Snippets,Potential AI Goal Classification Discussion,Known AI Technology,Known AI Technology Snippets,Known AI Technology Classification Discussion,Potential AI Technology,Potential AI Technology Snippets,Potential AI Technology Classification Discussion,Known AI Technical Failure,Known AI Technical Failure Snippets,Known AI Technical Failure Classification Discussion,Potential AI Technical Failure,Potential AI Technical Failure Snippets,Potential AI Technical Failure Classification Discussion
+GMF,1,True,"Content Recommendation, Content Search, Hate Speech Detection, NSFW Content Detection","Snippet Text: An off-brand Paw Patrol video called ""Babies Pretend to Die Suicide"" features several disturbing scenarios.
+The YouTube Kids app filters out most - but not all - of the disturbing videos.
+
+Before any video appears in the YouTube Kids app, it's filtered by algorithms that are supposed to identify appropriate children's content
+YouTube also has a team of human moderators that review any videos flagged in the main YouTube app by volunteer Contributors (users who flag inappropriate content) or by systems that identify recognizable children's characters in the questionable video.
+Many of those views came from YouTube's ""up next"" and ""recommended"" video section that appears while watching any video. YouTube's algorithms attempt to find videos that you may want to watch based on the video you chose to watch first
+If you don't pick another video to watch after the current video ends, the ""up next"" video will automatically play.
+
+Related Classifications: Content Recommendation, Content Search
+",,,,,"Content-based Filtering, Collaborative Filtering","Snippet Text: If you searched for ""moon landing"" on YouTube Kids, three videos appeared that claim that the moon landing was hoaxed. All three videos have since been hidden by YouTube after we informed it of the issue.
+Related Classifications: Content-based Filtering
+",,"Classification, Ensemble Aggregation, Distributional Learning","Snippet Text: 
+Part of YouTube’s plan is to increase human moderation and tweak its algorithm, “training machine-learning technology across other challenging content areas, including child safety and hate speech.” YouTube will also cut down on channels that receive monetization and advertisements attached to these videos. Since YouTube Kids also includes ads — many of which, Golin says, aren’t child appropriate — this will affect channels and videos on the platform.
+Related Classifications: Ensemble Aggregation
+","Classification: Appropriateness could arise by appropriateness classifiers
+
+Ensemble Aggregation: In cases where  ""child-appropriateness"" measure arises from multiple marginal detectors of-related subclasses (e.g. violent, adult, political themes)","Tuning Issues, Lack of Adversarial Robustness, Adversarial Data","Snippet Text: 
+Part of YouTube’s plan is to increase human moderation and tweak its algorithm, “training machine-learning technology across other challenging content areas, including child safety and hate speech.” YouTube will also cut down on channels that receive monetization and advertisements attached to these videos. Since YouTube Kids also includes ads — many of which, Golin says, aren’t child appropriate — this will affect channels and videos on the platform.
+Related Classifications: Tuning Issues
+, Snippet Text: ""Recommendations are designed to optimize watch time, there is no reason that it shows content that is actually good for kids. 
+Related Classifications: Tuning Issues
+, Snippet Text: On YouTube today, children are being exploited for money. YouTubers with channels specifically marketed toward children are cranking out videos to provide kids with loads of content to consume, as each video around 16 minutes long. (Which is the sweet spot for maximum ad revenue.) Frankly, YouTubers are practically begging their viewers to “smash” that like button and comment on their videos.
+I spent a weekend babysitting my brother’s children and they spent most of that time watching channels like Chad Wild Clay. He would ask a question like, “Who is going to win this game?” ask kids to comment their predictions in the comments and then proceed to play the game, giving the kids the answer in the same video. He’d do that same thing several times throughout the video.
+
+What’s the point of the interactive bits if they can just skip ahead and get their answers without commenting at all? It’s simple: the more engagement the video gets, the more likely it is to be picked up by YouTube’s recommendation algorithm, thus bringing in more traffic and more money.
+Related Classifications: Tuning Issues
+Snippet Discussion: Recommendation training / video ranking is utilizing likes and engagement too much.
+, Snippet Text: Conspiracy videos also appear when children search for popular conspiracy theories. Searches for ""chemtrails,"" ""flat earth,"" and ""nibiru"" are all allowed in the app. However, it's (hopefully) unlikely that children are regularly watching these videos unless they appear as suggestions on more popular content in the app.
+
+The conspiracy videos didn't just appear in searches or suggested videos, either. After watching several conspiracy videos, the top recommended video on the home page of YouTube Kids was a conspiracy theory about aliens on the moon:
+Related Classifications: Tuning Issues
+, Snippet Text: The first line of defense for YouTube Kids are algorithmic filters. After that, there is a team of humans that review videos which have been flagged. If a video with recognizable children’s characters gets flagged in YouTube’s main app, which is much larger than the Kids app, it will be sent to the policy review team. YouTube says it has thousands of people working around the clock in different time zones to review flagged content. If the review finds the video is in violation of the new policy, it will be age restrictied, automatically blocking it from showing up in the Kids app. YouTube says it typically takes at least a few days for content to make its way from YouTube proper to YouTube Kids, and the hope is that within that window, users will flag anything potentially disturbing to children. YouTube also has a team of volunteer moderators, which it calls Contributors, looking for inappropriate content. YouTube says it will start training its review team on the new policy and it should be live within a few weeks. 
+It normally takes five days for supposedly child-friendly content like cartoons to get from YouTube to YouTube Kids. Within that window it is hoped users and a specially-trained team will flag disturbing content.
+
+
+
+Related Classifications: Lack of Adversarial Robustness, Adversarial Data
+","Tuning Issues: Default classification, in cases where the poor consideration of child -appropriateness context information does not fall under current subclasses of this classification.","Concept Drift, Generalization Failure, Misconfigured Aggregation, Distributional Bias, Misaligned Objective","Snippet Text: “From a child standpoint, the problem is not fixable,” Golin said. “The YouTube model has created something, which is so vast, but there are 400 hours of content are uploaded every minute. It’s simply too big. 
+Related Classifications: Concept Drift, Generalization Failure
+, Snippet Text: ""There are vast, vast numbers of these videos,"" Bridle said. ""Channel after channel after channel of similar content, churned out at the rate of hundreds of new videos every week. Industrialized nightmare production.""
+Related Classifications: Generalization Failure
+, Snippet Text: 
+Part of YouTube’s plan is to increase human moderation and tweak its algorithm, “training machine-learning technology across other challenging content areas, including child safety and hate speech.” YouTube will also cut down on channels that receive monetization and advertisements attached to these videos. Since YouTube Kids also includes ads — many of which, Golin says, aren’t child appropriate — this will affect channels and videos on the platform.
+Related Classifications: Misconfigured Aggregation
+, Snippet Text: ""Recommendations are designed to optimize watch time, there is no reason that it shows content that is actually good for kids. 
+Related Classifications: Misconfigured Aggregation, Misaligned Objective
+, Snippet Text: On YouTube today, children are being exploited for money. YouTubers with channels specifically marketed toward children are cranking out videos to provide kids with loads of content to consume, as each video around 16 minutes long. (Which is the sweet spot for maximum ad revenue.) Frankly, YouTubers are practically begging their viewers to “smash” that like button and comment on their videos.
+I spent a weekend babysitting my brother’s children and they spent most of that time watching channels like Chad Wild Clay. He would ask a question like, “Who is going to win this game?” ask kids to comment their predictions in the comments and then proceed to play the game, giving the kids the answer in the same video. He’d do that same thing several times throughout the video.
+
+What’s the point of the interactive bits if they can just skip ahead and get their answers without commenting at all? It’s simple: the more engagement the video gets, the more likely it is to be picked up by YouTube’s recommendation algorithm, thus bringing in more traffic and more money.
+Related Classifications: Misconfigured Aggregation, Misaligned Objective
+Snippet Discussion: Recommendation training / video ranking is utilizing likes and engagement too much.
+","Concept Drift: Concept drift in cases where appropriateness evolves and changes with the passage of time and is culturally determined -- e.g. akin to old messed up disney cartoons.
+
+Generalization Failure: Based on huge dataset size.
+
+Misconfigured Aggregation: In cases where  ""child-appropriateness"" measure arises from multiple marginal detectors of-related subclasses (e.g. violent, adult, political themes)
+
+Misaligned Objective: Recommendation training is using child-appropriateness in its objective in a diminished capacity (as a component with a small contribution), or not at all (completely relying in post-hoc reviewing and filtering by other systems and humans)."
+GMF,72,True,Translation,"Snippet Text: The large number of dialects in use around the world means that Arabic is particularly difficult for machine translation services to handle, and mistakes are a regular occurrence.
+Related Classifications: Translation
+, Snippet Text: Facebook’s translations are entirely powered by AI, and around 4.5 billion translations are made each day across the social network.
+
+Related Classifications: Translation
+","Translation: Presumably the arabic dialect in the text is not represented adequately in the training data, hence the translation performance issues. 
+",,,,"Convolutional Neural Network, Recurrent Neural Network, Distributional Learning","Snippet Text: The error comes after Facebook announced in August that it shifted to neural machine translation, which uses convolutional neural networks (CNNs) and recurrent neural networks (RNNs) to automatically translate content across its site. Many tech companies including Facebook, Google and Microsoft have been pivoting towards neural machine translation and away from phrase-based, pattern-tracking statistical machine translation (SMT) to quicken and improve their translation software.
+Related Classifications: Convolutional Neural Network, Recurrent Neural Network
+, Snippet Text: Machine translation mistakes are a regular occurrence for anyone using AI to translate languages, particularly ones with little relationship. Earlier this month, Chinese social network WeChat apologised after its own machine translation system translated a neutral phrase meaning “black foreigner” as the n-word.
+“When I ran the translator, the n-word came up and I was gobsmacked,” said Ann James, who had been texting back and forth with a friend when the faulty translation appeared.
+Related Classifications: Distributional Learning
+, Snippet Text: The man, a construction worker on the West Bank, posted a picture of himself leaning against a bulldozer like those that have been used in hit-and-run terrorist attacks, with a caption that correctly translates to ""good morning""
+Related Classifications: Distributional Learning
+, Snippet Text: However, AI translation depends on learning from the most common uses of words, and most bi- or multi-lingual speakers find that Google and Facebook translations are very lacking.
+Related Classifications: Distributional Learning
+",,"Intermediate modeling, Classification, Multimodal Learning, Image Classification","Snippet Text: The large number of dialects in use around the world means that Arabic is particularly difficult for machine translation services to handle, and mistakes are a regular occurrence.
+Related Classifications: Intermediate modeling
+, Snippet Text: It was unclear how such a translation error could have been made as there are no apparent similarities between the Arabic expression used for 'good morning' and the phrases in Hebrew or English.
+At the time, Google said its software looks for patterns in hundreds of millions of documents to decide and generate the best translation, but noted that the process is still difficult since the meaning of words depends the context in which they are used.
+Related Classifications: Intermediate modeling
+, Snippet Text: The Guardian explains that Arabic can be particularly difficult to translate due to the sheer number of dialects that are used throughout the world. AI translation mistakes are common, especially when asked to translate specific words in unrelated languages.
+Related Classifications: Intermediate modeling, Classification
+, Snippet Text: The application can translate 40 languages in 1,800 directions (such as French to English, or Japanese to Spanish). 
+Related Classifications: Classification
+, Snippet Text: Artificial intelligence is behind Facebook’s translation feature — when the company switched entirely to its own system last year, the software handled around 2 billion translations a day in 40 languages. Additional options allow users to report bad translations and rate translated text.
+Related Classifications: Classification
+, Snippet Text: The man, a construction worker on the West Bank, posted a picture of himself leaning against a bulldozer like those that have been used in hit-and-run terrorist attacks, with a caption that correctly translates to ""good morning""
+Related Classifications: Multimodal Learning, Image Classification
+, Snippet Text: Israeli police became suspicious of the post since he was standing next to a bulldozer, a vehicle that has been used in earlier terror attacks, the website reported.
+
+
+Related Classifications: Multimodal Learning, Image Classification
+, Snippet Text: The advantage for Facebook in using its own translation system is that it can have more control over people’s news feeds, by understanding the meaning behind text and images. 
+Related Classifications: Multimodal Learning, Image Classification
+","Intermediate modeling: Perhaps intermmediate languages are used (i.e. if no model has been trained to translate X to Y, use X->Z and then Z->Y), which accumulate errors.
+
+Classification: GIven the amount of supported languages for translation, a system must exist to detect the input language and classify amongst supported languages.
+
+Multimodal Learning: If image was also utilized to generate the translation, that would provide additional evidence to the mistranslation.
+
+Image Classification: If multimodal learning is used, perhaps the buldozer was recognized and its extracted keyword contributed to the bias in the NLP domain.","Dataset Imbalance, Distributional Bias","Snippet Text: The large number of dialects in use around the world means that Arabic is particularly difficult for machine translation services to handle, and mistakes are a regular occurrence.
+Related Classifications: Dataset Imbalance
+, Snippet Text: Reports also pointed out that there is only one difference in lettering between the colloquial Arabic phrase for “good morning to you all” and “hurt them.”
+
+
+Related Classifications: Dataset Imbalance
+, Snippet Text: Arabic is considered particularly difficult for many machine translation services due to the large number of different dialects in use around the world, on top of Modern Standard Arabic, the international form of the language.
+Related Classifications: Dataset Imbalance
+, Snippet Text: The Guardian explains that Arabic can be particularly difficult to translate due to the sheer number of dialects that are used throughout the world. AI translation mistakes are common, especially when asked to translate specific words in unrelated languages.
+Related Classifications: Dataset Imbalance
+, Snippet Text: The man, a construction worker on the West Bank, posted a picture of himself leaning against a bulldozer like those that have been used in hit-and-run terrorist attacks, with a caption that correctly translates to ""good morning""
+Related Classifications: Distributional Bias
+, Snippet Text: In the caption, he wrote an Arabic term meaning 'good morning', but a software malfunction translated it to mean 'attack them' in Hebrew and 'hurt them' in English.
+
+
+Related Classifications: Distributional Bias
+, Snippet Text: Israeli police became suspicious of the post since he was standing next to a bulldozer, a vehicle that has been used in earlier terror attacks, the website reported.
+
+
+Related Classifications: Distributional Bias
+, Snippet Text: Machine translation mistakes are a regular occurrence for anyone using AI to translate languages, particularly ones with little relationship. Earlier this month, Chinese social network WeChat apologised after its own machine translation system translated a neutral phrase meaning “black foreigner” as the n-word.
+“When I ran the translator, the n-word came up and I was gobsmacked,” said Ann James, who had been texting back and forth with a friend when the faulty translation appeared.
+Related Classifications: Distributional Bias
+","Dataset Imbalance: Presumably the arabic dialect in the text is not represented adequately in the training data, hence the translation performance issues. 
+
+
+Distributional Bias: Biased language in Western / Israeli media texts about Arabs could build false associations and high priors to terrorism and violence.",Generalization Failure,"Snippet Text: The large number of dialects in use around the world means that Arabic is particularly difficult for machine translation services to handle, and mistakes are a regular occurrence.
+Related Classifications: Generalization Failure
+, Snippet Text: Reports also pointed out that there is only one difference in lettering between the colloquial Arabic phrase for “good morning to you all” and “hurt them.”
+
+
+Related Classifications: Generalization Failure
+, Snippet Text: Arabic is considered particularly difficult for many machine translation services due to the large number of different dialects in use around the world, on top of Modern Standard Arabic, the international form of the language.
+Related Classifications: Generalization Failure
+, Snippet Text: The Guardian explains that Arabic can be particularly difficult to translate due to the sheer number of dialects that are used throughout the world. AI translation mistakes are common, especially when asked to translate specific words in unrelated languages.
+Related Classifications: Generalization Failure
+","Generalization Failure: Perhaps only one (standard arabic) or a few dialects are supported, and one or more language models is used as fallback for all arabic languages."
+GMF,112,True,"Gunshot Detection, Audio Localization","Snippet Text: The system was suppose to become attuned to the way sounds were heard in Troy's streets and differentiate among the brakes of a truck climbing the Hoosic Street hill, from a firecracker, actual shots and any other noise.
+Related Classifications: Gunshot Detection
+, Snippet Text: It was expected to take a full year to fine-tune the acoustic devices so it would pick out the gunshots from other sounds. Tedesco said that never occurred.
+
+Related Classifications: Gunshot Detection
+, Snippet Text: The system records all loud noises, Greene said. The computer uses at least three microphones to locate the gunshot within a 25-meter radius. Then, at SST’s location in Newark, staff reviews each report to make sure the computer flags only gunshots.
+Related Classifications: Audio Localization
+Snippet Discussion: Does the staff just curate data for learning?
+",,,,,Acoustic Triangulation,"Snippet Text: The system records all loud noises, Greene said. The computer uses at least three microphones to locate the gunshot within a 25-meter radius. Then, at SST’s location in Newark, staff reviews each report to make sure the computer flags only gunshots.
+Related Classifications: Acoustic Triangulation
+Snippet Discussion: Does the staff just curate data for learning?
+",,,,,Generalization Failure,"Snippet Text: It was expected to take a full year to fine-tune the acoustic devices so it would pick out the gunshots from other sounds. Tedesco said that never occurred.
+
+Related Classifications: Generalization Failure
+, Snippet Text: In about 14 percent of incidents in the zones, a ShotSpotter alert did not go off. Instead, residents notified police about gunfire.
+Related Classifications: Generalization Failure
+Snippet Discussion: I.e. a 86 % recall, at least 31 % precision.
+, Snippet Text: Police could find no evidence of a shooting at the scene about 80 percent of the time, said Joe Frank Picazo, the chief’s assistant.
+
+Related Classifications: Generalization Failure
+Snippet Discussion: Very low precision
+, Snippet Text: The California-based company decided it could no longer offer its service to the city for free after police and administration officials balked at funding a system that they said worked less than 50 percent of the time and even missed all seven shots that were fired when a man was killed two months ago in downtown Fall River.
+Related Classifications: Generalization Failure
+Snippet Discussion: Very low recall
+, Snippet Text: Dupere said last summer that ShotSpotter had reported too many false alarms of gunfire while missing actual shots-fired incidents in Fall River. Dupere said then that he and other city officials decided the money would be better used to expand the police department’s video surveillance system in the city.
+Related Classifications: Generalization Failure
+, Snippet Text: While other communities have reported using it relatively well, the system in Fall River never operated smoothly. Dupere said the city was told that the system was capable “of doing things it just couldn’t do.”
+Related Classifications: Generalization Failure
+, Snippet Text: Greene also acknowledged at trial that “we freely admit that anything and everything in the environment can affect location and detection accuracy.”
+
+Related Classifications: Generalization Failure
+Snippet Discussion: Greene is an employee of  the company that owns ShotSpoter
+, Snippet Text:  The sensors have been placed almost exclusively in predominantly Black and brown communities, while the white enclaves in the north and northwest of the city have no sensors at all, despite Chicago police data that shows gun crime is spread throughout the city.
+Related Classifications: Generalization Failure
+",,"Dataset Imbalance, Inadequate Data Sampling, Underspecification, Concept Drift, Misconfigured Threshold, Underfitting","Snippet Text: It was expected to take a full year to fine-tune the acoustic devices so it would pick out the gunshots from other sounds. Tedesco said that never occurred.
+
+Related Classifications: Dataset Imbalance
+, Snippet Text: In about 14 percent of incidents in the zones, a ShotSpotter alert did not go off. Instead, residents notified police about gunfire.
+Related Classifications: Dataset Imbalance, Misconfigured Threshold
+Snippet Discussion: I.e. a 86 % recall, at least 31 % precision.
+, Snippet Text: Police could find no evidence of a shooting at the scene about 80 percent of the time, said Joe Frank Picazo, the chief’s assistant.
+
+Related Classifications: Dataset Imbalance, Misconfigured Threshold
+Snippet Discussion: Very low precision
+, Snippet Text: The California-based company decided it could no longer offer its service to the city for free after police and administration officials balked at funding a system that they said worked less than 50 percent of the time and even missed all seven shots that were fired when a man was killed two months ago in downtown Fall River.
+Related Classifications: Dataset Imbalance, Misconfigured Threshold
+Snippet Discussion: Very low recall
+, Snippet Text: Dupere said last summer that ShotSpotter had reported too many false alarms of gunfire while missing actual shots-fired incidents in Fall River. Dupere said then that he and other city officials decided the money would be better used to expand the police department’s video surveillance system in the city.
+Related Classifications: Dataset Imbalance, Underfitting
+, Snippet Text: In Reed’s case, ShotSpotter failed to pinpoint the exact location of Reed’s alleged crime near Turk and Buchanan streets, according to Greene’s testimony. In fact, additional analysis conducted after the shooting, at the behest of police, determined the location was about a block away from where it was first reported.
+Related Classifications: Inadequate Data Sampling
+Snippet Discussion: The device can pinpoint locations at a block-level precision
+, Snippet Text: ShotSpotter, which the manufacturer claims helps reduce gun violence, can pinpoint “precise locations for first responders aiding victims, searching for evidence and interviewing witnesses,” according to SST’s website, which also noted the technology can report the number of shooters and shots fired.
+Related Classifications: Underspecification
+, Snippet Text: But the technology’s accuracy depends on everything from topography, temperature, humidity and wind speed, as well as the trained ears of employees, according to Greene.
+Related Classifications: Concept Drift
+, Snippet Text: Despite changes in topography in the Western Addition, from new buildings to taller trees, the 46 sensors there have not been retested since they were first put in, Greene testified last week.
+Related Classifications: Concept Drift
+, Snippet Text: While other communities have reported using it relatively well, the system in Fall River never operated smoothly. Dupere said the city was told that the system was capable “of doing things it just couldn’t do.”
+Related Classifications: Concept Drift
+, Snippet Text:  The sensors have been placed almost exclusively in predominantly Black and brown communities, while the white enclaves in the north and northwest of the city have no sensors at all, despite Chicago police data that shows gun crime is spread throughout the city.
+Related Classifications: Concept Drift
+","Inadequate Data Sampling: Low sampling resolution regarding sensor placement. 
+
+Underspecification: Marketed capabilities exceed functionality."
+GMF,23,False,Autonomous Driving,"Snippet Text: The autonomous bus made its debut on public roads around the so called Innovation District in downtown Las Vegas in front of cameras and celebrities, dubbed America’s first self-driving shuttle pilot project geared toward the public. But within two hours it had already been involved in a minor crash with a lorry.
+Related Classifications: Autonomous Driving
+",,,,,Other domain-specific approaches,"Snippet Text: The autonomous bus made its debut on public roads around the so called Innovation District in downtown Las Vegas in front of cameras and celebrities, dubbed America’s first self-driving shuttle pilot project geared toward the public. But within two hours it had already been involved in a minor crash with a lorry.
+Related Classifications: Other domain-specific approaches
+",,Visual Object Detection,"Snippet Text: “The shuttle did what it was supposed to do, in that its sensors registered the truck and the shuttle stopped to avoid the accident,” the city said in a statement.  Unfortunately the delivery truck did not stop and grazed the front fender of the shuttle. 
+Related Classifications: Visual Object Detection
+",,Human Error,"Snippet Text: “The shuttle did what it was supposed to do, in that its sensors registered the truck and the shuttle stopped to avoid the accident,” the city said in a statement.  Unfortunately the delivery truck did not stop and grazed the front fender of the shuttle. 
+Related Classifications: Human Error
+, Snippet Text: “The shuttle didn’t have the ability to move back. The shuttle just stayed still.”
+Related Classifications: Human Error
+, Snippet Text: The bus drives very conservatively. If it senses a person walking across the street ahead, it stops. If there’s traffic on the street when it’s at a stop, it waits for the road to clear. It goes along at about 20 mph, and it’s a really gentle ride. The self-driving shuttle does exactly what it’s supposed to do.
+Related Classifications: Human Error
+",,,,
+GMF,18,False,Content Search,"Snippet Text: Getty Images last year created a new online image catalog of women in the workplace – one that countered visual stereotypes on the Internet of moms as frazzled caregivers rather than powerful CEOs.
+Related Classifications: Content Search
+",,,,,Image Retrieval,"Snippet Text: Getty Images last year created a new online image catalog of women in the workplace – one that countered visual stereotypes on the Internet of moms as frazzled caregivers rather than powerful CEOs.
+Related Classifications: Image Retrieval
+",,"Convolutional Neural Network, Vector Search","Snippet Text: Getty Images last year created a new online image catalog of women in the workplace – one that countered visual stereotypes on the Internet of moms as frazzled caregivers rather than powerful CEOs.
+Related Classifications: Convolutional Neural Network
+, Snippet Text: Getty Images last year created a new online image catalog of women in the workplace – one that countered visual stereotypes on the Internet of moms as frazzled caregivers rather than powerful CEOs.
+Related Classifications: Vector Search
+",,Distributional Bias,"Snippet Text: In some jobs, the discrepancies were pronounced, the study found. In a Google image search for CEO, 11 percent of the people depicted were women, compared with 27 percent of U.S. CEOs who are women. Twenty-five percent of people depicted in image search results for authors are women, compared with 56 percent of actual U.S. authors.
+Related Classifications: Distributional Bias
+, Snippet Text: Doing a search at the site for “CEO” reveals just one female face in the top results: CEO Barbie. The doll (which may not even be a real Barbie product) appears way down in the results, under a sea of male, mostly white faces.
+Related Classifications: Distributional Bias
+",,,,
+GMF,4,False,Autonomous Driving,"Snippet Text: A self-driving Uber in Tempe, Arizona, struck and killed a woman at a crosswalk yesterday (March 18), the New York Times reports.
+Related Classifications: Autonomous Driving
+",,,,,"Visual Object Detection, Image Segmentation","Snippet Text: A self-driving Uber in Tempe, Arizona, struck and killed a woman at a crosswalk yesterday (March 18), the New York Times reports.
+Related Classifications: Visual Object Detection, Image Segmentation
+",,Recurrent Neural Network,"Snippet Text: A self-driving Uber in Tempe, Arizona, struck and killed a woman at a crosswalk yesterday (March 18), the New York Times reports.
+Related Classifications: Recurrent Neural Network
+",,Generalization Failure,"Snippet Text: Tempe police said the self-driving car was in autonomous mode at the time of the crash and that the vehicle hit a woman, who was walking outside of the crosswalk and later died at a hospital. 
+Related Classifications: Generalization Failure
+",,"Context Misidentification, Limited Dataset","Snippet Text: Tempe police said the self-driving car was in autonomous mode at the time of the crash and that the vehicle hit a woman, who was walking outside of the crosswalk and later died at a hospital. 
+Related Classifications: Context Misidentification, Limited Dataset
+, Snippet Text: The self-driving technology is supposed to detect pedestrians, cyclists and others and prevent crashes.
+Related Classifications: Context Misidentification, Limited Dataset
+",
+GMF,3,False,,"Snippet Text: Possible faulty equipment that led to the crash of Lion Air Flight 610 was the same sort of sensing gear that contributed to the crash of an Air New Zealand A320 off Perpignan 10 years ago.
+",,,,,Geolocation Data,"Snippet Text: The Lion Air jet that crashed into the Java Sea off Indonesia earlier this week had experienced problems with the sensors used to calculate altitude and speed on its previous flight, an issue that could help explain why the plane dove into the water.
+Related Classifications: Geolocation Data
+",,Visual Object Detection,"Snippet Text: 
+",,Hardware Failure,"Snippet Text: The plane had been repainted and rinsed by a French maintenance company three days before the test, the investigation found. Water entered these so-called angle of attack (AOA) sensors, causing them to freeze and thus skewing the avionics.
+Related Classifications: Hardware Failure
+, Snippet Text: A report in the New York Times says the erratic flight path before the high speed plunge indicated a problem with the pressure sensitive instruments near the nose of the plane.
+Related Classifications: Hardware Failure
+",,"Software Bug, Human Error","Snippet Text: A report in the New York Times says the erratic flight path before the high speed plunge indicated a problem with the pressure sensitive instruments near the nose of the plane.
+Related Classifications: Software Bug
+, Snippet Text: The ill-fated manoeuvre arose especially from makeshift preparations for the exercise and poor coordination between the German and New Zealand crew on board, the Bureau d'Enquetes et d'Analyses (BEA) said after a 22-month inquiry.
+Related Classifications: Human Error
+",
+GMF,95,False,Automatic Skill Assessment,"Snippet Text: Designed by the recruiting-technology firm HireVue, the system uses candidates’ computer or cellphone cameras to analyze their facial movements, word choice and speaking voice before ranking them against other applicants based on an automatically generated “employability” score.
+Related Classifications: Automatic Skill Assessment
+",,,,,"Face Detection, Visual Object Detection, Regression","Snippet Text: Designed by the recruiting-technology firm HireVue, the system uses candidates’ computer or cellphone cameras to analyze their facial movements, word choice and speaking voice before ranking them against other applicants based on an automatically generated “employability” score.
+Related Classifications: Face Detection, Visual Object Detection, Regression
+",,,,,"Generalization Failure, Lack of Explainability, Lack of Transparency","Snippet Text: The system, they argue, will assume a critical role in helping decide a person’s career. But they doubt it even knows what it’s looking for: Just what does the perfect employee look and sound like, anyway?
+Related Classifications: Generalization Failure
+, Snippet Text: Larsen compared algorithms’ ability to boost hiring outcomes with medicine’s improvement of health outcomes and said the science backed him up. The system, he argued, is still more objective than the flawed metrics used by human recruiters, whose thinking he called the “ultimate black box.”
+Related Classifications: Lack of Explainability
+, Snippet Text: Job candidates aren’t told their score or what little things they got wrong, and they can’t ask the machine what they could do better. Human hiring managers can use other factors, beyond the HireVue score, to decide which candidates pass the first-round test.
+Related Classifications: Lack of Transparency
+",,"Overfitting, Distributional Bias","Snippet Text: The system, they argue, will assume a critical role in helping decide a person’s career. But they doubt it even knows what it’s looking for: Just what does the perfect employee look and sound like, anyway?
+Related Classifications: Overfitting
+, Snippet Text: To train the system on what to look for and tailor the test to a specific job, the employer’s current workers filling the same job — “the entire spectrum, from high to low achievers” — sit through the AI assessment, Larsen said.
+Related Classifications: Overfitting
+, Snippet Text: To train the system on what to look for and tailor the test to a specific job, the employer’s current workers filling the same job — “the entire spectrum, from high to low achievers” — sit through the AI assessment, Larsen said.
+Related Classifications: Distributional Bias
+",
+GMF,88,False,Content Search,"Snippet Text: The Network Contagion Research Institute, which studies the way hate speech spreads online, located a series of posts on the 4chan message board, dating back to 2017, that purposefully pair images of ovens on wheels with the term “Jewish baby stroller.” There were at least a dozen such images turned up in one search, dating from August and September 2017. 
+Related Classifications: Content Search
+",,,,,Content-based Filtering,"Snippet Text: The Network Contagion Research Institute, which studies the way hate speech spreads online, located a series of posts on the 4chan message board, dating back to 2017, that purposefully pair images of ovens on wheels with the term “Jewish baby stroller.” There were at least a dozen such images turned up in one search, dating from August and September 2017. 
+Related Classifications: Content-based Filtering
+",,Vector Search,,,"Unsafe Exposure or Access, Context Misidentification, Faulty or Inadequate Preprocessing, Gaming Vulnerability","Snippet Text: The Network Contagion Research Institute, which studies the way hate speech spreads online, located a series of posts on the 4chan message board, dating back to 2017, that purposefully pair images of ovens on wheels with the term “Jewish baby stroller.” There were at least a dozen such images turned up in one search, dating from August and September 2017. 
+Related Classifications: Unsafe Exposure or Access, Context Misidentification
+, Snippet Text: “It’s either a raid from 4chan trolls or it’s a meme that circulated on the web,” said Alex Goldenberg, the institute’s lead intelligence analyst. “The Google search algorithm is driving it to the top for some reason, or the item in the meme is tricking the Google algorithm.”
+Related Classifications: Context Misidentification
+, Snippet Text: If it was a coordinated action by online anti-Semites, called a “raid,” it wouldn’t be the first one. In a 2016 “raid” called Operation Google, extremists tried to undermine a new tool Google had for spotting and filtering out racial and ethnic slurs. 
+Related Classifications: Faulty or Inadequate Preprocessing
+, Snippet Text: They did this by replacing the slurs in their comments with the names of tech companies. So, for example, they used the word “Google” instead of the n-word, and used the word “Skype” to refer to Jews. They hoped that doing that would force Google to censor its own name, which did not happen.
+Related Classifications: Gaming Vulnerability
+",,,,
+GMF,169,False,"Automated Content Curation, Hate Speech Detection","Snippet Text: In April, Facebook founder Mark Zuckerberg told U.S. senators that the social media site was hiring dozens more Burmese speakers to review hate speech posted in Myanmar. The situation was dire.
+Related Classifications: Automated Content Curation, Hate Speech Detection
+",,,,,Document Classification,"Snippet Text: To this day, the company continues to rely heavily on users reporting hate speech in part because its systems struggle to interpret Burmese text.
+Related Classifications: Document Classification
+",,,,,Generalization Failure,"Snippet Text: To this day, the company continues to rely heavily on users reporting hate speech in part because its systems struggle to interpret Burmese text.
+Related Classifications: Generalization Failure
+, Snippet Text: But a company official acknowledged to Reuters that its systems have difficulty interpreting Burmese script because of the way the fonts are often rendered on computer screens, making it difficult to identify racial slurs and other hate speech.
+Related Classifications: Generalization Failure
+",,Limited Dataset,"Snippet Text: To this day, the company continues to rely heavily on users reporting hate speech in part because its systems struggle to interpret Burmese text.
+Related Classifications: Limited Dataset
+, Snippet Text: 
+",
+GMF,99998,True,,,,,,,,,,,,,,,,,,
+GMF,1,True,  synthetic duplicate  ,,,,,,,,,,,,,,,,,
