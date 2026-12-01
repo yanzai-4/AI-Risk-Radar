@@ -4,9 +4,9 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：v0.0.7
+- **当前版本**：v0.0.8
 - **当前阶段**：M3 业务层
-- **下一步**：S3.1 services（单个子代理），完成后 S3.2 agent 和 S3.3 pipeline 并行
+- **下一步**：提交 pipeline（v0.0.9）；S3.2 agent 和 S4 container/API/CLI 并行开发（两者通过 `build_chat_service` 工厂签名对接）
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -22,11 +22,11 @@
 | S2.3 | vector + graph | v0.0.5 | ✅ | 子代理 VectorGraphBuilder |
 | S2.4 | llm | v0.0.6 | ✅ | 子代理 LlmBuilder |
 | S2.5 | ml + analytics | v0.0.7 | ✅ | 子代理 MlAnalyticsBuilder |
-| S3.1 | services + checklists | v0.0.8 | ⬜ | 子代理 |
-| S3.2 | agent + chat | v0.0.9 | ⬜ | 子代理 |
-| S3.3 | pipeline | v0.0.10 | ⬜ | 子代理 |
-| S4.x | container + API + CLI | v0.0.11 | ⬜ | 主线 / 子代理 |
-| S5.x | 集成验证 + 文档 | v0.1.0 | ⬜ | 主线 |
+| S3.1 | services + checklists | v0.0.8 | ✅ | 子代理 ServicesBuilder |
+| S3.3 | pipeline | v0.0.9 | ✅ | 子代理 PipelineBuilder |
+| S3.2 | agent + chat | v0.0.10 | 🔄 | 子代理 |
+| S2.1b | acquire 快速路径（解压清单，跳过重复解压） | v0.0.11 | 🔄 | 子代理 IngestionBuilder |
+| S4.x | container + API + CLI | v0.0.12 | 🔄 | 子代理 |
 | M6 | 前端 | v0.2.0 | ⏸ 等待指示 | — |
 
 ## 版本日志
@@ -40,6 +40,7 @@
 | v0.0.5 | 2026-12-01 | vector：`HashingEmbedder`（确定性，作为离线兜底）、`FastEmbedEmbedder`（懒加载加锁，bge-small-en-v1.5，384 维）、`CachedEmbedder`、`QdrantVectorStore`（payload 索引、按批 upsert、假删除、带过滤检索）。graph：`Neo4jGraphStore`（唯一约束、`UNWIND … MERGE` 分批写入、按 run_id 做标记-清除式假删除、关联事故加权打分、公司画像）。29 个单元测试和 8 个集成测试（Qdrant 服务、neo4j-test、真实 fastembed）通过 |
 | v0.0.6 | 2026-12-01 | llm：`strict_schema_for`（pydantic 转 strict JSON Schema）、`OpenAIResponsesClient`（Responses API、json_schema strict、`store=false`、异常映射）、`StructuredOutputRunner`（L1 theine + L2 MySQL 两级缓存、命中后重新校验、按 key single-flight、熔断、并发信号量、网络重试、格式错误重试 3 次并附纠正提示、每次尝试写 `llm_call_log`）、`SqlLLMCallStore`、`DisabledStructuredOutput`、`build_structured_output`。47 个单元测试通过（全部用 fake，不联网） |
 | v0.0.7 | 2026-12-01 | ml：3 个候选分类器（TF-IDF + LogReg / 校准 LinearSVC / ComplementNB）、`ModelTrainer`（分层 5 折交叉验证，macro-F1，混淆矩阵，数据指纹决定版本号）、`SklearnRiskModel`、`ModelRegistry`（joblib 原子写入，`ml_models` 幂等登记，保证只有一个激活模型）、`ActiveModelHolder`（加锁原子替换）。analytics：`IncidentAnalytics`（年/月趋势加 `partial_period_end`、Top-N 公司、风险分布、标签覆盖率、公司时间线）。55 个单元测试通过；修复了一个多线程测试的忙等问题（单元测试总耗时从 200 秒降到 19 秒）。M2 汇合后共 314 个单元测试通过 |
+| v0.0.8 | 2026-12-01 | services：`DataVersionProvider`、`IncidentService`、`SimilarIncidentSearch`（校验、缓存、丢弃向量索引里已失效的结果）、`RiskAssessmentService`（相似检索 + 分类器 + 近邻分布按 0.5/0.5 融合排序、检查清单、LLM 摘要并校验引用、失败时退回离线模板、持久化并可复现）、`ReportExporter`（Markdown）、`OrganizationService`（图谱不可用时降级）、`AnalyticsService`。knowledge：`ChecklistProvider` + 7 个 MIT 领域的检查清单。69 个单元测试通过，总计 395 个 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -56,6 +57,8 @@
 - Ruling: Neo4j 托管事务的超时通过 `neo4j.unit_of_work(timeout=...)` 设置 — 6.4 版驱动不接受在事务里传 `Query` 对象 — 代价：无。
 - Ruling: `build_embedder` 的查询缓存 TTL 由容器传入 `CacheSettings.default_ttl_seconds`，不新增配置项 — 避免改动共享契约 — 代价是不能单独调这个 TTL。
 - Ruling: 响应不完整（被 max_output_tokens 截断）记为 `INCOMPLETE` 状态，但按格式错误处理并重试 — 契约里有这个状态 — 代价：无。
+- Ruling: M3 提交顺序改为 services（v0.0.8）→ pipeline（v0.0.9）→ agent（v0.0.10）→ acquire 快速路径（v0.0.11）→ API（v0.0.12）— 按实际完成顺序提交 — 代价：无。
+- Ruling: 接受 `RiskAssessmentService` 直接查询 `Incident.description` 来组装 prompt（未新增 repository 方法）— 只读查询，范围小 — 代价是 services 里多了一处直接访问 ORM 的代码，后续可以收进 `IncidentRepository.descriptions()`。
 
 ## 已知问题 / 待办
 - 本机 shell 里没有设置 `OPENAI_API_KEY`：做 LLM 真实调用的冒烟测试（S5.3）之前，需要把 key 写进 `.env`。

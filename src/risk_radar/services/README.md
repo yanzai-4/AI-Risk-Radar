@@ -1,0 +1,64 @@
+# risk_radar.services
+
+Business layer used by the API and the chat agent. Services depend on Protocols (`Embedder`, `VectorStore`,
+`GraphStore`, `ActiveModelProvider`, `StructuredOutputPort`) plus `Database`, `CacheService` and
+`DataVersionProvider`; only the container wires concrete classes.
+
+## Modules
+| File | Contents |
+|---|---|
+| `versions.py` | `DataVersionProvider(db, *, ttl_seconds=30)`: `current()` = `IngestionRunRepository.data_version()` cached for the TTL under a lock; `invalidate()`. |
+| `incidents.py` | `IncidentService(db, cache, versions, *, max_page_size)`: `get_detail` (namespace `incident_detail`), `search` (keyset page), `history` (audit entries). |
+| `search.py` | `SimilarIncidentSearch(embedder, store, db, cache, versions, *, max_k, max_text_chars)`: `validate`, `search(text, *, k, filters)`. |
+| `models.py` | `AssessmentRequest`, `RankedRisk`, `SubdomainShare`. |
+| `summary.py` | `AssessmentSummary` / `KeyRisk` (LLM schema), `SummaryCitationValidator`, `build_summary_messages`, `TemplateSummaryBuilder`. |
+| `assessment.py` | `RiskAssessmentService.assess(request)` / `get(assessment_id)`, `AssessmentResult`, ranking helpers. |
+| `report.py` | `ReportExporter.to_markdown(result)`. |
+| `organizations.py` | `OrganizationService(db, graph, cache, versions)`: `search(prefix, *, limit)`, `profile(slug)` -> `OrganizationProfile`. |
+| `analytics.py` | `AnalyticsService(db, cache, versions, registry, *, snapshot_date)`: trend / top organizations / risk distribution / label coverage / organization timeline as `AnalyticsTable`; `model_report()` -> `ModelReport`. |
+
+## Similar-incident search
+Text is whitespace-normalised and validated (blank, longer than `max_text_chars`, `k` outside `1..max_k`,
+`SearchFilters.validate()` -> `InputValidationError`), embedded with `embed_query`, searched in the vector store, then
+hydrated with `IncidentRepository.summaries` in rank order. Hits missing in MySQL are dropped with a WARNING
+"vector index is stale". Results are cached in namespace `similar` keyed by normalised text, `k` and filters, with the
+data version as cache version.
+
+## Risk assessment
+1. Normalise the request (collapsed whitespace, sorted unique domains) and validate it like a search.
+2. Warnings: "description looks non-English" (< 50 % of letters ASCII), "no trained model yet", LLM fallbacks.
+3. Retrieve `k` similar incidents; ask the active model (if any) for domain probabilities.
+4. Neighbour distribution: each similar incident's risk label (human label, else model label) contributes its
+   similarity score; shares are normalised over labelled neighbours. Subdomain shares use the same weights.
+5. Ranking score per MIT domain:
+
+   `score = 0.5 * classifier_probability + 0.5 * neighbour_share` (with a model),
+   `score = neighbour_share` (no model). Zero scores are omitted; ties follow taxonomy order.
+6. The top 3 domains select the checklist sections (`ChecklistProvider.for_domains`).
+7. Summary: if `include_summary` and `llm.available`, `StructuredOutputPort.run(purpose="assessment_summary",
+   schema=AssessmentSummary)` with `SummaryCitationValidator` (every cited id must be a retrieved incident, every
+   domain a ranked one). The prompt holds only the description and retrieved incident titles/descriptions/labels.
+   `LLMUnavailableError`, `CircuitOpenError`, `LLMFormatError`, `LLMRefusalError` -> `TemplateSummaryBuilder`,
+   `mode=offline`, warning. Without an LLM the template is used directly.
+8. Persist with `AssessmentRepository.save` (uuid id, `input_hash` = fingerprint of the normalised request, data
+   version, model version, mode, full result JSON) and cache in namespace `assessment` keyed by input hash + model
+   version + LLM availability, with the data version as cache version.
+
+Reproducibility: an identical request returns the cached result; after a cache loss the newest stored assessment
+with the same input hash, data version and model version is reused (unless the LLM is now available and the
+stored one was offline).
+
+## Invariants
+- All results are frozen dataclasses or frozen pydantic models with `to_dict()` returning JSON-compatible data;
+  `AssessmentResult.model_validate(result.to_dict())` round-trips (used by `get`).
+- Cached values are shared between threads and never mutated.
+- Every cache entry is versioned by the data version, so a new relational load invalidates them implicitly.
+
+## Errors
+- `InputValidationError` for invalid input (limits, blank/long text, filters, blank slugs/prefixes).
+- `NotFoundError` for unknown incidents, organizations, assessments and when no model is active (`model_report`).
+- `OrganizationService.profile` never fails because of the graph: `GraphStoreError` (or the slug missing in the
+  graph) yields the MySQL part plus a warning, and that partial profile is not cached.
+- Other infrastructure errors (`DatabaseError`, `VectorStoreError`) propagate unchanged.
+
+Last updated: v0.0.8

@@ -1,0 +1,105 @@
+# Pre-deployment mitigation checklists, one section per MIT AI Risk Repository domain.
+# Domain labels must match risk_radar.domain.risk.MIT_RISK_DOMAINS exactly.
+# Taxonomy reference: Slattery et al. (2024), "The AI Risk Repository", https://airisk.mit.edu/
+# Checklist wording is original to this project and is guidance, not legal or compliance advice.
+version: 1
+sections:
+  - domain: "1. Discrimination and Toxicity"
+    summary: "The system may treat groups unfairly, misrepresent them, or expose users to toxic content."
+    items:
+      - id: dt-1
+        title: "Measure performance per demographic group"
+        detail: "Evaluate error rates separately for every group the system affects and set a maximum allowed gap before launch."
+      - id: dt-2
+        title: "Audit training and reference data for representation gaps"
+        detail: "Document which populations are under-represented and how that limits where the system may be used."
+      - id: dt-3
+        title: "Filter and red-team generated content for toxicity"
+        detail: "Run adversarial prompts targeting slurs, stereotypes and harassment; block or route unsafe outputs."
+      - id: dt-4
+        title: "Provide an appeal path for affected people"
+        detail: "Anyone receiving an automated decision can request human review and a correction."
+  - domain: "2. Privacy & Security"
+    summary: "The system may leak or infer sensitive information, or be attacked through its AI components."
+    items:
+      - id: ps-1
+        title: "Minimise and classify personal data"
+        detail: "Collect only the fields the feature needs; tag sensitive attributes and keep them out of prompts and logs."
+      - id: ps-2
+        title: "Test for memorisation and data leakage"
+        detail: "Probe the model for training-data regurgitation and cross-user leakage before release."
+      - id: ps-3
+        title: "Threat-model prompt injection and model abuse"
+        detail: "Treat every model input as untrusted; restrict tool permissions and validate outputs before acting on them."
+      - id: ps-4
+        title: "Define retention and deletion for model inputs and outputs"
+        detail: "Set retention periods, honour deletion requests and verify that third-party model providers follow them."
+  - domain: "3. Misinformation"
+    summary: "The system may produce false or misleading content that users or the public rely on."
+    items:
+      - id: mi-1
+        title: "Ground answers in verifiable sources"
+        detail: "Cite sources for factual claims and refuse to answer when no supporting source is available."
+      - id: mi-2
+        title: "Measure factual accuracy on domain questions"
+        detail: "Build an evaluation set of real user questions with checked answers and track the error rate per release."
+      - id: mi-3
+        title: "Label AI-generated content"
+        detail: "Tell users clearly when text, images or audio were produced by AI."
+      - id: mi-4
+        title: "Escalate high-stakes topics to humans"
+        detail: "Route medical, legal, financial and safety questions to vetted content or a human expert."
+  - domain: "4. Malicious Actors & Misuse"
+    summary: "Others may use the system for fraud, impersonation, surveillance, disinformation or attacks."
+    items:
+      - id: mm-1
+        title: "Write and enforce a misuse policy"
+        detail: "List prohibited uses (impersonation, scams, harassment) and monitor for them with automated and human review."
+      - id: mm-2
+        title: "Add friction against impersonation and synthetic media abuse"
+        detail: "Require consent for voice or face cloning, watermark generated media and rate-limit bulk generation."
+      - id: mm-3
+        title: "Verify identity before high-risk actions"
+        detail: "Do not let an AI-generated request alone authorise payments, account changes or data disclosure."
+      - id: mm-4
+        title: "Prepare an abuse-response runbook"
+        detail: "Define who triages abuse reports, how accounts are suspended and how affected people are notified."
+  - domain: "5. Human-Computer Interaction"
+    summary: "Users may over-trust the system, depend on it unsafely, or lose meaningful control."
+    items:
+      - id: hc-1
+        title: "Communicate limitations at the point of use"
+        detail: "State what the system cannot do and how confident it is, next to the output rather than in a separate policy."
+      - id: hc-2
+        title: "Keep a human in the loop for consequential decisions"
+        detail: "Require explicit human confirmation before the system's output changes someone's rights, money or safety."
+      - id: hc-3
+        title: "Design safeguards for vulnerable users"
+        detail: "Detect signs of crisis or dependency (for example in companion chatbots) and hand over to human support."
+  - domain: "6. Socioeconomic & Environmental Harms"
+    summary: "The system may concentrate power, displace workers unfairly, or carry a large environmental cost."
+    items:
+      - id: se-1
+        title: "Assess impact on workers and affected communities"
+        detail: "Identify jobs and groups affected by the deployment and plan transition, consultation and support."
+      - id: se-2
+        title: "Respect creators' rights in training and output"
+        detail: "Check licences of training content and provide attribution or opt-out where required."
+      - id: se-3
+        title: "Measure compute and energy use"
+        detail: "Estimate training and inference energy and choose smaller models where quality allows."
+  - domain: "7. AI system safety, failures, and limitations"
+    summary: "The system may fail, behave unpredictably outside its training conditions, or be hard to understand."
+    items:
+      - id: sf-1
+        title: "Test on out-of-distribution and edge cases"
+        detail: "Evaluate on rare, adversarial and changed-environment inputs, not just the average case."
+      - id: sf-2
+        title: "Define a safe failure mode and a kill switch"
+        detail: "Specify what the system does when it is uncertain or broken, and who can disable it immediately."
+      - id: sf-3
+        title: "Monitor production behaviour continuously"
+        detail: "Track error rates, drift and incident reports after launch and alert owners on regressions."
+      - id: sf-4
+        title: "Document the system for reviewers"
+        detail: "Maintain a model card covering intended use, training data, evaluation results and known limitations."
