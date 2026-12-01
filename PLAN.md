@@ -207,7 +207,7 @@ flowchart LR
 - **一级缓存**：进程内的 theine `CacheService`，提供：
   - 命名空间
   - 缓存 key = `namespace:generation:data_version:sha256(参数)`
-  - `get_or_compute`：先检查，再按分段锁加锁，再检查一次（single-flight），保证同一个 key 同时只计算一次
+  - `get_or_compute`：先检查，再按 key 加锁，再检查一次（single-flight），保证同一个 key 同时只计算一次
   - 可按命名空间整体失效（把 generation 加一）
 - **二级缓存**：只给 LLM 用，存在 MySQL 的 `llm_cache` 表，进程重启后仍然有效，也便于追溯。
 - 缓存的值一律当作只读，调用方不能修改；DataFrame 依赖 pandas CoW 防止被误改。
@@ -232,7 +232,7 @@ flowchart LR
 ### 5.6 线程安全清单
 - SQLAlchemy：engine 全局共享；每个请求或工作单元单独创建 Session（UnitOfWork），不跨线程共享。
 - 容器里的单例：用带锁的懒加载（Python 3.12 的 `cached_property` 已经不再加锁，所以不能用它）。
-- theine 本身线程安全；single-flight 用分段锁（`StripedLock`）。
+- theine 本身线程安全；single-flight 用按 key 的可重入锁（`KeyedLock`）。不用分段锁，因为不同 key 共用同一把锁时，嵌套加载可能死锁。
 - 分类器模型：只读的 `predict`；换模型时在锁内原子替换引用。
 - Neo4j、Qdrant、OpenAI 的客户端：全局共享（它们本身线程安全）；Neo4j 的 session 每次操作单独创建。
 - 导入：进程内用 `threading.Lock`，数据库层用 MySQL `GET_LOCK`，双重加锁，防止两个导入同时运行。
@@ -261,10 +261,10 @@ flowchart LR
   - `configure_logging` 和 `log_duration`
   - 错误体系
   - contextvars 上下文
-  - `RetryPolicy`、`CircuitBreaker`、`run_with_timeout`、`StripedLock`
+  - `RetryPolicy`、`CircuitBreaker`、`run_with_timeout`、`KeyedLock`
   - `stable_json` 和 `sha256_hex`
   - `Clock`
-  - 验收：单元测试覆盖重试次数、熔断器的状态切换、超时、多线程下的分段锁。
+  - 验收：单元测试覆盖重试次数、熔断器的状态切换、超时、多线程下的按 key 加锁。
 - **S1.2 cache**：`CacheBackend` 协议、`TheineCacheBackend`、`CacheService`。
   - 验收：16 个线程同时请求同一个 key 时，loader 只执行 1 次；命名空间失效生效；TTL 到期生效。
 - **S1.3 共享契约**：
