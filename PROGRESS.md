@@ -4,7 +4,7 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：v0.0.8
+- **当前版本**：v0.0.9
 - **当前阶段**：M3 业务层
 - **下一步**：提交 pipeline（v0.0.9）；S3.2 agent 和 S4 container/API/CLI 并行开发（两者通过 `build_chat_service` 工厂签名对接）
 
@@ -41,6 +41,7 @@
 | v0.0.6 | 2026-12-01 | llm：`strict_schema_for`（pydantic 转 strict JSON Schema）、`OpenAIResponsesClient`（Responses API、json_schema strict、`store=false`、异常映射）、`StructuredOutputRunner`（L1 theine + L2 MySQL 两级缓存、命中后重新校验、按 key single-flight、熔断、并发信号量、网络重试、格式错误重试 3 次并附纠正提示、每次尝试写 `llm_call_log`）、`SqlLLMCallStore`、`DisabledStructuredOutput`、`build_structured_output`。47 个单元测试通过（全部用 fake，不联网） |
 | v0.0.7 | 2026-12-01 | ml：3 个候选分类器（TF-IDF + LogReg / 校准 LinearSVC / ComplementNB）、`ModelTrainer`（分层 5 折交叉验证，macro-F1，混淆矩阵，数据指纹决定版本号）、`SklearnRiskModel`、`ModelRegistry`（joblib 原子写入，`ml_models` 幂等登记，保证只有一个激活模型）、`ActiveModelHolder`（加锁原子替换）。analytics：`IncidentAnalytics`（年/月趋势加 `partial_period_end`、Top-N 公司、风险分布、标签覆盖率、公司时间线）。55 个单元测试通过；修复了一个多线程测试的忙等问题（单元测试总耗时从 200 秒降到 19 秒）。M2 汇合后共 314 个单元测试通过 |
 | v0.0.8 | 2026-12-01 | services：`DataVersionProvider`、`IncidentService`、`SimilarIncidentSearch`（校验、缓存、丢弃向量索引里已失效的结果）、`RiskAssessmentService`（相似检索 + 分类器 + 近邻分布按 0.5/0.5 融合排序、检查清单、LLM 摘要并校验引用、失败时退回离线模板、持久化并可复现）、`ReportExporter`（Markdown）、`OrganizationService`（图谱不可用时降级）、`AnalyticsService`。knowledge：`ChecklistProvider` + 7 个 MIT 领域的检查清单。69 个单元测试通过，总计 395 个 |
+| v0.0.9 | 2026-12-01 | pipeline：`Stage` 协议、`PipelineContext`（提交后执行的延迟回调）、`IngestionPipeline`（GET_LOCK 导入锁、按输入指纹跳过已完成阶段、记录每次 run、失败后续跑、`only` / `force`）和 6 个阶段（acquire、load_relational、index_vectors（只重算 hash 变化的向量）、sync_graph、train_model（数据指纹相同就不重新训练）、predict_risks）。12 个单元测试和真实快照集成测试通过。真实快照首次运行：load 12.3s、index 3.8s、graph 5.7s、train 7.4s、predict 1.0s；第二次运行除 acquire 外全部跳过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。

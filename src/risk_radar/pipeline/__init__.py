@@ -1,0 +1,33 @@
+"""Idempotent ingestion pipeline: snapshot -> MySQL -> Qdrant / Neo4j -> model -> predictions."""
+
+from __future__ import annotations
+
+from risk_radar.pipeline.base import PipelineContext, PipelineReport, Stage, StageOutcome
+from risk_radar.pipeline.pipeline import INGEST_LOCK, IngestionPipeline
+from risk_radar.pipeline.stages import (
+    CLEANING_VERSION,
+    AcquireStage,
+    GraphSnapshotReader,
+    IndexVectorsStage,
+    LoadRelationalStage,
+    PredictRisksStage,
+    SyncGraphStage,
+    TrainModelStage,
+)
+
+__all__ = [
+    "CLEANING_VERSION",
+    "INGEST_LOCK",
+    "AcquireStage",
+    "GraphSnapshotReader",
+    "IndexVectorsStage",
+    "IngestionPipeline",
+    "LoadRelationalStage",
+    "PipelineContext",
+    "PipelineReport",
+    "PredictRisksStage",
+    "Stage",
+    "StageOutcome",
+    "SyncGraphStage",
+    "TrainModelStage",
+]
