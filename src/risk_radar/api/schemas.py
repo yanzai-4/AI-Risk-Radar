@@ -8,6 +8,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
+from risk_radar.agent.agent import MAX_QUESTION_CHARS
 from risk_radar.core.config import ApiSettings
 from risk_radar.domain.models import MAX_YEAR, MIN_YEAR
 
@@ -321,5 +322,9 @@ def build_request_models(api: ApiSettings) -> RequestModels:
         risk_domains=(list[str], domains()),
         include_summary=(bool, True),
     )
-    chat = create_model("ChatMessageRequest", __config__=config, message=(str, text()))
+    chat = create_model(
+        "ChatMessageRequest",
+        __config__=config,
+        message=(str, Field(min_length=1, max_length=min(api.max_text_chars, MAX_QUESTION_CHARS))),
+    )
     return RequestModels(similar_search=similar, assessment=assessment, chat_message=chat)

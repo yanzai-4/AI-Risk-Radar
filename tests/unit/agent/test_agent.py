@@ -264,10 +264,10 @@ def test_chat_service_passes_history(chat: ChatService, fakes, executor, sqlite_
     class _Recording(TemplateAnswerComposer):
         """Template composer recording the history it receives."""
 
-        def compose(self, question, history, evidence, results):
+        def compose(self, question, history, evidence, results, warnings=()):
             """Record history then delegate."""
             seen.append(list(history))
-            return super().compose(question, history, evidence, results)
+            return super().compose(question, history, evidence, results, warnings)
 
     registry = _search_registry(fakes)
     agent = _agent(registry, HeuristicPlanner(registry, max_actions=3), _Recording(), executor)
@@ -364,3 +364,19 @@ def test_llm_timeout_or_open_circuit_falls_back(fakes, executor, error) -> None:
     assert reply.planner == "heuristic"
     assert reply.mode is AnswerMode.OFFLINE
     assert len(reply.warnings) == 2
+
+
+def test_all_tools_failed_reports_unavailable(fakes, executor) -> None:
+    """When every tool fails the offline answer reports unavailability, not absence."""
+    registry = ToolRegistry([fakes.StaticTool("bad", error=RiskRadarError("graph down"))])
+    reply = _agent(registry, _FixedPlanner("bad"), TemplateAnswerComposer(), executor).respond("q")
+    assert "currently unavailable" in reply.answer
+    assert "graph down" in reply.answer
+    assert "No matching incidents" not in reply.answer
+
+
+def test_llm_prompt_lists_unavailable_tools(fakes) -> None:
+    """Tool failures reach the answer prompt."""
+    port = fakes.ScriptedPort({"chat_answer": [_answer("Sources unavailable.", [])]})
+    LLMAnswerComposer(port).compose("q", [], [], [], ["tool x timed out"])
+    assert "tool x timed out" in port.calls[0]["messages"][1].content

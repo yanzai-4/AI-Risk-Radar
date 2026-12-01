@@ -91,17 +91,34 @@ def test_incident_history(client: TestClient, check_error: Any) -> None:
 
 
 def test_related_incidents_from_graph(client: TestClient) -> None:
-    """Related incidents come from the graph store with their reasons."""
-    body = client.get(f"{API}/incidents/1/related", params={"limit": 1}).json()
+    """Related incidents are hydrated from MySQL: MySQL titles, unknown ids dropped."""
+    body = client.get(f"{API}/incidents/1/related").json()
     assert body["warnings"] == []
     assert body["items"] == [
         {
             "incident_id": 18,
-            "title": "Google image bias",
+            "title": "Gender Biases of Google Image Search",
             "score": 3.0,
             "reasons": ["deployer:google"],
-        }
+        },
+        {
+            "incident_id": 4,
+            "title": "Uber AV Killed Pedestrian in Arizona",
+            "score": 1.0,
+            "reasons": ["subdomain:x"],
+        },
     ]
+
+
+def test_limits_match_services(client: TestClient, check_error: Any) -> None:
+    """Query and chat message limits equal the service limits (200 and 2000 chars)."""
+    url = f"{API}/incidents"
+    check_error(client.get(url, params={"query": "q" * 201}), 400, "validation_error")
+    assert client.get(url, params={"query": "q" * 200}).status_code == 200
+    session_id = client.post(f"{API}/chat/sessions").json()["session_id"]
+    message_url = f"{API}/chat/sessions/{session_id}/messages"
+    check_error(client.post(message_url, json={"message": "m" * 2001}), 400, "validation_error")
+    assert client.post(message_url, json={"message": "m" * 2000}).status_code == 200
 
 
 def test_related_incidents_degrade_when_graph_down(

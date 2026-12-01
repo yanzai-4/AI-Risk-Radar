@@ -91,7 +91,7 @@ class ChatAgent:
             planned = self._planner.plan(text, recent)
             results, tool_warnings = self._execute(planned.plan.actions, ToolContext(text))
             evidence = merge_evidence(results)
-            composed = self._composer.compose(text, recent, evidence, results)
+            composed = self._composer.compose(text, recent, evidence, results, tool_warnings)
             out.update(actions=len(planned.plan.actions), evidence=len(evidence))
         answer = composed.answer
         return AgentReply(

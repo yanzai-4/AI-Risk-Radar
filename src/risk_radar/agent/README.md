@@ -33,6 +33,9 @@ single-turn structured LLM calls, each with a deterministic offline fallback, pl
    `CitationValidator` requires a non-empty answer citing only the shown evidence. LLM unavailable or failing →
    `TemplateAnswerComposer` (mode `offline`; WARNING + reply warning on failure), which lists the top 5 evidence
    items with `https://incidentdatabase.ai/cite/<id>/` links (and a statistics line when `risk_statistics` ran).
+   Tool warnings are passed to both composers: when every executed tool failed or timed out, the template answer says
+   the incident sources are currently unavailable (never "no incidents found"), and the LLM prompt lists
+   `unavailable_tools` so the model does not claim absence of data.
 
 ## Tools
 | Tool | Required | Service | Evidence score |
@@ -43,7 +46,7 @@ single-turn structured LLM calls, each with a deterministic offline fallback, pl
 | `organization_profile` | `organization` | `OrganizationService.search` (name, then slugified name) + `profile` | 0.5 |
 | `risk_statistics` | – | `AnalyticsService.trend` + `risk_distribution` (data only) | – |
 
-"No results" (unknown incident or organization, no hits) is an empty `ToolResult`, never an exception. Adding a tool
+"No results" (unknown incident or organization, graph `NotFoundError`, no hits) is an empty `ToolResult`, never an exception. Adding a tool
 means implementing `Tool` and passing it to `ToolRegistry`; the plan schema, prompt and validation follow (OCP).
 
 ## Persistence
@@ -59,4 +62,4 @@ agent raises, nothing is persisted and the error propagates, so no orphan user t
 - `delete_session` soft-deletes the session and its messages; nothing is physically deleted.
 - Database errors propagate unchanged.
 
-Last updated: v0.0.12
+Last updated: v0.1.0

@@ -4,9 +4,9 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：v0.0.13
-- **当前阶段**：M5 集成验证
-- **下一步**：S5.1 用 CLI 把真实快照导入应用库（MySQL `risk_radar`、Qdrant、Neo4j 7687）；S5.3 启动 API 做端到端冒烟测试；S5.4 文档和最终审查
+- **当前版本**：v0.1.0（后端里程碑完成）
+- **当前阶段**：等待指示：M6 前端
+- **下一步**：M6 前端（用户会单独布置）；配置 `OPENAI_API_KEY` 后补做 LLM 模式的真实冒烟测试
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -28,7 +28,7 @@
 | S3.2 | agent + chat | v0.0.11 | ✅ | 子代理 AgentBuilder |
 | R1 | 独立审查修复（12 项） | v0.0.12 | ✅ | 主线 + 7 个子代理 |
 | S4.x | container + API + CLI | v0.0.13 | ✅ | 子代理 ApiBuilder |
-| S5.x | 集成验证 + 文档 | v0.1.0 | ⬜ | 主线 |
+| S5.x | 集成验证 + 文档 + 第二轮审查修复 | v0.1.0 | ✅ | 主线 + ApiBuilder / AgentBuilder |
 | M6 | 前端 | v0.2.0 | ⏸ 等待指示 | — |
 
 ## 版本日志
@@ -48,6 +48,7 @@
 | v0.0.11 | 2026-12-01 | agent：`ToolRegistry` 和 5 个工具（语义检索、事故详情、图谱关联、公司画像、风险统计）；`LLMQueryPlanner`（运行时生成 `tool` 字段的 Literal，加工具不用改 schema）+ `HeuristicPlanner` 兜底；`LLMAnswerComposer`（校验引用）+ `TemplateAnswerComposer` 兜底；`ChatAgent` 在线程池并行执行工具，共享一个截止时间，超时的工具只产生警告；`ChatService` 持久化会话并支持假删除；`build_chat_service` 工厂。40 个单元测试通过 |
 | v0.0.12 | 2026-12-01 | 独立审查修复（12 项，每项都有回归测试）：恢复的事故重新进入向量检索；导入跳过只看该阶段最新一次 run（A→B→A 回滚和半途失败都会重跑）；LLM 超时退回离线摘要；离线兜底结果不进缓存；评估只读一次当前模型；slug 列在 MySQL 用 `utf8mb4_bin` 排序规则；熔断器只统计可重试错误；LLM 并发名额等待有超时；别名文件变化会触发重新导入；训练指纹包含候选模型参数、交叉验证设置和库版本；数据库错误详情和日志不带 SQL 和参数（`hide_parameters=True`）；日志文件按进程分开（api / cli），避免 Windows 上轮转冲突；聊天的用户消息和助手回复在同一事务里写入。单元测试 516 个、集成测试 23 个（一起跑）全部通过 |
 | v0.0.13 | 2026-12-01 | `container.py`：组装根，带锁的懒加载单例，`override()` 供测试替换组件，`close()` 按反向顺序释放；图谱或向量库不可用时应用照常启动。FastAPI：request-id 中间件、访问日志、统一错误格式（不泄露内部信息）、`/api/v1` 下 8 组路由（health/ready、incidents、search、assessments + Markdown 报告、organizations、analytics、models、chat）、参数上限。CLI：`risk-radar init-db / ingest / serve / doctor`。55 个单元测试和 API 集成冒烟测试通过 |
+| v0.1.0 | 2026-12-01 | **后端里程碑**。真实快照导入应用库：首次约 106 秒（acquire 19s、load 9s、向量 58s（首次需下载 embedding 模型）、图谱 13s、训练 5.5s、预测 0.9s），再次导入除 acquire（0.2s）外全部跳过。分类器对比 macro-F1：LogReg 0.609、LinearSVC 0.584、ComplementNB 0.565（1496 条人工标签）；为 336 个没有标签的事故生成了预测。HTTP 端到端冒烟测试（离线模式）：评估（银行客服聊天机器人示例，返回 BMW 和 Chevrolet 经销商聊天机器人等相似事故）、Markdown 报告、重复请求走缓存约 4ms、趋势接口带 `partial_period_end=2026-11-23`、图谱关联、模型对比、聊天及假删除后返回 404。第二轮审查修复：API 进程定期检查并刷新被 `ingest` 换掉的模型；容器改为每个组件一把锁，Neo4j 连接失败后退避 15 秒；图谱配置错误时降级而不是返回 500；related 接口经 MySQL 过滤已删除事故；API 参数上限和服务层一致；`serve --reload` 的父进程不写日志文件；按命令区分日志文件；所有工具都失败时聊天回答"数据源暂不可用"，而不是"没有找到"。单元测试 525 个、集成测试 23 个全部通过，ruff 无问题 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -64,9 +65,10 @@
 - Ruling: Neo4j 托管事务的超时通过 `neo4j.unit_of_work(timeout=...)` 设置 — 6.4 版驱动不接受在事务里传 `Query` 对象 — 代价：无。
 - Ruling: `build_embedder` 的查询缓存 TTL 由容器传入 `CacheSettings.default_ttl_seconds`，不新增配置项 — 避免改动共享契约 — 代价是不能单独调这个 TTL。
 - Ruling: 响应不完整（被 max_output_tokens 截断）记为 `INCOMPLETE` 状态，但按格式错误处理并重试 — 契约里有这个状态 — 代价：无。
-- Ruling: M3/M4 按实际完成顺序提交：services（v0.0.8）→ pipeline（v0.0.9）→ acquire 快速路径（v0.0.10）→ agent（v0.0.11）→ API（v0.0.12）— 版本号跟随提交顺序 — 代价：无。
+- Ruling: M3/M4 按实际完成顺序提交：services（v0.0.8）→ pipeline（v0.0.9）→ acquire 快速路径（v0.0.10）→ agent（v0.0.11）→ 审查修复（v0.0.12）→ API（v0.0.13）— 版本号跟随提交顺序 — 代价：无。
 - Ruling: 接受 `RiskAssessmentService` 直接查询 `Incident.description` 来组装 prompt（未新增 repository 方法）— 只读查询，范围小 — 代价是 services 里多了一处直接访问 ORM 的代码，后续可以收进 `IncidentRepository.descriptions()`。
 - Ruling: 并行执行工具时不调用 `run_with_timeout`，改为一起提交到线程池并共享一个截止时间 — `run_with_timeout` 会阻塞，逐个调用就变成串行 — 代价：无（超时语义和上下文传递不变）。
+- Ruling: API 进程每 30 秒最多查一次当前激活的模型版本，变化时刷新 — 导入在另一个进程里运行 — 代价是新模型最多延迟 30 秒生效。
 
 ## 已知问题 / 待办
-- 本机 shell 里没有设置 `OPENAI_API_KEY`：做 LLM 真实调用的冒烟测试（S5.3）之前，需要把 key 写进 `.env`。
+- 待补测：S5.3 的 LLM 模式。需要先把 `OPENAI_API_KEY` 写进 `.env`，再真实调用 `gpt-6.2-sol`，验证结构化输出、格式重试，以及二级缓存命中时不产生费用。

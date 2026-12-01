@@ -4,7 +4,7 @@ Pre-deployment AI risk lookup for product teams. Describe the AI system you plan
 the most similar real-world incidents from the [AI Incident Database](https://incidentdatabase.ai/),
 predicted MIT risk domains, a mitigation checklist, and a citation-backed chat assistant.
 
-> Status: backend under construction (see `PROGRESS.md`). Frontend comes in a later milestone.
+> Status: backend v0.1.0 complete (see `PROGRESS.md`). The web frontend is the next milestone.
 
 ## Architecture
 
@@ -19,14 +19,14 @@ design.
 py -3 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 copy .env.example .env          # then edit the passwords; OPENAI_API_KEY is optional
-docker compose up -d            # MySQL, Qdrant, Neo4j
+docker compose up -d            # MySQL (host port 3316), Qdrant, Neo4j
 ```
 
 ## Tests
 
 ```powershell
 .venv\Scripts\python.exe -m pytest                  # unit tests, no services needed
-.venv\Scripts\python.exe -m pytest -m integration   # needs docker compose up -d
+.venv\Scripts\python.exe -m pytest -m integration   # needs: docker compose --profile test up -d
 ```
 
 ## Data and licence
@@ -46,3 +46,23 @@ The AI Incident Database. IAAI-21.
 .venv\Scripts\risk-radar.exe doctor       # check MySQL, Qdrant, Neo4j, LLM
 .venv\Scripts\risk-radar.exe serve        # http://127.0.0.1:8000/docs
 ```
+
+First ingest of the real snapshot takes about 2 minutes (the local embedding model downloads once);
+re-running `ingest` with unchanged data skips every stage in under a second.
+
+Without `OPENAI_API_KEY` everything works in offline mode: assessments use a deterministic summary
+template and the chat assistant answers from retrieved incidents without an LLM.
+
+## Main endpoints (`/api/v1`)
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /assessments`, `GET /assessments/{id}/report` | Risk assessment for a system description; Markdown report |
+| `POST /search/similar` | Semantic incident search |
+| `GET /incidents`, `GET /incidents/{id}`, `/history`, `/related` | Browse incidents, audit history, graph neighbours |
+| `GET /organizations/{slug}` | Organization risk profile |
+| `GET /analytics/trend`, `/top-organizations`, `/risk-distribution`, `/label-coverage` | Dashboard data |
+| `GET /models/active` | Classifier comparison (macro-F1, confusion matrix) |
+| `POST /chat/sessions`, `POST /chat/sessions/{id}/messages` | Citation-backed chat assistant |
+| `GET /ready` | Dependency health |
+

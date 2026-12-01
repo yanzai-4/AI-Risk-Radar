@@ -193,3 +193,140 @@ def test_snapshot_date(settings: Settings) -> None:
     container = Container(settings)
     assert container.snapshot_date == date(2026, 11, 23)
     container.close()
+
+
+class _Clock:
+    """Manually advanced monotonic clock."""
+
+    def __init__(self) -> None:
+        """Start at zero."""
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        """Return the current time."""
+        return self.now
+
+
+class _Model:
+    """Minimal RiskModel stand-in carrying a version."""
+
+    def __init__(self, version: str) -> None:
+        """Remember the version."""
+        self.version = version
+
+
+class _Registry:
+    """Model registry whose active version can be changed by "another process"."""
+
+    def __init__(self, version: str | None) -> None:
+        """Start with an active version."""
+        self.version = version
+        self.version_checks = 0
+
+    def active_version(self) -> str | None:
+        """Return the active version, counting the query."""
+        self.version_checks += 1
+        return self.version
+
+    def load_active(self) -> _Model | None:
+        """Load the active model."""
+        return None if self.version is None else _Model(self.version)
+
+
+def test_model_provider_follows_activation_in_other_process(settings: Settings) -> None:
+    """A newly activated model is picked up after the check interval, and /ready reports it."""
+    from risk_radar.container import RefreshingModelProvider
+    from risk_radar.ml.registry import ActiveModelHolder
+
+    clock = _Clock()
+    registry = _Registry("v1")
+    holder = ActiveModelHolder(_Model("v1"))  # type: ignore[arg-type]
+    provider = RefreshingModelProvider(
+        holder,
+        registry,  # type: ignore[arg-type]
+        interval_seconds=30,
+        monotonic=clock,
+    )
+    assert provider.current().version == "v1"  # type: ignore[union-attr]
+    registry.version = "v2"
+    clock.now = 10
+    assert provider.current().version == "v1"  # type: ignore[union-attr]
+    assert registry.version_checks == 1
+    clock.now = 31
+    assert provider.current().version == "v2"  # type: ignore[union-attr]
+    container = Container(settings)
+    container.db.create_schema()
+    container.override(model_provider=provider)
+    registry.version = "v3"
+    clock.now = 70
+    assert container.readiness().active_model_version == "v3"
+    container.close()
+
+
+def test_slow_component_does_not_block_others(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A component stuck in its factory does not serialise creation of other components."""
+    entered, release = threading.Event(), threading.Event()
+
+    def slow_driver(neo4j_settings: Any) -> _Closable:
+        """Block like a slow Neo4j connect."""
+        entered.set()
+        release.wait(5)
+        return _Closable("neo4j", [])
+
+    monkeypatch.setattr(container_module, "build_neo4j_driver", slow_driver)
+    container = Container(settings)
+    worker = threading.Thread(target=lambda: container.neo4j_driver)
+    worker.start()
+    assert entered.wait(5)
+    start = time.perf_counter()
+    _ = container.checklists
+    elapsed = time.perf_counter() - start
+    release.set()
+    worker.join()
+    container.close()
+    assert elapsed < 1.0
+
+
+def test_failed_creation_is_not_cached(settings: Settings, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A factory failure is retried on the next access."""
+    calls: list[int] = []
+
+    def flaky(neo4j_settings: Any) -> _Closable:
+        """Fail the first time."""
+        calls.append(1)
+        if len(calls) == 1:
+            raise GraphStoreError("down")
+        return _Closable("neo4j", [])
+
+    monkeypatch.setattr(container_module, "build_neo4j_driver", flaky)
+    container = Container(settings)
+    with pytest.raises(GraphStoreError):
+        _ = container.neo4j_driver
+    assert isinstance(container.neo4j_driver, _Closable)
+    container.close()
+
+
+def test_lazy_graph_store_backoff_and_config_errors() -> None:
+    """Connect failures fail fast during the backoff; ConfigurationError becomes GraphStoreError."""
+    clock = _Clock()
+    calls: list[int] = []
+
+    def resolve() -> Any:
+        """Fail with a configuration (auth) error."""
+        calls.append(1)
+        raise ConfigurationError("neo4j authentication failed")
+
+    store = LazyGraphStore(resolve, backoff_seconds=15, monotonic=clock)
+    with pytest.raises(GraphStoreError) as first:
+        store.health()
+    assert isinstance(first.value.__cause__, ConfigurationError)
+    clock.now = 10
+    with pytest.raises(GraphStoreError, match="recent connection failure"):
+        store.related_incidents(1)
+    assert len(calls) == 1
+    clock.now = 16
+    with pytest.raises(GraphStoreError):
+        store.health()
+    assert len(calls) == 2

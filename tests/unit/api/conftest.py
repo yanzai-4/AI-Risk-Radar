@@ -88,10 +88,11 @@ class FakeGraph:
         return GraphSyncStats(0, 0, 0, 0)
 
     def related_incidents(self, incident_id: int, *, limit: int = 10) -> list[RelatedIncident]:
-        """Return two related incidents (or fewer when `limit` is smaller)."""
+        """Return canned related incidents, including one unknown to MySQL (stale graph)."""
         self._check()
         items = [
             RelatedIncident(18, "Google image bias", 3.0, ("deployer:google",)),
+            RelatedIncident(424242, "Ghost incident", 2.0, ("deployer:ghost",)),
             RelatedIncident(4, "Uber AV fatality", 1.0, ("subdomain:x",)),
         ]
         return items[:limit]

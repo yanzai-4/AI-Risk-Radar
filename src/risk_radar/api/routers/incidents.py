@@ -23,10 +23,14 @@ from risk_radar.api.schemas import (
     RelatedIncidentOut,
     RelatedIncidentsOut,
 )
+from risk_radar.container import Container
 from risk_radar.core.config import ApiSettings
-from risk_radar.core.errors import ConfigurationError, GraphStoreError, NotFoundError
+from risk_radar.core.errors import GraphStoreError, NotFoundError
 from risk_radar.core.logging import get_logger, kv
+from risk_radar.db.unit_of_work import UnitOfWork
 from risk_radar.domain.models import SearchFilters
+from risk_radar.graph.base import RelatedIncident
+from risk_radar.services.incidents import MAX_QUERY_CHARS
 
 _logger = get_logger(__name__)
 
@@ -43,7 +47,7 @@ def build_router(api: ApiSettings) -> APIRouter:
     @annotate(limit=page_limit)
     def list_incidents(
         container: ContainerDep,
-        query: Annotated[str | None, Query(min_length=1, max_length=500)] = None,
+        query: Annotated[str | None, Query(min_length=1, max_length=MAX_QUERY_CHARS)] = None,
         year_from: YearQuery = None,
         year_to: YearQuery = None,
         risk_domain: RiskDomainsQuery = None,
@@ -93,10 +97,10 @@ def build_router(api: ApiSettings) -> APIRouter:
         items: list[RelatedIncidentOut] = []
         try:
             related = container.graph_store.related_incidents(incident_id, limit=limit)
-            items = [RelatedIncidentOut.of(r) for r in related]
+            items = _hydrate(container, related)
         except NotFoundError:
             warnings.append(WARN_NOT_IN_GRAPH)
-        except (GraphStoreError, ConfigurationError) as exc:
+        except GraphStoreError as exc:
             _logger.warning(
                 "related incidents degraded: graph unavailable",
                 extra=kv(incident_id=incident_id, code=exc.code.value),
@@ -105,3 +109,24 @@ def build_router(api: ApiSettings) -> APIRouter:
         return RelatedIncidentsOut(incident_id=incident_id, items=items, warnings=warnings)
 
     return router
+
+
+def _hydrate(container: Container, related: list[RelatedIncident]) -> list[RelatedIncidentOut]:
+    """Keep graph hits that are still active in MySQL, titled from MySQL, in graph order."""
+    if not related:
+        return []
+    with UnitOfWork(container.db) as uow:
+        summaries = uow.incidents.summaries(r.incident_id for r in related)
+    dropped = [r.incident_id for r in related if r.incident_id not in summaries]
+    if dropped:
+        _logger.warning("graph returned inactive incidents", extra=kv(incident_ids=dropped))
+    return [
+        RelatedIncidentOut(
+            incident_id=r.incident_id,
+            title=summaries[r.incident_id].title,
+            score=r.score,
+            reasons=list(r.reasons),
+        )
+        for r in related
+        if r.incident_id in summaries
+    ]

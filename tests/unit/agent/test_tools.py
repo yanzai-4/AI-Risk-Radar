@@ -137,3 +137,21 @@ def test_risk_statistics_passes_filters() -> None:
     assert analytics.calls[1][1]["year_to"] == 2022
     assert result.data["trend"]["extra"]["total"] == 4
     assert result.evidence == ()
+
+
+def test_related_incidents_unknown_incident_is_empty(fakes, sqlite_db) -> None:
+    """A graph NotFoundError is an empty result, not an error."""
+    from risk_radar.core.errors import NotFoundError
+
+    class _Missing:
+        """Graph fake that does not know the incident."""
+
+        def related_incidents(self, incident_id: int, *, limit: int = 10):
+            """Raise NotFoundError."""
+            raise NotFoundError("unknown incident")
+
+    result = RelatedIncidentsTool(_Missing(), sqlite_db).run(
+        make_action("related_incidents", incident_id=1), CTX
+    )
+    assert result.evidence == ()
+    assert result.error is None

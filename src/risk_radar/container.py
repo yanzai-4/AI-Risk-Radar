@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -15,7 +16,12 @@ from risk_radar.cache.backend import TheineCacheBackend
 from risk_radar.cache.service import CacheService
 from risk_radar.core.clock import SystemClock
 from risk_radar.core.config import Settings
-from risk_radar.core.errors import ConfigurationError, ErrorCode, RiskRadarError
+from risk_radar.core.errors import (
+    ConfigurationError,
+    ErrorCode,
+    GraphStoreError,
+    RiskRadarError,
+)
 from risk_radar.core.logging import get_logger, kv
 from risk_radar.core.resilience import RetryPolicy
 from risk_radar.db.audit import install_audit_hooks
@@ -42,6 +48,7 @@ from risk_radar.ingestion.snapshot import (
 from risk_radar.knowledge.checklists import ChecklistProvider
 from risk_radar.llm.base import StructuredOutputPort
 from risk_radar.llm.factory import build_structured_output
+from risk_radar.ml.base import ActiveModelProvider, RiskModel
 from risk_radar.ml.registry import ActiveModelHolder, ModelRegistry
 from risk_radar.ml.trainer import ModelTrainer
 from risk_radar.pipeline import (
@@ -95,11 +102,52 @@ def snapshot_date_of(snapshot_id: str) -> date:
 
 
 class LazyGraphStore:
-    """GraphStore proxy that connects on first use, so a Neo4j outage never blocks startup."""
+    """GraphStore proxy that connects on first use, so a Neo4j outage never blocks startup.
 
-    def __init__(self, resolve: Callable[[], GraphStore]) -> None:
+    A failed connect is remembered for `backoff_seconds`; during that time every call fails
+    fast with `GraphStoreError` instead of waiting for another connection timeout.
+    """
+
+    def __init__(
+        self,
+        resolve: Callable[[], GraphStore],
+        *,
+        backoff_seconds: float = 15.0,
+        monotonic: Callable[[], float] = time.monotonic,
+    ) -> None:
         """Wrap the function that returns (and lazily creates) the real store."""
-        self._resolve = resolve
+        self._resolve_store = resolve
+        self._backoff = backoff_seconds
+        self._monotonic = monotonic
+        self._lock = threading.Lock()
+        self._retry_at = 0.0
+
+    def _resolve(self) -> GraphStore:
+        """Return the connected store, or raise GraphStoreError (fast during the backoff)."""
+        with self._lock:
+            if self._monotonic() < self._retry_at:
+                raise GraphStoreError(
+                    "knowledge graph unavailable (recent connection failure)",
+                    details={"retry_in_seconds": round(self._retry_at - self._monotonic(), 1)},
+                )
+        try:
+            return self._resolve_store()
+        except GraphStoreError:
+            self._fail()
+            raise
+        except ConfigurationError as exc:
+            self._fail()
+            raise GraphStoreError(
+                "knowledge graph unavailable: invalid Neo4j configuration or credentials",
+                details={"cause": exc.message},
+                retryable=False,
+            ) from exc
+
+    def _fail(self) -> None:
+        """Start the backoff window after a failed connect."""
+        with self._lock:
+            self._retry_at = self._monotonic() + self._backoff
+        _logger.warning("neo4j connect failed", extra=kv(backoff_seconds=self._backoff))
 
     def ensure_schema(self) -> None:
         """Delegate to the real store."""
@@ -129,6 +177,53 @@ class LazyGraphStore:
         """Do nothing: the container owns and closes the driver."""
 
 
+class RefreshingModelProvider:
+    """ActiveModelProvider that follows model activations made by other processes.
+
+    At most every `interval_seconds` it reads `registry.active_version()` (one cheap query) and
+    swaps the holder via `holder.refresh(registry)` when the version changed.
+    """
+
+    def __init__(
+        self,
+        holder: ActiveModelHolder,
+        registry: ModelRegistry,
+        *,
+        interval_seconds: float = 30.0,
+        monotonic: Callable[[], float] = time.monotonic,
+    ) -> None:
+        """Wrap the holder; the first `current()` call checks the registry."""
+        self._holder = holder
+        self._registry = registry
+        self._interval = interval_seconds
+        self._monotonic = monotonic
+        self._lock = threading.Lock()
+        self._next_check = 0.0
+
+    def current(self) -> RiskModel | None:
+        """Return the active model, refreshed when the registry's active version changed."""
+        with self._lock:
+            now = self._monotonic()
+            if now >= self._next_check:
+                self._next_check = now + self._interval
+                self._sync()
+        return self._holder.current()
+
+    def _sync(self) -> None:
+        """Swap the holder when the registry points at another version (errors keep the old)."""
+        try:
+            version = self._registry.active_version()
+            model = self._holder.current()
+            if version != (None if model is None else model.version):
+                self._holder.refresh(self._registry)
+                _logger.info("active model refreshed", extra=kv(version=version))
+        except RiskRadarError as exc:
+            _logger.warning(
+                "active model check failed; keeping current model",
+                extra=kv(code=exc.code.value, error=exc.message),
+            )
+
+
 @dataclass(frozen=True, slots=True)
 class ReadinessReport:
     """Dependency status shared by `GET /ready` and `risk-radar doctor`."""
@@ -149,7 +244,8 @@ class Container:
     def __init__(self, settings: Settings) -> None:
         """Bind the settings; nothing is created until first access."""
         self._settings = settings
-        self._lock = threading.RLock()
+        self._lock = threading.Lock()
+        self._name_locks: dict[str, threading.RLock] = {}
         self._instances: dict[str, Any] = {}
         self._closers: list[tuple[str, Callable[[], None]]] = []
         self._closed = False
@@ -169,20 +265,33 @@ class Container:
     def _lazy(
         self, name: str, factory: Callable[[], T], closer: Callable[[T], None] | None = None
     ) -> T:
-        """Return the named singleton, creating it once under the lock (double-checked)."""
+        """Return the named singleton, creating it once under its own lock (double-checked).
+
+        The registry lock is only held to look up the per-name lock and to publish the result,
+        so a slow factory never blocks the creation of other components.
+        """
         instance = self._instances.get(name, _MISSING)
         if instance is not _MISSING:
             return instance  # type: ignore[return-value]
         with self._lock:
+            name_lock = self._name_locks.setdefault(name, threading.RLock())
+        with name_lock:
             instance = self._instances.get(name, _MISSING)
             if instance is not _MISSING:
                 return instance  # type: ignore[return-value]
             if self._closed:
                 raise ConfigurationError("container is closed", details={"component": name})
             created = factory()
-            self._instances[name] = created
-            if closer is not None:
-                self._closers.append((name, lambda: closer(created)))
+            with self._lock:
+                closed = self._closed
+                if not closed:
+                    self._instances[name] = created
+                    if closer is not None:
+                        self._closers.append((name, lambda: closer(created)))
+            if closed:
+                if closer is not None:
+                    closer(created)
+                raise ConfigurationError("container is closed", details={"component": name})
             _logger.debug("component created", extra=kv(component=name))
             return created
 
@@ -347,6 +456,14 @@ class Container:
         return self._lazy("model_holder", build)
 
     @property
+    def model_provider(self) -> ActiveModelProvider:
+        """Return the model provider used by services (follows activations by other processes)."""
+        return self._lazy(
+            "model_provider",
+            lambda: RefreshingModelProvider(self.model_holder, self.model_registry),
+        )
+
+    @property
     def versions(self) -> DataVersionProvider:
         """Return the data-version provider."""
         return self._lazy("versions", lambda: DataVersionProvider(self.db))
@@ -395,7 +512,7 @@ class Container:
             "assessments",
             lambda: RiskAssessmentService(
                 self.search,
-                self.model_holder,
+                self.model_provider,
                 self.checklists,
                 self.llm,
                 self.db,
@@ -535,7 +652,7 @@ class Container:
         model_version: str | None = None
         data_version: str | None = None
         if checks["mysql"] == "ok":
-            model_version = _optional(lambda: _model_version(self.model_holder), "model")
+            model_version = _optional(lambda: _model_version(self.model_provider), "model")
             data_version = _optional(lambda: self.versions.current(), "data_version")
         return ReadinessReport(checks, model_version, data_version)
 
@@ -548,9 +665,9 @@ def _llm_available(container: Container) -> bool:
         return False
 
 
-def _model_version(holder: ActiveModelHolder) -> str | None:
+def _model_version(provider: ActiveModelProvider) -> str | None:
     """Return the active model version, if any."""
-    model = holder.current()
+    model = provider.current()
     return None if model is None else model.version
 
 

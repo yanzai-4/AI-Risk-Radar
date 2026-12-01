@@ -40,6 +40,7 @@ class AnswerComposer(Protocol):
         history: Sequence[Mapping[str, str]],
         evidence: Sequence[Evidence],
         results: Sequence[ToolResult],
+        warnings: Sequence[str] = (),
     ) -> ComposedAnswer:
         """Return the answer for a question."""
         ...
@@ -86,8 +87,9 @@ class TemplateAnswerComposer:
         history: Sequence[Mapping[str, str]],
         evidence: Sequence[Evidence],
         results: Sequence[ToolResult],
+        warnings: Sequence[str] = (),
     ) -> ComposedAnswer:
-        """Return the template answer (mode offline)."""
+        """Return the template answer (mode offline); `warnings` are tool failures."""
         lines: list[str] = []
         for result in results:
             if result.tool == "risk_statistics" and result.data:
@@ -101,6 +103,11 @@ class TemplateAnswerComposer:
                 url = AIID_CITE_URL.format(incident_id=e.incident_id)
                 detail = f" - {e.snippet}" if e.snippet else ""
                 lines.append(f"- #{e.incident_id} {e.title}{detail} ({url})")
+        elif not results and warnings:
+            lines.append(
+                "The incident sources are currently unavailable, so no answer can be given:"
+            )
+            lines.extend(f"- {w}" for w in warnings)
         elif not lines:
             lines.append("No matching incidents were found in the AI Incident Database.")
         answer = ChatAnswer(
@@ -127,12 +134,13 @@ class LLMAnswerComposer:
         history: Sequence[Mapping[str, str]],
         evidence: Sequence[Evidence],
         results: Sequence[ToolResult],
+        warnings: Sequence[str] = (),
     ) -> ComposedAnswer:
         """Return the LLM answer, or the template answer when the LLM is unusable."""
         if not self._llm.available:
-            return self._fallback.compose(question, history, evidence, results)
+            return self._fallback.compose(question, history, evidence, results, warnings)
         shown = list(evidence[:EVIDENCE_LIMIT])
-        messages = build_answer_messages(question, history, shown, results)
+        messages = build_answer_messages(question, history, shown, results, warnings)
         try:
             result = self._llm.run(
                 purpose=ANSWER_PURPOSE,
@@ -146,7 +154,7 @@ class LLMAnswerComposer:
                 exc,
                 extra=kv(error=type(exc).__name__),
             )
-            composed = self._fallback.compose(question, history, evidence, results)
+            composed = self._fallback.compose(question, history, evidence, results, warnings)
             return ComposedAnswer(
                 answer=composed.answer,
                 mode=composed.mode,

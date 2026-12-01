@@ -73,3 +73,14 @@ def test_domain_error_exits_1(
     main(["init-db"], settings=file_settings)
     assert main(["ingest", "--stages", "nope"], settings=file_settings) == 1
     assert "unknown pipeline stage" in capsys.readouterr().err
+
+
+def test_reload_parent_logs_to_console_only(settings: Settings) -> None:
+    """`serve --reload` keeps the reloader parent away from the rotating log files."""
+    files_on = settings.model_copy(
+        update={"log": settings.log.model_copy(update={"to_files": True})}
+    )
+    reload_args = cli.build_parser().parse_args(["serve", "--reload"])
+    plain_args = cli.build_parser().parse_args(["serve"])
+    assert cli.log_settings_for(reload_args, files_on).to_files is False
+    assert cli.log_settings_for(plain_args, files_on).to_files is True

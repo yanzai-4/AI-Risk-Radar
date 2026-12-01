@@ -8,7 +8,7 @@ from collections.abc import Callable, Sequence
 
 from risk_radar import __version__
 from risk_radar.container import Container
-from risk_radar.core.config import Settings, get_settings
+from risk_radar.core.config import LogSettings, Settings, get_settings
 from risk_radar.core.context import bind_context
 from risk_radar.core.errors import RiskRadarError
 from risk_radar.core.logging import configure_logging, get_logger, kv
@@ -117,6 +117,17 @@ _COMMANDS: dict[str, Callable[[Container, argparse.Namespace], int]] = {
 }
 
 
+def log_settings_for(args: argparse.Namespace, settings: Settings) -> LogSettings:
+    """Return the log settings of this process.
+
+    With `serve --reload` this process is only the reloader parent; the worker process configures
+    file logging itself, so the parent logs to the console only and never opens the rotating files.
+    """
+    if args.command == "serve" and args.reload:
+        return settings.log.model_copy(update={"to_files": False})
+    return settings.log
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -131,7 +142,12 @@ def main(
     except SystemExit as exc:  # --help / --version
         return int(exc.code or 0)
     settings = settings or get_settings()
-    configure_logging(settings.log, settings.paths.logs_dir, process_label="cli")
+    # One log-file pair per command: `serve` (the API) and a concurrent `ingest` or `doctor` run
+    # in different processes and must not rotate the same file on Windows.
+    label = "api" if args.command == "serve" else f"cli-{args.command}"
+    configure_logging(
+        log_settings_for(args, settings), settings.paths.logs_dir, process_label=label
+    )
     container = container_factory(settings)
     try:
         with bind_context(actor="cli"):

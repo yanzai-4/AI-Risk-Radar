@@ -208,7 +208,10 @@ class RelatedIncidentsTool(Tool):
     def _run(self, action: PlannedAction, ctx: ToolContext) -> ToolResult:
         """Traverse the graph and keep only incidents that are still active."""
         incident_id = int(action.incident_id or 0)
-        related = self._graph.related_incidents(incident_id, limit=self._limit(action))
+        try:
+            related = self._graph.related_incidents(incident_id, limit=self._limit(action))
+        except NotFoundError:
+            related = []
         if not related:
             return ToolResult(tool=self.name, data={"incident_id": incident_id, "related": 0})
         with UnitOfWork(self._db) as uow:
