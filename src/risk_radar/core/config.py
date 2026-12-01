@@ -143,6 +143,26 @@ class SnapshotSettings(BaseSettings):
     download_retries: int = Field(default=3, ge=0, le=10)
 
 
+class MitigationSettings(BaseSettings):
+    """Pinned MIT AI Risk Mitigation Repository workbook (CC BY 4.0) and its search collection."""
+
+    model_config = _settings_config("RR_MITIGATION_")
+
+    workbook_url: str = (
+        "https://cdn.prod.website-files.com/669550d38372f33552d2516e/"
+        "6aed9fb2b598172f682e004d_AI-Risk-Mitigation-Repository.xlsx"
+    )
+    data_version: str = "2026-10-08"
+    sha256: str = Field(
+        default="6185b0edb0d60451040728d825241f4825a4fbc0e46fd7853e46dc72bfbb170f",
+        pattern=r"^[0-9a-f]{64}$",
+    )
+    download_timeout_seconds: float = Field(default=60.0, gt=0)
+    download_retries: int = Field(default=3, ge=0, le=10)
+    collection_prefix: str = "mitigations"
+    per_domain: int = Field(default=5, ge=1, le=20)
+
+
 class PathSettings(BaseSettings):
     """Filesystem locations for data, model artifacts and logs."""
 
@@ -221,6 +241,7 @@ class Settings(BaseSettings):
     embedding: EmbeddingSettings = Field(default_factory=EmbeddingSettings)
     cache: CacheSettings = Field(default_factory=CacheSettings)
     snapshot: SnapshotSettings = Field(default_factory=SnapshotSettings)
+    mitigation: MitigationSettings = Field(default_factory=MitigationSettings)
     paths: PathSettings = Field(default_factory=PathSettings)
     log: LogSettings = Field(default_factory=LogSettings)
     api: ApiSettings = Field(default_factory=ApiSettings)

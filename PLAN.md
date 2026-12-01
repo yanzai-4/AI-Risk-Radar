@@ -409,6 +409,21 @@ flowchart LR
 - **S5.4** 文档：README 写清楚安装和运行步骤；每个包的 README 是最新的；整体审查一遍（交给 reviewer 子代理）。
 - **完成情况（v0.1.0）**：S5.1、S5.2、S5.4 已完成，S5.3 的离线模式已完成。S5.3 中 LLM 模式的真实调用验证还没做，要等 `.env` 里配置了 `OPENAI_API_KEY` 再补测，结果记在 `PROGRESS.md` 的待办里。
 
+### M5.5 接入 MIT 风险缓解措施库 → v0.1.3 – v0.1.5
+- **数据**：MIT AI Risk Mitigation Repository，固定快照 2026-10-08，sha256 已在配置里固定，许可 CC BY 4.0。共 2,206 条缓解措施，来自 47 篇文献。每条都标注了 MIT 风险领域（领域编码 1–7 和我们的 7 个领域一一对应，另有 27 条未编码）、实施方（Developer 894、Deployer 723、Governance Actor 403 等）、生命周期阶段、NIST AI RMF 职能和来源文献。
+- **S5.5a 契约（v0.1.3，主线）**：`MitigationSettings`、`mitigations` 表（审计、假删除、来源追溯、FULLTEXT 索引）、`MitigationRef` DTO、`mitigations/schema.py`（`MITIGATIONS` 帧规格、`mitigation_point_id` 稳定 id、领域编码映射、署名文本）。
+- **S5.5b 导入（v0.1.4，子代理）**：
+  - 下载工作簿（固定 URL，校验 sha256，原子写入，已存在且哈希一致就复用）；
+  - 用 pandas 读取 Mitigations 和 Documents 两个工作表并清洗；
+  - 新增两个 pipeline 阶段：`load_mitigations`（BulkSynchronizer 写入，指纹 = 工作簿哈希 + 清洗版本）和 `index_mitigations`（写入 Qdrant 独立 collection，只重算内容变化的向量）。
+  - 验收：重复导入 0 写入；真实工作簿 2,206 行；表头缺列时报 `DataQualityError`。
+- **S5.5c 服务和接口（v0.1.5，子代理）**：
+  - `MitigationService.recommend`：在排名靠前的风险领域里，按语义相似度挑选措施，默认只看部署方和开发方；
+  - 风险评估结果加入有出处的措施，Markdown 报告附 CC BY 署名，LLM 摘要的上下文里带上这些措施；
+  - 聊天新增 `mitigation_search` 工具；
+  - 新增 `GET /api/v1/mitigations` 接口；
+  - 原来手写的检查清单保留，作为每个领域的概要。
+
 ### M6 前端（后续单独进行）→ v0.2.0
 - 用 Gradio 调用后端的 API：风险评估、公司查询、趋势看板、模型说明、聊天，至少 4 个交互式图表。具体做法到时再定。
 

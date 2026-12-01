@@ -208,6 +208,42 @@ class Classification(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
     attributes: Mapped[dict[str, Any]] = mapped_column(JsonDoc, nullable=False)
 
 
+# --------------------------------------------------------------------------- mitigations
+
+
+class Mitigation(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
+    """One mitigation from the MIT AI Risk Mitigation Repository (CC BY 4.0), with its source.
+
+    `risk_domain` uses the canonical MIT_RISK_DOMAINS labels so it joins with incident labels;
+    `point_id` is the stable Qdrant point id (see `risk_radar.mitigations.schema`).
+    """
+
+    __tablename__ = "mitigations"
+    __natural_key__ = ("mitigation_id",)
+    __table_args__ = (
+        Index("ix_mitigations_active_domain_actor", "is_deleted", "risk_domain", "actor"),
+        Index("ft_mitigations_text", "name", "definition", mysql_prefix="FULLTEXT"),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    mitigation_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    point_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(512), nullable=False)
+    definition: Mapped[str] = mapped_column(Text, nullable=False)
+    additional_information: Mapped[str | None] = mapped_column(Text, nullable=True)
+    risk_domain: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    risk_subdomain: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    mitigation_domain: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    mitigation_function: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    actor: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    lifecycle_stage: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    nist_function: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    risk_classified_by: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    source_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_reference: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    source_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+
+
 # --------------------------------------------------------------------------- ML
 
 

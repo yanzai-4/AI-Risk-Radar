@@ -135,6 +135,22 @@ class AuditEntry:
 
 
 @dataclass(frozen=True, slots=True)
+class MitigationRef:
+    """A recommended mitigation from the MIT AI Risk Mitigation Repository, with its source."""
+
+    mitigation_id: str
+    name: str
+    definition: str
+    risk_domain: str | None
+    risk_subdomain: str | None
+    actor: str | None
+    lifecycle_stage: str | None
+    nist_function: str | None
+    source_reference: str | None
+    source_url: str | None
+    score: float | None = None
+
+@dataclass(frozen=True, slots=True)
 class Page(Generic[T]):
     """A keyset-paginated slice of results."""
 
