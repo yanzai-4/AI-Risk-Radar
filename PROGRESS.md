@@ -4,7 +4,7 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：v0.0.10
+- **当前版本**：v0.0.11
 - **当前阶段**：M3/M4（agent 和 API 并行开发）
 - **下一步**：S3.2 agent（v0.0.11）和 S4 container/API/CLI（v0.0.12）并行开发，通过 `build_chat_service` 工厂签名对接
 
@@ -25,7 +25,7 @@
 | S3.1 | services + checklists | v0.0.8 | ✅ | 子代理 ServicesBuilder |
 | S3.3 | pipeline | v0.0.9 | ✅ | 子代理 PipelineBuilder |
 | S2.1b | acquire 快速路径（解压清单，跳过重复解压） | v0.0.10 | ✅ | 子代理 IngestionBuilder |
-| S3.2 | agent + chat | v0.0.11 | 🔄 | 子代理 |
+| S3.2 | agent + chat | v0.0.11 | ✅ | 子代理 AgentBuilder |
 | S4.x | container + API + CLI | v0.0.12 | 🔄 | 子代理 |
 | S5.x | 集成验证 + 文档 | v0.1.0 | ⬜ | 主线 |
 | M6 | 前端 | v0.2.0 | ⏸ 等待指示 | — |
@@ -44,6 +44,7 @@
 | v0.0.8 | 2026-12-01 | services：`DataVersionProvider`、`IncidentService`、`SimilarIncidentSearch`（校验、缓存、丢弃向量索引里已失效的结果）、`RiskAssessmentService`（相似检索 + 分类器 + 近邻分布按 0.5/0.5 融合排序、检查清单、LLM 摘要并校验引用、失败时退回离线模板、持久化并可复现）、`ReportExporter`（Markdown）、`OrganizationService`（图谱不可用时降级）、`AnalyticsService`。knowledge：`ChecklistProvider` + 7 个 MIT 领域的检查清单。69 个单元测试通过，总计 395 个 |
 | v0.0.9 | 2026-12-01 | pipeline：`Stage` 协议、`PipelineContext`（提交后执行的延迟回调）、`IngestionPipeline`（GET_LOCK 导入锁、按输入指纹跳过已完成阶段、记录每次 run、失败后续跑、`only` / `force`）和 6 个阶段（acquire、load_relational、index_vectors（只重算 hash 变化的向量）、sync_graph、train_model（数据指纹相同就不重新训练）、predict_risks）。12 个单元测试和真实快照集成测试通过。真实快照首次运行：load 12.3s、index 3.8s、graph 5.7s、train 7.4s、predict 1.0s；第二次运行除 acquire 外全部跳过 |
 | v0.0.10 | 2026-12-01 | acquire 快速路径：解压后写 `.extract-manifest.json`（记录归档 sha256 和各文件大小），下次哈希和文件都匹配时不再解压 124 MB 归档（原来每次导入都要多花 30–40 秒）；`AcquiredSnapshot.archive_url`。96 个 ingestion/pipeline 单元测试通过 |
+| v0.0.11 | 2026-12-01 | agent：`ToolRegistry` 和 5 个工具（语义检索、事故详情、图谱关联、公司画像、风险统计）；`LLMQueryPlanner`（运行时生成 `tool` 字段的 Literal，加工具不用改 schema）+ `HeuristicPlanner` 兜底；`LLMAnswerComposer`（校验引用）+ `TemplateAnswerComposer` 兜底；`ChatAgent` 在线程池并行执行工具，共享一个截止时间，超时的工具只产生警告；`ChatService` 持久化会话并支持假删除；`build_chat_service` 工厂。40 个单元测试通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -62,6 +63,7 @@
 - Ruling: 响应不完整（被 max_output_tokens 截断）记为 `INCOMPLETE` 状态，但按格式错误处理并重试 — 契约里有这个状态 — 代价：无。
 - Ruling: M3/M4 按实际完成顺序提交：services（v0.0.8）→ pipeline（v0.0.9）→ acquire 快速路径（v0.0.10）→ agent（v0.0.11）→ API（v0.0.12）— 版本号跟随提交顺序 — 代价：无。
 - Ruling: 接受 `RiskAssessmentService` 直接查询 `Incident.description` 来组装 prompt（未新增 repository 方法）— 只读查询，范围小 — 代价是 services 里多了一处直接访问 ORM 的代码，后续可以收进 `IncidentRepository.descriptions()`。
+- Ruling: 并行执行工具时不调用 `run_with_timeout`，改为一起提交到线程池并共享一个截止时间 — `run_with_timeout` 会阻塞，逐个调用就变成串行 — 代价：无（超时语义和上下文传递不变）。
 
 ## 已知问题 / 待办
 - 本机 shell 里没有设置 `OPENAI_API_KEY`：做 LLM 真实调用的冒烟测试（S5.3）之前，需要把 key 写进 `.env`。

@@ -1,0 +1,60 @@
+# risk_radar.agent
+
+Citation-backed chat agent over the AI Incident Database: **plan → execute tools in parallel → answer**, using two
+single-turn structured LLM calls, each with a deterministic offline fallback, plus persistent chat sessions.
+
+## Modules
+| File | Contents |
+|---|---|
+| `schemas.py` | `PlannedAction` (tool + nullable `query`, `incident_id`, `organization`, `year_from`, `year_to`, `risk_domain` (MIT label), `limit`), `QueryPlan` (`intent`, 1..max actions), `ChatAnswer` (`answer`, `cited_incident_ids`, ≤3 `follow_up_questions`); `build_plan_schema(names, *, max_actions)` derives a strict-schema subclass whose `tool` is a `Literal` of the registered names; `make_action(tool, **args)`. |
+| `tools.py` | `Tool` ABC (`name`, `description`, `required_args`, `run(action, ctx)`), `ToolContext`, `ToolResult(tool, evidence, data, error)`, `Evidence(incident_id, title, snippet, score, source)`. Built-ins: `semantic_search`, `incident_lookup`, `related_incidents`, `organization_profile`, `risk_statistics`; `default_tools(...)`. |
+| `registry.py` | `ToolRegistry(tools)`: `names`, `get`, `describe()` (planner prompt), `validate_action`, `plan_validator` (LLM output validator). |
+| `prompts.py` | Planner and answer prompt builders (question, truncated history, evidence, tool data as JSON). |
+| `planner.py` | `HeuristicPlanner(registry, *, max_actions)`, `LLMQueryPlanner(llm, registry, *, max_actions)` (purpose `chat_plan`), `PlanOutcome`, `parse_incident_ids`. |
+| `composer.py` | `CitationValidator`, `TemplateAnswerComposer`, `LLMAnswerComposer(llm)` (purpose `chat_answer`), `ComposedAnswer`. |
+| `agent.py` | `ChatAgent(registry, planner, composer, *, executor, tool_timeout_seconds, history_turns).respond(question, history) -> AgentReply`; `merge_evidence`, `validate_question`. |
+| `service.py` | `ChatService(db, agent, *, history_turns)`: `create_session`, `send`, `messages`, `delete_session`; `ChatTurn`, `ChatMessageView`. |
+| `factory.py` | `build_chat_service(*, db, llm, incidents, search, organizations, analytics, graph, executor, settings)`. |
+
+## Flow
+1. **Validate**: blank questions or questions longer than 2000 characters → `InputValidationError`.
+2. **Plan**: `LLMQueryPlanner` sends the tool catalogue, the last `history_turns` messages and the question; the
+   output must match the per-registry schema and pass `ToolRegistry.plan_validator` (known tool, required arguments,
+   limit 1..20, valid year range). LLM unavailable → heuristic plan silently; LLM errors (`ExternalServiceError`,
+   `LLMFormatError`/`LLMRefusalError`, `OperationTimeoutError`) → heuristic plan + WARNING + reply warning.
+   The heuristic planner maps `#123` / `incident 123` to `incident_lookup` + `related_incidents` per id, otherwise
+   one `semantic_search` with the question, truncated to `max_actions`.
+3. **Execute**: every action is submitted to the shared executor wrapped in `with_current_context` (request id,
+   run id and actor are visible in tool threads) and awaited with one shared deadline of `tool_timeout_seconds`.
+   A timed-out or failing tool becomes a reply warning (WARNING log; unexpected exceptions ERROR with traceback);
+   the reply never fails because of a tool.
+4. **Merge**: evidence is de-duplicated by incident id keeping the highest score, sorted best first.
+5. **Answer**: `LLMAnswerComposer` sends the question, history, top 15 evidence items and tool data; the
+   `CitationValidator` requires a non-empty answer citing only the shown evidence. LLM unavailable or failing →
+   `TemplateAnswerComposer` (mode `offline`; WARNING + reply warning on failure), which lists the top 5 evidence
+   items with `https://incidentdatabase.ai/cite/<id>/` links (and a statistics line when `risk_statistics` ran).
+
+## Tools
+| Tool | Required | Service | Evidence score |
+|---|---|---|---|
+| `semantic_search` | `query` | `SimilarIncidentSearch.search` (filters from years / domain, `k ≤ max_k`) | similarity |
+| `incident_lookup` | `incident_id` | `IncidentService.get_detail` (description snippet) | 1.0 |
+| `related_incidents` | `incident_id` | `GraphStore.related_incidents` + `IncidentRepository.summaries` (inactive dropped) | graph score |
+| `organization_profile` | `organization` | `OrganizationService.search` (name, then slugified name) + `profile` | 0.5 |
+| `risk_statistics` | – | `AnalyticsService.trend` + `risk_distribution` (data only) | – |
+
+"No results" (unknown incident or organization, no hits) is an empty `ToolResult`, never an exception. Adding a tool
+means implementing `Tool` and passing it to `ToolRegistry`; the plan schema, prompt and validation follow (OCP).
+
+## Persistence
+`send` validates the message, loads the last `history_turns` messages and stores the user message in one unit of
+work, runs the agent, then stores the assistant message with mode, citations, plan (`QueryPlan` + `planner`),
+evidence and LLM call ids. `ChatTurn` / `ChatMessageView` are frozen dataclasses with `to_dict()`.
+
+## Errors
+- `InputValidationError`: invalid question/message, tool arguments, `messages` limit outside 1..200.
+- `NotFoundError`: unknown or soft-deleted session (`send`, `messages`, `delete_session`).
+- `delete_session` soft-deletes the session and its messages; nothing is physically deleted.
+- Database errors propagate unchanged.
+
+Last updated: v0.0.11

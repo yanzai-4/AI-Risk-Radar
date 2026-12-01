@@ -1,0 +1,303 @@
+"""Tests for the composers, the ChatAgent and the ChatService."""
+
+from __future__ import annotations
+
+import threading
+
+import pytest
+
+from risk_radar.agent.agent import ChatAgent, merge_evidence
+from risk_radar.agent.composer import (
+    CitationValidator,
+    LLMAnswerComposer,
+    TemplateAnswerComposer,
+)
+from risk_radar.agent.planner import HeuristicPlanner, LLMQueryPlanner
+from risk_radar.agent.registry import ToolRegistry
+from risk_radar.agent.schemas import ChatAnswer, QueryPlan, make_action
+from risk_radar.agent.service import ChatService
+from risk_radar.agent.tools import ToolResult
+from risk_radar.core.context import bind_context, current_request_id
+from risk_radar.core.errors import (
+    InputValidationError,
+    LLMFormatError,
+    NotFoundError,
+    RiskRadarError,
+)
+from risk_radar.domain.enums import AnswerMode
+
+
+def _answer(text: str, cited: list[int]) -> ChatAnswer:
+    """Build a chat answer."""
+    return ChatAnswer(answer=text, cited_incident_ids=cited, follow_up_questions=["more?"])
+
+
+def _agent(registry, planner, composer, executor, *, timeout: float = 2.0) -> ChatAgent:
+    """Build an agent with test limits."""
+    return ChatAgent(
+        registry,
+        planner,
+        composer,
+        executor=executor,
+        tool_timeout_seconds=timeout,
+        history_turns=4,
+    )
+
+
+def test_citation_validator(fakes) -> None:
+    """Unknown citations and empty answers are rejected; grounded answers pass."""
+    validator = CitationValidator([1, 2])
+    validator(_answer("ok", [1]))
+    with pytest.raises(ValueError, match=r"\[3\]"):
+        validator(_answer("ok", [1, 3]))
+    with pytest.raises(ValueError, match="empty"):
+        validator(_answer("  ", []))
+
+
+def test_llm_composer_rejects_unknown_citation_and_falls_back(fakes) -> None:
+    """A citation outside the evidence → format error → offline template answer."""
+    port = fakes.ScriptedPort({"chat_answer": [_answer("see #99", [99])]})
+    composed = LLMAnswerComposer(port).compose("q", [], [fakes.ev(1, 0.9)], [])
+    assert composed.mode is AnswerMode.OFFLINE
+    assert composed.answer.cited_incident_ids == [1]
+    assert composed.warnings
+
+
+def test_llm_composer_success(fakes) -> None:
+    """A grounded LLM answer is returned in llm mode with its call ids."""
+    port = fakes.ScriptedPort({"chat_answer": [_answer("Incident 1 shows bias.", [1])]})
+    composed = LLMAnswerComposer(port).compose(
+        "q", [{"role": "user", "content": "hi"}], [fakes.ev(1, 0.9)], []
+    )
+    assert composed.mode is AnswerMode.LLM
+    assert composed.llm_call_ids == ("chat_answer-1",)
+    assert '"hi"' in port.calls[0]["messages"][1].content
+
+
+def test_template_composer_lists_links_and_handles_empty(fakes) -> None:
+    """The template cites the top evidence with AIID links; no evidence gives a clear message."""
+    composed = TemplateAnswerComposer().compose("q", [], [fakes.ev(7, 0.5)], [])
+    assert "https://incidentdatabase.ai/cite/7/" in composed.answer.answer
+    assert composed.answer.cited_incident_ids == [7]
+    empty = TemplateAnswerComposer().compose("q", [], [], [])
+    assert "No matching incidents" in empty.answer.answer
+    stats = ToolResult(
+        tool="risk_statistics",
+        data={
+            "trend": {"extra": {"total": 12}},
+            "distribution": {"rows": [{"label": "x", "count": 3}]},
+        },
+    )
+    with_stats = TemplateAnswerComposer().compose("q", [], [], [stats])
+    assert "12 incidents" in with_stats.answer.answer
+    assert "x: 3" in with_stats.answer.answer
+
+
+def test_merge_evidence_keeps_best_score() -> None:
+    """Duplicates collapse to the highest score and results are sorted best first."""
+    from risk_radar.agent.tools import Evidence
+
+    def item(i: int, s: float, src: str) -> Evidence:
+        """Build evidence."""
+        return Evidence(incident_id=i, title="t", snippet="", score=s, source=src)
+
+    merged = merge_evidence(
+        [
+            ToolResult(tool="a", evidence=(item(1, 0.4, "a"), item(2, 0.7, "a"))),
+            ToolResult(tool="b", evidence=(item(1, 0.9, "b"),)),
+        ]
+    )
+    assert [(e.incident_id, e.source) for e in merged] == [(1, "b"), (2, "a")]
+
+
+class _FixedPlanner:
+    """Planner returning a fixed plan over the given tool names."""
+
+    def __init__(self, *tools: str) -> None:
+        """Store tool names."""
+        self._tools = tools
+
+    def plan(self, question, history):
+        """Return one action per tool."""
+        from risk_radar.agent.planner import PlanOutcome
+
+        actions = [make_action(t) for t in self._tools]
+        return PlanOutcome(plan=QueryPlan(intent="i", actions=actions), planner="fixed")
+
+
+def test_timed_out_tool_becomes_warning(fakes, executor) -> None:
+    """One slow tool times out while the other's evidence is still used."""
+    gate = threading.Event()
+    registry = ToolRegistry(
+        [
+            fakes.StaticTool("fast", [fakes.ev(1, 0.8)]),
+            fakes.StaticTool("slow", [fakes.ev(2, 0.9)], block=gate),
+        ]
+    )
+    agent = _agent(
+        registry, _FixedPlanner("fast", "slow"), TemplateAnswerComposer(), executor, timeout=0.2
+    )
+    try:
+        reply = agent.respond("question")
+    finally:
+        gate.set()
+    assert [e.incident_id for e in reply.evidence] == [1]
+    assert any("slow" in w and "timed out" in w for w in reply.warnings)
+
+
+def test_failing_tool_becomes_warning(fakes, executor) -> None:
+    """A tool raising a domain error does not fail the reply."""
+    registry = ToolRegistry(
+        [
+            fakes.StaticTool("ok", [fakes.ev(1, 0.8)]),
+            fakes.StaticTool("bad", error=RiskRadarError("graph down")),
+        ]
+    )
+    reply = _agent(
+        registry, _FixedPlanner("ok", "bad"), TemplateAnswerComposer(), executor
+    ).respond("q")
+    assert reply.citations == (1,)
+    assert any("graph down" in w for w in reply.warnings)
+
+
+def test_request_context_visible_in_tool_threads(fakes, executor) -> None:
+    """Tools observe the caller's request id."""
+    seen: list[str | None] = []
+    registry = ToolRegistry(
+        [fakes.StaticTool("probe", probe=lambda: seen.append(current_request_id()))]
+    )
+    agent = _agent(registry, _FixedPlanner("probe"), TemplateAnswerComposer(), executor)
+    with bind_context(request_id="req-42"):
+        agent.respond("q")
+    assert seen == ["req-42"]
+
+
+@pytest.mark.parametrize("question", ["", "   ", "x" * 2001])
+def test_invalid_questions_rejected(fakes, executor, question: str) -> None:
+    """Blank or too long questions are input errors."""
+    registry = ToolRegistry([fakes.StaticTool("semantic_search")])
+    agent = _agent(registry, _FixedPlanner("semantic_search"), TemplateAnswerComposer(), executor)
+    with pytest.raises(InputValidationError):
+        agent.respond(question)
+
+
+def _search_registry(fakes) -> ToolRegistry:
+    """Registry with a semantic search tool over fixed hits."""
+    from risk_radar.agent.tools import SemanticSearchTool
+
+    return ToolRegistry([SemanticSearchTool(fakes.FakeSearch([(3, 0.9), (4, 0.6)]))])
+
+
+def test_offline_end_to_end(fakes, executor) -> None:
+    """With the LLM unavailable the agent plans heuristically and answers offline."""
+    port = fakes.ScriptedPort(available=False)
+    registry = _search_registry(fakes)
+    agent = _agent(
+        registry, LLMQueryPlanner(port, registry, max_actions=3), LLMAnswerComposer(port), executor
+    )
+    reply = agent.respond("chatbot gives medical advice")
+    assert reply.mode is AnswerMode.OFFLINE
+    assert reply.planner == "heuristic"
+    assert reply.citations == (3, 4)
+    assert reply.llm_call_ids == ()
+    assert port.calls == []
+
+
+def test_llm_end_to_end_with_fallback_plan(fakes, executor) -> None:
+    """Planner format error falls back; the composer still answers via the LLM."""
+    port = fakes.ScriptedPort(
+        {"chat_plan": [LLMFormatError("bad")], "chat_answer": [_answer("Incident 3.", [3])]}
+    )
+    registry = _search_registry(fakes)
+    agent = _agent(
+        registry, LLMQueryPlanner(port, registry, max_actions=3), LLMAnswerComposer(port), executor
+    )
+    reply = agent.respond("q")
+    assert reply.mode is AnswerMode.LLM
+    assert reply.planner == "heuristic"
+    assert reply.citations == (3,)
+    assert reply.follow_ups == ("more?",)
+    assert reply.llm_call_ids == ("chat_answer-1",)
+
+
+@pytest.fixture
+def chat(fakes, executor, sqlite_db) -> ChatService:
+    """Chat service over SQLite with an offline agent."""
+    port = fakes.ScriptedPort(available=False)
+    registry = _search_registry(fakes)
+    agent = _agent(
+        registry,
+        HeuristicPlanner(registry, max_actions=3),
+        LLMAnswerComposer(port),
+        executor,
+    )
+    return ChatService(sqlite_db, agent, history_turns=4)
+
+
+def test_chat_service_round_trip(chat: ChatService, sqlite_db) -> None:
+    """Both messages are stored; the assistant row keeps plan, evidence and citations."""
+    from risk_radar.db.unit_of_work import UnitOfWork
+
+    session_id = chat.create_session("  My chat  ")
+    turn = chat.send(session_id, "  deepfake scams  ")
+    assert turn.mode == "offline"
+    assert turn.citations == (3, 4)
+    assert turn.to_dict()["evidence"][0]["incident_id"] == 3
+    messages = chat.messages(session_id)
+    assert next((m.role, m.content) for m in messages) == ("user", "deepfake scams")
+    assert messages[1].message_id == turn.message_id
+    assert messages[1].citations == (3, 4)
+    with UnitOfWork(sqlite_db) as uow:
+        row = uow.chat.recent_messages(session_id, limit=1)[0]
+        assert row.plan["planner"] == "heuristic"
+        assert row.plan["actions"][0]["tool"] == "semantic_search"
+        assert row.evidence[1]["incident_id"] == 4
+        assert uow.chat.require_session(session_id).title == "My chat"
+
+
+def test_chat_service_passes_history(chat: ChatService, fakes, executor, sqlite_db) -> None:
+    """Earlier turns reach the agent as history."""
+    seen: list[list[dict]] = []
+
+    class _Recording(TemplateAnswerComposer):
+        """Template composer recording the history it receives."""
+
+        def compose(self, question, history, evidence, results):
+            """Record history then delegate."""
+            seen.append(list(history))
+            return super().compose(question, history, evidence, results)
+
+    registry = _search_registry(fakes)
+    agent = _agent(registry, HeuristicPlanner(registry, max_actions=3), _Recording(), executor)
+    service = ChatService(sqlite_db, agent, history_turns=4)
+    session_id = service.create_session()
+    service.send(session_id, "first")
+    service.send(session_id, "second")
+    assert seen[0] == []
+    assert [h["role"] for h in seen[1]] == ["user", "assistant"]
+    assert seen[1][0]["content"] == "first"
+
+
+def test_deleted_or_unknown_session_not_found(chat: ChatService) -> None:
+    """Soft-deleted and unknown sessions raise NotFoundError for every operation."""
+    session_id = chat.create_session()
+    chat.send(session_id, "hello")
+    chat.delete_session(session_id)
+    with pytest.raises(NotFoundError):
+        chat.send(session_id, "again")
+    with pytest.raises(NotFoundError):
+        chat.messages(session_id)
+    with pytest.raises(NotFoundError):
+        chat.delete_session(session_id)
+    with pytest.raises(NotFoundError):
+        chat.send("missing", "hi")
+
+
+def test_chat_service_rejects_invalid_input(chat: ChatService) -> None:
+    """Blank messages and bad limits are input errors and nothing is stored."""
+    session_id = chat.create_session()
+    with pytest.raises(InputValidationError):
+        chat.send(session_id, "   ")
+    with pytest.raises(InputValidationError):
+        chat.messages(session_id, limit=0)
+    assert chat.messages(session_id) == []
