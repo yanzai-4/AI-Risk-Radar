@@ -38,6 +38,16 @@ their own rights; this project stores report titles and links only, never full a
 Cite: McGregor, S. (2021) Preventing Repeated Real World AI Failures by Cataloging Incidents:
 The AI Incident Database. IAAI-21.
 
+## Limitations of the data
+
+- AIID dates usually record when an incident entered the public record, not when the harm occurred, so trend
+  charts partly measure disclosure and media attention rather than true incident frequency.
+- Incidents are collected from news reports and public submissions (over 95% of reports are in English), so
+  coverage is biased towards widely reported events.
+- The snapshot ends on 2026-11-23: the last year is partial (`partial_period_end` in trend responses), and MIT
+  risk labels cover only about 30% of 2026 incidents; model-predicted labels are flagged as such.
+- Risk assessments show what went wrong for similar systems; they are not proof that a system is safe.
+
 ## Running the API
 
 ```powershell
