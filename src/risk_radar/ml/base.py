@@ -5,6 +5,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
+#: Training frame columns: incident_id int64, text string (title + ". " + description),
+#: label string (human MIT risk domain). Produced by IncidentRepository.training_frame().
+TRAINING_COLUMNS: tuple[str, ...] = ("incident_id", "text", "label")
+
+#: Prediction-input frame columns: incident_id int64, text string.
+PREDICTION_INPUT_COLUMNS: tuple[str, ...] = ("incident_id", "text")
+
 
 class RiskModel(Protocol):
     """A trained, read-only risk-domain classifier (safe to call from many threads)."""

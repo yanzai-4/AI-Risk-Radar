@@ -9,9 +9,9 @@ Read these first, every session: `PLAN.md` (design authority, Chinese), `PROGRES
 ## Environment (Windows)
 - Python: `.venv/Scripts/python.exe` (create with `py -3 -m venv .venv`; the bare `python` command is a Microsoft Store stub).
 - Install: `.venv/Scripts/python.exe -m pip install -r requirements.txt`
-- Services: `docker compose up -d` (MySQL 8.4, Qdrant 1.20, Neo4j 2026.10); credentials in `.env` (copy `.env.example`).
+- Services: `docker compose up -d` (MySQL 8.4 on host port 3316, Qdrant 1.20, Neo4j 2026.10); add `--profile test` to also start the throw-away `neo4j-test` container (port 7688). Credentials in `.env` (copy `.env.example`; keep LF line endings).
 - Unit tests (no services): `.venv/Scripts/python.exe -m pytest`
-- Integration tests: `.venv/Scripts/python.exe -m pytest -m integration`
+- Integration tests: `.venv/Scripts/python.exe -m pytest -m integration` (they only touch the `risk_radar_test` database, the `neo4j-test` container and throw-away Qdrant collections — never application data).
 - Lint: `.venv/Scripts/python.exe -m ruff check src tests` and `ruff format --check src tests`
 
 ## Code rules

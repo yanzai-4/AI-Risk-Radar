@@ -275,8 +275,9 @@ flowchart LR
   - `vector/base.py`、`graph/base.py`、`llm/base.py`：Protocol 定义
   - 验收：`Base.metadata.create_all` 在 SQLite 上成功；ruff 检查通过。
 
-### M2 并行模块（M1 完成后，5 个子代理各负责一个目录）→ v0.0.2 – v0.0.6
-- **S2.1 ingestion**（v0.0.2）：
+### M2 并行模块（M1 完成后，5 个子代理各负责一个目录）→ v0.0.3 – v0.0.7
+> v0.0.2 插入了一步：测试隔离环境（MySQL 测试库、neo4j-test 容器）和 analytics/ml 帧契约，所以后续版本号整体后移一位。
+- **S2.1 ingestion**（v0.0.3）：
   - 把组员的脚本改写成 `SnapshotCatalog`、`SnapshotDownloader`、`SnapshotExtractor` 三个类：
     - 默认使用固定的快照；
     - 支持 Range 续传；
@@ -296,7 +297,7 @@ flowchart LR
     - 缺少必需列时抛 `DataQualityError`；
     - 对 mini fixture 的统计结果正确；
     - 对真实快照生成的 CleanSnapshot 行数和上面 §1 的数字一致。
-- **S2.2 db**（v0.0.3）：
+- **S2.2 db**（v0.0.4）：
   - `Database`：连接池参数、超时、SQLite 的测试模式。
   - `UnitOfWork`：创建各个 repository。
   - 审计监听器：自动写 `audit_log`，并禁止物理删除。
@@ -310,7 +311,7 @@ flowchart LR
     - 恢复一行，得到 RESTORE 审计记录；
     - 乐观锁冲突时抛 `ConflictError`；
     - 物理删除会被拒绝。
-- **S2.3 vector + graph**（v0.0.4）：
+- **S2.3 vector + graph**（v0.0.5）：
   - vector：
     - `FastEmbedEmbedder`：懒加载，加载时加锁，批量计算；
     - `HashingEmbedder`：确定性实现，测试和离线兜底时用；
@@ -321,7 +322,7 @@ flowchart LR
   - 验收：
     - Qdrant 在 `:memory:` 模式下通过检索、过滤、幂等性测试；
     - Neo4j 的集成测试在 docker 环境下通过（标记为 integration）。
-- **S2.4 llm**（v0.0.5）：
+- **S2.4 llm**（v0.0.6）：
   - strict schema 构建；
   - `OpenAIResponsesClient`：把 openai 的异常转换成自己的错误类型；
   - `StructuredOutputRunner`：两级缓存、single-flight、熔断器、并发限制、网络重试、3 次格式重试并追加纠正提示、每次尝试都写日志；
@@ -334,7 +335,7 @@ flowchart LR
     - 熔断器打开后快速失败；
     - 二级缓存命中时不调用 client；
     - 8 个线程并发请求同一个 key，client 只被调用 1 次。
-- **S2.5 ml + analytics**（v0.0.6）：
+- **S2.5 ml + analytics**（v0.0.7）：
   - 三个候选分类器：LogReg、校准过的 LinearSVC、ComplementNB。
   - `ModelTrainer`：分层 5 折交叉验证，计算 macro-F1 和混淆矩阵。
   - `ModelRegistry`：用 joblib 保存模型，在 `ml_models` 表登记，线程安全地切换当前模型。
@@ -350,8 +351,8 @@ flowchart LR
     - 输入为空时返回空结果，不抛异常；
     - 参数非法（年份范围起止颠倒、N≤0）时抛 `InputValidationError`。
 
-### M3 业务层 → v0.0.7 – v0.0.9
-- **S3.1 services**（v0.0.7）：
+### M3 业务层 → v0.0.8 – v0.0.10
+- **S3.1 services**（v0.0.8）：
   - `DataVersionProvider`；
   - `IncidentService`（详情、搜索、修改历史）；
   - `SimilarIncidentSearch`；
@@ -363,7 +364,7 @@ flowchart LR
     - 评估结果可以复现；
     - 没有 key 时摘要使用确定性模板；
     - 输入的描述为空、太长或不是英文时，返回明确的错误或警告。
-- **S3.2 agent + chat**（v0.0.8）：
+- **S3.2 agent + chat**（v0.0.9）：
   - `Tool` 抽象基类和 `ToolRegistry`；
   - 5 个工具：语义检索、事故详情、图谱中的关联事故、公司画像、风险统计；
   - `LLMQueryPlanner` 和 `HeuristicPlanner`；
@@ -375,7 +376,7 @@ flowchart LR
     - 回答引用了不存在的编号时触发格式重试；
     - 单个工具超时时，其他证据照常返回；
     - 离线模式能完整回答。
-- **S3.3 pipeline**（v0.0.9）：
+- **S3.3 pipeline**（v0.0.10）：
   - `Stage` 协议；
   - 6 个阶段：acquire、load_relational、index_vectors、sync_graph、train_model、predict_risks；
   - `IngestionPipeline`：加导入锁，按输入指纹跳过已完成的阶段，记录 run，失败后可以续跑。
@@ -384,7 +385,7 @@ flowchart LR
     - 中途失败后再跑，从失败的阶段继续；
     - 两个线程同时跑，其中一个得到 `IngestionLockedError`。
 
-### M4 API 与组装 → v0.0.10
+### M4 API 与组装 → v0.0.11
 - **S4.1 container**：
   - 带锁的懒加载单例；
   - 测试时可以替换组件；

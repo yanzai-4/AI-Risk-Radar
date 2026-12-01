@@ -1,0 +1,6 @@
+# Force LF everywhere: .env files with CRLF break docker compose and shell sourcing.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.bz2 binary
+*.joblib binary

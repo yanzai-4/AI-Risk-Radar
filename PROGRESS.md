@@ -4,9 +4,9 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：v0.0.1
-- **当前阶段**：M2 并行模块（5 个子代理）
-- **下一步**：S2.1–S2.5 并行开发，完成后汇合，依次提交 v0.0.2–v0.0.6
+- **当前版本**：v0.0.2
+- **当前阶段**：M2 并行模块（5 个子代理并行开发中）
+- **下一步**：S2.1–S2.5 汇合，依次提交 v0.0.3–v0.0.7
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -16,15 +16,16 @@
 | S1.1 | core | v0.0.1 | ✅ | 主线 |
 | S1.2 | cache | v0.0.1 | ✅ | 主线 |
 | S1.3 | 共享契约（domain / schema / models / protocols） | v0.0.1 | ✅ | 主线 |
-| S2.1 | ingestion | v0.0.2 | ⬜ | 子代理 |
-| S2.2 | db | v0.0.3 | ⬜ | 子代理 |
-| S2.3 | vector + graph | v0.0.4 | ⬜ | 子代理 |
-| S2.4 | llm | v0.0.5 | ⬜ | 子代理 |
-| S2.5 | ml + analytics | v0.0.6 | ⬜ | 子代理 |
-| S3.1 | services + checklists | v0.0.7 | ⬜ | 子代理 |
-| S3.2 | agent + chat | v0.0.8 | ⬜ | 子代理 |
-| S3.3 | pipeline | v0.0.9 | ⬜ | 子代理 |
-| S4.x | container + API + CLI | v0.0.10 | ⬜ | 主线 / 子代理 |
+| S1.4 | 测试隔离环境（MySQL 测试库、neo4j-test 容器）+ analytics/ml 帧契约 | v0.0.2 | ✅ | 主线 |
+| S2.1 | ingestion | v0.0.3 | 🔄 | 子代理 |
+| S2.2 | db | v0.0.4 | 🔄 | 子代理 |
+| S2.3 | vector + graph | v0.0.5 | 🔄 | 子代理 |
+| S2.4 | llm | v0.0.6 | 🔄 | 子代理 |
+| S2.5 | ml + analytics | v0.0.7 | 🔄 | 子代理 |
+| S3.1 | services + checklists | v0.0.8 | ⬜ | 子代理 |
+| S3.2 | agent + chat | v0.0.9 | ⬜ | 子代理 |
+| S3.3 | pipeline | v0.0.10 | ⬜ | 子代理 |
+| S4.x | container + API + CLI | v0.0.11 | ⬜ | 主线 / 子代理 |
 | S5.x | 集成验证 + 文档 | v0.1.0 | ⬜ | 主线 |
 | M6 | 前端 | v0.2.0 | ⏸ 等待指示 | — |
 
@@ -33,6 +34,7 @@
 |---|---|---|
 | v0.0.0 | 2026-12-01 | 初始化仓库：规划文档、gitignore、env 模板、docker compose、pyproject |
 | v0.0.1 | 2026-12-01 | core（配置、日志、错误、上下文、重试/熔断/超时/KeyedLock、hashing、clock）、theine 缓存服务、全部共享契约（domain、CleanSnapshot schema、MySQL 模型、vector/graph/llm/ml 协议）；56 个单元测试和 2 个 MySQL 集成测试通过 |
+| v0.0.2 | 2026-12-01 | MySQL 参数改为命令行传入（Windows 挂载的 cnf 会被忽略）；新增 `risk_radar_test` 测试库（init 脚本）和 `neo4j-test` 容器（profile test，端口 7688，tmpfs）；集成测试只连隔离资源；新增 analytics 输入帧和 ML 训练帧的列契约；`.env` 改为 LF 换行 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。

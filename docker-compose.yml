@@ -12,11 +12,20 @@ services:
       MYSQL_DATABASE: ${RR_MYSQL_DATABASE:-risk_radar}
       MYSQL_USER: ${RR_MYSQL_USER:-risk_radar}
       MYSQL_PASSWORD: ${RR_MYSQL_PASSWORD:?set RR_MYSQL_PASSWORD in .env}
+    # Server options are passed on the command line: MySQL ignores bind-mounted .cnf files that
+    # are world-writable, which is always the case for Windows bind mounts.
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      - --innodb-buffer-pool-size=512M
+      - --innodb-ft-min-token-size=2
+      - --max-connections=200
     ports:
       - "127.0.0.1:${RR_MYSQL_PORT:-3316}:3306"
     volumes:
       - mysql-data:/var/lib/mysql
-      - ./docker/mysql/conf.d:/etc/mysql/conf.d:ro
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 5s
@@ -52,6 +61,26 @@ services:
     volumes:
       - neo4j-data:/data
       - neo4j-logs:/logs
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/7687' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  # Throw-away Neo4j for integration tests (Community edition has a single database, so tests
+  # must not share the application graph). Start with: docker compose --profile test up -d
+  neo4j-test:
+    image: neo4j:2026.10.2-community
+    container_name: risk-radar-neo4j-test
+    profiles: ["test"]
+    environment:
+      NEO4J_AUTH: neo4j/${RR_NEO4J_TEST_PASSWORD:-risk-radar-test}
+      NEO4J_server_memory_heap_max__size: 512M
+      NEO4J_server_memory_pagecache_size: 128M
+    ports:
+      - "127.0.0.1:7688:7687"
+    tmpfs:
+      - /data
     healthcheck:
       test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/7687' || exit 1"]
       interval: 5s
