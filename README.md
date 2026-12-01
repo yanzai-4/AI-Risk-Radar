@@ -37,3 +37,12 @@ their own rights; this project stores report titles and links only, never full a
 
 Cite: McGregor, S. (2021) Preventing Repeated Real World AI Failures by Cataloging Incidents:
 The AI Incident Database. IAAI-21.
+
+## Running the API
+
+```powershell
+.venv\Scripts\risk-radar.exe init-db      # create the schema
+.venv\Scripts\risk-radar.exe ingest       # download + ingest the pinned snapshot
+.venv\Scripts\risk-radar.exe doctor       # check MySQL, Qdrant, Neo4j, LLM
+.venv\Scripts\risk-radar.exe serve        # http://127.0.0.1:8000/docs
+```

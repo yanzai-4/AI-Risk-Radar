@@ -1,0 +1,579 @@
+"""Composition root: the only place that instantiates concrete classes (lazy, thread-safe)."""
+
+from __future__ import annotations
+
+import threading
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Any, TypeVar
+
+import httpx
+
+from risk_radar.cache.backend import TheineCacheBackend
+from risk_radar.cache.service import CacheService
+from risk_radar.core.clock import SystemClock
+from risk_radar.core.config import Settings
+from risk_radar.core.errors import ConfigurationError, ErrorCode, RiskRadarError
+from risk_radar.core.logging import get_logger, kv
+from risk_radar.core.resilience import RetryPolicy
+from risk_radar.db.audit import install_audit_hooks
+from risk_radar.db.bulk import BulkSynchronizer, SnapshotLoader
+from risk_radar.db.dialect import AdvisoryLocks
+from risk_radar.db.session import Database
+from risk_radar.graph.base import (
+    GraphSnapshot,
+    GraphStore,
+    GraphSyncStats,
+    OrganizationGraphProfile,
+    RelatedIncident,
+)
+from risk_radar.graph.neo4j_store import Neo4jGraphStore, build_neo4j_driver
+from risk_radar.ingestion.aliases import AliasResolver
+from risk_radar.ingestion.builder import CleanSnapshotBuilder
+from risk_radar.ingestion.readers import AiidCsvReader
+from risk_radar.ingestion.snapshot import (
+    SnapshotCatalog,
+    SnapshotDownloader,
+    SnapshotExtractor,
+    SnapshotSource,
+)
+from risk_radar.knowledge.checklists import ChecklistProvider
+from risk_radar.llm.base import StructuredOutputPort
+from risk_radar.llm.factory import build_structured_output
+from risk_radar.ml.registry import ActiveModelHolder, ModelRegistry
+from risk_radar.ml.trainer import ModelTrainer
+from risk_radar.pipeline import (
+    AcquireStage,
+    IndexVectorsStage,
+    IngestionPipeline,
+    LoadRelationalStage,
+    PredictRisksStage,
+    SyncGraphStage,
+    TrainModelStage,
+)
+from risk_radar.services.analytics import FRAMES_NAMESPACE, AnalyticsService
+from risk_radar.services.assessment import ASSESSMENT_NAMESPACE, RiskAssessmentService
+from risk_radar.services.incidents import DETAIL_NAMESPACE, IncidentService
+from risk_radar.services.organizations import (
+    PROFILE_NAMESPACE,
+    SEARCH_NAMESPACE,
+    OrganizationService,
+)
+from risk_radar.services.report import ReportExporter
+from risk_radar.services.search import SIMILAR_NAMESPACE, SimilarIncidentSearch
+from risk_radar.services.versions import DataVersionProvider
+from risk_radar.vector.base import Embedder, VectorStore
+from risk_radar.vector.embedders import build_embedder
+from risk_radar.vector.qdrant_store import (
+    QdrantVectorStore,
+    build_qdrant_client,
+    collection_name_for,
+)
+
+_logger = get_logger(__name__)
+
+T = TypeVar("T")
+
+#: Cache namespaces whose content depends on the ingested data.
+DATA_NAMESPACES: tuple[str, ...] = (
+    DETAIL_NAMESPACE,
+    SIMILAR_NAMESPACE,
+    ASSESSMENT_NAMESPACE,
+    SEARCH_NAMESPACE,
+    PROFILE_NAMESPACE,
+    FRAMES_NAMESPACE,
+)
+
+_MISSING = object()
+
+
+def snapshot_date_of(snapshot_id: str) -> date:
+    """Return the calendar date encoded in a snapshot id's YYYYMMDD prefix."""
+    return date(int(snapshot_id[:4]), int(snapshot_id[4:6]), int(snapshot_id[6:8]))
+
+
+class LazyGraphStore:
+    """GraphStore proxy that connects on first use, so a Neo4j outage never blocks startup."""
+
+    def __init__(self, resolve: Callable[[], GraphStore]) -> None:
+        """Wrap the function that returns (and lazily creates) the real store."""
+        self._resolve = resolve
+
+    def ensure_schema(self) -> None:
+        """Delegate to the real store."""
+        self._resolve().ensure_schema()
+
+    def sync(self, snapshot: GraphSnapshot, *, run_id: str) -> GraphSyncStats:
+        """Delegate to the real store."""
+        return self._resolve().sync(snapshot, run_id=run_id)
+
+    def related_incidents(self, incident_id: int, *, limit: int = 10) -> list[RelatedIncident]:
+        """Delegate to the real store."""
+        return self._resolve().related_incidents(incident_id, limit=limit)
+
+    def organization_profile(self, slug: str, *, limit: int = 10) -> OrganizationGraphProfile:
+        """Delegate to the real store."""
+        return self._resolve().organization_profile(slug, limit=limit)
+
+    def counts(self) -> dict[str, int]:
+        """Delegate to the real store."""
+        return self._resolve().counts()
+
+    def health(self) -> None:
+        """Delegate to the real store (connecting first when needed)."""
+        self._resolve().health()
+
+    def close(self) -> None:
+        """Do nothing: the container owns and closes the driver."""
+
+
+@dataclass(frozen=True, slots=True)
+class ReadinessReport:
+    """Dependency status shared by `GET /ready` and `risk-radar doctor`."""
+
+    checks: dict[str, str]
+    active_model_version: str | None
+    data_version: str | None
+
+    @property
+    def ready(self) -> bool:
+        """Return True when the system of record (MySQL) is reachable."""
+        return self.checks.get("mysql") == "ok"
+
+
+class Container:
+    """Lazily builds and owns every component; `override` swaps components in tests."""
+
+    def __init__(self, settings: Settings) -> None:
+        """Bind the settings; nothing is created until first access."""
+        self._settings = settings
+        self._lock = threading.RLock()
+        self._instances: dict[str, Any] = {}
+        self._closers: list[tuple[str, Callable[[], None]]] = []
+        self._closed = False
+
+    @property
+    def settings(self) -> Settings:
+        """Return the application settings."""
+        return self._settings
+
+    @property
+    def snapshot_date(self) -> date:
+        """Return the date of the configured snapshot."""
+        return snapshot_date_of(self._settings.snapshot.id)
+
+    # ---------------------------------------------------------------- lifecycle
+
+    def _lazy(
+        self, name: str, factory: Callable[[], T], closer: Callable[[T], None] | None = None
+    ) -> T:
+        """Return the named singleton, creating it once under the lock (double-checked)."""
+        instance = self._instances.get(name, _MISSING)
+        if instance is not _MISSING:
+            return instance  # type: ignore[return-value]
+        with self._lock:
+            instance = self._instances.get(name, _MISSING)
+            if instance is not _MISSING:
+                return instance  # type: ignore[return-value]
+            if self._closed:
+                raise ConfigurationError("container is closed", details={"component": name})
+            created = factory()
+            self._instances[name] = created
+            if closer is not None:
+                self._closers.append((name, lambda: closer(created)))
+            _logger.debug("component created", extra=kv(component=name))
+            return created
+
+    def override(self, **components: Any) -> None:
+        """Replace components before first use; overridden components are not closed here."""
+        with self._lock:
+            for name, value in components.items():
+                if not isinstance(getattr(type(self), name, None), property) or name in (
+                    "settings",
+                    "snapshot_date",
+                ):
+                    raise ConfigurationError("unknown component", details={"component": name})
+                if name in self._instances:
+                    raise ConfigurationError(
+                        "component already created; override it before first use",
+                        details={"component": name},
+                    )
+                self._instances[name] = value
+
+    def close(self) -> None:
+        """Release owned resources in reverse creation order; one failure never skips the rest."""
+        with self._lock:
+            if self._closed:
+                return
+            self._closed = True
+            closers = list(reversed(self._closers))
+            self._closers.clear()
+        for name, close in closers:
+            try:
+                close()
+            except Exception:
+                _logger.warning("closing component failed", exc_info=True, extra=kv(component=name))
+        _logger.info("container closed", extra=kv(components=len(closers)))
+
+    def notify_data_changed(self) -> None:
+        """Invalidate the data version and every data-dependent cache namespace."""
+        self.versions.invalidate()
+        for namespace in DATA_NAMESPACES:
+            self.cache.invalidate_namespace(namespace)
+        _logger.info("data changed: caches invalidated", extra=kv(namespaces=len(DATA_NAMESPACES)))
+
+    # ------------------------------------------------------------- infrastructure
+
+    @property
+    def cache(self) -> CacheService:
+        """Return the in-process cache."""
+        cfg = self._settings.cache
+        return self._lazy(
+            "cache",
+            lambda: CacheService(
+                TheineCacheBackend(cfg.capacity),
+                default_ttl=timedelta(seconds=cfg.default_ttl_seconds),
+                lock_timeout_seconds=cfg.lock_timeout_seconds,
+            ),
+            lambda c: c.close(),
+        )
+
+    @property
+    def db(self) -> Database:
+        """Return the database (audit hooks installed)."""
+        return self._lazy(
+            "db",
+            lambda: Database.from_settings(
+                self._settings.mysql, session_hooks=(install_audit_hooks,)
+            ),
+            lambda d: d.dispose(),
+        )
+
+    @property
+    def embedder(self) -> Embedder:
+        """Return the configured embedder with a query cache."""
+        return self._lazy(
+            "embedder",
+            lambda: build_embedder(
+                self._settings.embedding,
+                self.cache,
+                query_ttl=timedelta(seconds=self._settings.cache.default_ttl_seconds),
+            ),
+        )
+
+    @property
+    def qdrant_client(self) -> Any:
+        """Return the Qdrant client."""
+        return self._lazy(
+            "qdrant_client",
+            lambda: build_qdrant_client(self._settings.qdrant),
+            lambda c: c.close(),
+        )
+
+    @property
+    def vector_store(self) -> VectorStore:
+        """Return the vector store over the collection of the configured embedding model."""
+
+        def build() -> VectorStore:
+            """Create the store bound to the model-specific collection."""
+            embedder = self.embedder
+            name = collection_name_for(
+                self._settings.qdrant.collection_prefix, embedder.model_name, embedder.dimension
+            )
+            return QdrantVectorStore(
+                self.qdrant_client,
+                collection_name=name,
+                dimension=embedder.dimension,
+                retry=RetryPolicy(),
+                upsert_batch_size=self._settings.qdrant.upsert_batch_size,
+            )
+
+        return self._lazy("vector_store", build)
+
+    @property
+    def neo4j_driver(self) -> Any:
+        """Return the Neo4j driver (connects and verifies on first access)."""
+        return self._lazy(
+            "neo4j_driver",
+            lambda: build_neo4j_driver(self._settings.neo4j),
+            lambda d: d.close(),
+        )
+
+    @property
+    def graph_store(self) -> GraphStore:
+        """Return the graph store; the driver is only created when the graph is first used."""
+
+        def resolve() -> GraphStore:
+            """Return the connected Neo4j store, creating it on demand."""
+            cfg = self._settings.neo4j
+            return self._lazy(
+                "neo4j_graph_store",
+                lambda: Neo4jGraphStore(
+                    self.neo4j_driver,
+                    database=cfg.database,
+                    batch_size=cfg.batch_size,
+                    query_timeout_seconds=cfg.transaction_timeout_seconds,
+                ),
+            )
+
+        return self._lazy("graph_store", lambda: LazyGraphStore(resolve))
+
+    @property
+    def llm(self) -> StructuredOutputPort:
+        """Return the structured-output port (disabled without an API key)."""
+        return self._lazy(
+            "llm", lambda: build_structured_output(self._settings, cache=self.cache, db=self.db)
+        )
+
+    @property
+    def model_registry(self) -> ModelRegistry:
+        """Return the model registry."""
+        return self._lazy(
+            "model_registry", lambda: ModelRegistry(self.db, self._settings.paths.models_dir)
+        )
+
+    @property
+    def model_holder(self) -> ActiveModelHolder:
+        """Return the active-model holder, loaded from the registry on first access."""
+
+        def build() -> ActiveModelHolder:
+            """Create the holder and load the active model."""
+            holder = ActiveModelHolder()
+            holder.refresh(self.model_registry)
+            return holder
+
+        return self._lazy("model_holder", build)
+
+    @property
+    def versions(self) -> DataVersionProvider:
+        """Return the data-version provider."""
+        return self._lazy("versions", lambda: DataVersionProvider(self.db))
+
+    @property
+    def checklists(self) -> ChecklistProvider:
+        """Return the checklist provider."""
+        return self._lazy("checklists", ChecklistProvider)
+
+    # ------------------------------------------------------------------ services
+
+    @property
+    def incidents(self) -> IncidentService:
+        """Return the incident service."""
+        return self._lazy(
+            "incidents",
+            lambda: IncidentService(
+                self.db,
+                self.cache,
+                self.versions,
+                max_page_size=self._settings.api.max_page_size,
+            ),
+        )
+
+    @property
+    def search(self) -> SimilarIncidentSearch:
+        """Return the similar-incident search."""
+        api = self._settings.api
+        return self._lazy(
+            "search",
+            lambda: SimilarIncidentSearch(
+                self.embedder,
+                self.vector_store,
+                self.db,
+                self.cache,
+                self.versions,
+                max_k=api.max_k,
+                max_text_chars=api.max_text_chars,
+            ),
+        )
+
+    @property
+    def assessments(self) -> RiskAssessmentService:
+        """Return the risk assessment service."""
+        return self._lazy(
+            "assessments",
+            lambda: RiskAssessmentService(
+                self.search,
+                self.model_holder,
+                self.checklists,
+                self.llm,
+                self.db,
+                self.cache,
+                self.versions,
+                clock=SystemClock(),
+            ),
+        )
+
+    @property
+    def report_exporter(self) -> ReportExporter:
+        """Return the Markdown report exporter."""
+        return self._lazy("report_exporter", ReportExporter)
+
+    @property
+    def organizations(self) -> OrganizationService:
+        """Return the organization service."""
+        return self._lazy(
+            "organizations",
+            lambda: OrganizationService(self.db, self.graph_store, self.cache, self.versions),
+        )
+
+    @property
+    def analytics(self) -> AnalyticsService:
+        """Return the analytics service."""
+        return self._lazy(
+            "analytics",
+            lambda: AnalyticsService(
+                self.db,
+                self.cache,
+                self.versions,
+                self.model_registry,
+                snapshot_date=self.snapshot_date,
+            ),
+        )
+
+    @property
+    def agent_executor(self) -> ThreadPoolExecutor:
+        """Return the bounded thread pool used by the chat agent's tools."""
+        return self._lazy(
+            "agent_executor",
+            lambda: ThreadPoolExecutor(
+                max_workers=self._settings.agent.max_workers, thread_name_prefix="agent-tool"
+            ),
+            lambda e: e.shutdown(wait=True, cancel_futures=True),
+        )
+
+    @property
+    def chat_service(self) -> Any:
+        """Return the chat service built by the agent package."""
+
+        def build() -> Any:
+            """Import the agent lazily and build the chat service."""
+            from risk_radar.agent.factory import build_chat_service
+
+            return build_chat_service(
+                db=self.db,
+                llm=self.llm,
+                incidents=self.incidents,
+                search=self.search,
+                organizations=self.organizations,
+                analytics=self.analytics,
+                graph=self.graph_store,
+                executor=self.agent_executor,
+                settings=self._settings.agent,
+            )
+
+        return self._lazy("chat_service", build)
+
+    # ----------------------------------------------------------------- ingestion
+
+    @property
+    def http_client(self) -> httpx.Client:
+        """Return the HTTP client used to discover and download snapshots."""
+        return self._lazy(
+            "http_client",
+            lambda: httpx.Client(
+                timeout=self._settings.snapshot.download_timeout_seconds, follow_redirects=True
+            ),
+            lambda c: c.close(),
+        )
+
+    @property
+    def pipeline(self) -> IngestionPipeline:
+        """Return the ingestion pipeline with all six stages wired."""
+
+        def build() -> IngestionPipeline:
+            """Wire the stages from the shared components."""
+            snap = self._settings.snapshot
+            retry = RetryPolicy(max_attempts=1 + snap.download_retries)
+            catalog = SnapshotCatalog(snap, self.http_client, retry)
+            source = SnapshotSource(
+                catalog,
+                SnapshotDownloader(
+                    self.http_client, retry, timeout_seconds=snap.download_timeout_seconds
+                ),
+                SnapshotExtractor(),
+                self._settings.paths.raw_dir,
+            )
+            aliases = AliasResolver.from_yaml()
+            builder = CleanSnapshotBuilder(AiidCsvReader(), aliases)
+            changed = self.notify_data_changed
+            stages = [
+                AcquireStage(source, catalog, self.db),
+                LoadRelationalStage(
+                    builder,
+                    SnapshotLoader(BulkSynchronizer(self.db)),
+                    changed,
+                    aliases=aliases,
+                ),
+                IndexVectorsStage(
+                    self.db,
+                    self.embedder,
+                    self.vector_store,
+                    embed_batch_size=self._settings.embedding.batch_size,
+                ),
+                SyncGraphStage(self.db, self.graph_store),
+                TrainModelStage(
+                    self.db, ModelTrainer(), self.model_registry, self.model_holder, changed
+                ),
+                PredictRisksStage(self.db, self.model_registry, self.model_holder, changed),
+            ]
+            return IngestionPipeline(stages, self.db, AdvisoryLocks(self.db))
+
+        return self._lazy("pipeline", build)
+
+    # ---------------------------------------------------------------- readiness
+
+    def readiness(self) -> ReadinessReport:
+        """Check every dependency; each is reported `ok`, `disabled` or `error: <code>`."""
+        checks = {
+            "mysql": _check(lambda: self.db.ping()),
+            "qdrant": _check(lambda: self.vector_store.health()),
+            "neo4j": _check(lambda: self.graph_store.health()),
+            "llm": "ok" if _llm_available(self) else "disabled",
+        }
+        model_version: str | None = None
+        data_version: str | None = None
+        if checks["mysql"] == "ok":
+            model_version = _optional(lambda: _model_version(self.model_holder), "model")
+            data_version = _optional(lambda: self.versions.current(), "data_version")
+        return ReadinessReport(checks, model_version, data_version)
+
+
+def _llm_available(container: Container) -> bool:
+    """Return True when the LLM port reports itself available."""
+    try:
+        return bool(container.llm.available)
+    except RiskRadarError:
+        return False
+
+
+def _model_version(holder: ActiveModelHolder) -> str | None:
+    """Return the active model version, if any."""
+    model = holder.current()
+    return None if model is None else model.version
+
+
+def _check(probe: Callable[[], None]) -> str:
+    """Run a health probe and map its outcome to `ok` or `error: <code>`."""
+    try:
+        probe()
+    except RiskRadarError as exc:
+        _logger.warning("readiness check failed", extra=kv(code=exc.code.value, error=exc.message))
+        return f"error: {exc.code.value}"
+    except Exception as exc:
+        _logger.warning("readiness check failed", exc_info=True, extra=kv(error=str(exc)))
+        return f"error: {ErrorCode.INTERNAL.value}"
+    return "ok"
+
+
+def _optional(load: Callable[[], str | None], what: str) -> str | None:
+    """Return a readiness detail, or None (WARNING logged) when it cannot be read."""
+    try:
+        return load()
+    except Exception:
+        _logger.warning("readiness detail unavailable", exc_info=True, extra=kv(detail=what))
+        return None
+
+
+__all__ = ["DATA_NAMESPACES", "Container", "LazyGraphStore", "ReadinessReport", "snapshot_date_of"]

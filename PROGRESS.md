@@ -4,9 +4,9 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：v0.0.12
-- **当前阶段**：M4 收尾
-- **下一步**：提交 API（v0.0.13），然后进入 M5 集成验证（真实库导入、端到端冒烟、文档、最终审查）
+- **当前版本**：v0.0.13
+- **当前阶段**：M5 集成验证
+- **下一步**：S5.1 用 CLI 把真实快照导入应用库（MySQL `risk_radar`、Qdrant、Neo4j 7687）；S5.3 启动 API 做端到端冒烟测试；S5.4 文档和最终审查
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -27,7 +27,7 @@
 | S2.1b | acquire 快速路径（解压清单，跳过重复解压） | v0.0.10 | ✅ | 子代理 IngestionBuilder |
 | S3.2 | agent + chat | v0.0.11 | ✅ | 子代理 AgentBuilder |
 | R1 | 独立审查修复（12 项） | v0.0.12 | ✅ | 主线 + 7 个子代理 |
-| S4.x | container + API + CLI | v0.0.13 | 🔄 | 子代理 ApiBuilder |
+| S4.x | container + API + CLI | v0.0.13 | ✅ | 子代理 ApiBuilder |
 | S5.x | 集成验证 + 文档 | v0.1.0 | ⬜ | 主线 |
 | M6 | 前端 | v0.2.0 | ⏸ 等待指示 | — |
 
@@ -47,6 +47,7 @@
 | v0.0.10 | 2026-12-01 | acquire 快速路径：解压后写 `.extract-manifest.json`（记录归档 sha256 和各文件大小），下次哈希和文件都匹配时不再解压 124 MB 归档（原来每次导入都要多花 30–40 秒）；`AcquiredSnapshot.archive_url`。96 个 ingestion/pipeline 单元测试通过 |
 | v0.0.11 | 2026-12-01 | agent：`ToolRegistry` 和 5 个工具（语义检索、事故详情、图谱关联、公司画像、风险统计）；`LLMQueryPlanner`（运行时生成 `tool` 字段的 Literal，加工具不用改 schema）+ `HeuristicPlanner` 兜底；`LLMAnswerComposer`（校验引用）+ `TemplateAnswerComposer` 兜底；`ChatAgent` 在线程池并行执行工具，共享一个截止时间，超时的工具只产生警告；`ChatService` 持久化会话并支持假删除；`build_chat_service` 工厂。40 个单元测试通过 |
 | v0.0.12 | 2026-12-01 | 独立审查修复（12 项，每项都有回归测试）：恢复的事故重新进入向量检索；导入跳过只看该阶段最新一次 run（A→B→A 回滚和半途失败都会重跑）；LLM 超时退回离线摘要；离线兜底结果不进缓存；评估只读一次当前模型；slug 列在 MySQL 用 `utf8mb4_bin` 排序规则；熔断器只统计可重试错误；LLM 并发名额等待有超时；别名文件变化会触发重新导入；训练指纹包含候选模型参数、交叉验证设置和库版本；数据库错误详情和日志不带 SQL 和参数（`hide_parameters=True`）；日志文件按进程分开（api / cli），避免 Windows 上轮转冲突；聊天的用户消息和助手回复在同一事务里写入。单元测试 516 个、集成测试 23 个（一起跑）全部通过 |
+| v0.0.13 | 2026-12-01 | `container.py`：组装根，带锁的懒加载单例，`override()` 供测试替换组件，`close()` 按反向顺序释放；图谱或向量库不可用时应用照常启动。FastAPI：request-id 中间件、访问日志、统一错误格式（不泄露内部信息）、`/api/v1` 下 8 组路由（health/ready、incidents、search、assessments + Markdown 报告、organizations、analytics、models、chat）、参数上限。CLI：`risk-radar init-db / ingest / serve / doctor`。55 个单元测试和 API 集成冒烟测试通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。

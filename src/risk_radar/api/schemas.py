@@ -1,0 +1,325 @@
+"""Pydantic request and response models of the HTTP API (never ORM objects)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date, datetime
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, create_model
+
+from risk_radar.core.config import ApiSettings
+from risk_radar.domain.models import MAX_YEAR, MIN_YEAR
+
+
+class OutModel(BaseModel):
+    """Base for response models: built from service results via attributes."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    @classmethod
+    def of(cls, value: Any) -> Any:
+        """Convert a service result (dataclass, model or mapping) into this response model."""
+        return cls.model_validate(value, from_attributes=True)
+
+
+# ------------------------------------------------------------------- health
+
+
+class HealthOut(OutModel):
+    """Liveness response."""
+
+    status: str
+    version: str
+
+
+class ReadyOut(OutModel):
+    """Readiness response: one status per dependency plus versions."""
+
+    status: str
+    checks: dict[str, str]
+    active_model_version: str | None
+    data_version: str | None
+
+
+# ---------------------------------------------------------------- incidents
+
+
+class RiskLabelOut(OutModel):
+    """Risk domain label and its origin."""
+
+    domain: str
+    subdomain: str | None
+    source: str
+    model_version: str | None = None
+    confidence: float | None = None
+
+
+class IncidentSummaryOut(OutModel):
+    """Compact incident view."""
+
+    incident_id: int
+    title: str
+    incident_date: date | None
+    year: int | None
+    risk: RiskLabelOut | None
+    deployers: list[str] = []
+
+
+class IncidentPageOut(OutModel):
+    """One keyset page of incidents; `next_cursor` is None at the end."""
+
+    items: list[IncidentSummaryOut]
+    next_cursor: int | None
+
+
+class ReportRefOut(OutModel):
+    """News report metadata and link."""
+
+    report_number: int
+    title: str
+    url: str
+    source_domain: str | None
+    date_published: date | None
+    language: str | None
+
+
+class IncidentDetailOut(OutModel):
+    """Full incident view."""
+
+    summary: IncidentSummaryOut
+    description: str
+    developers: list[str]
+    harmed_parties: list[str]
+    reports: list[ReportRefOut]
+    classifications: dict[str, dict[str, Any]]
+    canonical_incident_id: int | None = None
+
+
+class AuditEntryOut(OutModel):
+    """One audit-log entry."""
+
+    entity_table: str
+    entity_key: str
+    action: str
+    changes: dict[str, Any]
+    actor: str
+    request_id: str | None
+    run_id: str | None
+    created_at: datetime
+
+
+class AuditHistoryOut(OutModel):
+    """Latest audit entries of an incident, newest first."""
+
+    items: list[AuditEntryOut]
+
+
+class RelatedIncidentOut(OutModel):
+    """A graph-related incident with the reasons for the link."""
+
+    incident_id: int
+    title: str
+    score: float
+    reasons: list[str] = []
+
+
+class RelatedIncidentsOut(OutModel):
+    """Related incidents; `warnings` explains a degraded (graph unavailable) answer."""
+
+    incident_id: int
+    items: list[RelatedIncidentOut]
+    warnings: list[str] = []
+
+
+# ------------------------------------------------------------------- search
+
+
+class SimilarIncidentOut(OutModel):
+    """A similar incident and its similarity score."""
+
+    incident: IncidentSummaryOut
+    score: float
+
+
+class SimilarSearchOut(OutModel):
+    """Similar incidents, best first."""
+
+    items: list[SimilarIncidentOut]
+
+
+# ------------------------------------------------------------ organizations
+
+
+class OrganizationOut(OutModel):
+    """Canonical organization reference."""
+
+    slug: str
+    display_name: str
+
+
+class OrganizationListOut(OutModel):
+    """Organizations matching a prefix."""
+
+    items: list[OrganizationOut]
+
+
+class OrganizationGraphOut(OutModel):
+    """Graph view of an organization."""
+
+    slug: str
+    display_name: str
+    incidents_by_role: dict[str, int] = {}
+    top_risk_domains: list[tuple[str, int]] = []
+    co_involved: list[tuple[str, int]] = []
+
+
+class OrganizationProfileOut(OutModel):
+    """Organization profile (graph part omitted with a warning when the graph is down)."""
+
+    organization: OrganizationOut
+    incidents_by_role: dict[str, int]
+    incident_count: int
+    recent_incidents: list[IncidentSummaryOut]
+    graph: OrganizationGraphOut | None
+    warnings: list[str] = []
+
+
+# ---------------------------------------------------------------- analytics
+
+
+class AnalyticsOut(OutModel):
+    """Analytics records plus metadata."""
+
+    columns: list[str]
+    rows: list[dict[str, Any]]
+    total: int
+    partial_period_end: date | None = None
+
+
+class ModelReportOut(OutModel):
+    """Evaluation report of the active model."""
+
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
+
+    model_version: str
+    best_candidate: str
+    n_samples: int
+    candidates_macro_f1: dict[str, float]
+    confusion_labels: list[str]
+    confusion_matrix: list[list[int]]
+    per_class: dict[str, dict[str, float]]
+    dropped_labels: list[str]
+
+
+# --------------------------------------------------------------------- chat
+
+
+class ChatSessionCreate(BaseModel):
+    """Request body of `POST /chat/sessions`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str | None = Field(default=None, max_length=200)
+
+
+class ChatSessionOut(OutModel):
+    """Identifier of a new chat session."""
+
+    session_id: str
+
+
+class EvidenceOut(OutModel):
+    """A piece of evidence used by the assistant."""
+
+    incident_id: int | None = None
+    title: str | None = None
+    snippet: str | None = None
+    score: float | None = None
+    source: str | None = None
+
+
+class ChatTurnOut(OutModel):
+    """Assistant answer for one user message."""
+
+    session_id: str
+    message_id: Any
+    answer: str
+    citations: list[Any]
+    evidence: list[EvidenceOut]
+    mode: str
+    follow_ups: list[str]
+    warnings: list[str]
+    created_at: datetime
+
+
+class ChatMessageOut(OutModel):
+    """One stored chat message."""
+
+    message_id: Any
+    role: str
+    content: str
+    citations: list[Any]
+    mode: str | None
+    created_at: datetime
+
+
+class ChatMessagesOut(OutModel):
+    """Messages of a chat session, oldest first."""
+
+    items: list[ChatMessageOut]
+
+
+# --------------------------------------------------- settings-bound request models
+
+
+@dataclass(frozen=True, slots=True)
+class RequestModels:
+    """Request bodies whose limits come from `ApiSettings` (documented in OpenAPI)."""
+
+    similar_search: type[BaseModel]
+    assessment: type[BaseModel]
+    chat_message: type[BaseModel]
+
+
+def build_request_models(api: ApiSettings) -> RequestModels:
+    """Create the request body models with the configured limits."""
+    config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    def text() -> Any:
+        """Return a non-blank text field bounded by `max_text_chars`."""
+        return Field(min_length=1, max_length=api.max_text_chars)
+
+    def k() -> Any:
+        """Return the `k` field bounded by `max_k`."""
+        return Field(default=10, ge=1, le=api.max_k)
+
+    def year() -> Any:
+        """Return an optional year field."""
+        return Field(default=None, ge=MIN_YEAR, le=MAX_YEAR)
+
+    def domains() -> Any:
+        """Return the optional list of MIT risk domains."""
+        return Field(default_factory=list, max_length=7)
+
+    similar = create_model(
+        "SimilarSearchRequest",
+        __config__=config,
+        text=(str, text()),
+        k=(int, k()),
+        year_from=(int | None, year()),
+        year_to=(int | None, year()),
+        risk_domains=(list[str], domains()),
+    )
+    assessment = create_model(
+        "AssessmentCreateRequest",
+        __config__=config,
+        description=(str, text()),
+        k=(int, k()),
+        year_from=(int | None, year()),
+        year_to=(int | None, year()),
+        risk_domains=(list[str], domains()),
+        include_summary=(bool, True),
+    )
+    chat = create_model("ChatMessageRequest", __config__=config, message=(str, text()))
+    return RequestModels(similar_search=similar, assessment=assessment, chat_message=chat)
