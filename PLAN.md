@@ -432,6 +432,7 @@ flowchart LR
   - 做风格实验页 `design/style-lab/`：5 种风格 × 8 套配色，全部使用真实数据；
   - 用户拍板后，再写实现计划。
 - **S6.2 起（v0.2.0）**：实现阶段，按拍板的风格把五个库搬进 React，再搭页面；需要的后端改动（见 UX 计划第 6 节）一并完成。
+- **S6.3 打磨和安全（v0.2.1，web 1.0.0）**：按顺序做 unslop、make-interfaces-feel-better、web-design-guidelines 三轮打磨；用 security-guidance 做安全审查，再做模拟攻击测试；在手机、iPad、笔记本、超宽屏四种宽度下检查所有页面。前端版本号单独维护，在 `frontend/package.json` 里，交付版本为 1.0.0。
 
 ## 7. 协作约定（摘要，细节见 `CLAUDE.md`）
 - 每个类、每个函数都要有一句英文 docstring。每个包都要有英文的 `README.md`，写明用途、主要类和 `Last updated: vX.Y.Z`。改了代码就要同步更新这些说明。

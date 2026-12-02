@@ -12,7 +12,7 @@ export function Page({ title, lead, actions, children, wide = false }: { title: 
   return (
     <div className="rr-page" style={wide ? { width: "100%" } : undefined}>
       <div className="rr-page-head" style={{ display: "flex", alignItems: "end", gap: "var(--s-3)", flexWrap: "wrap" }}>
-        <div style={{ flex: 1, display: "grid", gap: "var(--s-1)" }}>
+        <div style={{ flex: "1 1 18rem", display: "grid", gap: "var(--s-1)" }}>
           <h1 className="ts-title">{title}</h1>
           {lead && <p className="ts-body ts-muted">{lead}</p>}
         </div>

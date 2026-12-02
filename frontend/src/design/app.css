@@ -34,6 +34,7 @@ body { background: var(--c-bg); color: var(--c-text); font: var(--w-regular) var
 
 /* Footer corner version badge */
 .rr-version { position: fixed; z-index: 25; right: var(--s-3); bottom: var(--s-3); display: inline-flex; align-items: center; gap: var(--s-1); height: 24px; padding: 0 var(--s-2); border-radius: var(--r-pill); border: var(--bw) solid var(--c-border); background: var(--c-surface); color: var(--c-text-muted); font: var(--w-medium) var(--t-2xs) / 1 var(--f-mono); font-variant-numeric: tabular-nums; cursor: default; }
+@media (max-width: 640px) { .rr-version { position: static; align-self: flex-end; margin: var(--s-3); } }
 .rr-version-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c-success); }
 .rr-version.is-down .rr-version-dot { background: var(--c-critical); }
 .rr-version.is-checking .rr-version-dot { background: var(--c-border-strong); }

@@ -401,7 +401,7 @@ def test_template_composer_lists_mitigations(fakes) -> None:
     result = ToolResult(tool="mitigation_search", data=MITIGATION_DATA)
     composed = TemplateAnswerComposer().compose("q", [], [fakes.ev(7, 0.5)], [result])
     text = composed.answer.answer
-    assert "- Red teaming [M1] - Smith 2024 (https://example.org/m1)" in text
+    assert "- Red teaming - Smith 2024 (https://example.org/m1)" in text
     assert "CC BY 4.0 attribution" in text
     assert composed.answer.cited_incident_ids == [7]
     only = TemplateAnswerComposer().compose("q", [], [], [result])

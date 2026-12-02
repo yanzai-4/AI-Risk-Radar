@@ -89,7 +89,7 @@ def _mitigation_lines(data: Mapping[str, Any]) -> list[str]:
     for m in items:
         source = m.get("source_reference") or "source n/a"
         url = f" ({m['source_url']})" if m.get("source_url") else ""
-        lines.append(f"- {m.get('name', '?')} [{m.get('mitigation_id', '?')}] - {source}{url}")
+        lines.append(f"- {m.get('name', '?')} - {source}{url}")
     if data.get("attribution"):
         lines.append(str(data["attribution"]))
     return lines

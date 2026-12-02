@@ -82,6 +82,7 @@ function confusionOption(labels: string[], matrix: number[][]): ChartOption {
   const max = Math.max(1, ...matrix.flat());
   const ink = readColor("accent-ink");
   const text = readColor("text");
+  const narrow = window.matchMedia("(max-width: 640px)").matches;
   const data = matrix.flatMap((row, i) => row.map((n, j) => ({ value: [j, i, n], label: { color: n > max * 0.5 ? ink : text } })));
   return {
     animationDuration: 700,
@@ -92,7 +93,7 @@ function confusionOption(labels: string[], matrix: number[][]): ChartOption {
       formatter: (p: { value: [number, number, number] }) =>
         esc(t("model.confusion.cell", { truth: names[p.value[1]], guess: names[p.value[0]], n: num(p.value[2]) })),
     },
-    xAxis: { type: "category", data: names, name: t("model.confusion.guess"), nameLocation: "middle", nameGap: 28, axisTick: { show: false }, axisLabel: { interval: 0, width: 90, overflow: "truncate" } },
+    xAxis: { type: "category", data: names, name: t("model.confusion.guess"), nameLocation: "middle", nameGap: narrow ? 64 : 28, axisTick: { show: false }, axisLabel: { interval: 0, width: 90, overflow: "truncate", rotate: narrow ? 40 : 0 } },
     yAxis: { type: "category", inverse: true, data: names, name: t("model.confusion.true"), nameLocation: "start", axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: text } },
     visualMap: { show: false, min: 0, max, inRange: { color: [readColor("surface-2"), readColor("accent")] } },
     series: [
