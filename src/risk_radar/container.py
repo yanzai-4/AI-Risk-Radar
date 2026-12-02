@@ -48,6 +48,7 @@ from risk_radar.ingestion.snapshot import (
 from risk_radar.knowledge.checklists import ChecklistProvider
 from risk_radar.llm.base import StructuredOutputPort
 from risk_radar.llm.factory import build_structured_output
+from risk_radar.llm.usage import AiUsageGuard, GuardedStructuredOutput
 from risk_radar.mitigations.reader import MitigationReader
 from risk_radar.mitigations.source import MitigationWorkbookSource
 from risk_radar.ml.base import ActiveModelProvider, RiskModel
@@ -467,11 +468,22 @@ class Container:
         return self._lazy("graph_store", lambda: LazyGraphStore(resolve))
 
     @property
-    def llm(self) -> StructuredOutputPort:
-        """Return the structured-output port (disabled without an API key)."""
+    def llm_backend(self) -> StructuredOutputPort:
+        """Return the unguarded structured-output port (disabled without an API key)."""
         return self._lazy(
-            "llm", lambda: build_structured_output(self._settings, cache=self.cache, db=self.db)
+            "llm_backend",
+            lambda: build_structured_output(self._settings, cache=self.cache, db=self.db),
         )
+
+    @property
+    def ai_guard(self) -> AiUsageGuard:
+        """Return the in-process public-traffic AI limiter."""
+        return self._lazy("ai_guard", lambda: AiUsageGuard(self._settings.ai_limit))
+
+    @property
+    def llm(self) -> StructuredOutputPort:
+        """Return the structured-output port services use, guarded by the AI usage limits."""
+        return self._lazy("llm", lambda: GuardedStructuredOutput(self.llm_backend, self.ai_guard))
 
     @property
     def model_registry(self) -> ModelRegistry:

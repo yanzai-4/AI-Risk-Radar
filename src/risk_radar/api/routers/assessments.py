@@ -7,9 +7,11 @@ from typing import Any
 from fastapi import APIRouter
 from fastapi.responses import PlainTextResponse
 
-from risk_radar.api.deps import ContainerDep, IdPath, annotate
+from risk_radar.api.deps import ClientIpDep, ContainerDep, IdPath, annotate
 from risk_radar.api.schemas import RequestModels
 from risk_radar.core.config import ApiSettings
+from risk_radar.domain.enums import AnswerMode
+from risk_radar.llm.usage import AI_LIMIT_NOTICE, UsageKind
 from risk_radar.services.assessment import AssessmentResult
 from risk_radar.services.models import AssessmentRequest
 
@@ -22,8 +24,8 @@ def build_router(api: ApiSettings, models: RequestModels) -> APIRouter:
 
     @router.post("", response_model=AssessmentResult, status_code=201)
     @annotate(body=models.assessment)
-    def create(body: Any, container: ContainerDep) -> AssessmentResult:
-        """Assess a system description and persist the result."""
+    def create(body: Any, container: ContainerDep, client: ClientIpDep) -> AssessmentResult:
+        """Assess a system description; over the AI limits the offline summary is used."""
         request = AssessmentRequest(
             description=body.description,
             k=body.k,
@@ -32,7 +34,11 @@ def build_router(api: ApiSettings, models: RequestModels) -> APIRouter:
             risk_domains=tuple(body.risk_domains),
             include_summary=body.include_summary,
         )
-        return container.assessments.assess(request)
+        with container.ai_guard.admit(UsageKind.ASSESSMENT, client) as admission:
+            result = container.assessments.assess(request)
+        if admission.limited and request.include_summary and result.mode is AnswerMode.OFFLINE:
+            return result.model_copy(update={"notice": AI_LIMIT_NOTICE})
+        return result
 
     @router.get("/{assessment_id}", response_model=AssessmentResult)
     def get_assessment(assessment_id: IdPath, container: ContainerDep) -> AssessmentResult:

@@ -61,7 +61,7 @@ MIN_ASCII_LETTER_SHARE = 0.5
 WARN_NON_ENGLISH = "description looks non-English; similarity and classification may be weaker"
 WARN_NO_MODEL = "no trained model yet; ranking uses similar incidents only"
 WARN_NO_SIGNAL = "no risk signal found: no labelled similar incidents and no model"
-WARN_LLM_DISABLED = "LLM not configured; summary generated offline"
+WARN_LLM_DISABLED = "LLM unavailable (not configured or usage limit); summary generated offline"
 WARN_LLM_FAILED = "LLM summary failed ({code}); summary generated offline"
 WARN_NO_MITIGATIONS = "no mitigations available yet; run the ingestion pipeline"
 WARN_MITIGATIONS_FAILED = "mitigation recommendations unavailable ({code})"
@@ -87,6 +87,8 @@ class AssessmentResult(BaseModel):
     model_version: str | None
     mitigations: dict[str, tuple[MitigationRef, ...]] = {}
     mitigation_attribution: str | None = None
+    #: Per-response hint for clients (`ai_limit` when usage limits forced the offline path).
+    notice: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-compatible representation."""

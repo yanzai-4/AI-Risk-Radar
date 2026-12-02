@@ -12,13 +12,19 @@ export type RiskLevel = z.infer<typeof RiskLevelSchema>;
 /** Ranked risk with the optional v0.2.0 `level`. */
 export const RankedRiskSchema = G.RankedRiskSchema.extend({ level: RiskLevelSchema.optional() });
 
-/** Assessment result using the extended ranked risk. */
-export const AssessmentResultSchema = G.AssessmentResultSchema.extend({ ranked_risks: z.array(RankedRiskSchema) });
+/** Why AI was skipped for this response (`ai_limit`: usage limit reached); absent on stored results. */
+export const NoticeSchema = z.string().nullable().optional();
+
+/** Assessment result using the extended ranked risk and the optional `notice`. */
+export const AssessmentResultSchema = G.AssessmentResultSchema.extend({ ranked_risks: z.array(RankedRiskSchema), notice: NoticeSchema });
 export type AssessmentResult = z.infer<typeof AssessmentResultSchema>;
 
 /** Incident list page with the optional v0.2.0 `total`. */
 export const IncidentPageOutSchema = G.IncidentPageOutSchema.extend({ total: z.number().int().optional() });
 export type IncidentPage = z.infer<typeof IncidentPageOutSchema>;
+
+/** Chat turn with the optional `notice` (`ai_limit` when AI was skipped). */
+export const ChatTurnOutSchema = G.ChatTurnOutSchema.extend({ notice: NoticeSchema });
 
 /** Chat session create body with the optional v0.2.0 `assessment_id`. */
 export const ChatSessionCreateSchema = G.ChatSessionCreateSchema.extend({ assessment_id: z.string().optional() });
@@ -95,5 +101,5 @@ export type SimilarSearchRequest = z.infer<typeof G.SimilarSearchRequestSchema>;
 export type AssessmentCreateRequest = z.infer<typeof G.AssessmentCreateRequestSchema>;
 export type ChatSession = z.infer<typeof G.ChatSessionOutSchema>;
 export type ChatMessages = z.infer<typeof G.ChatMessagesOutSchema>;
-export type ChatTurn = z.infer<typeof G.ChatTurnOutSchema>;
+export type ChatTurn = z.infer<typeof ChatTurnOutSchema>;
 export type ChatMessageRequest = z.infer<typeof G.ChatMessageRequestSchema>;

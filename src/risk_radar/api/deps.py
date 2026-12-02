@@ -26,6 +26,14 @@ SlugPath = Annotated[str, Path(min_length=1, max_length=200)]
 IdPath = Annotated[str, Path(min_length=1, max_length=64)]
 
 
+def client_ip(request: Request) -> str:
+    """Return the client address (uvicorn resolves X-Forwarded-For from trusted proxies only)."""
+    return request.client.host if request.client is not None else "unknown"
+
+
+ClientIpDep = Annotated[str, Depends(client_ip)]
+
+
 def annotate(**annotations: Any) -> Callable[[F], F]:
     """Bind parameter types built at runtime (settings-dependent limits) to an endpoint.
 
@@ -47,6 +55,7 @@ def limit_query(maximum: int) -> Any:
 
 
 __all__ = [
+    "ClientIpDep",
     "ContainerDep",
     "IdPath",
     "IncidentIdPath",
@@ -54,6 +63,7 @@ __all__ = [
     "SlugPath",
     "YearQuery",
     "annotate",
+    "client_ip",
     "get_container",
     "limit_query",
 ]

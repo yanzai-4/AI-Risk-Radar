@@ -256,8 +256,11 @@ function ResultsView({ a }: { a: AssessmentResult }) {
   useEffect(() => {
     if (a.mode === "llm" || templateToastShown.has(a.assessment_id)) return;
     templateToastShown.add(a.assessment_id);
-    notify("caution", t("results.mode.template"), { body: t("results.template.body"), id: `template-${a.assessment_id}` });
-  }, [a.assessment_id, a.mode]);
+    notify("caution", t("results.mode.template"), {
+      body: t(a.notice === "ai_limit" ? "results.busy.body" : "results.template.body"),
+      id: `template-${a.assessment_id}`,
+    });
+  }, [a.assessment_id, a.mode, a.notice]);
 
   // Rail: jump links and scroll spy.
   const jump = useCallback((stage: Stage) => {

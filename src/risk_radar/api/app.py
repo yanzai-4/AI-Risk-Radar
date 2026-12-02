@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 from risk_radar import __version__
 from risk_radar.api.errors import install_error_handlers
@@ -62,10 +63,13 @@ def create_app(container: Container | None = None) -> FastAPI:
     app.state.container = container
     install_error_handlers(app)
     app.add_middleware(RequestContextMiddleware)
-    if api.cors_origins:
+    if api.allowed_hosts:
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(api.allowed_hosts))
+    if api.cors_origins or api.cors_origin_regex:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=list(api.cors_origins),
+            allow_origin_regex=api.cors_origin_regex,
             allow_methods=["GET", "POST", "DELETE"],
             allow_headers=["Content-Type", REQUEST_ID_HEADER],
             expose_headers=[REQUEST_ID_HEADER],

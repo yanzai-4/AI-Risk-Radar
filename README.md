@@ -82,3 +82,16 @@ template and the chat assistant answers from retrieved incidents without an LLM.
 | `POST /chat/sessions` (optional `assessment_id`), `POST /chat/sessions/{id}/messages` | Citation-backed chat assistant, optionally about one risk check |
 | `GET /ready` | Dependency health |
 
+
+## Deployment
+
+- **API**: `https://api.riskradar.ryan-yan.site` on the shared EC2 host `apps-1` — nginx (TLS) → uvicorn
+  (1 worker, `127.0.0.1:8090`, systemd `riskradar.service`) → native MySQL 8.4 + Qdrant and Neo4j containers.
+  Every push to `main` that touches the backend runs `.github/workflows/deploy-backend.yml`: ruff + unit tests,
+  then upload of the commit and an atomic release with health check and automatic rollback.
+- **Web**: `https://riskradar.ryan-yan.site` on AWS Amplify, built by `amplify.yml` from `frontend/` with
+  `VITE_API_BASE_URL=https://api.riskradar.ryan-yan.site` and security/caching headers.
+- **AI limits for public traffic**: per client IP 10 risk checks and 30 chat messages per hour use the LLM;
+  the whole site at most 500 LLM calls per day (`RR_AI_LIMIT_*`). Over a limit the answer comes from the
+  offline template and the response says `"notice": "ai_limit"`.
+- First install, data migration, rollback and logs: see [`deploy/README.md`](deploy/README.md).

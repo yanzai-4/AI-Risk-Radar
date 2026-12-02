@@ -18,6 +18,7 @@ export const chat = {
   "chat.mode.offline": "Basic",
   "chat.mode.llmTip": "Written by the AI model from the incidents it found.",
   "chat.mode.offlineTip": "The AI model is off, so this answer only lists matching incidents.",
+  "chat.mode.busyTip": "AI is busy right now, so this is a basic answer.",
   "chat.sourcesCount": "Sources ({n})",
   "chat.incident": "Incident #{id}",
   "chat.openIncident": "Open",

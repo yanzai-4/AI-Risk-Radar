@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Forced command for the riskradar-deploy SSH key (installed to /usr/local/sbin/riskradar-deploy-gate).
+# Allows exactly two commands from CI:
+#   scp -O ... -> "scp -t incoming/<sha>.tar"         (upload one release tarball)
+#   "sudo -n /usr/local/sbin/riskradar-release <sha>" (install that release)
+set -euo pipefail
+
+cmd="${SSH_ORIGINAL_COMMAND:-}"
+sha_re='[0-9a-f]{40}'
+
+if [[ "$cmd" =~ ^scp\ -t\ (--\ )?incoming/($sha_re)\.tar$ ]]; then
+  cd "$HOME"
+  exec scp -t -- "incoming/${BASH_REMATCH[2]}.tar"
+fi
+if [[ "$cmd" =~ ^sudo\ -n\ /usr/local/sbin/riskradar-release\ ($sha_re)$ ]]; then
+  exec sudo -n /usr/local/sbin/riskradar-release "${BASH_REMATCH[1]}"
+fi
+
+echo "riskradar-deploy-gate: command not allowed" >&2
+exit 1

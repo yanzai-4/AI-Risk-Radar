@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# Install one Risk Radar release (installed to /usr/local/sbin/riskradar-release; run as root).
+# Usage: riskradar-release <40-char commit sha>
+# Unpacks ~riskradar-deploy/incoming/<sha>.tar to /opt/riskradar/releases/<sha>, builds its venv,
+# runs `risk-radar init-db`, flips /opt/riskradar/current, restarts riskradar.service, waits for
+# /api/v1/ready (up to ~90 s), warms the incident map, and rolls back to the previous release on
+# failure. Keeps the newest 3 releases.
+set -euo pipefail
+
+readonly APP_ROOT=/opt/riskradar
+readonly RELEASES="$APP_ROOT/releases"
+readonly CURRENT="$APP_ROOT/current"
+readonly INCOMING=/home/riskradar-deploy/incoming
+readonly ENV_FILE=/etc/riskradar/riskradar.env
+readonly PIP_CACHE=/var/cache/riskradar/pip
+readonly SERVICE=riskradar.service
+readonly BASE_URL=http://127.0.0.1:8090/api/v1
+readonly READY_TIMEOUT=90
+readonly KEEP=3
+
+log() { printf '[riskradar-release] %s\n' "$*"; }
+die() { log "ERROR: $*" >&2; exit 1; }
+
+[[ $EUID -eq 0 ]] || die "run as root"
+[[ $# -eq 1 && "$1" =~ ^[0-9a-f]{40}$ ]] || die "usage: riskradar-release <40-char commit sha>"
+readonly SHA="$1"
+readonly TARBALL="$INCOMING/$SHA.tar"
+readonly TARGET="$RELEASES/$SHA"
+
+exec 9>/run/riskradar-release.lock
+flock -n 9 || die "another release is running"
+
+# Run a command as the service user with the production environment loaded.
+as_app() {
+  # shellcheck disable=SC2016 # expanded by the inner bash, not here.
+  runuser -u riskradar -- bash -c 'set -a; . "$0"; set +a; exec "$@"' "$ENV_FILE" "$@"
+}
+
+# Poll /ready until it answers 200 or the timeout passes.
+wait_ready() {
+  local deadline=$((SECONDS + READY_TIMEOUT))
+  while ((SECONDS < deadline)); do
+    if curl -fsS --max-time 5 "$BASE_URL/ready" >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 3
+  done
+  return 1
+}
+
+# Point `current` at a release directory atomically.
+flip_to() {
+  ln -sfn "$1" "$CURRENT.tmp"
+  mv -T "$CURRENT.tmp" "$CURRENT"
+}
+
+previous=""
+if [[ -L "$CURRENT" ]]; then
+  previous="$(readlink -f "$CURRENT")"
+fi
+
+fresh=0
+succeeded=0
+# Remove a freshly unpacked release when this run does not end with it live.
+cleanup() {
+  if ((fresh && !succeeded)) && [[ "$(readlink -f "$CURRENT" 2>/dev/null)" != "$TARGET" ]]; then
+    rm -rf -- "$TARGET"
+  fi
+}
+trap cleanup EXIT
+
+if [[ "$previous" == "$TARGET" ]] || [[ -x "$TARGET/.venv/bin/risk-radar" && ! -f "$TARBALL" ]]; then
+  log "release $SHA already built; reusing it (restart/rollback)"
+else
+  [[ -f "$TARBALL" ]] || die "missing $TARBALL"
+  log "unpacking $SHA"
+  rm -rf "$TARGET"
+  mkdir -p "$TARGET"
+  fresh=1
+  tar -xf "$TARBALL" -C "$TARGET"
+  [[ -f "$TARGET/pyproject.toml" ]] || die "tarball has no pyproject.toml"
+
+  log "building venv"
+  python3 -m venv "$TARGET/.venv"
+  export PIP_CACHE_DIR="$PIP_CACHE" PIP_DISABLE_PIP_VERSION_CHECK=1
+  "$TARGET/.venv/bin/pip" install --quiet --upgrade pip wheel
+  "$TARGET/.venv/bin/pip" install --quiet "$TARGET"
+  chown -R root:root "$TARGET"
+  chmod -R go-w "$TARGET"
+fi
+
+log "initialising database schema"
+cd "$TARGET"
+as_app "$TARGET/.venv/bin/risk-radar" init-db
+
+log "switching current -> $SHA"
+flip_to "$TARGET"
+systemctl restart "$SERVICE"
+
+if ! wait_ready; then
+  log "release $SHA not ready after ${READY_TIMEOUT}s"
+  journalctl -u "$SERVICE" -n 60 --no-pager >&2 || true
+  if [[ -n "$previous" && -d "$previous" && "$previous" != "$TARGET" ]]; then
+    log "rolling back to $(basename "$previous")"
+    flip_to "$previous"
+    systemctl restart "$SERVICE"
+    if wait_ready; then
+      log "rollback ready"
+    else
+      log "rollback also not ready; check journalctl -u $SERVICE" >&2
+    fi
+  fi
+  die "deploy of $SHA failed"
+fi
+
+log "warming incident map"
+curl -fsS --max-time 120 "$BASE_URL/analytics/incident-map" >/dev/null ||
+  log "warning: incident map warm-up failed (the first visitor will pay for it)"
+
+succeeded=1
+touch "$TARGET"
+
+log "pruning old releases (keep $KEEP)"
+live="$(readlink -f "$CURRENT")"
+mapfile -t old < <(find "$RELEASES" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' |
+  sort -rn | tail -n +$((KEEP + 1)) | cut -d' ' -f2-)
+for dir in "${old[@]}"; do
+  [[ "$dir" == "$live" ]] && continue
+  rm -rf -- "$dir"
+done
+find "$INCOMING" -maxdepth 1 -name '*.tar' -mtime +7 -delete
+
+log "release $SHA live"

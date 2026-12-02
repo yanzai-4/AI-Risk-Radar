@@ -21,7 +21,7 @@ Last updated: web 1.0.0
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `VITE_API_BASE_URL` | `http://127.0.0.1:8000` | API origin (no `/api/v1`). Also added to the CSP `connect-src`. |
+| `VITE_API_BASE_URL` | `http://127.0.0.1:8000` | API origin (no `/api/v1`). Also added to the CSP `connect-src`. Production (Amplify, `amplify.yml`): `https://api.riskradar.ryan-yan.site`. |
 
 Copy `.env.example` to `.env.local` to override. The web version comes from `package.json` (`__APP_VERSION__`).
 Versioning: patch for small steps, minor for big ones; delivery is `1.0.0`.

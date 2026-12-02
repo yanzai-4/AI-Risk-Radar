@@ -43,6 +43,8 @@ export const assess = {
   "results.rerunning": "Checking again…",
   "results.rerunDone": "Updated. Changed rows are marked.",
   "results.template.body": "The AI summary is offline. Scores and incidents are still real.",
+  "results.busy.tip": "AI is busy right now, so this is a basic summary.",
+  "results.busy.body": "AI is busy right now. Scores and incidents are still real.",
   "results.similar.empty": "No similar incidents found",
   "results.similar.emptyBody": "Add more detail about what your system does.",
   "results.risks.empty": "No risks scored",

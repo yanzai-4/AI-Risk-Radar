@@ -1,0 +1,50 @@
+# AWS Amplify Hosting build for the web app (monorepo: app root `frontend`).
+# Console settings: env var VITE_API_BASE_URL (defaults below) and the SPA rewrite
+# `</^[^.]+$|\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp)$)([^.]+$)/>` -> `/index.html` (200).
+version: 1
+applications:
+  - appRoot: frontend
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - nvm install 22
+            - nvm use 22
+            - node --version
+            - npm ci
+        build:
+          commands:
+            # The API origin is baked in at build time (fetch base URL and the CSP meta connect-src).
+            - VITE_API_BASE_URL="${VITE_API_BASE_URL:-https://api.riskradar.ryan-yan.site}" npm run build
+      artifacts:
+        baseDirectory: dist
+        files:
+          - "**/*"
+      cache:
+        paths:
+          - node_modules/**/*
+    customHeaders:
+      - pattern: "**"
+        headers:
+          - key: Strict-Transport-Security
+            value: max-age=31536000; includeSubDomains
+          - key: X-Content-Type-Options
+            value: nosniff
+          - key: Referrer-Policy
+            value: no-referrer
+          - key: X-Frame-Options
+            value: DENY
+          - key: Content-Security-Policy
+            value: "default-src 'self'; script-src 'self'; connect-src 'self' https://api.riskradar.ryan-yan.site; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+      - pattern: "/assets/**"
+        headers:
+          - key: Cache-Control
+            value: public, max-age=31536000, immutable
+      - pattern: "/index.html"
+        headers:
+          - key: Cache-Control
+            value: no-cache
+      - pattern: "/"
+        headers:
+          - key: Cache-Control
+            value: no-cache

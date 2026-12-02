@@ -1,0 +1,51 @@
+# Risk Radar API (installed to /etc/systemd/system/riskradar.service by bootstrap-riskradar.sh).
+# One uvicorn worker on purpose: the public-traffic AI limits are in-process counters.
+[Unit]
+Description=AI Risk Radar API (uvicorn, 127.0.0.1:8090)
+After=network-online.target docker.service mysql.service
+Wants=network-online.target docker.service
+
+[Service]
+Type=simple
+User=riskradar
+Group=riskradar
+WorkingDirectory=/opt/riskradar/current
+EnvironmentFile=/etc/riskradar/riskradar.env
+Environment=HOME=/var/lib/riskradar
+ExecStart=/opt/riskradar/current/.venv/bin/uvicorn risk_radar.api.app:create_app --factory \
+    --host 127.0.0.1 --port 8090 --workers 1 \
+    --proxy-headers --forwarded-allow-ips 127.0.0.1 \
+    --no-access-log --timeout-keep-alive 15 --timeout-graceful-shutdown 20
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+MemoryMax=1024M
+MemoryHigh=900M
+TasksMax=256
+LimitNOFILE=8192
+
+# Hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/riskradar /var/log/riskradar
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

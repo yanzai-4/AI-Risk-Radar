@@ -6,7 +6,7 @@ HTTP API (FastAPI), composition root and command line.
 - `Container(settings)` is the only place that instantiates concrete classes. Every component is a lazy singleton
   created once under one `threading.RLock` (double-checked `_lazy(name, factory, closer)`).
 - Components: `cache`, `db` (audit hooks installed), `embedder`, `qdrant_client`, `vector_store` (collection per
-  model/dimension), `neo4j_driver`, `graph_store`, `llm`, `model_registry`, `model_holder` (refreshed from the registry
+  model/dimension), `neo4j_driver`, `graph_store`, `llm_backend`, `ai_guard`, `llm` (guarded), `model_registry`, `model_holder` (refreshed from the registry
   on first access), `versions`, `checklists`, `incidents`, `search`, `assessments`, `report_exporter`,
   `organizations`, `analytics`, `stats`, `incident_map` (+ `incident_map_executor`, one thread, prefix
   `incident-map`; requests wait at most `INCIDENT_MAP_WAIT_SECONDS` = 60 s), `mitigation_vector_store` (own collection
@@ -35,12 +35,21 @@ HTTP API (FastAPI), composition root and command line.
   "AI Risk Radar API", version `risk_radar.__version__`. Routes under `/api/v1`, all sync endpoints.
 - `middleware.py`: `X-Request-ID` (validated `^[A-Za-z0-9._-]{1,64}$`, else generated, always echoed), binds
   `request_id` and `actor="api"`, access log INFO (WARNING for 4xx/5xx) with duration; converts unexpected exceptions
-  to the generic 500. CORS only for `settings.api.cors_origins` (default: Vite dev `http://127.0.0.1:5173`,
-  `http://localhost:5173`, preview `http://127.0.0.1:4173`; methods GET/POST/DELETE, headers `Content-Type`,
+  to the generic 500. CORS only for `settings.api.cors_origins` plus the optional full-match
+  `settings.api.cors_origin_regex` (default: Vite dev `http://127.0.0.1:5173`,
+  `http://localhost:5173`, preview `http://127.0.0.1:4173`; production sets them from env; methods GET/POST/DELETE, headers `Content-Type`,
   `X-Request-ID`, exposes `X-Request-ID`). `SecurityHeadersMiddleware` (pure ASGI, outermost) adds
   `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer` to every response and
   `Cache-Control: no-store` to JSON responses. `Cross-Origin-Resource-Policy` is deliberately not sent (the web
   app runs on another origin).
+- `TrustedHostMiddleware` only when `settings.api.allowed_hosts` is non-empty (production: the API host plus
+  `127.0.0.1`/`localhost` for the deploy health checks).
+- AI usage limits (`llm/usage.py`): `POST /assessments` and `POST /chat/sessions/{id}/messages` run inside
+  `container.ai_guard.admit(kind, client_ip)`. Over a limit the request still succeeds on the offline path and the
+  response carries `notice: "ai_limit"` (assessments only when a summary was requested and the result is
+  offline; never stored, so `GET /assessments/{id}` returns `notice: null`). `deps.client_ip` is
+  `request.client.host`; behind nginx uvicorn runs with `--proxy-headers --forwarded-allow-ips 127.0.0.1`, so
+  `X-Forwarded-For` is trusted only from the local proxy.
 - `errors.py`: envelope `{"error": {"code", "message", "details", "request_id"}}`. `RiskRadarError` → its
   `http_status` (5xx responses drop `details`, which stay in the logs); request validation → 400
   `validation_error` with `details.errors[{loc,msg,type}]`; unknown route → 404 `not_found`; anything else → 500
@@ -71,4 +80,4 @@ HTTP API (FastAPI), composition root and command line.
 [--reload]` (uvicorn with the `create_app` factory), `doctor` (same checks as `/ready`). Exit codes: 0 success,
 1 domain error (message on stderr, details logged), 2 usage error. The container is always closed.
 
-Last updated: v0.2.0
+Last updated: v0.2.1

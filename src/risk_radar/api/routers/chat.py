@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import APIRouter, Response
 
-from risk_radar.api.deps import ContainerDep, IdPath, annotate, limit_query
+from risk_radar.api.deps import ClientIpDep, ContainerDep, IdPath, annotate, limit_query
 from risk_radar.api.schemas import (
     ChatMessageOut,
     ChatMessagesOut,
@@ -16,6 +16,8 @@ from risk_radar.api.schemas import (
     RequestModels,
 )
 from risk_radar.core.config import ApiSettings
+from risk_radar.domain.enums import AnswerMode
+from risk_radar.llm.usage import AI_LIMIT_NOTICE, UsageKind
 
 
 def build_router(api: ApiSettings, models: RequestModels) -> APIRouter:
@@ -43,10 +45,15 @@ def build_router(api: ApiSettings, models: RequestModels) -> APIRouter:
 
     @router.post("/{session_id}/messages", response_model=ChatTurnOut)
     @annotate(body=models.chat_message)
-    def send_message(session_id: IdPath, body: Any, container: ContainerDep) -> ChatTurnOut:
-        """Send a user message and return the assistant's answer."""
-        turn = container.chat_service.send(session_id, body.message)
-        return ChatTurnOut.of(turn.to_dict())
+    def send_message(
+        session_id: IdPath, body: Any, container: ContainerDep, client: ClientIpDep
+    ) -> ChatTurnOut:
+        """Send a user message; over the AI limits the offline answer is returned."""
+        with container.ai_guard.admit(UsageKind.CHAT, client) as admission:
+            turn = container.chat_service.send(session_id, body.message).to_dict()
+        if admission.limited and turn.get("mode") == AnswerMode.OFFLINE.value:
+            turn["notice"] = AI_LIMIT_NOTICE
+        return ChatTurnOut.of(turn)
 
     @router.delete("/{session_id}", status_code=204, response_class=Response)
     def delete_session(session_id: IdPath, container: ContainerDep) -> Response:

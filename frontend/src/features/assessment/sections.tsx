@@ -62,7 +62,7 @@ export function StagePanel({
   return (
     <div className="at-sp at-rise" style={{ ["--at-d" as string]: `${reduced() ? 0 : delay}ms` }}>
       <div data-part="panel">
-        <Tooltip content={t(llm ? "results.mode.llm.tip" : "results.mode.template.tip")}>
+        <Tooltip content={t(llm ? "results.mode.llm.tip" : a.notice === "ai_limit" ? "results.busy.tip" : "results.mode.template.tip")}>
           <span className="at-mode" tabIndex={0}>
             {llm ? <Bot className="ic" aria-hidden="true" /> : <FileText className="ic" aria-hidden="true" />}
             {t(llm ? "results.mode.llm" : "results.mode.template")}

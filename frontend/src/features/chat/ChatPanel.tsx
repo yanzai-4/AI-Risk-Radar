@@ -31,6 +31,8 @@ interface Msg {
   content: string;
   citations: number[];
   mode?: string | null;
+  /** `ai_limit` when the server skipped AI for this answer. */
+  notice?: string | null;
   evidence?: Evidence[];
   followUps?: string[];
   warnings?: string[];
@@ -202,6 +204,7 @@ export default function ChatPanel({ context }: { context: ChatContext | null }) 
             content: turn.answer,
             citations: citationIds(turn.citations),
             mode: turn.mode,
+            notice: turn.notice,
             evidence: turn.evidence,
             followUps: turn.follow_ups,
             warnings: turn.warnings,
@@ -240,7 +243,8 @@ export default function ChatPanel({ context }: { context: ChatContext | null }) 
     }).map((s) => t(s.key, s.vars));
   }, [assessmentId, location.pathname]);
 
-  const lastMode = [...msgs].reverse().find((m) => m.role === "assistant")?.mode;
+  const lastAnswer = [...msgs].reverse().find((m) => m.role === "assistant");
+  const lastMode = lastAnswer?.mode;
   const loadingHistory = !!restored && history.isPending;
   const tooLong = input.length > MAX_CHARS;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -251,7 +255,7 @@ export default function ChatPanel({ context }: { context: ChatContext | null }) 
     <div className="chatp" ref={rootRef}>
       <div className="chatp-bar">
         {assessmentId ? <ContextChip id={assessmentId} onRemove={() => (sessionId ? reset(null) : setAssessmentId(null))} /> : <span className="chatp-grow" />}
-        {lastMode && <ModeBadge mode={lastMode} />}
+        {lastMode && <ModeBadge mode={lastMode} busy={lastAnswer?.notice === "ai_limit"} />}
         <Tooltip content={t("chat.newTip")}>
           <Button size="sm" variant="quiet" icon={SquarePen} onClick={() => reset(null)} disabled={!sessionId && msgs.length === 0}>
             {t("chat.new")}
@@ -364,10 +368,10 @@ function ContextChip({ id, onRemove }: { id: string; onRemove: () => void }) {
 }
 
 /** AI vs basic answer badge. */
-function ModeBadge({ mode }: { mode: string }) {
+function ModeBadge({ mode, busy }: { mode: string; busy: boolean }) {
   const llm = mode === "llm";
   return (
-    <Tooltip content={t(llm ? "chat.mode.llmTip" : "chat.mode.offlineTip")}>
+    <Tooltip content={t(llm ? "chat.mode.llmTip" : busy ? "chat.mode.busyTip" : "chat.mode.offlineTip")}>
       <span tabIndex={0} className={`chatp-mode${llm ? "" : " is-basic"}`}>
         {t(llm ? "chat.mode.llm" : "chat.mode.offline")}
       </span>

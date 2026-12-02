@@ -43,7 +43,9 @@ them).
 - **Host headers (required in production).** Meta CSP cannot set these; the static host must send
   `Content-Security-Policy: frame-ancestors 'none'` (or `X-Frame-Options: DENY`) against clickjacking,
   `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `X-Content-Type-Options: nosniff`,
-  `Referrer-Policy: no-referrer`, and ideally the same CSP as a header.
+  `Referrer-Policy: no-referrer`, and ideally the same CSP as a header. Production: `amplify.yml` (repo root) sends
+  all of these on AWS Amplify, plus long-lived caching for `/assets/**` and `no-cache` for `index.html`; its CSP
+  header pins `connect-src` to `https://api.riskradar.ryan-yan.site`, so change it together with `VITE_API_BASE_URL`.
 
 ## Findings (2026-12-02 review)
 

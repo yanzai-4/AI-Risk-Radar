@@ -50,7 +50,7 @@ def test_markdown_contains_every_section(
     assert md.startswith("# AI Risk Radar assessment")
     assert "> Self-driving bus | pedestrian detection" in md
     assert "## Warnings" in md
-    assert "LLM not configured" in md
+    assert "LLM unavailable" in md
     assert "| 1 | 7. AI system safety, failures, and limitations |" in md
     assert "80.0%" in md
     first = result.similar_incidents[0].incident.incident_id

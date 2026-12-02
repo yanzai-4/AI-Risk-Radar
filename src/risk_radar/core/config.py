@@ -222,6 +222,21 @@ class ApiSettings(BaseSettings):
         "http://localhost:5173",
         "http://127.0.0.1:4173",
     )
+    #: Optional regex for extra allowed origins (e.g. Amplify branch domains), matched in full.
+    cors_origin_regex: str | None = None
+    #: Host-header allow-list (TrustedHostMiddleware); empty disables the check.
+    allowed_hosts: tuple[str, ...] = ()
+
+
+class AiLimitSettings(BaseSettings):
+    """Public-traffic limits on LLM use; over a limit requests fall back to the offline path."""
+
+    model_config = _settings_config("RR_AI_LIMIT_")
+
+    assessments_per_hour: int = Field(default=10, ge=0)
+    chat_messages_per_hour: int = Field(default=30, ge=0)
+    llm_calls_per_day: int = Field(default=500, ge=0)
+    window_seconds: int = Field(default=3600, ge=1)
 
 
 class AgentSettings(BaseSettings):
@@ -253,6 +268,7 @@ class Settings(BaseSettings):
     log: LogSettings = Field(default_factory=LogSettings)
     api: ApiSettings = Field(default_factory=ApiSettings)
     agent: AgentSettings = Field(default_factory=AgentSettings)
+    ai_limit: AiLimitSettings = Field(default_factory=AiLimitSettings)
 
 
 @lru_cache(maxsize=1)

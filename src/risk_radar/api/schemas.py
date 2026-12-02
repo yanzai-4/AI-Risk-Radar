@@ -312,6 +312,8 @@ class ChatTurnOut(OutModel):
     follow_ups: list[str]
     warnings: list[str]
     created_at: datetime
+    #: `ai_limit` when a usage limit forced the offline answer; otherwise null.
+    notice: str | None = None
 
 
 class ChatMessageOut(OutModel):

@@ -1,0 +1,52 @@
+# Risk Radar data stores on the shared host (installed to /opt/riskradar/services/docker-compose.yml).
+# Run: docker compose --env-file /etc/riskradar/riskradar.env -f /opt/riskradar/services/docker-compose.yml up -d
+# Images are pinned to the same tags as the repo's local docker-compose.yml. Ports bind to 127.0.0.1 only.
+name: riskradar
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    container_name: riskradar-qdrant
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - qdrant-data:/qdrant/storage
+      - qdrant-snapshots:/qdrant/snapshots
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  neo4j:
+    image: neo4j:2026.10.2-community
+    container_name: riskradar-neo4j
+    restart: unless-stopped
+    mem_limit: 1024m
+    environment:
+      NEO4J_AUTH: neo4j/${RR_NEO4J_PASSWORD:?set RR_NEO4J_PASSWORD in /etc/riskradar/riskradar.env}
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 128m
+      NEO4J_server_jvm_additional: "-XX:+ExitOnOutOfMemoryError"
+    ports:
+      - "127.0.0.1:7687:7687"
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/7687' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+
+volumes:
+  qdrant-data:
+  qdrant-snapshots:
+  neo4j-data:
+  neo4j-logs:
