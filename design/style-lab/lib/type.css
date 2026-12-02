@@ -1,0 +1,134 @@
+/* Text style library. Components use the .ts-* styles (or the --t-* sizes); no component sets font
+   families, sizes or weights of its own. A style direction only swaps the families and a few weights.
+   Fixed rem scale (ratio about 1.125-1.2), sentence case everywhere, tabular figures for data. */
+
+:root {
+  --t-2xs: 0.6875rem; /* 11px: axis ticks only */
+  --t-xs: 0.75rem; /* 12px: captions, badges */
+  --t-sm: 0.8125rem; /* 13px: dense table cells */
+  --t-base: 0.875rem; /* 14px: dense UI body */
+  --t-md: 1rem; /* 16px: reading body, inputs */
+  --t-lg: 1.125rem; /* 18px */
+  --t-xl: 1.25rem; /* 20px */
+  --t-2xl: 1.5rem; /* 24px */
+  --t-3xl: 1.875rem; /* 30px */
+  --t-4xl: 2.375rem; /* 38px */
+  --t-5xl: 3rem; /* 48px: error codes only */
+
+  --lh-tight: 1.2;
+  --lh-snug: 1.35;
+  --lh-body: 1.55;
+
+  /* Defaults, overridden per direction below. */
+  --f-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-display: var(--f-ui);
+  --f-read: var(--f-ui);
+  --f-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --w-regular: 400;
+  --w-medium: 500;
+  --w-strong: 600;
+  --w-display: 600;
+  --track-display: -0.02em;
+}
+
+/* Outlook: Public Sans (U.S. Web Design System), the voice of public forecast products. */
+[data-direction="outlook"] {
+  --f-ui: "Public Sans", system-ui, sans-serif;
+  --f-mono: "Public Sans", system-ui, sans-serif; /* IDs use tabular Public Sans, no mono costume */
+  --w-display: 700;
+  --track-display: -0.015em;
+}
+
+/* Bulletin: Source Serif 4 for titles, Source Sans 3 for everything you operate. */
+[data-direction="bulletin"] {
+  --f-ui: "Source Sans 3", system-ui, sans-serif;
+  --f-display: "Source Serif 4", Georgia, serif;
+  --f-read: "Source Serif 4", Georgia, serif;
+  --f-mono: "Source Code Pro", ui-monospace, monospace;
+  --w-display: 600;
+  --track-display: -0.01em;
+}
+
+/* Transit: Fira Sans, a humanist face from the FF Meta / transit-signage lineage. */
+[data-direction="transit"] {
+  --f-ui: "Fira Sans", system-ui, sans-serif;
+  --f-mono: "Fira Code", ui-monospace, monospace;
+  --w-display: 600;
+  --track-display: -0.01em;
+}
+
+/* Gate: Barlow for UI, Barlow Condensed for board headings, JetBrains Mono for codes. */
+[data-direction="gate"] {
+  --f-ui: "Barlow", system-ui, sans-serif;
+  --f-display: "Barlow Condensed", "Barlow", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, monospace;
+  --w-display: 600;
+  --track-display: 0;
+}
+
+/* Console: IBM Plex Sans and Plex Mono, the category standard played straight. */
+[data-direction="console"] {
+  --f-ui: "IBM Plex Sans", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --w-display: 600;
+  --track-display: -0.02em;
+}
+
+/* ---------- Text styles ---------- */
+
+.ts-display {
+  font: var(--w-display) var(--t-4xl) / var(--lh-tight) var(--f-display);
+  letter-spacing: var(--track-display);
+  text-wrap: balance;
+}
+.ts-title {
+  font: var(--w-display) var(--t-2xl) / var(--lh-tight) var(--f-display);
+  letter-spacing: var(--track-display);
+  text-wrap: balance;
+}
+.ts-heading {
+  font: var(--w-strong) var(--t-lg) / var(--lh-snug) var(--f-ui);
+  text-wrap: balance;
+}
+.ts-subheading {
+  font: var(--w-strong) var(--t-md) / var(--lh-snug) var(--f-ui);
+}
+.ts-body {
+  font: var(--w-regular) var(--t-md) / var(--lh-body) var(--f-ui);
+  text-wrap: pretty;
+}
+.ts-read {
+  font: var(--w-regular) var(--t-md) / 1.65 var(--f-read);
+  text-wrap: pretty;
+  max-width: 68ch;
+}
+.ts-body-sm {
+  font: var(--w-regular) var(--t-base) / var(--lh-body) var(--f-ui);
+  text-wrap: pretty;
+}
+.ts-label {
+  font: var(--w-medium) var(--t-base) / var(--lh-snug) var(--f-ui);
+}
+.ts-caption {
+  font: var(--w-regular) var(--t-xs) / var(--lh-snug) var(--f-ui);
+  color: var(--c-text-muted);
+}
+.ts-data {
+  font: var(--w-medium) var(--t-base) / var(--lh-tight) var(--f-ui);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.ts-figure {
+  font: var(--w-display) var(--t-3xl) / 1 var(--f-display);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: var(--track-display);
+}
+.ts-code {
+  font: var(--w-regular) var(--t-sm) / var(--lh-tight) var(--f-mono);
+  font-variant-numeric: tabular-nums;
+}
+.ts-muted {
+  color: var(--c-text-muted);
+}
+.tabular {
+  font-variant-numeric: tabular-nums lining-nums;
+}

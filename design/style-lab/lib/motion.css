@@ -1,0 +1,66 @@
+/* Motion library. Durations and curves are tokens; animations are named classes. Components never invent
+   their own timings. Motion answers a user action or shows what changed; nothing loops except loaders.
+   Reduced motion (OS setting or the lab's switch) removes movement but keeps short color/opacity feedback. */
+
+:root {
+  --m-press: 90ms; /* button press */
+  --m-fast: 120ms; /* hover out, tooltip, close */
+  --m-base: 160ms; /* hover in, routine state */
+  --m-panel: 240ms; /* drawer, dialog, menu open */
+  --m-move: 360ms; /* rows reranking, indicator travel */
+  --m-reveal: 600ms; /* one result reveal per view */
+  --m-count: 900ms; /* number roll */
+  --m-toast: 4500ms; /* toast stays this long (errors stay until closed) */
+
+  --e-out: cubic-bezier(0.16, 1, 0.3, 1); /* arrivals */
+  --e-ui: cubic-bezier(0.2, 0.8, 0.2, 1); /* routine UI */
+  --e-move: cubic-bezier(0.65, 0, 0.35, 1); /* travel between two places */
+  --e-in: cubic-bezier(0.4, 0, 1, 1); /* exits */
+  --stagger: 40ms;
+}
+
+@keyframes mo-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mo-rise-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes mo-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes mo-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes mo-draw { from { stroke-dashoffset: var(--len, 400); } to { stroke-dashoffset: 0; } }
+@keyframes mo-drawer-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes mo-drawer-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes mo-pop-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes mo-toast-in { from { opacity: 0; transform: translateY(var(--toast-from, -8px)) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes mo-toast-out { to { opacity: 0; transform: scale(0.96); } }
+@keyframes mo-lit { 0% { background-color: var(--lit-color, var(--c-accent-soft)); } 100% { background-color: var(--lit-color, var(--c-accent-soft)); } }
+@keyframes mo-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes mo-spin { to { transform: rotate(360deg); } }
+@keyframes mo-sweep { from { transform: rotate(-90deg); } to { transform: rotate(0deg); } }
+
+.mo-fade-in { animation: mo-fade-in var(--m-base) var(--e-ui) both; }
+.mo-rise-in { animation: mo-rise-in var(--m-panel) var(--e-out) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.mo-grow-x { transform-origin: left center; animation: mo-grow-x var(--m-reveal) var(--e-out) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.mo-grow-y { transform-origin: center bottom; animation: mo-grow-y var(--m-reveal) var(--e-out) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.mo-draw { stroke-dasharray: var(--len, 400); animation: mo-draw var(--m-reveal) var(--e-out) both; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.mo-pop-in { animation: mo-pop-in var(--m-panel) var(--e-out) both; }
+.mo-spin { animation: mo-spin 900ms linear infinite; }
+.mo-skeleton {
+  background: linear-gradient(90deg, var(--c-skeleton) 25%, color-mix(in oklab, var(--c-skeleton) 40%, var(--c-surface)) 50%, var(--c-skeleton) 75%);
+  background-size: 200% 100%;
+  animation: mo-shimmer 1.4s linear infinite;
+  border-radius: var(--r-sm, 4px);
+  color: transparent;
+}
+
+/* Press feedback shared by every pressable control. */
+.mo-press { transition: transform var(--m-press) var(--e-ui), background-color var(--m-base) var(--e-ui), border-color var(--m-base) var(--e-ui), color var(--m-base) var(--e-ui); }
+.mo-press:active { transform: translateY(1px) scale(0.985); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --m-move: 1ms; --m-reveal: 1ms; --m-count: 1ms; --m-panel: 100ms; --stagger: 0ms; }
+  .mo-rise-in, .mo-grow-x, .mo-grow-y, .mo-draw, .mo-pop-in { animation-name: mo-fade-in; animation-duration: 100ms; }
+  .mo-press:active { transform: none; }
+}
+[data-motion="reduced"] {
+  --m-move: 1ms; --m-reveal: 1ms; --m-count: 1ms; --m-panel: 100ms; --stagger: 0ms;
+}
+[data-motion="reduced"] .mo-rise-in, [data-motion="reduced"] .mo-grow-x, [data-motion="reduced"] .mo-grow-y,
+[data-motion="reduced"] .mo-draw, [data-motion="reduced"] .mo-pop-in { animation-name: mo-fade-in; animation-duration: 100ms; }
+[data-motion="reduced"] .mo-press:active { transform: none; }

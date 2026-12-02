@@ -1,0 +1,80 @@
+/* Style E, Console: standard SaaS analytics layout. */
+.dir-console { --r-sm: 5px; --r-md: 7px; --r-lg: 10px; --row-h: 40px; --panel-pad: var(--s-4); }
+.cn { display: grid; grid-template-columns: 232px 1fr; min-height: calc(100vh - 44px); }
+.cn-side { position: sticky; top: 44px; height: calc(100vh - 44px); display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-4) var(--s-3); background: var(--c-surface-2); border-right: var(--bw) solid var(--c-border); }
+.cn-brand { display: flex; align-items: center; gap: var(--s-2); color: var(--c-text) !important; text-decoration: none; font: var(--w-strong) var(--t-md) / 1 var(--f-ui); padding: 0 var(--s-2); }
+.cn-mark svg { display: block; }
+.cn-nav { display: grid; gap: 2px; }
+.cn-nav-item { display: flex; align-items: center; gap: var(--s-2); height: 34px; padding: 0 var(--s-2); border-radius: var(--r-md); color: var(--c-text-muted) !important; text-decoration: none; font: var(--w-medium) var(--t-base) / 1 var(--f-ui); transition: background-color var(--m-base) var(--e-ui), color var(--m-base) var(--e-ui); }
+.cn-nav-item:hover { background: var(--c-hover); color: var(--c-text) !important; }
+.cn-nav-item.is-active { background: var(--c-surface); color: var(--c-text) !important; box-shadow: 0 1px 2px var(--c-shadow); }
+.cn-nav-item.is-active .ic { color: var(--c-accent); }
+.cn-recents { display: grid; gap: 2px; min-height: 0; }
+.cn-recents > .ts-caption { padding: 0 var(--s-2) var(--s-1); }
+.cn-recent { display: flex; align-items: center; gap: var(--s-2); min-width: 0; height: 30px; padding: 0 var(--s-2); border-radius: var(--r-md); color: var(--c-text) !important; text-decoration: none; font-size: var(--t-sm); }
+.cn-recent:hover { background: var(--c-hover); }
+.cn-recent-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--d); flex: none; }
+.cn-side-foot { margin-top: auto; display: grid; gap: var(--s-2); }
+.cn-main { min-width: 0; display: flex; flex-direction: column; }
+.cn-top { position: sticky; top: 44px; z-index: 5; display: flex; align-items: center; gap: var(--s-4); height: 56px; padding: 0 var(--s-5); background: var(--c-bg); border-bottom: var(--bw) solid var(--c-border); }
+.cn-top > .ts-subheading { min-width: 120px; }
+.cn-top-search { flex: 1; max-width: 520px; }
+.cn-content { padding: var(--s-5); display: block; }
+
+.cn-assess { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--s-4); max-width: 1120px; }
+.cn-assess-main { padding: var(--s-6); display: grid; gap: var(--s-4); align-content: start; }
+.cn-assess-main .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.cn-assess-main .textarea { font-size: var(--t-lg); min-height: 168px; }
+.cn-assess-row { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.cn-assess-submit { gap: var(--s-4); }
+.cn-assess-side { padding: var(--s-4); display: grid; gap: var(--s-2); align-content: start; }
+.cn-check { display: grid; gap: 2px; padding: var(--s-2); border-radius: var(--r-md); color: var(--c-text) !important; text-decoration: none; }
+.cn-check:hover { background: var(--c-hover); }
+.cn-working { display: grid; gap: var(--s-3); }
+
+.cn-results { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: var(--s-4); align-items: start; max-width: 1400px; }
+.cn-res-head { grid-column: 1 / -1; display: flex; gap: var(--s-4); align-items: center; justify-content: space-between; }
+.cn-res-desc { display: grid; gap: 2px; min-width: 0; }
+.cn-res-actions { display: flex; gap: var(--s-2); flex: none; }
+.cn-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.cn-summary { display: grid; gap: var(--s-3); }
+.cn-headline { font-size: var(--t-xl); }
+.cn-keyrisks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.cn-keyrisks li { display: grid; gap: var(--s-1); }
+.cn-risks { grid-column: 1; overflow: hidden; }
+.cn-risks .cn-row { padding-bottom: 0; }
+.cn-score { display: grid; grid-template-columns: 1fr 28px; gap: var(--s-2); align-items: center; }
+.cn-similar { grid-column: 2; grid-row: 2 / span 2; display: grid; gap: var(--s-3); }
+.cn-inc-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.cn-inc { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s-2); align-items: start; width: 100%; padding: var(--s-2); border: 0; border-radius: var(--r-md); background: none; color: var(--c-text); text-align: left; font: inherit; font-size: var(--t-sm); cursor: pointer; }
+.cn-inc:hover { background: var(--c-hover); }
+.cn-inc .dmark { margin-top: 2px; }
+.cn-todo { grid-column: 1; display: grid; gap: var(--s-3); }
+.cn-fixes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.cn-fix-meta { display: flex; gap: var(--s-3); align-items: center; }
+.cn-fix-meta .ts-caption { display: inline-flex; gap: 4px; align-items: center; }
+.cn-disclaimer { grid-column: 1 / -1; display: flex; gap: var(--s-1); align-items: center; }
+
+.cn-trends { display: grid; gap: var(--s-4); max-width: 1400px; }
+.cn-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-4); }
+.cn-kpi { display: grid; gap: var(--s-1); position: relative; }
+.cn-spark { position: absolute; right: var(--s-4); bottom: var(--s-4); width: 96px; height: 32px; }
+.cn-filters { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.cn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.cn-chart { display: grid; gap: var(--s-3); }
+.cn-canvas { height: 280px; }
+
+.cn-error { display: grid; justify-items: center; text-align: center; gap: var(--s-3); padding: var(--s-9) var(--s-4); }
+.cn-error .err-code { font-size: var(--t-4xl); }
+.cn-error .err-actions { justify-content: center; }
+
+.dir-console .drawer { border-radius: var(--r-lg) 0 0 var(--r-lg); }
+
+@media (max-width: 960px) {
+  .cn { grid-template-columns: 1fr; }
+  .cn-side { display: none; }
+  .cn-assess, .cn-results, .cn-grid { grid-template-columns: 1fr; }
+  .cn-similar, .cn-risks, .cn-todo { grid-column: 1; grid-row: auto; }
+  .cn-kpis { grid-template-columns: repeat(2, 1fr); }
+  .cn-res-head { flex-direction: column; align-items: start; }
+}

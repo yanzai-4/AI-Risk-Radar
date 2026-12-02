@@ -4,9 +4,9 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：v0.1.5（后端 + MIT 缓解措施库完成）
-- **当前阶段**：等待指示：M6 前端
-- **下一步**：M6 前端（用户会单独布置）
+- **当前版本**：v0.1.6（M6 前端设计：PRODUCT.md、UX 计划、风格实验页）
+- **当前阶段**：M6 S6.1，等待用户在风格实验页里选定风格和配色
+- **下一步**：用户拍板后写实现计划，开始 S6.2（React）
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -32,7 +32,8 @@
 | S5.5a | MIT 缓解措施库：契约 | v0.1.3 | ✅ | 主线 |
 | S5.5b | MIT 缓解措施库：下载、清洗、导入和向量化 | v0.1.4 | ✅ | 子代理 MitigationIngestBuilder |
 | S5.5c | MIT 缓解措施库：推荐服务、评估、聊天工具、API | v0.1.5 | ✅ | 子代理 MitigationServiceBuilder + 主线（性能和真实 LLM 验证） |
-| M6 | 前端 | v0.2.0 | ⏸ 等待指示 | — |
+| S6.1 | 前端设计：PRODUCT.md、UX 计划、风格实验页（5 种风格 × 8 套配色） | v0.1.6 | 🔄 等用户选定 | 主线 + 子代理 Outlook/Bulletin/Transit/GateDirection |
+| M6 | 前端实现（React） | v0.2.0 | ⏸ 等选定风格 | — |
 
 ## 版本日志
 | 版本 | 日期 | 内容 |
@@ -57,6 +58,7 @@
 | v0.1.3 | 2026-12-01 | MIT 缓解措施库契约：`MitigationSettings`（固定 URL 和 sha256）、`mitigations` 表、`MitigationRef`、`mitigations/schema.py`；依赖新增 openpyxl |
 | v0.1.4 | 2026-12-01 | MIT 缓解措施库导入：`MitigationWorkbookSource`（固定 sha256 校验，已有就复用，原子写入）、`MitigationReader`（pandas 清洗：402 条缺定义的用"补充信息"补上，82 条完全没有定义的丢弃，24 条未标注领域的保留，领域按编码对应 MIT 标签）、`MitigationRepository`（keyset 分页、FULLTEXT 检索）、`load_mitigations` 和 `index_mitigations` 两个 pipeline 阶段（重复导入 0 写入，只重算内容变化的向量）。真实工作簿 2,206 行，清洗后 2,124 行。`mitigations.name` 加宽到 1024 字符（最长的名称 987 字符）。34 个单元测试和真实数据集成测试通过 |
 | v0.1.5 | 2026-12-01 | MIT 缓解措施库接入业务：`MitigationService`（在排名前 3 的风险领域里按语义相似度推荐措施，默认只取部署方、开发方等实施方；带缓存）；评估结果加入 `mitigations` 和 CC BY 署名，Markdown 报告新增"推荐缓解措施"一节，LLM 摘要会引用措施编号；聊天新增 `mitigation_search` 工具（离线规划器遇到 mitigate/prevent/safeguard 等关键词也会调用它，措施数据在 prompt 里单独留出字符预算）；新增 `GET /api/v1/mitigations`；pipeline 增加到 8 个阶段。**真实 LLM 验证中发现的问题**：模型凭自己的记忆引用了 prompt 里没有的事故编号（628、664），连续 3 次格式错误，第 4 次才通过（一次评估 47 秒）。已修复：评估摘要和聊天回答的 JSON Schema 按每次请求动态生成，引用编号和风险领域都限定为 prompt 里出现的枚举值，修复后真实调用都是第一次就通过，评估约 9 秒。**性能**：embedding 按文本长度排序后再分批（每批会补齐到最长文本的长度），512 条措施从 58.9 秒降到 27.3 秒；全部 2,124 条措施向量化从 246 秒降到约 93 秒。单元测试 600 个、集成测试 25 个全部通过 |
+| v0.1.6 | 2026-12-01 | M6 前端设计：`PRODUCT.md`（按 impeccable init 的模板：用户、用途、定位、约束、证据、原则、无障碍）；`design/M6-UX-PLAN.md`（8 个用户场景、路由、交互原则、五个设计库、React 技术栈、6 项需要后端配合的改动）；`design/style-lab/`：本地风格实验页，包含颜色、文本、文字样式、组件、动效五个库，5 种风格（A Outlook 由 impeccable 随机指定，B Bulletin 是设计方首选，C Transit 和 D Gate 是随机抽到、评估后认为有竞争力的候选，E Console 是行业常规做法）× 8 套配色（5 浅 3 深），页面有评估、结果、趋势、聊天侧栏、错误页和 System 页；数据全部来自真实 API；图表、图标、提示框定位、二维码四个库放在本地 vendor 目录，可以离线打开；网页图标（7 段环形标志）；引用说明在 `CREDITS.md` |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -79,9 +81,14 @@
 - Ruling: API 进程每 30 秒最多查一次当前激活的模型版本，变化时刷新 — 导入在另一个进程里运行 — 代价是新模型最多延迟 30 秒生效。
 - Ruling: 缺少 Definition 的措施，用 "Additional information" 补上定义，不直接丢弃 — 否则会丢掉 484 行（22%）— 代价是这 402 条的"定义"其实是原表里的补充说明。
 - Ruling: 引用编号用 JSON Schema 的枚举来约束（每次请求动态生成 schema），原来的业务校验器保留，作为第二道检查 — 结构化输出能直接拦住模型凭记忆编出的编号，省掉格式重试 — 代价是 schema 随请求变化，但它本来就是缓存 key 的一部分，不影响缓存正确性。
+- Ruling: M6 前端用 React，不用 PLAN 原来写的 Gradio — 用户指定 — 代价是需要单独的构建工具链（Vite），后端要配置 CORS。
+- Ruling: 风格实验页用本地页面，不用 impeccable 自带的决策页 — 用户明确要求做成能切换页面、风格和配色的本地 HTML — impeccable 的流程照常执行（init、随机指定方向、挑战者评估、标准方案），只是换了一种呈现方式。
+- Ruling: 切换语言用伪语言（en-XA）来演示，不放中文 — 用户要求界面里不能有任何中文 — 伪语言能同样证明所有文字都来自文本库。
+- Ruling: 预留的警告色是红色（浅色主题 #D92D20，深色主题 #FF5A4E），只用来表示高风险、出错和删除，并且总是配图标和文字；成功、注意、信息三种颜色也只用来表示状态 — 代价是图表的 7 个数据系列里不能有红色和紫色。
 
 ## 已知问题 / 待办
 - ~~待补测：S5.3 的 LLM 模式~~：已在 v0.1.1 完成。
 - ~~安全：用户在聊天里直接发过一次 OpenAI key~~：用户已换了新 key，并验证可用（`models.retrieve("gpt-6.2-sol")` 成功，`doctor` 显示 llm ok）。
 - 候选外部数据：MIT AI Risk Mitigation Database 已在 v0.1.3–v0.1.5 接入。其余几个以后再决定：MITRE ATLAS（Apache 2.0，AI 攻击技术和案例）；Anthropic Economic Index（CC BY）和 OpenAI Signals（AI 使用分布，只适合做背景图）。
 - 可选优化：格式重试时只把错误原因发回给模型，不再附上被拒绝的输出（v0.1.5 实测出现过一次模型在重试中输出乱码；改成 schema 枚举后这种重试已经很少发生）。
+- 待办（S6.2 和前端一起做，详见 `design/M6-UX-PLAN.md` 第 6 节）：`GET /stats/overview`；公司显示名改用 AIID 原始实体名（现在显示成 "Openai"）；风险等级 `level` 由后端给出；聊天会话可以带 `assessment_id`；事故库支持关键词和筛选并返回总数；CORS 加上 Vite 开发地址。
