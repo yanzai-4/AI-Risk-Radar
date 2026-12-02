@@ -133,6 +133,8 @@
     b.addEventListener("click", () => {
       target.paused ? target.resume() : target.pause();
       set();
+      // Lets layered effects follow this control: el.addEventListener("fx-pause", (e) => e.detail.paused ...).
+      el.dispatchEvent(new CustomEvent("fx-pause", { detail: { paused: target.paused } }));
     });
     set();
     if (reduced(el)) b.hidden = true;

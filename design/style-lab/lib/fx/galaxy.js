@@ -210,7 +210,8 @@
         const top = a ? C.rankedRisks(a)[0] : null;
         const crit = top && C.level(top.score) === "high" ? top.i : 0;
         const from = glide && chk ? { x: curX(), y: curY() } : null;
-        chk = { k, x: c.x, y: c.y, from, t0: clock, neigh: c.neighbours.map((id) => byId.get(id)).filter((i) => i != null), crit, fly: !from && o.flyIn };
+        // opts.landed: start already arrived (camera at the target, links drawn), e.g. right after a fly-in elsewhere.
+        chk = { k, x: c.x, y: c.y, from, t0: o.landed && !glide ? clock - 1e3 : clock, neigh: c.neighbours.map((id) => byId.get(id)).filter((i) => i != null), crit, fly: !from && o.flyIn && !o.landed };
         focusN = -1;
         userCam = false;
         if (o.mode === "focus" || o.flyIn) {
@@ -224,7 +225,7 @@
           Object.assign(camT, { x: c.x, y: c.y, z: Math.max(1, z) });
         }
         clampCam(camT);
-        if (kit.reduced()) Object.assign(cam, camT);
+        if (kit.reduced() || (o.landed && !glide)) Object.assign(cam, camT);
         aria();
       }
       // stage timings relative to chk.t0

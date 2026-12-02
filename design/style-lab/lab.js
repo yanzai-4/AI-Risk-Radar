@@ -419,7 +419,7 @@
     setTimeout(() => {
       go("results");
       setTimeout(() => fireToast("saved"), 400);
-    }, 1400);
+    }, d.workingMs || 1400);
   }
 
   document.addEventListener("change", (e) => {
