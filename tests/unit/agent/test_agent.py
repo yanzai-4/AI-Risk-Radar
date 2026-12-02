@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import threading
 
 import pytest
@@ -380,3 +381,51 @@ def test_llm_prompt_lists_unavailable_tools(fakes) -> None:
     port = fakes.ScriptedPort({"chat_answer": [_answer("Sources unavailable.", [])]})
     LLMAnswerComposer(port).compose("q", [], [], [], ["tool x timed out"])
     assert "tool x timed out" in port.calls[0]["messages"][1].content
+
+
+MITIGATION_DATA = {
+    "mitigations": [
+        {
+            "mitigation_id": "M1",
+            "name": "Red teaming",
+            "source_reference": "Smith 2024",
+            "source_url": "https://example.org/m1",
+        }
+    ],
+    "attribution": "CC BY 4.0 attribution",
+}
+
+
+def test_template_composer_lists_mitigations(fakes) -> None:
+    """Mitigation results are listed with sources; citations stay incident-only."""
+    result = ToolResult(tool="mitigation_search", data=MITIGATION_DATA)
+    composed = TemplateAnswerComposer().compose("q", [], [fakes.ev(7, 0.5)], [result])
+    text = composed.answer.answer
+    assert "- Red teaming [M1] - Smith 2024 (https://example.org/m1)" in text
+    assert "CC BY 4.0 attribution" in text
+    assert composed.answer.cited_incident_ids == [7]
+    only = TemplateAnswerComposer().compose("q", [], [], [result])
+    assert "No matching incidents" not in only.answer.answer
+    assert "Red teaming" in only.answer.answer
+
+
+def test_llm_prompt_includes_mitigation_data(fakes) -> None:
+    """The answer prompt carries mitigation data and the instruction to recommend it."""
+    port = fakes.ScriptedPort({"chat_answer": [_answer("Use red teaming.", [])]})
+    result = ToolResult(tool="mitigation_search", data=MITIGATION_DATA)
+    LLMAnswerComposer(port).compose("q", [], [], [result])
+    system, user = port.calls[0]["messages"]
+    assert "mitigations" in system.content
+    assert "Red teaming" in user.content
+
+
+def test_llm_prompt_keeps_mitigations_despite_large_tool_data(fakes) -> None:
+    """Large other tool data cannot truncate mitigations away; entries are compacted."""
+    port = fakes.ScriptedPort({"chat_answer": [_answer("ok", [])]})
+    big = ToolResult(tool="risk_statistics", data={"blob": "x" * 10_000})
+    mitigation = ToolResult(tool="mitigation_search", data=MITIGATION_DATA)
+    LLMAnswerComposer(port).compose("q", [], [], [big, mitigation])
+    payload = json.loads(port.calls[0]["messages"][1].content)
+    entries = json.loads(payload["mitigations"])
+    assert entries == [{"mitigation_id": "M1", "name": "Red teaming", "source": "Smith 2024"}]
+    assert "mitigation_search" not in payload["tool_data"]

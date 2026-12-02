@@ -25,6 +25,10 @@ PLAN_PURPOSE = "chat_plan"
 SEARCH_TOOL = "semantic_search"
 LOOKUP_TOOL = "incident_lookup"
 RELATED_TOOL = "related_incidents"
+MITIGATION_TOOL = "mitigation_search"
+_MITIGATION_INTENT = re.compile(
+    r"\b(?:mitigat\w*|safeguards?|prevent\w*|controls?|what\s+should\s+we\s+do)\b", re.I
+)
 _INCIDENT_ID = re.compile(r"(?:#\s*|\bincident\s+(?:#\s*|id\s+|no\.?\s*)?)(\d{1,7})\b", re.I)
 
 
@@ -76,6 +80,10 @@ class HeuristicPlanner:
             intent = "find similar incidents"
         else:
             intent = f"explain incident(s) {', '.join(str(i) for i in ids)}"
+        if MITIGATION_TOOL in self._registry and _MITIGATION_INTENT.search(question):
+            limit = self._max_actions - 1
+            actions = [*actions[: max(limit, 0)], make_action(MITIGATION_TOOL, query=question)]
+            intent += " and recommend mitigations"
         plan = QueryPlan(intent=intent, actions=actions[: self._max_actions])
         return PlanOutcome(plan=plan, planner="heuristic")
 

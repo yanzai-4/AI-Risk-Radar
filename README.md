@@ -35,6 +35,9 @@ Incident data comes from the AI Incident Database snapshot `backup-2026112310071
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Report contents remain subject to
 their own rights; this project stores report titles and links only, never full article text.
 
+Mitigations come from the MIT AI Risk Mitigation Repository (Saeri, Zhao, Slattery et al.),
+https://airisk.mit.edu/ai-risk-mitigations, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 Cite: McGregor, S. (2021) Preventing Repeated Real World AI Failures by Cataloging Incidents:
 The AI Incident Database. IAAI-21.
 
@@ -69,6 +72,7 @@ template and the chat assistant answers from retrieved incidents without an LLM.
 |---|---|
 | `POST /assessments`, `GET /assessments/{id}/report` | Risk assessment for a system description; Markdown report |
 | `POST /search/similar` | Semantic incident search |
+| `GET /mitigations` | Cited mitigations (MIT AI Risk Mitigation Repository) by risk domain, actor, text |
 | `GET /incidents`, `GET /incidents/{id}`, `/history`, `/related` | Browse incidents, audit history, graph neighbours |
 | `GET /organizations/{slug}` | Organization risk profile |
 | `GET /analytics/trend`, `/top-organizations`, `/risk-distribution`, `/label-coverage` | Dashboard data |

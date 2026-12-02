@@ -4,9 +4,9 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：v0.1.4
-- **当前阶段**：M5.5 接入 MIT 风险缓解措施库
-- **下一步**：S5.5b 导入（子代理）和 S5.5c 服务与接口（子代理）并行开发
+- **当前版本**：v0.1.5（后端 + MIT 缓解措施库完成）
+- **当前阶段**：等待指示：M6 前端
+- **下一步**：M6 前端（用户会单独布置）
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -31,7 +31,7 @@
 | S5.x | 集成验证 + 文档 + 第二轮审查修复 | v0.1.0 | ✅ | 主线 + ApiBuilder / AgentBuilder |
 | S5.5a | MIT 缓解措施库：契约 | v0.1.3 | ✅ | 主线 |
 | S5.5b | MIT 缓解措施库：下载、清洗、导入和向量化 | v0.1.4 | ✅ | 子代理 MitigationIngestBuilder |
-| S5.5c | MIT 缓解措施库：推荐服务、评估、聊天工具、API | v0.1.5 | 🔄 | 子代理 |
+| S5.5c | MIT 缓解措施库：推荐服务、评估、聊天工具、API | v0.1.5 | ✅ | 子代理 MitigationServiceBuilder + 主线（性能和真实 LLM 验证） |
 | M6 | 前端 | v0.2.0 | ⏸ 等待指示 | — |
 
 ## 版本日志
@@ -56,6 +56,7 @@
 | v0.1.2 | 2026-12-01 | 文档：根 README 新增"数据局限"一节：AIID 的日期多是公开报道的日期，所以趋势里有一部分反映的是媒体关注度；报道偏差和以英文为主；2026 年数据不完整、标签覆盖率低；评估结果不能证明系统安全。修正 v0.1.1 对二级缓存验证范围的描述 |
 | v0.1.3 | 2026-12-01 | MIT 缓解措施库契约：`MitigationSettings`（固定 URL 和 sha256）、`mitigations` 表、`MitigationRef`、`mitigations/schema.py`；依赖新增 openpyxl |
 | v0.1.4 | 2026-12-01 | MIT 缓解措施库导入：`MitigationWorkbookSource`（固定 sha256 校验，已有就复用，原子写入）、`MitigationReader`（pandas 清洗：402 条缺定义的用"补充信息"补上，82 条完全没有定义的丢弃，24 条未标注领域的保留，领域按编码对应 MIT 标签）、`MitigationRepository`（keyset 分页、FULLTEXT 检索）、`load_mitigations` 和 `index_mitigations` 两个 pipeline 阶段（重复导入 0 写入，只重算内容变化的向量）。真实工作簿 2,206 行，清洗后 2,124 行。`mitigations.name` 加宽到 1024 字符（最长的名称 987 字符）。34 个单元测试和真实数据集成测试通过 |
+| v0.1.5 | 2026-12-01 | MIT 缓解措施库接入业务：`MitigationService`（在排名前 3 的风险领域里按语义相似度推荐措施，默认只取部署方、开发方等实施方；带缓存）；评估结果加入 `mitigations` 和 CC BY 署名，Markdown 报告新增"推荐缓解措施"一节，LLM 摘要会引用措施编号；聊天新增 `mitigation_search` 工具（离线规划器遇到 mitigate/prevent/safeguard 等关键词也会调用它，措施数据在 prompt 里单独留出字符预算）；新增 `GET /api/v1/mitigations`；pipeline 增加到 8 个阶段。**真实 LLM 验证中发现的问题**：模型凭自己的记忆引用了 prompt 里没有的事故编号（628、664），连续 3 次格式错误，第 4 次才通过（一次评估 47 秒）。已修复：评估摘要和聊天回答的 JSON Schema 按每次请求动态生成，引用编号和风险领域都限定为 prompt 里出现的枚举值，修复后真实调用都是第一次就通过，评估约 9 秒。**性能**：embedding 按文本长度排序后再分批（每批会补齐到最长文本的长度），512 条措施从 58.9 秒降到 27.3 秒；全部 2,124 条措施向量化从 246 秒降到约 93 秒。单元测试 600 个、集成测试 25 个全部通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -77,8 +78,10 @@
 - Ruling: 并行执行工具时不调用 `run_with_timeout`，改为一起提交到线程池并共享一个截止时间 — `run_with_timeout` 会阻塞，逐个调用就变成串行 — 代价：无（超时语义和上下文传递不变）。
 - Ruling: API 进程每 30 秒最多查一次当前激活的模型版本，变化时刷新 — 导入在另一个进程里运行 — 代价是新模型最多延迟 30 秒生效。
 - Ruling: 缺少 Definition 的措施，用 "Additional information" 补上定义，不直接丢弃 — 否则会丢掉 484 行（22%）— 代价是这 402 条的"定义"其实是原表里的补充说明。
+- Ruling: 引用编号用 JSON Schema 的枚举来约束（每次请求动态生成 schema），原来的业务校验器保留，作为第二道检查 — 结构化输出能直接拦住模型凭记忆编出的编号，省掉格式重试 — 代价是 schema 随请求变化，但它本来就是缓存 key 的一部分，不影响缓存正确性。
 
 ## 已知问题 / 待办
 - ~~待补测：S5.3 的 LLM 模式~~：已在 v0.1.1 完成。
 - ~~安全：用户在聊天里直接发过一次 OpenAI key~~：用户已换了新 key，并验证可用（`models.retrieve("gpt-6.2-sol")` 成功，`doctor` 显示 llm ok）。
-- 候选外部数据（M6 之后再决定是否接入）：MIT AI Risk Mitigation Database（CC BY 4.0，2,206 条缓解措施，可用来扩充检查清单）；MITRE ATLAS（Apache 2.0，AI 攻击技术和案例）；Anthropic Economic Index（CC BY）和 OpenAI Signals（AI 使用分布，可做"使用量 vs 事故"的对比）。
+- 候选外部数据：MIT AI Risk Mitigation Database 已在 v0.1.3–v0.1.5 接入。其余几个以后再决定：MITRE ATLAS（Apache 2.0，AI 攻击技术和案例）；Anthropic Economic Index（CC BY）和 OpenAI Signals（AI 使用分布，只适合做背景图）。
+- 可选优化：格式重试时只把错误原因发回给模型，不再附上被拒绝的输出（v0.1.5 实测出现过一次模型在重试中输出乱码；改成 schema 枚举后这种重试已经很少发生）。

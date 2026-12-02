@@ -153,17 +153,23 @@ class FastEmbedEmbedder:
             return model
 
     def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
-        """Embed corpus documents in batches of `batch_size`."""
+        """Embed corpus documents, batching by text length and returning vectors in input order.
+
+        The ONNX model pads every batch to its longest text, so mixing short and long texts
+        wastes most of the compute; sorting by length first measured ~2x faster on real data.
+        """
         if not texts:
             return []
         model = self._load()
+        order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
         _logger.debug(
             "embedding documents", extra=kv(count=len(texts), batch_size=self._batch_size)
         )
-        return [
-            [float(x) for x in vec]
-            for vec in model.passage_embed(list(texts), batch_size=self._batch_size)
-        ]
+        vectors = model.passage_embed([texts[i] for i in order], batch_size=self._batch_size)
+        result: list[list[float]] = [[] for _ in texts]
+        for index, vec in zip(order, vectors, strict=True):
+            result[index] = [float(x) for x in vec]
+        return result
 
     def embed_query(self, text: str) -> list[float]:
         """Embed a search query with the model's query-specific embedding API."""

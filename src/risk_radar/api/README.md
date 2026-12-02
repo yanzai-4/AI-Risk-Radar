@@ -8,8 +8,11 @@ HTTP API (FastAPI), composition root and command line.
 - Components: `cache`, `db` (audit hooks installed), `embedder`, `qdrant_client`, `vector_store` (collection per
   model/dimension), `neo4j_driver`, `graph_store`, `llm`, `model_registry`, `model_holder` (refreshed from the registry
   on first access), `versions`, `checklists`, `incidents`, `search`, `assessments`, `report_exporter`,
-  `organizations`, `analytics`, `agent_executor` (bounded `ThreadPoolExecutor`, prefix `agent-tool`), `chat_service`
-  (`risk_radar.agent.factory.build_chat_service`, imported lazily), `http_client`, `pipeline` (six stages).
+  `organizations`, `analytics`, `mitigation_vector_store` (own collection
+  `collection_name_for(settings.mitigation.collection_prefix, model, dim)`), `mitigation_service` (also injected into
+  `assessments` and the chat tools), `agent_executor` (bounded `ThreadPoolExecutor`, prefix `agent-tool`), `chat_service`
+  (`risk_radar.agent.factory.build_chat_service`, imported lazily), `http_client`, `pipeline` (eight stages: the six AIID stages, then `load_mitigations`
+  (`MitigationWorkbookSource` into `data/raw/mit`) and `index_mitigations`).
 - Each component has its own creation lock (a short registry lock only hands out per-name locks), so a slow factory
   never blocks other components; failures are not cached.
 - `model_provider` (`RefreshingModelProvider`) is what services and `/ready` use: at most every 30 s it reads
@@ -22,7 +25,7 @@ HTTP API (FastAPI), composition root and command line.
 - `close()` runs the owned closers in reverse creation order, each guarded (WARNING on failure); later access raises
   `ConfigurationError`.
 - `notify_data_changed()` (the pipeline's `on_data_changed`) invalidates the data version and the data-dependent cache
-  namespaces (`DATA_NAMESPACES`).
+  namespaces (`DATA_NAMESPACES`, including `mitigations`).
 - `readiness()` → `ReadinessReport(checks, active_model_version, data_version)`; each check is `ok`,
   `error: <code>`, or `disabled` (LLM without key). `ready` is true when MySQL is reachable.
 
@@ -42,7 +45,9 @@ HTTP API (FastAPI), composition root and command line.
 - Routes: `GET /health`, `GET /ready` (503 when MySQL is down); `GET /incidents`, `/incidents/{id}`,
   `/incidents/{id}/history`, `/incidents/{id}/related` (graph hits hydrated from MySQL, inactive ids dropped;
   empty + warning when the graph is down);
-  `POST /search/similar`; `POST /assessments` (201), `GET /assessments/{id}`, `GET /assessments/{id}/report`
+  `POST /search/similar`; `GET /mitigations?risk_domain=&actor=&query=&cursor=&limit=` (repeatable
+  `risk_domain` / `actor`, `limit ≤ max_page_size`, 400 on unknown domains; page + `attribution`);
+  `POST /assessments` (201, response includes `mitigations` per top domain and `mitigation_attribution`), `GET /assessments/{id}`, `GET /assessments/{id}/report`
   (`text/markdown`); `GET /organizations?prefix`, `/organizations/{slug}`; `GET /analytics/trend`,
   `/analytics/top-organizations`, `/analytics/risk-distribution`, `/analytics/label-coverage`,
   `/analytics/organizations/{slug}/timeline` (`columns`, `rows`, `total`, `partial_period_end`);
@@ -54,4 +59,4 @@ HTTP API (FastAPI), composition root and command line.
 [--reload]` (uvicorn with the `create_app` factory), `doctor` (same checks as `/ready`). Exit codes: 0 success,
 1 domain error (message on stderr, details logged), 2 usage error. The container is always closed.
 
-Last updated: v0.1.0
+Last updated: v0.1.5

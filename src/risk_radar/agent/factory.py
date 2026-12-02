@@ -16,6 +16,7 @@ from risk_radar.graph.base import GraphStore
 from risk_radar.llm.base import StructuredOutputPort
 from risk_radar.services.analytics import AnalyticsService
 from risk_radar.services.incidents import IncidentService
+from risk_radar.services.mitigations import MitigationService
 from risk_radar.services.organizations import OrganizationService
 from risk_radar.services.search import SimilarIncidentSearch
 
@@ -31,6 +32,7 @@ def build_chat_service(
     graph: GraphStore,
     executor: ThreadPoolExecutor,
     settings: AgentSettings,
+    mitigations: MitigationService | None = None,
 ) -> ChatService:
     """Wire the tool registry, planner, composer, ChatAgent and ChatService."""
     registry = ToolRegistry(
@@ -41,6 +43,7 @@ def build_chat_service(
             organizations=organizations,
             analytics=analytics,
             graph=graph,
+            mitigations=mitigations,
         )
     )
     agent = ChatAgent(

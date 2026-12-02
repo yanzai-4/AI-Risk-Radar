@@ -116,6 +116,9 @@ class EmbeddingSettings(BaseSettings):
     model_name: str = "BAAI/bge-small-en-v1.5"
     dimension: int = Field(default=384, ge=8)
     batch_size: int = Field(default=64, ge=1, le=1024)
+    #: Documents handed to the embedder per indexing call; larger chunks let length-sorted
+    #: batching group similar lengths (the model still runs in `batch_size` mini-batches).
+    index_chunk_size: int = Field(default=1024, ge=1, le=10_000)
     cache_dir: Path = Path("data/models/fastembed")
 
 

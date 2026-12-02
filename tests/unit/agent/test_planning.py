@@ -150,3 +150,44 @@ def test_unavailable_llm_plans_heuristically_without_call(fakes, registry: ToolR
     outcome = LLMQueryPlanner(port, registry, max_actions=3).plan("deepfakes", [])
     assert outcome.planner == "heuristic"
     assert port.calls == []
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "How do we MITIGATE bias in hiring models?",
+        "Which safeguards exist for chatbots?",
+        "how to prevent data leaks",
+        "What should we do about deepfakes?",
+        "access controls for LLM agents",
+    ],
+)
+def test_heuristic_plan_adds_mitigation_search(fakes, question: str) -> None:
+    """Mitigation-style questions plan semantic search plus mitigation_search."""
+    registry = ToolRegistry(
+        [fakes.StaticTool("semantic_search"), fakes.StaticTool("mitigation_search")]
+    )
+    plan = HeuristicPlanner(registry, max_actions=3).plan(question, []).plan
+    assert [a.tool for a in plan.actions] == ["semantic_search", "mitigation_search"]
+    assert plan.actions[1].query == question
+
+
+def test_heuristic_mitigation_route_respects_limits(fakes) -> None:
+    """No route without the tool or keyword; max_actions keeps mitigation_search last."""
+    with_tool = ToolRegistry(
+        [
+            fakes.StaticTool("semantic_search"),
+            fakes.StaticTool("incident_lookup"),
+            fakes.StaticTool("related_incidents"),
+            fakes.StaticTool("mitigation_search"),
+        ]
+    )
+    plain = HeuristicPlanner(with_tool, max_actions=3).plan("chatbot leaks data", []).plan
+    assert [a.tool for a in plain.actions] == ["semantic_search"]
+    capped = HeuristicPlanner(with_tool, max_actions=2).plan("mitigate #5", []).plan
+    assert [a.tool for a in capped.actions] == ["incident_lookup", "mitigation_search"]
+    one = HeuristicPlanner(with_tool, max_actions=1).plan("mitigate bias", []).plan
+    assert [a.tool for a in one.actions] == ["mitigation_search"]
+    without = ToolRegistry([fakes.StaticTool("semantic_search")])
+    plan = HeuristicPlanner(without, max_actions=3).plan("mitigate bias", []).plan
+    assert [a.tool for a in plan.actions] == ["semantic_search"]

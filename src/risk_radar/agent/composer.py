@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from risk_radar.agent.prompts import EVIDENCE_LIMIT, build_answer_messages
-from risk_radar.agent.schemas import ChatAnswer
+from risk_radar.agent.schemas import ChatAnswer, answer_schema_for
 from risk_radar.agent.tools import Evidence, ToolResult
 from risk_radar.core.errors import ExternalServiceError, LLMOutputError, OperationTimeoutError
 from risk_radar.core.logging import get_logger, kv
@@ -18,6 +18,7 @@ _logger = get_logger(__name__)
 
 ANSWER_PURPOSE = "chat_answer"
 TEMPLATE_INCIDENTS = 5
+TEMPLATE_MITIGATIONS = 5
 AIID_CITE_URL = "https://incidentdatabase.ai/cite/{incident_id}/"
 
 
@@ -78,6 +79,21 @@ def _statistics_line(data: Mapping[str, Any]) -> str | None:
     return "Statistics: " + "; ".join(parts) + "."
 
 
+def _mitigation_lines(data: Mapping[str, Any]) -> list[str]:
+    """List the top mitigations of mitigation_search data with their sources."""
+    items = list(data.get("mitigations", []))[:TEMPLATE_MITIGATIONS]
+    if not items:
+        return []
+    lines = ["Recommended mitigations (MIT AI Risk Mitigation Repository):"]
+    for m in items:
+        source = m.get("source_reference") or "source n/a"
+        url = f" ({m['source_url']})" if m.get("source_url") else ""
+        lines.append(f"- {m.get('name', '?')} [{m.get('mitigation_id', '?')}] - {source}{url}")
+    if data.get("attribution"):
+        lines.append(str(data["attribution"]))
+    return lines
+
+
 class TemplateAnswerComposer:
     """Deterministic offline answer listing the top evidence with AIID links."""
 
@@ -91,11 +107,14 @@ class TemplateAnswerComposer:
     ) -> ComposedAnswer:
         """Return the template answer (mode offline); `warnings` are tool failures."""
         lines: list[str] = []
+        mitigation_lines: list[str] = []
         for result in results:
             if result.tool == "risk_statistics" and result.data:
                 line = _statistics_line(result.data)
                 if line:
                     lines.append(line)
+            elif result.tool == "mitigation_search" and result.data:
+                mitigation_lines += _mitigation_lines(result.data)
         top = list(evidence[:TEMPLATE_INCIDENTS])
         if top:
             lines.insert(0, "Most relevant incidents from the AI Incident Database:")
@@ -108,8 +127,9 @@ class TemplateAnswerComposer:
                 "The incident sources are currently unavailable, so no answer can be given:"
             )
             lines.extend(f"- {w}" for w in warnings)
-        elif not lines:
+        elif not lines and not mitigation_lines:
             lines.append("No matching incidents were found in the AI Incident Database.")
+        lines += mitigation_lines
         answer = ChatAnswer(
             answer="\n".join(lines),
             cited_incident_ids=[e.incident_id for e in top],
@@ -140,13 +160,14 @@ class LLMAnswerComposer:
         if not self._llm.available:
             return self._fallback.compose(question, history, evidence, results, warnings)
         shown = list(evidence[:EVIDENCE_LIMIT])
+        shown_ids = [e.incident_id for e in shown]
         messages = build_answer_messages(question, history, shown, results, warnings)
         try:
             result = self._llm.run(
                 purpose=ANSWER_PURPOSE,
-                schema=ChatAnswer,
+                schema=answer_schema_for(shown_ids),
                 messages=messages,
-                validators=(CitationValidator([e.incident_id for e in shown]),),
+                validators=(CitationValidator(shown_ids),),
             )
         except (ExternalServiceError, LLMOutputError, OperationTimeoutError) as exc:
             _logger.warning(
@@ -161,5 +182,7 @@ class LLMAnswerComposer:
                 warnings=("answer LLM unavailable; returned offline answer",),
             )
         return ComposedAnswer(
-            answer=result.value, mode=AnswerMode.LLM, llm_call_ids=tuple(result.call_ids)
+            answer=ChatAnswer.model_validate(result.value.model_dump()),
+            mode=AnswerMode.LLM,
+            llm_call_ids=tuple(result.call_ids),
         )

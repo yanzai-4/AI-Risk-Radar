@@ -8,15 +8,18 @@ from risk_radar.agent.schemas import make_action
 from risk_radar.agent.tools import (
     LOOKUP_SCORE,
     IncidentLookupTool,
+    MitigationSearchTool,
     OrganizationProfileTool,
     RelatedIncidentsTool,
     RiskStatisticsTool,
     SemanticSearchTool,
     ToolContext,
+    default_tools,
 )
 from risk_radar.core.errors import InputValidationError
-from risk_radar.domain.models import OrganizationRef
+from risk_radar.domain.models import MitigationRef, OrganizationRef
 from risk_radar.graph.base import RelatedIncident
+from risk_radar.mitigations.schema import ATTRIBUTION
 from risk_radar.services.analytics import AnalyticsTable
 from risk_radar.services.organizations import OrganizationProfile
 
@@ -155,3 +158,75 @@ def test_related_incidents_unknown_incident_is_empty(fakes, sqlite_db) -> None:
     )
     assert result.evidence == ()
     assert result.error is None
+
+
+class FakeMitigations:
+    """MitigationService stand-in recording `similar` calls."""
+
+    def __init__(self, refs: list[MitigationRef]) -> None:
+        """Store the refs to return."""
+        self.refs = refs
+        self.calls: list[dict] = []
+
+    def similar(self, text: str, *, risk_domain=None, limit=None) -> list[MitigationRef]:
+        """Record the call and return the refs."""
+        self.calls.append({"text": text, "risk_domain": risk_domain, "limit": limit})
+        return self.refs
+
+
+def _ref(mid: str) -> MitigationRef:
+    """Build a mitigation ref."""
+    return MitigationRef(
+        mitigation_id=mid,
+        name=f"Name {mid}",
+        definition="d",
+        risk_domain=DOMAIN,
+        risk_subdomain=None,
+        actor="Deployer",
+        lifecycle_stage="Deploy",
+        nist_function=None,
+        source_reference="Ref",
+        source_url="https://example.org",
+        score=0.5,
+    )
+
+
+DOMAIN = "7. AI system safety, failures, and limitations"
+
+
+def test_mitigation_search_returns_data_not_evidence() -> None:
+    """Mitigations go to `data` with attribution; arguments are passed through."""
+    service = FakeMitigations([_ref("M1")])
+    action = make_action("mitigation_search", query="bus", risk_domain=DOMAIN, limit=3)
+    result = MitigationSearchTool(service).run(action, CTX)
+    assert result.evidence == ()
+    assert result.data["mitigations"][0]["mitigation_id"] == "M1"
+    assert result.data["mitigations"][0]["source_url"] == "https://example.org"
+    assert result.data["attribution"] == ATTRIBUTION
+    assert service.calls == [{"text": "bus", "risk_domain": DOMAIN, "limit": 3}]
+
+
+def test_mitigation_search_empty_and_invalid() -> None:
+    """No hits gives an empty list without attribution; missing query or limit > 10 is rejected."""
+    tool = MitigationSearchTool(FakeMitigations([]))
+    result = tool.run(make_action("mitigation_search", query="bus"), CTX)
+    assert result.data == {"mitigations": []}
+    with pytest.raises(InputValidationError):
+        tool.run(make_action("mitigation_search", query=None), CTX)
+    with pytest.raises(InputValidationError):
+        tool.run(make_action("mitigation_search", query="bus", limit=11), CTX)
+
+
+def test_default_tools_adds_mitigation_search_only_when_wired(fakes) -> None:
+    """The mitigation tool is registered last, and only with a service."""
+    deps = {
+        "db": None,
+        "incidents": None,
+        "search": None,
+        "organizations": None,
+        "analytics": None,
+        "graph": None,
+    }
+    assert "mitigation_search" not in [t.name for t in default_tools(**deps)]
+    names = [t.name for t in default_tools(**deps, mitigations=FakeMitigations([]))]
+    assert names[-1] == "mitigation_search"

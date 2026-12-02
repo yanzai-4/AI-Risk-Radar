@@ -48,6 +48,8 @@ from risk_radar.ingestion.snapshot import (
 from risk_radar.knowledge.checklists import ChecklistProvider
 from risk_radar.llm.base import StructuredOutputPort
 from risk_radar.llm.factory import build_structured_output
+from risk_radar.mitigations.reader import MitigationReader
+from risk_radar.mitigations.source import MitigationWorkbookSource
 from risk_radar.ml.base import ActiveModelProvider, RiskModel
 from risk_radar.ml.registry import ActiveModelHolder, ModelRegistry
 from risk_radar.ml.trainer import ModelTrainer
@@ -60,9 +62,11 @@ from risk_radar.pipeline import (
     SyncGraphStage,
     TrainModelStage,
 )
+from risk_radar.pipeline.mitigation_stages import IndexMitigationsStage, LoadMitigationsStage
 from risk_radar.services.analytics import FRAMES_NAMESPACE, AnalyticsService
 from risk_radar.services.assessment import ASSESSMENT_NAMESPACE, RiskAssessmentService
 from risk_radar.services.incidents import DETAIL_NAMESPACE, IncidentService
+from risk_radar.services.mitigations import MITIGATION_NAMESPACE, MitigationService
 from risk_radar.services.organizations import (
     PROFILE_NAMESPACE,
     SEARCH_NAMESPACE,
@@ -91,6 +95,7 @@ DATA_NAMESPACES: tuple[str, ...] = (
     SEARCH_NAMESPACE,
     PROFILE_NAMESPACE,
     FRAMES_NAMESPACE,
+    MITIGATION_NAMESPACE,
 )
 
 _MISSING = object()
@@ -402,6 +407,28 @@ class Container:
         return self._lazy("vector_store", build)
 
     @property
+    def mitigation_vector_store(self) -> VectorStore:
+        """Return the vector store over the mitigation collection of the embedding model."""
+
+        def build() -> VectorStore:
+            """Create the store bound to the model-specific mitigation collection."""
+            embedder = self.embedder
+            name = collection_name_for(
+                self._settings.mitigation.collection_prefix,
+                embedder.model_name,
+                embedder.dimension,
+            )
+            return QdrantVectorStore(
+                self.qdrant_client,
+                collection_name=name,
+                dimension=embedder.dimension,
+                retry=RetryPolicy(),
+                upsert_batch_size=self._settings.qdrant.upsert_batch_size,
+            )
+
+        return self._lazy("mitigation_vector_store", build)
+
+    @property
     def neo4j_driver(self) -> Any:
         """Return the Neo4j driver (connects and verifies on first access)."""
         return self._lazy(
@@ -506,6 +533,22 @@ class Container:
         )
 
     @property
+    def mitigation_service(self) -> MitigationService:
+        """Return the mitigation recommendation service."""
+        return self._lazy(
+            "mitigation_service",
+            lambda: MitigationService(
+                self.db,
+                self.embedder,
+                self.mitigation_vector_store,
+                self.cache,
+                self.versions,
+                per_domain=self._settings.mitigation.per_domain,
+                max_k=self._settings.api.max_k,
+            ),
+        )
+
+    @property
     def assessments(self) -> RiskAssessmentService:
         """Return the risk assessment service."""
         return self._lazy(
@@ -519,6 +562,7 @@ class Container:
                 self.cache,
                 self.versions,
                 clock=SystemClock(),
+                mitigations=self.mitigation_service,
             ),
         )
 
@@ -578,6 +622,7 @@ class Container:
                 graph=self.graph_store,
                 executor=self.agent_executor,
                 settings=self._settings.agent,
+                mitigations=self.mitigation_service,
             )
 
         return self._lazy("chat_service", build)
@@ -597,7 +642,7 @@ class Container:
 
     @property
     def pipeline(self) -> IngestionPipeline:
-        """Return the ingestion pipeline with all six stages wired."""
+        """Return the ingestion pipeline with all eight stages wired."""
 
         def build() -> IngestionPipeline:
             """Wire the stages from the shared components."""
@@ -627,13 +672,30 @@ class Container:
                     self.db,
                     self.embedder,
                     self.vector_store,
-                    embed_batch_size=self._settings.embedding.batch_size,
+                    embed_batch_size=self._settings.embedding.index_chunk_size,
                 ),
                 SyncGraphStage(self.db, self.graph_store),
                 TrainModelStage(
                     self.db, ModelTrainer(), self.model_registry, self.model_holder, changed
                 ),
                 PredictRisksStage(self.db, self.model_registry, self.model_holder, changed),
+                LoadMitigationsStage(
+                    MitigationWorkbookSource(
+                        self._settings.mitigation,
+                        self.http_client,
+                        RetryPolicy(max_attempts=1 + self._settings.mitigation.download_retries),
+                        raw_dir=self._settings.paths.raw_dir / "mit",
+                    ),
+                    MitigationReader(),
+                    BulkSynchronizer(self.db),
+                    on_data_changed=changed,
+                ),
+                IndexMitigationsStage(
+                    self.db,
+                    self.embedder,
+                    self.mitigation_vector_store,
+                    embed_batch_size=self._settings.embedding.index_chunk_size,
+                ),
             ]
             return IngestionPipeline(stages, self.db, AdvisoryLocks(self.db))
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from datetime import timedelta
 from types import SimpleNamespace
@@ -19,20 +20,26 @@ from risk_radar.core.errors import (
     LLMUnavailableError,
     NotFoundError,
     OperationTimeoutError,
+    VectorStoreError,
 )
 from risk_radar.db.session import Database
 from risk_radar.domain.enums import AnswerMode, RiskLabelSource
 from risk_radar.domain.models import IncidentSummary, RiskLabel, SimilarIncident
 from risk_radar.knowledge.checklists import ChecklistProvider
+from risk_radar.mitigations.schema import ATTRIBUTION
 from risk_radar.services.assessment import (
     WARN_LLM_DISABLED,
+    WARN_MITIGATIONS_FAILED,
+    WARN_NO_MITIGATIONS,
     WARN_NO_MODEL,
     WARN_NON_ENGLISH,
+    AssessmentResult,
     RiskAssessmentService,
     looks_non_english,
     neighbour_distribution,
     rank_risks,
 )
+from risk_radar.services.mitigations import MitigationService
 from risk_radar.services.models import AssessmentRequest
 from risk_radar.services.search import SimilarIncidentSearch
 from risk_radar.services.summary import (
@@ -62,7 +69,10 @@ def make_service(
     """Return a factory building the service with a given LLM, model and cache."""
 
     def build(
-        llm: Any = None, model: Any = None, cache_: CacheService | None = None
+        llm: Any = None,
+        model: Any = None,
+        cache_: CacheService | None = None,
+        mitigations: MitigationService | None = None,
     ) -> RiskAssessmentService:
         """Build one service instance."""
         return RiskAssessmentService(
@@ -74,6 +84,7 @@ def make_service(
             cache_ or cache,
             versions,
             clock=clock,
+            mitigations=mitigations,
         )
 
     return build
@@ -352,3 +363,78 @@ def test_model_read_once_per_request(
     assert provider.calls == 1
     assert result.model_version == "aaa111"
     assert (old.calls, new.calls) == (1, 0)
+
+
+def test_assessment_recommends_mitigations_for_top_domains(
+    make_service: Factory, mitigation_service: MitigationService, fakes: SimpleNamespace
+) -> None:
+    """Mitigations cover the checklist domains, carry attribution and reach the template."""
+    model = fakes.FixedModel({SAFETY: 0.9, DT: 0.1})
+    result = make_service(model=model, mitigations=mitigation_service).assess(
+        AssessmentRequest(description=TEXT, k=5)
+    )
+    top = [r.domain for r in result.ranked_risks[:3]]
+    assert list(result.mitigations) == [d for d in top if d in (SAFETY, DT)]
+    assert {m.mitigation_id for m in result.mitigations[SAFETY]} <= {"M1", "M2"}
+    assert result.mitigation_attribution == ATTRIBUTION
+    assert result.summary is not None
+    assert any("(M1)" in a or "(M2)" in a for a in result.summary.recommended_actions)
+    assert WARN_NO_MITIGATIONS not in result.warnings
+
+
+def test_llm_prompt_lists_mitigations(
+    make_service: Factory, mitigation_service: MitigationService, fakes: SimpleNamespace
+) -> None:
+    """The summary prompt includes the recommended mitigations (name + id)."""
+    model = fakes.FixedModel({SAFETY: 0.9, DT: 0.1})
+    llm = fakes.ScriptedLLM(value=_summary_value([], SAFETY))
+    make_service(llm=llm, model=model, mitigations=mitigation_service).assess(
+        AssessmentRequest(description=TEXT, k=5)
+    )
+    prompt = json.loads(llm.calls[0][1].content)
+    names = {m["mitigation_id"] for m in prompt["recommended_mitigations"][SAFETY]}
+    assert names <= {"M1", "M2"}
+    assert names
+    assert "recommended_mitigations" in llm.calls[0][0].content
+
+
+class _BrokenMitigations:
+    """MitigationService stand-in whose vector store is down."""
+
+    def recommend(self, text: str, domains: Any, **_: Any) -> dict[str, list[Any]]:
+        """Raise a vector store error."""
+        raise VectorStoreError("qdrant down")
+
+
+class _EmptyMitigations:
+    """MitigationService stand-in with an empty collection."""
+
+    def recommend(self, text: str, domains: Any, **_: Any) -> dict[str, list[Any]]:
+        """Return empty lists for every domain."""
+        return {d: [] for d in domains}
+
+
+@pytest.mark.parametrize(
+    ("service", "warning"),
+    [
+        (_BrokenMitigations(), WARN_MITIGATIONS_FAILED.format(code="vector_store_error")),
+        (_EmptyMitigations(), WARN_NO_MITIGATIONS),
+    ],
+)
+def test_mitigation_problems_only_warn(make_service: Factory, service: Any, warning: str) -> None:
+    """A failing or empty mitigation source never fails the assessment."""
+    result = make_service(mitigations=service).assess(AssessmentRequest(description=TEXT, k=5))
+    assert result.mitigations == {}
+    assert result.mitigation_attribution is None
+    assert warning in result.warnings
+    assert result.ranked_risks
+
+
+def test_stored_results_without_mitigations_still_load(make_service: Factory) -> None:
+    """Results persisted before mitigations existed deserialize with an empty mapping."""
+    payload = make_service().assess(AssessmentRequest(description=TEXT, k=5)).to_dict()
+    payload.pop("mitigations")
+    payload.pop("mitigation_attribution")
+    restored = AssessmentResult.model_validate(payload)
+    assert restored.mitigations == {}
+    assert restored.mitigation_attribution is None

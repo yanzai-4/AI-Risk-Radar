@@ -15,8 +15,10 @@ from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
 from risk_radar.domain.models import IncidentSummary, SearchFilters
 from risk_radar.graph.base import GraphStore
+from risk_radar.mitigations.schema import ATTRIBUTION as MITIGATION_ATTRIBUTION
 from risk_radar.services.analytics import AnalyticsService
 from risk_radar.services.incidents import IncidentService
+from risk_radar.services.mitigations import MitigationService
 from risk_radar.services.organizations import OrganizationService
 from risk_radar.services.search import SimilarIncidentSearch
 
@@ -27,6 +29,7 @@ MAX_LIMIT = 20
 SNIPPET_CHARS = 400
 LOOKUP_SCORE = 1.0
 ORGANIZATION_SCORE = 0.5
+MAX_MITIGATIONS = 10
 
 
 @dataclass(frozen=True, slots=True)
@@ -335,6 +338,53 @@ class RiskStatisticsTool(Tool):
         )
 
 
+class MitigationSearchTool(Tool):
+    """Finds cited mitigations from the MIT AI Risk Mitigation Repository for a risk."""
+
+    name = "mitigation_search"
+    description = (
+        "Find recommended, source-cited mitigations (MIT AI Risk Mitigation Repository) for a "
+        "risk or system described in free text. Args: query (required), risk_domain, "
+        f"limit (<= {MAX_MITIGATIONS})."
+    )
+    required_args = ("query",)
+
+    def __init__(self, mitigations: MitigationService) -> None:
+        """Wrap the mitigation service."""
+        self._mitigations = mitigations
+
+    def validate(self, action: PlannedAction) -> None:
+        """Apply the common checks plus the tighter mitigation limit."""
+        super().validate(action)
+        if action.limit is not None and action.limit > MAX_MITIGATIONS:
+            raise InputValidationError(
+                "limit out of range", details={"limit": action.limit, "maximum": MAX_MITIGATIONS}
+            )
+
+    def _run(self, action: PlannedAction, ctx: ToolContext) -> ToolResult:
+        """Search mitigations; they are not incidents, so they go to `data`, not evidence."""
+        refs = self._mitigations.similar(
+            action.query or "", risk_domain=action.risk_domain, limit=self._limit(action)
+        )
+        items = [
+            {
+                "mitigation_id": m.mitigation_id,
+                "name": m.name,
+                "risk_domain": m.risk_domain,
+                "actor": m.actor,
+                "lifecycle_stage": m.lifecycle_stage,
+                "source_reference": m.source_reference,
+                "source_url": m.source_url,
+                "score": m.score,
+            }
+            for m in refs
+        ]
+        data: dict[str, Any] = {"mitigations": items}
+        if items:
+            data["attribution"] = MITIGATION_ATTRIBUTION
+        return ToolResult(tool=self.name, data=data)
+
+
 def default_tools(
     *,
     db: Database,
@@ -343,12 +393,16 @@ def default_tools(
     organizations: OrganizationService,
     analytics: AnalyticsService,
     graph: GraphStore,
+    mitigations: MitigationService | None = None,
 ) -> Sequence[Tool]:
-    """Return the built-in tools in prompt order."""
-    return (
+    """Return the built-in tools in prompt order (mitigation search only when wired)."""
+    tools: list[Tool] = [
         SemanticSearchTool(search),
         IncidentLookupTool(incidents),
         RelatedIncidentsTool(graph, db),
         OrganizationProfileTool(organizations),
         RiskStatisticsTool(analytics),
-    )
+    ]
+    if mitigations is not None:
+        tools.append(MitigationSearchTool(mitigations))
+    return tuple(tools)

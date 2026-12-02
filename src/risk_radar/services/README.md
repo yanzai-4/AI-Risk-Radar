@@ -14,6 +14,7 @@ Business layer used by the API and the chat agent. Services depend on Protocols 
 | `summary.py` | `AssessmentSummary` / `KeyRisk` (LLM schema), `SummaryCitationValidator`, `build_summary_messages`, `TemplateSummaryBuilder`. |
 | `assessment.py` | `RiskAssessmentService.assess(request)` / `get(assessment_id)`, `AssessmentResult`, ranking helpers. |
 | `report.py` | `ReportExporter.to_markdown(result)`. |
+| `mitigations.py` | `MitigationService(db, embedder, store, cache, versions, *, per_domain, max_k)`: `recommend(text, risk_domains, *, actors=DEPLOYER_ACTORS, per_domain=None)`, `similar(text, *, risk_domain=None, actors=DEPLOYER_ACTORS, limit=None)`, `search(*, risk_domains, actors, query, cursor, limit)` -> `Page[MitigationRef]`. |
 | `organizations.py` | `OrganizationService(db, graph, cache, versions)`: `search(prefix, *, limit)`, `profile(slug)` -> `OrganizationProfile`. |
 | `analytics.py` | `AnalyticsService(db, cache, versions, registry, *, snapshot_date)`: trend / top organizations / risk distribution / label coverage / organization timeline as `AnalyticsTable`; `model_report()` -> `ModelReport`. |
 
@@ -23,6 +24,18 @@ Text is whitespace-normalised and validated (blank, longer than `max_text_chars`
 hydrated with `IncidentRepository.summaries` in rank order. Hits missing in MySQL are dropped with a WARNING
 "vector index is stale". Results are cached in namespace `similar` keyed by normalised text, `k` and filters, with the
 data version as cache version.
+
+## Mitigation recommendations
+`MitigationService` works on its own vector collection (MIT AI Risk Mitigation Repository, CC BY 4.0). `recommend`
+validates the text (blank -> `InputValidationError`) and domains (MIT labels only), embeds the text once and, per
+domain in request order, searches with `SearchFilters(risk_domains=(domain,))`, over-fetching 4 x `per_domain`. Hits are
+hydrated in one query with `MitigationRepository.by_point_ids`; hits missing in MySQL are dropped with a WARNING
+"mitigation index is stale". Mitigations whose actor is not in `actors` are skipped (empty tuple = all actors; default
+Deployer / Developer / Other (Multiple Actors)); the rest keep vector rank, carry `score` and are cut to `per_domain`
+(`1..max_k`). Results are cached in namespace `mitigations` (data version as cache version; the namespace is in the
+container's data-changed invalidation list). `similar` is the same search for one optional domain (no domain = whole
+collection, including uncoded mitigations). `search` delegates to the repository (keyset page, domain/actor filters,
+full-text query).
 
 ## Risk assessment
 1. Normalise the request (collapsed whitespace, sorted unique domains) and validate it like a search.
@@ -34,10 +47,20 @@ data version as cache version.
 
    `score = 0.5 * classifier_probability + 0.5 * neighbour_share` (with a model),
    `score = neighbour_share` (no model). Zero scores are omitted; ties follow taxonomy order.
-6. The top 3 domains select the checklist sections (`ChecklistProvider.for_domains`).
+6. The top 3 domains select the checklist sections (`ChecklistProvider.for_domains`) and, when a
+   `MitigationService` is wired, the recommended mitigations: `AssessmentResult.mitigations` maps each of those
+   domains that has matches to its mitigations, plus `mitigation_attribution` (the CC BY 4.0 line). A vector
+   store / database outage (`ExternalServiceError`, `OperationTimeoutError`) adds the warning "mitigation
+   recommendations unavailable (<code>)", an empty collection the warning "no mitigations available yet"; the
+   assessment never fails because of mitigations. Both fields default to empty, so older stored results still load.
 7. Summary: if `include_summary` and `llm.available`, `StructuredOutputPort.run(purpose="assessment_summary",
    schema=AssessmentSummary)` with `SummaryCitationValidator` (every cited id must be a retrieved incident, every
-   domain a ranked one). The prompt holds only the description and retrieved incident titles/descriptions/labels.
+   domain a ranked one). The prompt holds only the description, retrieved incident titles/descriptions/labels and up
+   to 3 recommended mitigations (name + id) per top domain; the model is told to prefer them in
+   `recommended_actions` (free text, no schema change). The response schema is built per request
+   (`summary_schema_for(ids, domains)`): `cited_incident_ids` is an integer enum of the prompt's incident ids and
+   `risk_domain` a string enum of the ranked domains, so Structured Outputs cannot cite anything else; the validator
+   stays as a second line of defence. The template puts the best mitigation per domain first.
    `LLMUnavailableError`, `CircuitOpenError`, `OperationTimeoutError`, `LLMFormatError`, `LLMRefusalError` ->
    `TemplateSummaryBuilder`,
    `mode=offline`, warning. Without an LLM the template is used directly.
@@ -65,4 +88,7 @@ stored one was offline).
   graph) yields the MySQL part plus a warning, and that partial profile is not cached.
 - Other infrastructure errors (`DatabaseError`, `VectorStoreError`) propagate unchanged.
 
-Last updated: v0.0.12
+The Markdown report adds a "Recommended mitigations (MIT AI Risk Mitigation Repository)" section per domain (name,
+id, actor, lifecycle stage, linked source reference) followed by the attribution line.
+
+Last updated: v0.1.5

@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
 from qdrant_client import QdrantClient
 
 from risk_radar.cache.backend import TheineCacheBackend
@@ -18,6 +19,7 @@ from risk_radar.core.errors import LLMFormatError, RiskRadarError
 from risk_radar.core.resilience import RetryPolicy
 from risk_radar.db.audit import install_audit_hooks
 from risk_radar.db.bulk import BulkSynchronizer, SnapshotLoader
+from risk_radar.db.models import Mitigation
 from risk_radar.db.repositories.runs import LOAD_RELATIONAL_STAGE
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
@@ -30,6 +32,8 @@ from risk_radar.ingestion.schema import CleanSnapshot
 from risk_radar.ingestion.snapshot import REQUIRED_CSVS
 from risk_radar.knowledge.checklists import ChecklistProvider
 from risk_radar.llm.base import LLMMessage, StructuredResult
+from risk_radar.mitigations.schema import mitigation_point_id
+from risk_radar.services.mitigations import MitigationService
 from risk_radar.services.search import SimilarIncidentSearch
 from risk_radar.services.versions import DataVersionProvider
 from risk_radar.vector.base import (
@@ -50,6 +54,8 @@ FIXTURE_DIR = Path(__file__).resolve().parents[2] / "fixtures" / "aiid_mini"
 SNAPSHOT_ID = "20261123100712"
 DIM = 64
 FIXED_NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
+SAFETY = "7. AI system safety, failures, and limitations"
+DISCRIMINATION = "1. Discrimination and Toxicity"
 
 
 @pytest.fixture(scope="session")
@@ -260,7 +266,10 @@ class ScriptedLLM:
         self.calls.append(list(messages))
         if self.error is not None:
             raise self.error
-        value = schema.model_validate(self.value)
+        try:
+            value = schema.model_validate(self.value)
+        except ValidationError as exc:
+            raise LLMFormatError("schema validation failed", details={"reason": str(exc)}) from exc
         for validate in validators:
             try:
                 validate(value)
@@ -307,5 +316,94 @@ def fakes() -> SimpleNamespace:
         FakeGraph=FakeGraph,
         ExtraHitStore=ExtraHitStore,
         record_load=record_load,
+        seed_mitigations=seed_mitigations,
         FIXED_NOW=FIXED_NOW,
+    )
+
+
+#: (mitigation_id, name, definition, domain, actor) rows seeded for mitigation tests.
+MITIGATION_ROWS: tuple[tuple[str, str, str, str | None, str], ...] = (
+    ("M1", "Pedestrian detection testing", "Test perception on pedestrians.", SAFETY, "Developer"),
+    (
+        "M2",
+        "Operational design domain limits",
+        "Restrict where shuttles drive.",
+        SAFETY,
+        "Deployer",
+    ),
+    ("M3", "Safety regulation", "Regulators require crash reporting.", SAFETY, "Governance Actor"),
+    ("M4", "Bias audits", "Audit outputs for discrimination.", DISCRIMINATION, "Deployer"),
+    ("M5", "Uncoded mitigation", "Not tied to a risk domain.", None, "Deployer"),
+)
+
+
+def seed_mitigations(db: Database) -> list[int]:
+    """Bulk-sync MITIGATION_ROWS into `mitigations` and return their point ids."""
+    records = [
+        {
+            "mitigation_id": mid,
+            "point_id": mitigation_point_id(mid),
+            "name": name,
+            "definition": definition,
+            "additional_information": None,
+            "risk_domain": domain,
+            "risk_subdomain": None,
+            "mitigation_domain": None,
+            "mitigation_function": None,
+            "actor": actor,
+            "lifecycle_stage": "Deploy",
+            "nist_function": None,
+            "risk_classified_by": None,
+            "source_id": f"S{mid}",
+            "source_reference": f"Author ({mid}) Paper",
+            "source_url": f"https://example.org/{mid}",
+            "content_hash": f"h-{mid}",
+        }
+        for mid, name, definition, domain, actor in MITIGATION_ROWS
+    ]
+    BulkSynchronizer(db).sync(Mitigation, records, snapshot_id="mit-test")
+    return [r["point_id"] for r in records]
+
+
+@pytest.fixture
+def mitigation_store(db: Database, embedder: CountingEmbedder) -> Iterator[QdrantVectorStore]:
+    """Return an in-memory Qdrant mitigation collection indexed with MITIGATION_ROWS."""
+    seed_mitigations(db)
+    client = QdrantClient(":memory:")
+    s = QdrantVectorStore(
+        client, collection_name="m", dimension=DIM, retry=RetryPolicy(max_attempts=1)
+    )
+    s.ensure_collection()
+    vectors = embedder.embed_documents([f"{r[1]}. {r[2]}" for r in MITIGATION_ROWS])
+    s.upsert(
+        [
+            VectorPoint(
+                point_id=mitigation_point_id(mid),
+                vector=v,
+                payload={
+                    **({PAYLOAD_RISK_DOMAIN: domain} if domain else {}),
+                    PAYLOAD_CONTENT_HASH: f"h-{mid}",
+                    "mitigation_id": mid,
+                    "actor": actor,
+                    "name": name,
+                },
+            )
+            for (mid, name, _, domain, actor), v in zip(MITIGATION_ROWS, vectors, strict=True)
+        ]
+    )
+    yield s
+    client.close()
+
+
+@pytest.fixture
+def mitigation_service(
+    db: Database,
+    embedder: CountingEmbedder,
+    mitigation_store: QdrantVectorStore,
+    cache: CacheService,
+    versions: DataVersionProvider,
+) -> MitigationService:
+    """Return the mitigation service wired to the seeded stores."""
+    return MitigationService(
+        db, embedder, mitigation_store, cache, versions, per_domain=2, max_k=10
     )

@@ -149,6 +149,33 @@ class SimilarSearchOut(OutModel):
     items: list[SimilarIncidentOut]
 
 
+# -------------------------------------------------------------- mitigations
+
+
+class MitigationOut(OutModel):
+    """A cited mitigation from the MIT AI Risk Mitigation Repository."""
+
+    mitigation_id: str
+    name: str
+    definition: str
+    risk_domain: str | None
+    risk_subdomain: str | None
+    actor: str | None
+    lifecycle_stage: str | None
+    nist_function: str | None
+    source_reference: str | None
+    source_url: str | None
+    score: float | None = None
+
+
+class MitigationPageOut(OutModel):
+    """One keyset page of mitigations plus the CC BY 4.0 attribution."""
+
+    items: list[MitigationOut]
+    next_cursor: int | None
+    attribution: str
+
+
 # ------------------------------------------------------------ organizations
 
 

@@ -143,3 +143,31 @@ def test_fastembed_empty_documents_does_not_load(tmp_path: Path) -> None:
         retry=RetryPolicy(max_attempts=1),
     )
     assert emb.embed_documents([]) == []
+
+
+class _LengthModel:
+    """Fake fastembed model: vector = [len(text)], records the order texts were embedded in."""
+
+    embedding_size = 1
+
+    def __init__(self) -> None:
+        """Start with no recorded calls."""
+        self.seen: list[str] = []
+
+    def passage_embed(self, texts: list[str], batch_size: int):  # type: ignore[no-untyped-def]
+        """Yield one-element vectors in the given order."""
+        for text in texts:
+            self.seen.append(text)
+            yield [float(len(text))]
+
+
+def test_fastembed_sorts_by_length_and_restores_order(tmp_path: Path) -> None:
+    """Texts are embedded shortest-first, but vectors come back in the caller's order."""
+    emb = FastEmbedEmbedder(
+        "fake", dimension=1, cache_dir=tmp_path, batch_size=2, retry=RetryPolicy(max_attempts=1)
+    )
+    fake = _LengthModel()
+    emb._model = fake
+    texts = ["ccc", "a", "bbbb", "dd"]
+    assert emb.embed_documents(texts) == [[3.0], [1.0], [4.0], [2.0]]
+    assert fake.seen == ["a", "dd", "ccc", "bbbb"]

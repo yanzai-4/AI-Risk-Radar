@@ -20,7 +20,11 @@ the query and calls `search(vector, limit, filters)`.
   and bigrams with signed hashing, and returns L2-normalised vectors (all-zero for token-less text).
 - `FastEmbedEmbedder` loads the model lazily under a lock, retries the (possibly downloading) load through
   `RetryPolicy`, and verifies the model dimension equals the configured one. Queries use `query_embed`,
-  documents use batched `passage_embed`.
+  documents use batched `passage_embed`, sorted by text length (vectors are returned in input order) because the
+  model pads each batch to its longest text: measured 58.9 s → 27.3 s for 512 mitigation texts. Indexing stages hand
+  `EmbeddingSettings.index_chunk_size` (1024) documents per call so the sort spans large chunks.
+- The same store class also serves the mitigation collection (`mitigations__…`), whose point id is
+  `mitigation_point_id(mitigation_id)` and whose `mit_risk_domain` payload holds the mitigation's MIT domain.
 - One collection per model and dimension (`incidents__bge-small-en-v1_5__384`), COSINE distance, payload indexes
   on `year`, `mit_risk_domain`, `deployers`, `is_deleted`. `ensure_collection` is idempotent.
 - Point id = incident id. `upsert` always writes `is_deleted=False`; `mark_deleted` is a soft delete via payload
@@ -32,4 +36,4 @@ the query and calls `search(vector, limit, filters)`.
 - Qdrant/httpx failures → `VectorStoreError` (connection problems and 5xx retryable, 4xx not), retried by the
   injected `RetryPolicy`.
 
-Last updated: v0.0.12
+Last updated: v0.1.5

@@ -330,3 +330,22 @@ def test_lazy_graph_store_backoff_and_config_errors() -> None:
     with pytest.raises(GraphStoreError):
         store.health()
     assert len(calls) == 2
+
+
+def test_mitigations_wiring(settings: Settings) -> None:
+    """Mitigation stages run after predict_risks; its store and cache are wired separately."""
+    container = Container(settings)
+    container.db.create_schema()
+    assert container.pipeline.stage_names[-3:] == (
+        "predict_risks",
+        "load_mitigations",
+        "index_mitigations",
+    )
+    store = container.mitigation_vector_store
+    assert store.collection_name.startswith(settings.mitigation.collection_prefix)
+    assert store.collection_name != container.vector_store.collection_name
+    assert container.mitigation_service.per_domain == settings.mitigation.per_domain
+    container.cache.set("mitigations", {"q": 1}, "cached")
+    container.notify_data_changed()
+    assert container.cache.get("mitigations", {"q": 1}) == (None, False)
+    container.close()

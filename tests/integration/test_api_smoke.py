@@ -17,6 +17,7 @@ from risk_radar.container import Container
 from risk_radar.core.config import (
     EmbeddingSettings,
     LogSettings,
+    MitigationSettings,
     MySQLSettings,
     Neo4jSettings,
     OpenAISettings,
@@ -24,6 +25,7 @@ from risk_radar.core.config import (
     QdrantSettings,
     Settings,
 )
+from risk_radar.core.resilience import RetryPolicy
 from risk_radar.db.base import Base
 from risk_radar.db.bulk import BulkSynchronizer, SnapshotLoader
 from risk_radar.db.dialect import AdvisoryLocks
@@ -31,6 +33,9 @@ from risk_radar.ingestion.aliases import AliasResolver
 from risk_radar.ingestion.builder import CleanSnapshotBuilder
 from risk_radar.ingestion.readers import AiidCsvReader
 from risk_radar.ingestion.snapshot import REQUIRED_CSVS, AcquiredSnapshot, SnapshotRef
+from risk_radar.mitigations.reader import MitigationReader
+from risk_radar.mitigations.schema import ATTRIBUTION
+from risk_radar.mitigations.source import MitigationWorkbookSource
 from risk_radar.ml.candidates import DEFAULT_CANDIDATES
 from risk_radar.ml.trainer import ModelTrainer
 from risk_radar.pipeline import (
@@ -42,10 +47,12 @@ from risk_radar.pipeline import (
     SyncGraphStage,
     TrainModelStage,
 )
+from risk_radar.pipeline.mitigation_stages import IndexMitigationsStage, LoadMitigationsStage
 
 pytestmark = pytest.mark.integration
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "aiid_mini"
+MIT_DIR = Path(__file__).resolve().parents[2] / "data" / "raw" / "mit"
 SNAPSHOT_ID = "20261123100712"
 LOGREG_ONLY = tuple(c for c in DEFAULT_CANDIDATES if c.name == "tfidf_logreg")
 API = "/api/v1"
@@ -81,12 +88,14 @@ def _settings(
 ) -> Settings:
     """Build settings for the test resources (offline LLM, hashing embedder)."""
     no_env = {"_env_file": None}
+    suffix = uuid.uuid4().hex[:8]
     return Settings(
         _env_file=None,
         env="test",
         mysql=mysql,
         neo4j=neo4j,
-        qdrant=qdrant.model_copy(update={"collection_prefix": f"apismoke_{uuid.uuid4().hex[:8]}"}),
+        qdrant=qdrant.model_copy(update={"collection_prefix": f"apismoke_{suffix}"}),
+        mitigation=MitigationSettings(**no_env, collection_prefix=f"apismoke_mit_{suffix}"),
         openai=OpenAISettings(**no_env, api_key=None),
         embedding=EmbeddingSettings(**no_env, backend="hashing", dimension=64),
         paths=PathSettings(
@@ -106,6 +115,8 @@ def container(
     """Return a container over the real services, seeded from aiid_mini by the pipeline."""
     assert neo4j_test_settings.uri.endswith(":7688"), "tests must never use the app graph"
     assert isinstance(neo4j_test_settings.password, SecretStr)
+    if not (MIT_DIR / "AI-Risk-Mitigation-Repository.xlsx").exists():
+        pytest.skip("MIT mitigation workbook not downloaded (data/raw/mit)")
     tmp = tmp_path_factory.mktemp("api_smoke")
     settings = _settings(tmp, mysql_test_settings, neo4j_test_settings, qdrant_test_settings)
     container = Container(settings)
@@ -143,11 +154,21 @@ def container(
             changed,
         ),
         PredictRisksStage(db, container.model_registry, container.model_holder, changed),
+        LoadMitigationsStage(
+            MitigationWorkbookSource(
+                settings.mitigation, container.http_client, RetryPolicy(max_attempts=1), MIT_DIR
+            ),
+            MitigationReader(),
+            BulkSynchronizer(db),
+            on_data_changed=changed,
+        ),
+        IndexMitigationsStage(db, container.embedder, container.mitigation_vector_store),
     ]
     IngestionPipeline(stages, db, AdvisoryLocks(db)).run(SNAPSHOT_ID)
     yield container
     collection = container.vector_store.collection_name
     container.qdrant_client.delete_collection(collection)
+    container.qdrant_client.delete_collection(container.mitigation_vector_store.collection_name)
     container.close()
 
 
@@ -184,6 +205,35 @@ def test_assessment_and_report(client: TestClient) -> None:
     report = client.get(f"{API}/assessments/{assessment_id}/report")
     assert report.headers["content-type"].startswith("text/markdown")
     assert report.text.startswith("# AI Risk Radar assessment")
+    body = created.json()
+    assert body["mitigations"], body["warnings"]
+    assert body["mitigation_attribution"] == ATTRIBUTION
+    for domain, refs in body["mitigations"].items():
+        assert all(r["risk_domain"] == domain for r in refs)
+    assert "Recommended mitigations (MIT AI Risk Mitigation Repository)" in report.text
+
+
+def test_mitigations_endpoint(client: TestClient) -> None:
+    """The real repository is listed with filters, full-text query and keyset paging."""
+    safety = "7. AI system safety, failures, and limitations"
+    first = client.get(
+        f"{API}/mitigations", params={"risk_domain": safety, "actor": "Deployer", "limit": 5}
+    )
+    assert first.status_code == 200, first.text
+    body = first.json()
+    assert body["attribution"] == ATTRIBUTION
+    assert len(body["items"]) == 5
+    assert all(m["risk_domain"] == safety and m["actor"] == "Deployer" for m in body["items"])
+    second = client.get(
+        f"{API}/mitigations",
+        params={"risk_domain": safety, "limit": 5, "cursor": body["next_cursor"]},
+    ).json()
+    assert not {m["mitigation_id"] for m in body["items"]} & {
+        m["mitigation_id"] for m in second["items"]
+    }
+    text = client.get(f"{API}/mitigations", params={"query": "red teaming", "limit": 3}).json()
+    assert text["items"]
+    assert client.get(f"{API}/mitigations", params={"risk_domain": "x"}).status_code == 400
 
 
 def test_related_incidents_from_graph(client: TestClient) -> None:

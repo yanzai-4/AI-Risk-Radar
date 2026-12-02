@@ -19,6 +19,7 @@ from risk_radar.core.config import Settings
 from risk_radar.core.errors import GraphStoreError, NotFoundError
 from risk_radar.db.bulk import BulkSynchronizer, SnapshotLoader
 from risk_radar.db.dialect import AdvisoryLocks
+from risk_radar.db.models import Mitigation
 from risk_radar.graph.base import (
     GraphSnapshot,
     GraphSyncStats,
@@ -29,6 +30,7 @@ from risk_radar.ingestion.aliases import AliasResolver
 from risk_radar.ingestion.builder import CleanSnapshotBuilder
 from risk_radar.ingestion.readers import AiidCsvReader
 from risk_radar.ingestion.snapshot import REQUIRED_CSVS, AcquiredSnapshot, SnapshotRef
+from risk_radar.mitigations.schema import mitigation_point_id
 from risk_radar.ml.candidates import DEFAULT_CANDIDATES
 from risk_radar.ml.trainer import ModelTrainer
 from risk_radar.pipeline import (
@@ -39,11 +41,49 @@ from risk_radar.pipeline import (
     PredictRisksStage,
     TrainModelStage,
 )
+from risk_radar.pipeline.mitigation_stages import IndexMitigationsStage
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "aiid_mini"
 SNAPSHOT_ID = "20261123100712"
 LOGREG_ONLY = tuple(c for c in DEFAULT_CANDIDATES if c.name == "tfidf_logreg")
 API = "/api/v1"
+SAFETY = "7. AI system safety, failures, and limitations"
+DISCRIMINATION = "1. Discrimination and Toxicity"
+
+#: (mitigation_id, name, domain, actor) seeded into the API container.
+MITIGATIONS = (
+    ("M1", "Pedestrian detection testing", SAFETY, "Developer"),
+    ("M2", "Operational design domain limits", SAFETY, "Deployer"),
+    ("M3", "Bias audits of image labels", DISCRIMINATION, "Deployer"),
+    ("M4", "Safety regulation", SAFETY, "Governance Actor"),
+)
+
+
+def seed_mitigations(container: Container) -> None:
+    """Bulk-sync a few mitigations; the pipeline's index stage embeds them."""
+    records = [
+        {
+            "mitigation_id": mid,
+            "point_id": mitigation_point_id(mid),
+            "name": name,
+            "definition": f"{name} for autonomous vehicles and image systems.",
+            "additional_information": None,
+            "risk_domain": domain,
+            "risk_subdomain": None,
+            "mitigation_domain": None,
+            "mitigation_function": None,
+            "actor": actor,
+            "lifecycle_stage": "Deploy",
+            "nist_function": None,
+            "risk_classified_by": None,
+            "source_id": f"S{mid}",
+            "source_reference": f"Ref {mid}",
+            "source_url": f"https://example.org/{mid}",
+            "content_hash": f"h-{mid}",
+        }
+        for mid, name, domain, actor in MITIGATIONS
+    ]
+    BulkSynchronizer(container.db).sync(Mitigation, records, snapshot_id="mit-test")
 
 
 class FakeSource:
@@ -237,7 +277,9 @@ def seed(container: Container, raw_dir: Path) -> None:
             changed,
         ),
         PredictRisksStage(db, container.model_registry, container.model_holder, changed),
+        IndexMitigationsStage(db, container.embedder, container.mitigation_vector_store),
     ]
+    seed_mitigations(container)
     IngestionPipeline(stages, db, AdvisoryLocks(db), lock_timeout_seconds=0).run(SNAPSHOT_ID)
 
 

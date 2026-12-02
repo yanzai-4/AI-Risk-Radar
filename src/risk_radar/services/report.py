@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from risk_radar.mitigations.schema import ATTRIBUTION as MITIGATION_ATTRIBUTION
 from risk_radar.services.assessment import AssessmentResult
 
 AIID_CITE_URL = "https://incidentdatabase.ai/cite/{incident_id}"
@@ -40,6 +41,7 @@ class ReportExporter:
         lines += self._risks(result)
         lines += self._incidents(result)
         lines += self._checklist(result)
+        lines += self._mitigations(result)
         lines += self._summary(result)
         lines += [
             "## Versions",
@@ -99,6 +101,27 @@ class ReportExporter:
             lines += [f"### {section.domain}", "", section.summary, ""]
             lines += [f"- [ ] **{item.title}** — {item.detail}" for item in section.items]
             lines.append("")
+        return lines
+
+    @staticmethod
+    def _mitigations(result: AssessmentResult) -> list[str]:
+        """Render the recommended mitigations per domain with sources and attribution."""
+        if not result.mitigations:
+            return []
+        lines = ["## Recommended mitigations (MIT AI Risk Mitigation Repository)", ""]
+        for domain, refs in result.mitigations.items():
+            lines += [f"### {domain}", ""]
+            lines += ["| Mitigation | Actor | Lifecycle stage | Source |", "|---|---|---|---|"]
+            for m in refs:
+                source = _cell(m.source_reference or "n/a")
+                if m.source_url:
+                    source = f"[{source}]({m.source_url})"
+                lines.append(
+                    f"| **{_cell(m.name)}** (`{m.mitigation_id}`) | {_cell(m.actor or 'n/a')} | "
+                    f"{_cell(m.lifecycle_stage or 'n/a')} | {source} |"
+                )
+            lines.append("")
+        lines += [f"_{result.mitigation_attribution or MITIGATION_ATTRIBUTION}_", ""]
         return lines
 
     @staticmethod

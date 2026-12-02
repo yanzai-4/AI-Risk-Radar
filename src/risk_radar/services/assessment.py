@@ -16,6 +16,7 @@ from risk_radar.cache.service import CacheService
 from risk_radar.core.clock import Clock
 from risk_radar.core.errors import (
     CircuitOpenError,
+    ExternalServiceError,
     InputValidationError,
     LLMFormatError,
     LLMRefusalError,
@@ -30,11 +31,13 @@ from risk_radar.db.repositories._common import chunked
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
 from risk_radar.domain.enums import AnswerMode
-from risk_radar.domain.models import SimilarIncident
+from risk_radar.domain.models import MitigationRef, SimilarIncident
 from risk_radar.domain.risk import MIT_RISK_DOMAINS
 from risk_radar.knowledge.checklists import ChecklistProvider, ChecklistSection
 from risk_radar.llm.base import StructuredOutputPort
+from risk_radar.mitigations.schema import ATTRIBUTION as MITIGATION_ATTRIBUTION
 from risk_radar.ml.base import ActiveModelProvider, RiskModel
+from risk_radar.services.mitigations import MitigationService
 from risk_radar.services.models import AssessmentRequest, RankedRisk, SubdomainShare
 from risk_radar.services.search import SimilarIncidentSearch, normalize_text
 from risk_radar.services.summary import (
@@ -42,6 +45,7 @@ from risk_radar.services.summary import (
     SummaryCitationValidator,
     TemplateSummaryBuilder,
     build_summary_messages,
+    summary_schema_for,
 )
 from risk_radar.services.versions import DataVersionProvider
 
@@ -59,6 +63,8 @@ WARN_NO_MODEL = "no trained model yet; ranking uses similar incidents only"
 WARN_NO_SIGNAL = "no risk signal found: no labelled similar incidents and no model"
 WARN_LLM_DISABLED = "LLM not configured; summary generated offline"
 WARN_LLM_FAILED = "LLM summary failed ({code}); summary generated offline"
+WARN_NO_MITIGATIONS = "no mitigations available yet; run the ingestion pipeline"
+WARN_MITIGATIONS_FAILED = "mitigation recommendations unavailable ({code})"
 
 
 class AssessmentResult(BaseModel):
@@ -79,6 +85,8 @@ class AssessmentResult(BaseModel):
     warnings: tuple[str, ...]
     data_version: str
     model_version: str | None
+    mitigations: dict[str, tuple[MitigationRef, ...]] = {}
+    mitigation_attribution: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-compatible representation."""
@@ -174,6 +182,7 @@ class RiskAssessmentService:
         clock: Clock,
         template: TemplateSummaryBuilder | None = None,
         lock_timeout_seconds: float = 120.0,
+        mitigations: MitigationService | None = None,
     ) -> None:
         """Wire every collaborator; all of them are injected."""
         self._search = search
@@ -187,6 +196,7 @@ class RiskAssessmentService:
         self._template = template or TemplateSummaryBuilder()
         self._lock_timeout = lock_timeout_seconds
         self._locks = KeyedLock()
+        self._mitigations = mitigations
 
     # ----------------------------------------------------------------- public
 
@@ -291,8 +301,10 @@ class RiskAssessmentService:
             ranked = rank_risks(probabilities, shares, support)
             if not ranked:
                 warnings.append(WARN_NO_SIGNAL)
-            checklist = self._checklists.for_domains(r.domain for r in ranked[:CHECKLIST_DOMAINS])
-            summary, mode = self._summarize(ctx, similar, ranked, checklist, warnings)
+            top_domains = [r.domain for r in ranked[:CHECKLIST_DOMAINS]]
+            checklist = self._checklists.for_domains(top_domains)
+            mitigations = self._recommend(request.description, top_domains, warnings)
+            summary, mode = self._summarize(ctx, similar, ranked, checklist, mitigations, warnings)
             subdomains = sorted(sub_shares.items(), key=lambda kv_: (-kv_[1], kv_[0]))
             out.update(similar=len(similar), ranked=len(ranked), mode=mode.value)
         return AssessmentResult(
@@ -309,7 +321,29 @@ class RiskAssessmentService:
             warnings=tuple(warnings),
             data_version=ctx.data_version,
             model_version=None if model is None else model.version,
+            mitigations={d: tuple(refs) for d, refs in mitigations.items()},
+            mitigation_attribution=MITIGATION_ATTRIBUTION if mitigations else None,
         )
+
+    def _recommend(
+        self, description: str, domains: Sequence[str], warnings: list[str]
+    ) -> dict[str, list[MitigationRef]]:
+        """Return mitigations for the top domains; failures and empty data only add a warning."""
+        if self._mitigations is None or not domains:
+            return {}
+        try:
+            found = self._mitigations.recommend(description, domains)
+        except (ExternalServiceError, OperationTimeoutError) as exc:
+            _logger.warning(
+                "mitigation recommendations failed; assessment continues without them",
+                extra=kv(error_code=exc.code.value, error=exc.message),
+            )
+            warnings.append(WARN_MITIGATIONS_FAILED.format(code=exc.code.value))
+            return {}
+        found = {d: refs for d, refs in found.items() if refs}
+        if not found:
+            warnings.append(WARN_NO_MITIGATIONS)
+        return found
 
     def _summarize(
         self,
@@ -317,6 +351,7 @@ class RiskAssessmentService:
         similar: Sequence[SimilarIncident],
         ranked: Sequence[RankedRisk],
         checklist: Sequence[ChecklistSection],
+        mitigations: Mapping[str, Sequence[MitigationRef]],
         warnings: list[str],
     ) -> tuple[AssessmentSummary | None, AnswerMode]:
         """Return the LLM summary, else the offline template (with a warning)."""
@@ -324,17 +359,18 @@ class RiskAssessmentService:
             return None, AnswerMode.OFFLINE
         if not ctx.llm_requested:
             warnings.append(WARN_LLM_DISABLED)
-            return self._template.build(ranked, similar, checklist), AnswerMode.OFFLINE
+            return self._template.build(ranked, similar, checklist, mitigations), AnswerMode.OFFLINE
         ids = [s.incident.incident_id for s in similar]
+        domains = [r.domain for r in ranked]
         messages = build_summary_messages(
-            ctx.request.description, similar, self._descriptions(ids), ranked
+            ctx.request.description, similar, self._descriptions(ids), ranked, mitigations
         )
         try:
             result = self._llm.run(
                 purpose=SUMMARY_PURPOSE,
-                schema=AssessmentSummary,
+                schema=summary_schema_for(ids, domains),
                 messages=messages,
-                validators=(SummaryCitationValidator(ids, [r.domain for r in ranked]),),
+                validators=(SummaryCitationValidator(ids, domains),),
             )
         except (
             LLMUnavailableError,
@@ -348,8 +384,8 @@ class RiskAssessmentService:
                 extra=kv(error_code=exc.code.value, error=exc.message),
             )
             warnings.append(WARN_LLM_FAILED.format(code=exc.code.value))
-            return self._template.build(ranked, similar, checklist), AnswerMode.OFFLINE
-        return result.value, AnswerMode.LLM
+            return self._template.build(ranked, similar, checklist, mitigations), AnswerMode.OFFLINE
+        return AssessmentSummary.model_validate(result.value.model_dump()), AnswerMode.LLM
 
     def _descriptions(self, ids: Sequence[int]) -> dict[int, str]:
         """Return incident descriptions for the prompt in one batched query per 1000 ids."""

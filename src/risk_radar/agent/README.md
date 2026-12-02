@@ -7,7 +7,7 @@ single-turn structured LLM calls, each with a deterministic offline fallback, pl
 | File | Contents |
 |---|---|
 | `schemas.py` | `PlannedAction` (tool + nullable `query`, `incident_id`, `organization`, `year_from`, `year_to`, `risk_domain` (MIT label), `limit`), `QueryPlan` (`intent`, 1..max actions), `ChatAnswer` (`answer`, `cited_incident_ids`, ≤3 `follow_up_questions`); `build_plan_schema(names, *, max_actions)` derives a strict-schema subclass whose `tool` is a `Literal` of the registered names; `make_action(tool, **args)`. |
-| `tools.py` | `Tool` ABC (`name`, `description`, `required_args`, `run(action, ctx)`), `ToolContext`, `ToolResult(tool, evidence, data, error)`, `Evidence(incident_id, title, snippet, score, source)`. Built-ins: `semantic_search`, `incident_lookup`, `related_incidents`, `organization_profile`, `risk_statistics`; `default_tools(...)`. |
+| `tools.py` | `Tool` ABC (`name`, `description`, `required_args`, `run(action, ctx)`), `ToolContext`, `ToolResult(tool, evidence, data, error)`, `Evidence(incident_id, title, snippet, score, source)`. Built-ins: `semantic_search`, `incident_lookup`, `related_incidents`, `organization_profile`, `risk_statistics`, `mitigation_search` (only when `default_tools(..., mitigations=...)` gets a `MitigationService`); `default_tools(...)`. |
 | `registry.py` | `ToolRegistry(tools)`: `names`, `get`, `describe()` (planner prompt), `validate_action`, `plan_validator` (LLM output validator). |
 | `prompts.py` | Planner and answer prompt builders (question, truncated history, evidence, tool data as JSON). |
 | `planner.py` | `HeuristicPlanner(registry, *, max_actions)`, `LLMQueryPlanner(llm, registry, *, max_actions)` (purpose `chat_plan`), `PlanOutcome`, `parse_incident_ids`. |
@@ -32,7 +32,9 @@ single-turn structured LLM calls, each with a deterministic offline fallback, pl
 5. **Answer**: `LLMAnswerComposer` sends the question, history, top 15 evidence items and tool data; the
    `CitationValidator` requires a non-empty answer citing only the shown evidence. LLM unavailable or failing →
    `TemplateAnswerComposer` (mode `offline`; WARNING + reply warning on failure), which lists the top 5 evidence
-   items with `https://incidentdatabase.ai/cite/<id>/` links (and a statistics line when `risk_statistics` ran).
+   items with `https://incidentdatabase.ai/cite/<id>/` links (and a statistics line when `risk_statistics` ran, and
+   the top 5 mitigations with their sources plus the CC BY attribution when `mitigation_search` ran). The LLM prompt
+   tells the model to recommend mitigations from tool data by name and id; citations stay incident ids only.
    Tool warnings are passed to both composers: when every executed tool failed or timed out, the template answer says
    the incident sources are currently unavailable (never "no incidents found"), and the LLM prompt lists
    `unavailable_tools` so the model does not claim absence of data.
@@ -45,6 +47,15 @@ single-turn structured LLM calls, each with a deterministic offline fallback, pl
 | `related_incidents` | `incident_id` | `GraphStore.related_incidents` + `IncidentRepository.summaries` (inactive dropped) | graph score |
 | `organization_profile` | `organization` | `OrganizationService.search` (name, then slugified name) + `profile` | 0.5 |
 | `risk_statistics` | – | `AnalyticsService.trend` + `risk_distribution` (data only) | – |
+| `mitigation_search` | `query` | `MitigationService.similar` (optional `risk_domain`, `limit ≤ 10`); data `mitigations[]` (id, name, domain, actor, lifecycle stage, source reference/url, score) + `attribution` | – (mitigations are not incidents) |
+
+The answer schema is per request (`answer_schema_for(shown_ids)`): `cited_incident_ids` is an integer enum of the
+shown evidence ids (`maxItems: 0` without evidence).
+
+Heuristic planner: questions matching mitigat*/safeguard(s)/prevent*/control(s)/"what should we do"
+(case-insensitive) also plan `mitigation_search` with the question as query, appended last within `max_actions`.
+The LLM answer prompt carries mitigations in their own compact field `mitigations` (id, name, source; 2000-char
+budget) separate from `tool_data` (3000 chars), so large tool data never truncates them.
 
 "No results" (unknown incident or organization, graph `NotFoundError`, no hits) is an empty `ToolResult`, never an exception. Adding a tool
 means implementing `Tool` and passing it to `ToolRegistry`; the plan schema, prompt and validation follow (OCP).
@@ -62,4 +73,4 @@ agent raises, nothing is persisted and the error propagates, so no orphan user t
 - `delete_session` soft-deletes the session and its messages; nothing is physically deleted.
 - Database errors propagate unchanged.
 
-Last updated: v0.1.0
+Last updated: v0.1.5

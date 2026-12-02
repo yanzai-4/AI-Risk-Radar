@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
-from risk_radar.services.summary import RiskDomainLabel
+from risk_radar.services.summary import RiskDomainLabel, id_list_type
 
 MAX_FOLLOW_UPS = 3
 
@@ -44,6 +44,13 @@ class ChatAnswer(BaseModel):
     answer: str
     cited_incident_ids: list[int]
     follow_up_questions: list[str] = Field(max_length=MAX_FOLLOW_UPS)
+
+
+def answer_schema_for(incident_ids: Sequence[int]) -> type[ChatAnswer]:
+    """Return a ChatAnswer subclass citing only `incident_ids` (empty list when there are none)."""
+    return create_model(
+        "ChatAnswer", __base__=ChatAnswer, cited_incident_ids=id_list_type(incident_ids)
+    )
 
 
 def make_action(tool: str, **fields: Any) -> PlannedAction:
