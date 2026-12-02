@@ -61,7 +61,6 @@
   let handoff = false; // the working state already played the fly-in; Results continues from the landed camera
   let observers = []; // first-view observers for charts and counters
   let ownCharts = []; // ECharts instances this direction made (the lab disposes only LabCharts ones)
-  let tourStops = []; // galaxy tour stops seen so far, by index (for the step dots)
   let curSimilar = []; // similar incidents of the check on screen (changes on Check again)
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
   const reducedMotion = () => document.getElementById("app").dataset.motion === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -416,17 +415,9 @@
     };
   }
 
-  /** The galaxy's tour order for a check (lib/fx/galaxy.js buildStops): each match, the whole check, the top 3 risk types. */
-  function stopsFor(ctx, k, a) {
-    const ids = new Set(ctx.map.rows.map((r) => r[0]));
-    const near = (ctx.map.checks[k]?.neighbours || []).filter((id) => ids.has(id)).map((id) => ({ type: "incident", id }));
-    return [...near, { type: "check" }, ...window.LabCore.rankedRisks(a).filter((r) => r.i).slice(0, 3).map((r) => ({ type: "domain", domain: r.i }))];
-  }
-
   /** "Now showing" strip: the galaxy tour's current stop and clickable step dots. */
   function nowShowing(ctx, app, stop, k, total) {
     if (!stop) return;
-    tourStops[k] = stop;
     const lbl = app.querySelector("[data-now-label]");
     const dots = app.querySelector("[data-now-dots]");
     if (!lbl) return;
@@ -450,7 +441,7 @@
       const cont = handoff;
       handoff = false;
       curSimilar = ctx.similar;
-      tourStops = stopsFor(ctx, 0, ctx.assessment);
+      if (reducedMotion()) { app.querySelector("[data-now-label]").textContent = ctx.t("fx.galaxy.you"); app.querySelector(".at-steps").hidden = true; }
       fx.galaxy = ctx.fx.mount("galaxy", app.querySelector('[data-fx="galaxy"]'), { map: ctx.map, check: 0, flyIn: !cont, landed: cont, mode: "focus", labels: true, fit: "cover", padding: panelPad(), interactive: false, autopilot: true, onPick: ctx.openIncident, onHover: (id) => graphFocus(id), onStop: (stop, k, total) => nowShowing(ctx, app, stop, k, total) });
       fx.field = ambient(ctx, app, "galaxy", ctx.risks[0].score);
       fx.radar = ctx.fx.mount("radar", app.querySelector('[data-fx="radar"]'), { risks: ctx.risks, similar: ctx.similar, onPick: ctx.openIncident, onDomain: (i) => lightDomain(i), onHover: (i) => lightDomain(i || pinned, "radar") });
@@ -549,7 +540,6 @@
     observers = [];
     ownCharts.forEach((c) => c.dispose());
     ownCharts = [];
-    tourStops = [];
     offScroll?.();
     offScroll = null;
     pinned = 0;
@@ -659,7 +649,6 @@
       host.replaceChildren();
       host.classList.remove("is-on");
       curSimilar = similar;
-      tourStops = stopsFor(ctx, 3, a);
       fx.galaxy?.update({ check: 3 });
       const tl = app.querySelector('[data-own="timeline"]');
       if (tl) window.echarts.getInstanceByDom(tl)?.setOption(timelineOption(ctx, tl, similar), true);
@@ -700,7 +689,7 @@
     }
     if (action === "tour") fx.galaxy?.tourTo?.({ type: "incident", id: Number(el.dataset.id) });
     if (action === "tourstep") {
-      const stop = tourStops[Number(el.dataset.k)];
+      const stop = fx.galaxy?.stops?.[Number(el.dataset.k)];
       if (stop) fx.galaxy?.tourTo?.(stop);
     }
     if (action === "rail") jump(app, el.dataset.stage);

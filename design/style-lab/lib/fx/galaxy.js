@@ -8,7 +8,8 @@
 //     the top-3 risk domains; without a check, the 7 domain territories), onStop(stop, index, total) fires per stop;
 //     stop = {type:'incident', id} | {type:'check'} | {type:'domain', domain} }.
 // Instance: update(opts), setDomain(i), focusIncident(id), tourTo(stop) (go now, hold 8 s, then continue),
-//   setAutopilot(on), pause(), resume(), destroy(). All opts work in update(). Pausing also pauses the tour.
+//   setAutopilot(on), stops (getter: current tour stop list, the same objects onStop reports), pause(), resume(),
+//   destroy(). All opts work in update(). Pausing also pauses the tour.
 (function () {
   "use strict";
   Object.assign(window.STRINGS["en-US"], {
@@ -249,7 +250,7 @@
       let tween = null; // {from, to, t0, dur}
       const tour = { on: !!o.autopilot, stops: [], idx: -1, next: 1.5, cur: null, t0: 0, to: null };
       function resetTour() {
-        Object.assign(tour, { idx: -1, cur: null, next: tourClock + 1.5, to: null });
+        Object.assign(tour, { idx: -1, cur: null, next: tourClock + 1.5, to: null, stops: [] });
         tween = null;
         if (tourDomain) { tourDomain = 0; applyDim(); }
         showCard(null);
@@ -816,6 +817,10 @@
         focusIncident: (id) => focusIncident(id, false),
         tourTo,
         setAutopilot,
+        get stops() {
+          if (!tour.stops.length) tour.stops = buildStops();
+          return tour.stops;
+        },
         pause: () => loop.pause(),
         resume: () => loop.resume(),
         destroy() {
