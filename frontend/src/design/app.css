@@ -10,7 +10,8 @@ body { background: var(--c-bg); color: var(--c-text); font: var(--w-regular) var
 .rr-skip:focus { position: fixed; z-index: 200; left: var(--s-2); top: var(--s-2); width: auto; height: auto; clip: auto; padding: var(--s-2) var(--s-3); background: var(--c-surface); border-radius: var(--r-md); }
 
 /* Top bar extras */
-.dir-atlas .at-top .rr-search-btn { margin-left: auto; width: min(320px, 30vw); justify-content: flex-start; color: var(--c-text-muted); }
+.dir-atlas .at-top .rr-search-btn { margin-left: auto; width: min(320px, 30vw); min-width: 0; flex: 0 1 auto; justify-content: flex-start; color: var(--c-text-muted); }
+.dir-atlas .at-top .rr-search-btn .btn-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dir-atlas .at-top .rr-search-btn .kbd { margin-left: auto; }
 .rr-burger { display: none; }
 @media (max-width: 900px) {
