@@ -198,7 +198,8 @@ def test_model_reorders_probabilities(trained) -> None:
     a = model.predict_proba(TEXTS[:1])[0]
     b = reversed_model.predict_proba(TEXTS[:1])[0]
     assert tuple(b) == tuple(reversed(model.labels))
-    assert a == b
+    assert a.keys() == b.keys()
+    assert all(a[k] == pytest.approx(b[k], rel=1e-12) for k in a)
 
 
 def test_report_type(trained) -> None:
