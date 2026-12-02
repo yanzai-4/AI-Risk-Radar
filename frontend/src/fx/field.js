@@ -14,14 +14,15 @@ const FRAG = `
 #extension GL_OES_standard_derivatives : enable
 #endif
 precision highp float;
-uniform vec2 u_res; uniform float u_t, u_i, u_dpr, u_kind;
+uniform vec2 u_res; uniform float u_t, u_i, u_dpr, u_kind, u_static;
 uniform vec3 u_line, u_glow, u_warm, u_crit;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f);
 return mix(mix(h21(i),h21(i+vec2(1,0)),u.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),u.x),u.y); }
 float fbm(vec2 p){ float s=0., a=.5; mat2 r=mat2(.8,.6,-.6,.8); for(int k=0;k<4;k++){ s+=a*vn(p); p=r*p*2.03+11.7; a*=.5; } return s; }
 float height(vec2 fc){
-vec2 p = fc / (u_res.y * 0.42);
+// Static: broad terrain with a fixed physical scale so phones and desktops show the same map density.
+vec2 p = u_static > .5 ? fc / (720. * u_dpr) : fc / (u_res.y * 0.42);
 vec2 w = vec2(fbm(p*.7+vec2(u_t*.6,3.1)), fbm(p*.7+vec2(-1.7,u_t*.5)));
 return (fbm(p + 1.6*w + vec2(u_t*.25,-u_t*.18)) - .22) / .5;
 }
@@ -30,12 +31,13 @@ vec2 fc = gl_FragCoord.xy;
 vec2 uv = fc / u_res;
 // Edge fade measured against the short side so portrait (phone) stages keep their contour.
 float m = min(u_res.x, u_res.y);
-float edge = smoothstep(0., .18, min(min(uv.x,1.-uv.x)*u_res.x, min(uv.y,1.-uv.y)*u_res.y)/m);
+float edge = u_static > .5 ? 1. : smoothstep(0., .18, min(min(uv.x,1.-uv.x)*u_res.x, min(uv.y,1.-uv.y)*u_res.y)/m);
 float hgt = height(fc);
 float peak = smoothstep(.68, .9, hgt);
 vec3 col; float a;
 if (u_kind < .5) {
-  float levels = mix(18., 30., u_i);
+  // Static hero: dense topographic map (about 2.5x the levels), even coverage, crisp 1px lines.
+  float levels = u_static > .5 ? mix(40., 52., u_i) : mix(18., 30., u_i);
   float f = hgt * levels;
 #ifdef GL_OES_standard_derivatives
   float gw = max(fwidth(f), 1e-4);
@@ -45,12 +47,12 @@ if (u_kind < .5) {
   float idx = floor(f + .5);
   float d = abs(f - idx) / gw;
   bool major = mod(idx, 4.) < .5;
-  float w = (major ? 1.35 : .8) * u_dpr;
+  float w = u_static > .5 ? (major ? 1.6 : 1.3) * u_dpr : (major ? 1.35 : .8) * u_dpr;
   float cov = clamp(w*.5 + .5 - d, 0., 1.);
   // Lines too close together (steep slopes) fade instead of turning into moire.
-  cov *= smoothstep(.9, .25, gw);
+  cov *= u_static > .5 ? smoothstep(5., 2.5, gw / u_dpr) : smoothstep(.9, .25, gw);
   col = major ? u_glow : u_line;
-  a = cov * (major ? .7 : .34);
+  a = cov * (u_static > .5 ? (major ? .8 : .62) : (major ? .7 : .34));
   float hot = peak * smoothstep(.15, .9, u_i);
   col = mix(col, u_warm, hot);
   a = mix(a, cov * .75, hot * .8);
@@ -102,7 +104,7 @@ export const field = {
       const loc = gl.getAttribLocation(prog, "p");
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      for (const n of ["u_res", "u_t", "u_i", "u_dpr", "u_kind", "u_line", "u_glow", "u_warm", "u_crit"]) U[n] = gl.getUniformLocation(prog, n);
+      for (const n of ["u_res", "u_t", "u_i", "u_dpr", "u_kind", "u_static", "u_line", "u_glow", "u_warm", "u_crit"]) U[n] = gl.getUniformLocation(prog, n);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       return true;
@@ -138,6 +140,7 @@ export const field = {
         gl.uniform1f(U.u_i, cur);
         gl.uniform1f(U.u_dpr, box.dpr);
         gl.uniform1f(U.u_kind, o.kind === "dots" ? 1 : 0);
+        gl.uniform1f(U.u_static, still ? 1 : 0);
         gl.uniform3fv(U.u_line, cols.line); gl.uniform3fv(U.u_glow, cols.glow);
         gl.uniform3fv(U.u_warm, cols.warm); gl.uniform3fv(U.u_crit, cols.crit);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -164,7 +167,10 @@ export const field = {
     const L = still
       ? { pause() {}, resume() {}, stop() {}, redraw: () => draw(0, 0), paused: true }
       : kit.loop(draw);
-    if (still) L.redraw();
+    if (still) {
+      el.classList.add("fx-static"); // full layer opacity: the static map sets its own line alpha
+      L.redraw();
+    }
     const btn = still || o.controls === false ? null : kit.pauseButton(L);
     const ro = new ResizeObserver(() => { (cpu ? cpu.box : box).resize(); L.redraw(); });
     ro.observe(el);
@@ -184,6 +190,7 @@ export const field = {
         L.stop(); ro.disconnect();
         gl?.getExtension("WEBGL_lose_context")?.loseContext();
         box.canvas.remove(); cpu?.box.canvas.remove(); btn?.remove();
+        el.classList.remove("fx-static");
         el.removeAttribute("aria-label");
       },
     };

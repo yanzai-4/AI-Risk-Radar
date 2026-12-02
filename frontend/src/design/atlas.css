@@ -157,6 +157,7 @@
 
 /* Ripples under the stars: quiet, the galaxy stays the focus */
 .dir-atlas .at-field { opacity: 0.55; pointer-events: none; }
+.dir-atlas .at-field.fx-static { opacity: 1; }
 .dir-atlas .at-field .fx-pause { display: none; }
 .dir-atlas .at-galaxy-stage { height: 600px; min-height: 0; }
 .dir-atlas .at-trends-stage { position: relative; }
