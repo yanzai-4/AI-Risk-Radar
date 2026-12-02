@@ -70,8 +70,11 @@ for (const s of assessments[0].similar_incidents) {
   const id = s.incident.incident_id;
   related[id] = (await get(`/incidents/${id}/related?limit=6`)).items;
 }
-// Newest incidents for the live ticker (the list is ordered by id, newest first).
-const latest = (await get("/incidents?limit=24")).items;
+// Newest incidents for the live ticker. The list endpoint orders by id, and AIID ids are not chronological,
+// so fetch this year's incidents and sort them by incident date.
+const latest = (await get("/incidents?year_from=2026&limit=100")).items
+  .sort((a, b) => (b.incident_date || "").localeCompare(a.incident_date || "") || b.incident_id - a.incident_id)
+  .slice(0, 24);
 
 const data = {
   generatedFrom: "Risk Radar API v0.1.6, AIID snapshot 20261123100712",

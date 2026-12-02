@@ -83,7 +83,7 @@
 .dir-radar .rd-mini { position: relative; height: 380px; }
 .dir-radar .rd-scope .level { background: color-mix(in oklab, var(--c-stage-text) 8%, transparent); color: var(--c-stage-muted); }
 .dir-radar .rd-scope .level-elevated { color: var(--c-stage-caution); }
-.dir-radar .rd-scope .level-high { color: var(--c-stage-critical); background: color-mix(in oklab, var(--c-stage-critical) 14%, transparent); }
+.dir-radar .rd-scope .level-high { color: color-mix(in oklab, var(--c-stage-critical) 70%, #ffffff); background: color-mix(in oklab, var(--c-stage-critical) 18%, var(--c-stage)); }
 .dir-radar .rd-scope .cite { background: color-mix(in oklab, var(--c-glow) 14%, transparent); border-color: color-mix(in oklab, var(--c-glow) 35%, transparent); color: var(--c-stage-text); }
 .dir-radar .rd-readout > .ts-caption { color: var(--c-stage-muted); margin: 0; }
 .dir-radar .rd-detail { display: grid; gap: var(--s-2); padding-top: var(--s-3); border-top: var(--bw) solid var(--c-stage-line); }

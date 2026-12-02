@@ -24,17 +24,14 @@
 .dir-pipeline .pl-particles { position: absolute; inset: 0; background-image: radial-gradient(circle, var(--c-accent) 0 1.5px, transparent 2px); background-size: 28px 2px; background-repeat: repeat-x; animation: pl-flow 1.6s linear infinite; opacity: 0.8; }
 .dir-pipeline .pl-particles::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(circle, var(--c-accent) 0 1px, transparent 1.5px); background-size: 46px 2px; animation: pl-flow 2.6s linear infinite; opacity: 0.6; }
 @keyframes pl-flow { from { background-position: 0 0; } to { background-position: 92px 0; } }
-.dir-pipeline .pl-rail.is-broken .pl-particles { animation-duration: 6s; opacity: 0.35; }
 .dir-pipeline .pl-rail ol { position: relative; list-style: none; margin: 0; padding: 0; height: 100%; display: flex; justify-content: space-between; align-items: center; }
-.dir-pipeline .pl-node > button, .dir-pipeline .pl-node:not(.is-failed) > span, .dir-pipeline .pl-node.is-failed { display: inline-flex; align-items: center; gap: var(--s-2); height: 28px; padding: 0 var(--s-3); border-radius: var(--r-pill); border: var(--bw) solid var(--c-border); background: var(--c-surface); color: var(--c-text-muted); font: var(--w-medium) var(--t-xs) / 1 var(--f-ui); white-space: nowrap; }
+.dir-pipeline .pl-node > button, .dir-pipeline .pl-node > span { display: inline-flex; align-items: center; gap: var(--s-2); height: 28px; padding: 0 var(--s-3); border-radius: var(--r-pill); border: var(--bw) solid var(--c-border); background: var(--c-surface); color: var(--c-text-muted); font: var(--w-medium) var(--t-xs) / 1 var(--f-ui); white-space: nowrap; }
 .dir-pipeline .pl-node > button { cursor: pointer; transition: color var(--m-fast) var(--e-ui), border-color var(--m-fast) var(--e-ui), box-shadow var(--m-fast) var(--e-ui); }
 .dir-pipeline .pl-node > button:hover { color: var(--c-text); border-color: var(--c-border-strong); }
 .dir-pipeline .pl-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c-border-strong); transition: background var(--m-fast) var(--e-ui), box-shadow var(--m-fast) var(--e-ui); }
 .dir-pipeline .pl-num { font-family: var(--f-mono); color: var(--c-text-subtle, var(--c-text-muted)); }
 .dir-pipeline .pl-node.is-current > button { color: var(--c-text); border-color: var(--c-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--c-accent) 18%, transparent); }
 .dir-pipeline .pl-node.is-current .pl-dot { background: var(--c-accent); box-shadow: 0 0 6px var(--c-accent); }
-.dir-pipeline .pl-node.is-failed { border-color: var(--c-critical); color: var(--c-critical-text); background: var(--c-critical-soft, var(--c-surface)); }
-.dir-pipeline .pl-node.is-failed .ic { width: 14px; height: 14px; color: var(--c-critical); }
 
 /* Assess */
 .dir-pipeline .pl-ask { display: grid; gap: var(--s-4); padding: var(--s-9) 0 var(--s-6); max-width: 860px; }

@@ -10,7 +10,6 @@
     "pipeline.stage.score": "Score 7 risk types",
     "pipeline.stage.explain": "Explain",
     "pipeline.stage.act": "Act",
-    "pipeline.stage.failed": "This step failed",
     "pipeline.idle.title": "What happens when you check",
     "pipeline.idle.describe": "Your words, as you wrote them",
     "pipeline.idle.embed": "384 numbers that hold the meaning",
@@ -42,16 +41,12 @@
   /** Pipeline rail: six stages on one line with flowing particles; links on Results, failing stage on errors. */
   function rail(ctx) {
     const { t, esc } = ctx;
-    const failed = ctx.page === "error" ? { 500: "score", 503: "search" }[ctx.code] : null;
     const live = ctx.page === "results" || ctx.page === "chat";
     const nodes = STAGES.map((s, k) => {
-      const label = esc(t(`pipeline.stage.${s}`));
-      const cls = `pl-node${failed === s ? " is-failed" : ""}`;
-      const inner = `<span class="pl-dot" aria-hidden="true"></span><span class="pl-num tabular" aria-hidden="true">${k + 1}</span><span class="pl-lbl">${label}</span>`;
-      if (failed === s) return `<li class="${cls}" data-tip="${esc(t("pipeline.stage.failed"))}">${ctx.icon("triangle-alert")}<span class="pl-lbl">${label}</span><span class="sr-only">${esc(t("pipeline.stage.failed"))}</span></li>`;
-      return live ? `<li class="${cls}"><button type="button" data-action="rail" data-stage="${s}">${inner}</button></li>` : `<li class="${cls}"><span>${inner}</span></li>`;
+      const inner = `<span class="pl-dot" aria-hidden="true"></span><span class="pl-num tabular" aria-hidden="true">${k + 1}</span><span class="pl-lbl">${esc(t(`pipeline.stage.${s}`))}</span>`;
+      return live ? `<li class="pl-node"><button type="button" data-action="rail" data-stage="${s}">${inner}</button></li>` : `<li class="pl-node"><span>${inner}</span></li>`;
     }).join("");
-    return `<nav class="pl-rail${failed ? " is-broken" : ""}" aria-label="${esc(t("pipeline.rail"))}"><div class="pl-rail-in"><span class="pl-track" aria-hidden="true"><span class="pl-particles"></span></span><ol>${nodes}</ol></div></nav>`;
+    return `<nav class="pl-rail" aria-label="${esc(t("pipeline.rail"))}"><div class="pl-rail-in"><span class="pl-track" aria-hidden="true"><span class="pl-particles"></span></span><ol>${nodes}</ol></div></nav>`;
   }
 
   /** Light top bar plus the pipeline rail and the content slot. */

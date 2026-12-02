@@ -1,5 +1,7 @@
 // Risk radar: a circular scope with one sector per MIT risk domain, risk wedges, a rotating sweep beam and
 // phosphor blips for the similar incidents. Classic script; registers the "radar" effect with window.LabFx.
+// Encoding: radius means risk score only (wedges). Similar incidents sit in an outer "evidence" band just outside
+// the outermost ring, in their domain's sector; match strength is blip size + brightness (closest = biggest).
 // opts: { risks, similar, onPick(id), onDomain(i), onHover(i | null), mode: "check" | "overview", caption, size }
 //   mode "check" (default): risk levels, threshold rings, red/amber edges, "Rank N", center = top risk + level.
 //   mode "overview": neutral; risks[].score is a share (0..1) shown as "NN%", no levels or ranks,
@@ -108,8 +110,8 @@
           const d = s.i >= 1 && s.i <= N ? s.i : 0;
           const a = d ? sectorStart(d) + (TAU / N) * (0.18 + 0.64 * rand()) : rand() * TAU;
           const norm = hi > lo ? (s.score - lo) / (hi - lo) : 1;
-          // Closest match sits nearest the center; radius is a 0..1 fraction of the free ring.
-          return { id: s.incident_id, title: s.title, match: s.score, d, a: wrap(a), rf: 1 - norm, hit: -99 };
+          // rf: 0 = closest match; it sets blip size and brightness, never radius (radius means score only).
+          return { id: s.incident_id, title: s.title, match: s.score, d, a: wrap(a), rf: 1 - norm, j: rand(), hit: -99 };
         });
       }
       const prog = (s) => (reduced ? 1 : ease((time - s.start - s.delay) / s.dur));
@@ -143,7 +145,8 @@
           const lw = Math.max(nameW, line1W);
           labels[d] = { lines, w: lw, h: big + 4 + lines.length * (fs + 2) };
         }
-        const gap = small ? 10 : 16;
+        const band = small ? 14 : 20;
+        const gap = band + (small ? 8 : 12);
         const pad = 14;
         let R = Math.min(W, H) / 2 - pad;
         for (let d = 1; d <= N; d++) {
@@ -157,10 +160,13 @@
           if (s > 0.01) R = Math.min(R, (H / 2 - pad - hy) / s - gap);
         }
         R = Math.max(40, R);
-        L = { W, H, cx: W / 2, cy: H / 2, R, r0: R * 0.26, rMax: R * 0.85, fs, big, gap, labels, small };
+        L = { W, H, cx: W / 2, cy: H / 2, R, r0: R * 0.26, rMax: R * 0.85, fs, big, gap, band, labels, small };
       }
       const scoreR = (score, mx) => L.r0 + (L.rMax - L.r0) * Math.min(1.12, score / mx);
-      const blipR = (b) => L.r0 + 10 + b.rf * (L.R * 0.94 - L.r0 - 10);
+      // Blips sit in the outer evidence band (R+4 .. R+band), with a small seeded radial offset against overlap.
+      const blipR = (b) => L.R + 4 + L.band * (0.3 + 0.4 * b.j);
+      const blipSize = (b) => (L.small ? 1.6 : 2) + (1 - b.rf) * (L.small ? 2.2 : 3);
+      const blipLum = (b) => 0.35 + 0.65 * (1 - b.rf);
 
       // --- drawing -----------------------------------------------------------------------------------------
       let hover = { sector: 0, blip: null };
@@ -208,6 +214,10 @@
           ctx.lineTo(cx + Math.cos(a) * (R + 4), cy + Math.sin(a) * (R + 4));
           ctx.stroke();
         }
+        // evidence band: a faint outer track holding the blips
+        ctx.beginPath();
+        ctx.arc(cx, cy, R + 4 + L.band, 0, TAU);
+        ctx.stroke();
         // tick marks on the outer ring
         ctx.beginPath();
         for (let k = 0; k < 84; k++) {
@@ -310,7 +320,7 @@
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.moveTo(cx + Math.cos(beam) * r0, cy + Math.sin(beam) * r0);
-          ctx.lineTo(cx + Math.cos(beam) * R, cy + Math.sin(beam) * R);
+          ctx.lineTo(cx + Math.cos(beam) * (R + 4 + L.band), cy + Math.sin(beam) * (R + 4 + L.band));
           ctx.stroke();
           ctx.restore();
           // light blips the beam passed this frame
@@ -322,25 +332,27 @@
         // blips: phosphor flash on beam pass, faint persistent dot afterwards
         for (const b of blips) {
           const r = blipR(b);
+          const sz = blipSize(b);
+          const lum = blipLum(b);
           const x = cx + Math.cos(b.a) * r;
           const y = cy + Math.sin(b.a) * r;
           const e = reduced ? 0.55 : Math.exp(-(time - b.hit) / 1.4);
           const c = b.d && lvOf(sectors[b.d].to) === "high" ? col.crit : b.d ? col.series[b.d].solid : col.unl;
           const on = hover.blip === b;
           ctx.fillStyle = c;
-          ctx.globalAlpha = 0.12 + 0.3 * e;
+          ctx.globalAlpha = (0.1 + 0.3 * e) * lum;
           ctx.beginPath();
-          ctx.arc(x, y, 4 + 8 * e, 0, TAU);
+          ctx.arc(x, y, sz * 1.6 + 7 * e, 0, TAU);
           ctx.fill();
-          ctx.globalAlpha = 0.45 + 0.55 * Math.max(e, on ? 1 : 0);
+          ctx.globalAlpha = on ? 1 : lum * (0.55 + 0.45 * e);
           ctx.beginPath();
-          ctx.arc(x, y, on ? 3.6 : 2.6, 0, TAU);
+          ctx.arc(x, y, on ? sz + 1 : sz, 0, TAU);
           ctx.fill();
           ctx.globalAlpha = 1;
           if (on) {
             ctx.strokeStyle = col.text;
             ctx.beginPath();
-            ctx.arc(x, y, 7, 0, TAU);
+            ctx.arc(x, y, sz + 5, 0, TAU);
             ctx.stroke();
           }
         }
@@ -355,7 +367,7 @@
           const lv = lvOf(top.score);
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          if (!overview) {
+          if (!overview && r0 >= 40) {
             ctx.fillStyle = col.muted;
             ctx.font = kit.font(L.small ? 8 : 10, 500);
             ctx.fillText(t("fx.radar.top").toUpperCase(), cx, cy - r0 * 0.38);

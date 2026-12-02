@@ -94,4 +94,4 @@
 - ~~安全：用户在聊天里直接发过一次 OpenAI key~~：用户已换了新 key，并验证可用（`models.retrieve("gpt-6.2-sol")` 成功，`doctor` 显示 llm ok）。
 - 候选外部数据：MIT AI Risk Mitigation Database 已在 v0.1.3–v0.1.5 接入。其余几个以后再决定：MITRE ATLAS（Apache 2.0，AI 攻击技术和案例）；Anthropic Economic Index（CC BY）和 OpenAI Signals（AI 使用分布，只适合做背景图）。
 - 可选优化：格式重试时只把错误原因发回给模型，不再附上被拒绝的输出（v0.1.5 实测出现过一次模型在重试中输出乱码；改成 schema 枚举后这种重试已经很少发生）。
-- 待办（S6.2 和前端一起做，详见 `design/M6-UX-PLAN.md` 第 6 节）：`GET /stats/overview`；公司显示名改用 AIID 原始实体名（现在显示成 "Openai"）；风险等级 `level` 由后端给出；聊天会话可以带 `assessment_id`；事故库支持关键词和筛选并返回总数；CORS 加上 Vite 开发地址。
+- 待办（S6.2 和前端一起做，详见 `design/M6-UX-PLAN.md` 第 6 节）：`GET /stats/overview`；公司显示名改用 AIID 原始实体名（现在显示成 "Openai"）；风险等级 `level` 由后端给出；聊天会话可以带 `assessment_id`；事故列表返回总数（关键词、风险类型、年份、公司的筛选已经支持）；CORS 加上 Vite 开发地址。
