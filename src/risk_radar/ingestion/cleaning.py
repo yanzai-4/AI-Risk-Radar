@@ -254,9 +254,13 @@ class EntityCleaner:
         self._aliases = aliases
 
     def clean(
-        self, incidents: pd.DataFrame, quality: DataQualityReport
+        self,
+        incidents: pd.DataFrame,
+        quality: DataQualityReport,
+        names: Mapping[str, str] | None = None,
     ) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """Return (organizations, incident_entities) without content hashes."""
+        """Return (organizations, incident_entities); `names` maps slugs to original names."""
+        names = names or {}
         table = INCIDENT_ENTITIES.name
         ids: list[int] = []
         slugs: list[str] = []
@@ -292,7 +296,9 @@ class EntityCleaner:
         organizations = pd.DataFrame(
             {
                 "slug": pd.array(all_slugs, dtype="string"),
-                "display_name": pd.array([display_name(s) for s in all_slugs], dtype="string"),
+                "display_name": pd.array(
+                    [display_name(s, names) for s in all_slugs], dtype="string"
+                ),
                 "canonical_slug": pd.array(
                     [self._aliases.resolve(s) for s in all_slugs], dtype="string"
                 ),
@@ -313,8 +319,10 @@ class EntityCleaner:
         return _sorted(organizations, ("slug",)), links
 
 
-def display_name(slug: str) -> str:
-    """Turn a slug into title-cased words ('keolis-north-america' -> 'Keolis North America')."""
+def display_name(slug: str, names: Mapping[str, str] | None = None) -> str:
+    """Return the original AIID name of `slug`, else title-cased words of the slug."""
+    if names and (known := names.get(slug)):
+        return known
     words = " ".join(part for part in slug.replace("_", "-").split("-") if part)
     return words.title() or slug
 

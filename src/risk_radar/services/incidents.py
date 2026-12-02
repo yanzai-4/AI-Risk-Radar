@@ -21,6 +21,7 @@ _logger = get_logger(__name__)
 MAX_QUERY_CHARS = 200
 INCIDENT_TABLE = "incidents"
 DETAIL_NAMESPACE = "incident_detail"
+COUNT_NAMESPACE = "incident_count"
 
 
 class IncidentService:
@@ -88,8 +89,34 @@ class IncidentService:
                 cursor=cursor,
                 limit=limit,
             )
-        _logger.debug("incident search", extra=kv(items=len(page.items), limit=limit))
-        return page
+        total = self.count(query=query, filters=filters, organization_slug=organization_slug)
+        _logger.debug("incident search", extra=kv(items=len(page.items), total=total))
+        return Page(items=page.items, next_cursor=page.next_cursor, extra={"total": total})
+
+    def count(
+        self,
+        *,
+        query: str | None = None,
+        filters: SearchFilters | None = None,
+        organization_slug: str | None = None,
+    ) -> int:
+        """Return the number of active incidents matching the filters (cached per data version)."""
+
+        def load() -> int:
+            """Count the matching incidents in MySQL."""
+            with UnitOfWork(self._db) as uow:
+                return uow.incidents.count(
+                    query=query, filters=filters, organization_slug=organization_slug
+                )
+
+        params = {
+            "query": query,
+            "filters": filters,
+            "organization": organization_slug,
+        }
+        return self._cache.get_or_compute(
+            COUNT_NAMESPACE, params, load, version=self._versions.current()
+        )
 
     def history(self, incident_id: int, *, limit: int = 5) -> list[AuditEntry]:
         """Return the latest audit entries of an incident, newest first."""

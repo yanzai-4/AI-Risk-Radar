@@ -10,7 +10,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from risk_radar import __version__
 from risk_radar.api.errors import install_error_handlers
-from risk_radar.api.middleware import REQUEST_ID_HEADER, RequestContextMiddleware
+from risk_radar.api.middleware import (
+    REQUEST_ID_HEADER,
+    RequestContextMiddleware,
+    SecurityHeadersMiddleware,
+)
 from risk_radar.api.routers import (
     analytics,
     assessments,
@@ -21,6 +25,7 @@ from risk_radar.api.routers import (
     models,
     organizations,
     search,
+    stats,
 )
 from risk_radar.api.schemas import build_request_models
 from risk_radar.container import Container
@@ -65,9 +70,12 @@ def create_app(container: Container | None = None) -> FastAPI:
             allow_headers=["Content-Type", REQUEST_ID_HEADER],
             expose_headers=[REQUEST_ID_HEADER],
         )
+    # Added last so it is outermost: CORS preflights and error responses get the headers too.
+    app.add_middleware(SecurityHeadersMiddleware)
     request_models = build_request_models(api)
     for router in (
         health.build_router(api),
+        stats.build_router(api),
         incidents.build_router(api),
         search.build_router(api, request_models),
         assessments.build_router(api, request_models),

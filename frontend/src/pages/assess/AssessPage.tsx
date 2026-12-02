@@ -1,0 +1,309 @@
+// Assess (route /): a still contour pattern behind the centered description card, examples, recent checks, the
+// newest-incident ticker and headline counts. Submitting runs a real check with a phase-driven reasoning console,
+// then opens its results.
+import { CornerDownRight, History, RotateCw, ScanSearch, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { useCreateAssessment, useIncidents, useOverview } from "../../api/queries";
+import type { AssessmentResult } from "../../api/schemas";
+import { useRailControl } from "../../app/rail";
+import { notify, notifyError } from "../../app/toast";
+import { Button, Chip, Dialog, EmptyState, Kpi, Note, PhasedProgress, ProgressBar } from "../../components";
+import { STAGES } from "../../design/tokens";
+import { useEffectFx } from "../../fx";
+import { t } from "../../i18n";
+import { date } from "../../lib/risk";
+import { useRecentChecks } from "../../lib/storage";
+import { descriptionProblem, MAX_DESCRIPTION, newestIncidents } from "../../features/assessment/logic";
+import { WorkingConsole } from "../../features/assessment/parts";
+import { prevIdFrom } from "../../features/assessment/logic";
+import "./assess.css";
+
+const EXAMPLES = ["hr", "triage", "school"] as const;
+const PHASES = STAGES.slice(0, 5).map((id, k) => ({ id, label: t(`fx.reasoning.s${k + 1}`) }));
+/** Waits longer than this show the calm "Still working" note. */
+const SLOW_MS = 15_000;
+/** Short pause on the finished console before the Results page opens. */
+const LAND_MS = 400;
+
+/** Starting text: router state (Edit description) or ?describe= (incident pages), capped at the limit. */
+function initialText(state: unknown, param: string | null): string {
+  const fromState = state && typeof state === "object" && "describe" in state && typeof state.describe === "string" ? state.describe : null;
+  return (fromState ?? param ?? "").slice(0, MAX_DESCRIPTION);
+}
+
+/** Assess page. */
+export default function AssessPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [params] = useSearchParams();
+  const [text, setText] = useState(() => initialText(location.state, params.get("describe")));
+  const [showError, setShowError] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [done, setDone] = useState<AssessmentResult | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const run = useCreateAssessment();
+  const runToken = useRef(0);
+  const started = useRef(0);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const fieldHost = useRef<HTMLDivElement>(null);
+  const tickerHost = useRef<HTMLDivElement>(null);
+
+  const overview = useOverview();
+  const latestQ = useIncidents({ limit: 60 });
+  const recent = useRecentChecks();
+
+  useEffect(() => {
+    document.title = `${t("nav.assess")} · ${t("app.name")}`;
+  }, []);
+
+  const openIncident = useCallback((id: number) => navigate(`/library/incidents/${id}`), [navigate]);
+  useEffectFx("field", fieldHost, useMemo(() => ({ kind: "contour", intensity: matchMedia("(max-width: 640px)").matches ? 0.3 : 0.2, controls: false, static: true }), []));
+  const latest = useMemo(() => newestIncidents(latestQ.data?.items ?? [], 20), [latestQ.data]);
+  useEffectFx("ticker", tickerHost, useMemo(() => (latest.length ? { items: latest, onStage: false, onPick: openIncident } : null), [latest, openIncident]), [latest]);
+  
+  const working = run.isPending || done != null;
+  useEffect(() => {
+    if (!run.isPending) return;
+    started.current = performance.now();
+    const id = window.setInterval(() => setElapsed(performance.now() - started.current), 200);
+    return () => window.clearInterval(id);
+  }, [run.isPending]);
+
+  useRailControl({ active: done ? "act" : run.isPending ? run.phase : null, playing: working });
+
+  const problem = descriptionProblem(text);
+  const submit = () => {
+    if (problem || run.isPending || done) {
+      setShowError(!!problem);
+      if (problem) textarea.current?.focus();
+      return;
+    }
+    const description = text;
+    const token = ++runToken.current;
+    setFailed(false);
+    setElapsed(0);
+    run.mutate(
+      { description },
+      {
+        onSuccess: (a) => {
+          if (token !== runToken.current) return;
+          recent.add({ id: a.assessment_id, headline: (a.summary?.headline || description).slice(0, 300), createdAt: a.created_at.slice(0, 40) });
+          setDone(a);
+          window.setTimeout(() => {
+            if (token === runToken.current) navigate(`/checks/${a.assessment_id}`, { state: { prevId: prevIdFrom(location.state) } });
+          }, LAND_MS);
+        },
+        onError: (err) => {
+          if (token !== runToken.current) return;
+          setFailed(true);
+          notifyError(err, submit);
+        },
+      },
+    );
+  };
+  const cancel = () => {
+    runToken.current++;
+    run.cancel();
+    run.reset();
+    setDone(null);
+    notify("info", t("assess.canceled"));
+    textarea.current?.focus();
+  };
+
+  const fillExample = (k: (typeof EXAMPLES)[number]) => {
+    setText(t(`assess.example.${k}.text`));
+    setShowError(false);
+    textarea.current?.focus();
+  };
+
+  const ov = overview.data;
+  const showProblem = showError && problem;
+
+  return (
+    <div ref={root} className="assess">
+      <section className={`fx-stage at-hero assess-hero${working ? " is-working" : ""}`}>
+        <div ref={fieldHost} className="at-layer at-field" />
+        <div className="at-working assess-working">
+          {working && (
+            <>
+              <WorkingConsole
+                description={text}
+                phase={run.phase}
+                elapsedMs={elapsed}
+                result={done}
+                incidents={ov?.incidents ?? 0}
+                titles={[]}
+              />
+              <div className="assess-working-foot">
+                {done ? (
+                  <ProgressBar label={t("assess.working.landing")} />
+                ) : (
+                  <PhasedProgress phases={PHASES} current={run.phase} label={t("assess.working.label")} />
+                )}
+                {!done && elapsed > SLOW_MS && <p className="ts-caption assess-slow">{t("assess.working.slow")}</p>}
+                {!done && (
+                  <Button size="sm" variant="quiet" icon={X} onClick={cancel}>
+                    {t("assess.cancel")}
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+        <div className="at-hero-center" aria-hidden={working || undefined}>
+          <form
+            className="at-card"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit();
+            }}
+          >
+            <h1 className="ts-title">{t("assess.title")}</h1>
+            <div className={`field${showProblem ? " field-error" : ""}`}>
+              <label className="ts-label sr-only" htmlFor="describe">{t("assess.field")}</label>
+              <p id="describe-hint" className="ts-caption">{t("assess.hint")}</p>
+              <textarea
+                id="describe"
+                ref={textarea}
+                className="input textarea"
+                rows={4}
+                maxLength={MAX_DESCRIPTION}
+                placeholder={t("assess.placeholder")}
+                value={text}
+                disabled={working}
+                aria-invalid={showProblem ? true : undefined}
+                aria-describedby={`describe-hint describe-foot`}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  if (showError) setShowError(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    submit();
+                  }
+                }}
+              />
+              <div className="field-foot" id="describe-foot">
+                <span className="field-error-text ts-caption" role={showProblem ? "alert" : undefined}>
+                  {showProblem ? t(`assess.error.${problem}`) : ""}
+                </span>
+                <span className="ts-caption tabular">{t("assess.counter", { count: text.length.toLocaleString("en-US") })}</span>
+              </div>
+            </div>
+            <div className="at-row">
+              <span className="ts-caption">{t("assess.examples")}</span>
+              {EXAMPLES.map((k) => (
+                <Chip key={k} label={t(`assess.example.${k}`)} icon={CornerDownRight} onClick={() => fillExample(k)} />
+              ))}
+            </div>
+            {failed && !run.isPending && (
+              <div className="assess-failed">
+                <Note tone="critical">
+                  {t("assess.failed")}. {t("assess.failed.body")}
+                </Note>
+                <Button size="sm" icon={RotateCw} onClick={submit}>{t("common.retry")}</Button>
+              </div>
+            )}
+            <div className="at-row at-submit">
+              <Button type="submit" variant="primary" size="lg" icon={ScanSearch} disabled={working}>
+                {t("assess.submit")}
+              </Button>
+              <span className="ts-caption assess-shortcut">{t("assess.shortcut")}</span>
+              {ov && <span className="ts-caption">{t("assess.basis", { incidents: ov.incidents.toLocaleString("en-US"), mitigations: ov.mitigations.toLocaleString("en-US") })}</span>}
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section className="at-wrap at-recents" aria-labelledby="recent-head">
+        <div className="at-sec-head">
+          <h2 className="ts-heading" id="recent-head">{t("nav.recent")}</h2>
+          {recent.items.length > 0 && (
+            <Button size="sm" variant="quiet" icon={Trash2} onClick={() => setConfirmClear(true)}>
+              {t("assess.recent.clear")}
+            </Button>
+          )}
+        </div>
+        {recent.items.length ? (
+          <>
+            <div className="at-recent-row">
+              {recent.items.slice(0, 8).map((r) => (
+                <Link
+                  key={r.id}
+                  className="at-recent"
+                  to={`/checks/${r.id}`}
+                >
+                  <span className="ts-label at-clamp">{r.headline}</span>
+                  <span className="ts-caption tabular">{date(r.createdAt)}</span>
+                </Link>
+              ))}
+            </div>
+          </>
+        ) : (
+          <EmptyState
+            icon={History}
+            title={t("assess.recent.empty")}
+            action={<Button size="sm" icon={CornerDownRight} onClick={() => fillExample("hr")}>{t("assess.examples")}</Button>}
+          />
+        )}
+      </section>
+
+      <section className="at-wrap assess-kpis" aria-label={t("assess.kpi.incidents")}>
+        {overview.isError ? (
+          <div className="assess-failed">
+            <Note tone="critical">{t("common.loadFailed")}</Note>
+            <Button size="sm" icon={RotateCw} onClick={() => overview.refetch()}>{t("common.retry")}</Button>
+          </div>
+        ) : (
+          <>
+            <Kpi label={t("assess.kpi.incidents")} value={ov?.incidents} />
+            <Kpi label={t("assess.kpi.reports")} value={ov?.reports} />
+            <Kpi label={t("assess.kpi.labeled")} value={ov?.labeled_incidents} />
+            <Kpi label={t("assess.kpi.mitigations")} value={ov?.mitigations} hint={ov?.snapshot_date ? t("results.snapshot", { date: date(ov.snapshot_date) }) : undefined} />
+          </>
+        )}
+      </section>
+
+      <section className="at-wrap at-feed">
+        <p className="ts-label">{t("atlas.latest")}</p>
+        {latestQ.isPending ? (
+          <ProgressBar label={t("common.loading")} />
+        ) : latestQ.isError ? (
+          <div className="assess-failed">
+            <Note tone="critical">{t("common.loadFailed")}</Note>
+            <Button size="sm" icon={RotateCw} onClick={() => latestQ.refetch()}>{t("common.retry")}</Button>
+          </div>
+        ) : latest.length ? (
+          <div ref={tickerHost} className="at-ticker" />
+        ) : (
+          <EmptyState title={t("assess.latest.empty")} action={<Button size="sm" onClick={() => navigate("/library/incidents")}>{t("assess.latest.open")}</Button>} />
+        )}
+      </section>
+
+      <Dialog
+        open={confirmClear}
+        onOpenChange={setConfirmClear}
+        title={t("assess.recent.confirmTitle")}
+        description={t("assess.recent.confirmBody")}
+      >
+        <div className="assess-dialog-actions">
+          <Button onClick={() => setConfirmClear(false)}>{t("assess.recent.keep")}</Button>
+          <Button
+            variant="danger"
+            icon={Trash2}
+            onClick={() => {
+              recent.clear();
+              setConfirmClear(false);
+            }}
+          >
+            {t("assess.recent.clear")}
+          </Button>
+        </div>
+      </Dialog>
+    </div>
+  );
+}

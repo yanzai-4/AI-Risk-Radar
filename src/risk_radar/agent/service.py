@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
 from risk_radar.agent.agent import ChatAgent, validate_question
+from risk_radar.agent.context import assessment_context
 from risk_radar.agent.tools import Evidence
 from risk_radar.core.context import new_id
 from risk_radar.core.errors import InputValidationError
@@ -15,11 +17,22 @@ from risk_radar.db.models import ChatMessage
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
 from risk_radar.domain.enums import ChatRole
+from risk_radar.services.assessment import AssessmentResult
 
 _logger = get_logger(__name__)
 
 MAX_TITLE_CHARS = 255
 MAX_MESSAGES_LIMIT = 200
+
+
+def _uuid(value: str) -> str:
+    """Return the canonical form of a UUID string or raise InputValidationError."""
+    try:
+        return str(uuid.UUID(str(value)))
+    except ValueError as exc:
+        raise InputValidationError(
+            "assessment_id must be a UUID", details={"assessment_id": str(value)[:64]}
+        ) from exc
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,25 +110,32 @@ class ChatService:
         self._agent = agent
         self._history_turns = history_turns
 
-    def create_session(self, title: str | None = None) -> str:
-        """Create a session and return its id."""
+    def create_session(self, title: str | None = None, assessment_id: str | None = None) -> str:
+        """Create a session (optionally about one stored assessment) and return its id."""
         clean = title.strip()[:MAX_TITLE_CHARS] if title and title.strip() else None
+        linked = None if assessment_id is None else _uuid(assessment_id)
         session_id = new_id()
         with UnitOfWork(self._db) as uow:
-            uow.chat.create_session(session_id, clean)
-        _logger.info("chat session created", extra=kv(session_id=session_id))
+            if linked is not None:
+                uow.assessments.get(linked)
+            uow.chat.create_session(session_id, clean, linked)
+        _logger.info("chat session created", extra=kv(session_id=session_id, assessment_id=linked))
         return session_id
 
     def send(self, session_id: str, message: str) -> ChatTurn:
         """Answer a message, then persist the user and assistant messages in one transaction."""
         question = validate_question(message)
+        context = None
         with UnitOfWork(self._db) as uow:
-            uow.chat.require_session(session_id)
+            session = uow.chat.require_session(session_id)
+            if session.assessment_id is not None:
+                stored = uow.assessments.get(session.assessment_id)
+                context = assessment_context(AssessmentResult.model_validate(stored.result))
             history: list[dict[str, str]] = []
             if self._history_turns:
                 rows = uow.chat.recent_messages(session_id, limit=self._history_turns)
                 history = [{"role": r.role, "content": r.content} for r in rows]
-        reply = self._agent.respond(question, history)
+        reply = self._agent.respond(question, history, context)
         plan = reply.plan.model_dump()
         plan["planner"] = reply.planner
         with UnitOfWork(self._db) as uow:

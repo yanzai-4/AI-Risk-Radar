@@ -69,6 +69,7 @@ def build_router(api: ApiSettings) -> APIRouter:
         return IncidentPageOut(
             items=[IncidentSummaryOut.of(item) for item in page.items],
             next_cursor=page.next_cursor,
+            total=page.extra["total"],
         )
 
     @router.get("/{incident_id}", response_model=IncidentDetailOut)

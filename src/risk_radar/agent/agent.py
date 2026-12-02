@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass
@@ -60,6 +61,14 @@ def merge_evidence(results: Sequence[ToolResult]) -> tuple[Evidence, ...]:
     return tuple(sorted(best.values(), key=lambda e: (-e.score, e.incident_id)))
 
 
+def context_turn(context: ToolResult) -> dict[str, str]:
+    """Render a context result as a history turn for the planner."""
+    payload = json.dumps(
+        {"tool": context.tool, "data": context.data}, default=str, separators=(",", ":")
+    )
+    return {"role": "context", "content": payload}
+
+
 class ChatAgent:
     """Orchestrates planner, tools and composer; tool failures degrade to warnings."""
 
@@ -83,13 +92,25 @@ class ChatAgent:
         self._timeout = tool_timeout_seconds
         self._history_turns = history_turns
 
-    def respond(self, question: str, history: Sequence[Mapping[str, str]] = ()) -> AgentReply:
-        """Answer a question given prior turns (`{"role", "content"}` dicts, oldest first)."""
+    def respond(
+        self,
+        question: str,
+        history: Sequence[Mapping[str, str]] = (),
+        context: ToolResult | None = None,
+    ) -> AgentReply:
+        """Answer a question given prior turns (`{"role", "content"}` dicts, oldest first).
+
+        `context` (e.g. the user's risk check) is shown to the planner as a leading turn and
+        handed to the composer as the first tool result, so its incidents can be cited.
+        """
         text = validate_question(question)
         recent = list(history)[-self._history_turns :] if self._history_turns else []
         with log_duration(_logger, "chat agent reply") as out:
-            planned = self._planner.plan(text, recent)
+            plan_history = recent if context is None else [context_turn(context), *recent]
+            planned = self._planner.plan(text, plan_history)
             results, tool_warnings = self._execute(planned.plan.actions, ToolContext(text))
+            if context is not None:
+                results.insert(0, context)
             evidence = merge_evidence(results)
             composed = self._composer.compose(text, recent, evidence, results, tool_warnings)
             out.update(actions=len(planned.plan.actions), evidence=len(evidence))

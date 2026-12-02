@@ -217,7 +217,11 @@ class ApiSettings(BaseSettings):
     max_page_size: int = Field(default=100, ge=1)
     max_k: int = Field(default=50, ge=1)
     max_text_chars: int = Field(default=4000, ge=100)
-    cors_origins: tuple[str, ...] = ()
+    cors_origins: tuple[str, ...] = (
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+        "http://127.0.0.1:4173",
+    )
 
 
 class AgentSettings(BaseSettings):

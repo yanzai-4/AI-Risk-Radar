@@ -36,14 +36,16 @@ class ChatRepository:
         stmt = select(ChatSession).where(ChatSession.session_id == session_id)
         return self._s.execute(stmt).scalar_one_or_none()
 
-    def create_session(self, session_id: str, title: str | None) -> ChatSession:
+    def create_session(
+        self, session_id: str, title: str | None, assessment_id: str | None = None
+    ) -> ChatSession:
         """Create a chat session; creating an existing live session returns it unchanged."""
         existing = self._find(session_id)
         if existing is not None and not existing.is_deleted:
             return existing
         if existing is not None:
             raise NotFoundError("chat session was deleted", details={"session_id": session_id})
-        row = ChatSession(session_id=session_id, title=title)
+        row = ChatSession(session_id=session_id, title=title, assessment_id=assessment_id)
         self._s.add(row)
         self._s.flush()
         return row

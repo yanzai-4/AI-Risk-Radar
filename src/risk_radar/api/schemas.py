@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
@@ -68,10 +69,11 @@ class IncidentSummaryOut(OutModel):
 
 
 class IncidentPageOut(OutModel):
-    """One keyset page of incidents; `next_cursor` is None at the end."""
+    """One keyset page of incidents; `next_cursor` is None at the end, `total` counts all pages."""
 
     items: list[IncidentSummaryOut]
     next_cursor: int | None
+    total: int
 
 
 class ReportRefOut(OutModel):
@@ -192,6 +194,12 @@ class OrganizationListOut(OutModel):
     items: list[OrganizationOut]
 
 
+class OrganizationNamesOut(OutModel):
+    """Display names keyed by slug; unknown slugs are omitted."""
+
+    names: dict[str, str]
+
+
 class OrganizationGraphOut(OutModel):
     """Graph view of an organization."""
 
@@ -214,6 +222,30 @@ class OrganizationProfileOut(OutModel):
 
 
 # ---------------------------------------------------------------- analytics
+
+
+class StatsOverviewOut(OutModel):
+    """Headline counts and versions of the loaded data."""
+
+    model_config = ConfigDict(from_attributes=True, protected_namespaces=())
+
+    incidents: int
+    reports: int
+    labeled_incidents: int
+    mitigations: int
+    snapshot_id: str
+    snapshot_date: date
+    model_version: str | None
+    data_version: str
+
+
+class IncidentMapOut(OutModel):
+    """2D incident map: rows `[id, x, y, domain, year, title]`, x/y in 0..1, domain 0..7."""
+
+    method: str
+    columns: list[str]
+    rows: list[tuple[int, float, float, int, int | None, str]]
+    data_version: str
 
 
 class AnalyticsOut(OutModel):
@@ -249,6 +281,7 @@ class ChatSessionCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: str | None = Field(default=None, max_length=200)
+    assessment_id: UUID | None = None
 
 
 class ChatSessionOut(OutModel):

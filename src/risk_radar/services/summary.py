@@ -147,7 +147,9 @@ def build_summary_messages(
     payload = {
         "system_description": description,
         "similar_incidents": incidents,
-        "ranked_risk_domains": [{"domain": r.domain, "score": round(r.score, 4)} for r in ranked],
+        "ranked_risk_domains": [
+            {"domain": r.domain, "score": round(r.score, 4), "level": r.level} for r in ranked
+        ],
         "recommended_mitigations": {
             domain: [
                 {"mitigation_id": m.mitigation_id, "name": m.name}

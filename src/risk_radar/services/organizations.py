@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -20,6 +21,8 @@ _logger = get_logger(__name__)
 SEARCH_NAMESPACE = "org_search"
 PROFILE_NAMESPACE = "org_profile"
 MAX_PREFIX_CHARS = 100
+MAX_NAME_SLUGS = 100
+NAMES_NAMESPACE = "org_names"
 WARN_GRAPH_UNAVAILABLE = "knowledge graph unavailable; graph profile omitted"
 WARN_GRAPH_MISSING = "organization not found in the knowledge graph; graph profile omitted"
 
@@ -83,6 +86,23 @@ class OrganizationService:
                 load,
                 version=self._versions.current(),
             )
+        )
+
+    def names(self, slugs: Sequence[str]) -> dict[str, str]:
+        """Return display names of the known slugs (unknown omitted), cached per data version."""
+        wanted = tuple(sorted({s.strip().lower() for s in slugs if s and s.strip()}))
+        if len(wanted) > MAX_NAME_SLUGS:
+            raise InputValidationError(
+                "too many slugs", details={"count": len(wanted), "maximum": MAX_NAME_SLUGS}
+            )
+
+        def load() -> dict[str, str]:
+            """Read the names in one query."""
+            with UnitOfWork(self._db) as uow:
+                return uow.organizations.names(wanted)
+
+        return self._cache.get_or_compute(
+            NAMES_NAMESPACE, {"slugs": list(wanted)}, load, version=self._versions.current()
         )
 
     def profile(self, slug: str) -> OrganizationProfile:

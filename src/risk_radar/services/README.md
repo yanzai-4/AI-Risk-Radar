@@ -8,9 +8,11 @@ Business layer used by the API and the chat agent. Services depend on Protocols 
 | File | Contents |
 |---|---|
 | `versions.py` | `DataVersionProvider(db, *, ttl_seconds=30)`: `current()` = `IngestionRunRepository.data_version()` cached for the TTL under a lock; `invalidate()`. |
-| `incidents.py` | `IncidentService(db, cache, versions, *, max_page_size)`: `get_detail` (namespace `incident_detail`), `search` (keyset page), `history` (audit entries). |
+| `incidents.py` | `IncidentService(db, cache, versions, *, max_page_size)`: `get_detail` (namespace `incident_detail`), `search` (keyset page; `page.extra["total"]` = `count(...)` for the same query/filters/organization, cached in `incident_count`), `history` (audit entries). |
 | `search.py` | `SimilarIncidentSearch(embedder, store, db, cache, versions, *, max_k, max_text_chars)`: `validate`, `search(text, *, k, filters)`. |
-| `models.py` | `AssessmentRequest`, `RankedRisk`, `SubdomainShare`. |
+| `models.py` | `AssessmentRequest`, `RankedRisk` (computed `level`), `SubdomainShare`, `risk_level(score)` with the only copy of the thresholds `HIGH_RISK_SCORE` = 0.25 / `ELEVATED_RISK_SCORE` = 0.12. |
+| `stats.py` | `StatsService(db, cache, versions, registry, *, snapshot_id, snapshot_date).overview()` -> `StatsOverview` (namespace `stats_overview`). |
+| `incident_map.py` | `IncidentMapService(store, cache, versions, executor, *, wait_seconds).get()` -> `IncidentMap`: t-SNE (2 components, perplexity 30 (capped at n-1), cosine, PCA init, seed 7) of `VectorStore.active_points()`, x/y normalised to 0..1, domain = leading digit of the MIT label (0 = unlabeled). |
 | `summary.py` | `AssessmentSummary` / `KeyRisk` (LLM schema), `SummaryCitationValidator`, `build_summary_messages`, `TemplateSummaryBuilder`. |
 | `assessment.py` | `RiskAssessmentService.assess(request)` / `get(assessment_id)`, `AssessmentResult`, ranking helpers. |
 | `report.py` | `ReportExporter.to_markdown(result)`. |
@@ -75,6 +77,16 @@ Reproducibility: an identical request returns the cached result; after a cache l
 with the same input hash, data version and model version is reused (unless the LLM is now available and the
 stored one was offline).
 
+## Incident map
+The map is cached in namespace `incident_map` per data version. `get()` returns a cache hit directly; otherwise it
+submits `CacheService.get_or_compute` to the injected executor (single-flight: concurrent first calls compute once)
+and waits `wait_seconds`. A caller that times out gets `OperationTimeoutError` while the build continues, so a retry
+finds the finished map; vector-store errors propagate and nothing is cached.
+
+## Risk levels
+`RankedRisk.level` is `high` (score >= 0.25), `elevated` (>= 0.12) or `low`; it is serialised with the result, shown
+in the Markdown report's risk table and passed to the LLM summary prompt.
+
 ## Invariants
 - All results are frozen dataclasses or frozen pydantic models with `to_dict()` returning JSON-compatible data;
   `AssessmentResult.model_validate(result.to_dict())` round-trips (used by `get`).
@@ -91,4 +103,4 @@ stored one was offline).
 The Markdown report adds a "Recommended mitigations (MIT AI Risk Mitigation Repository)" section per domain (name,
 id, actor, lifecycle stage, linked source reference) followed by the attribution line.
 
-Last updated: v0.1.5
+Last updated: v0.2.0

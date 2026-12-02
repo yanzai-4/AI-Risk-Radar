@@ -1,0 +1,39 @@
+/* Reasoning console shared by Assess (working state) and Results (Check again). Prefix: assess-con-. */
+.assess-con { display: grid; gap: var(--s-3); }
+.assess-con-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-2); }
+.assess-con-time { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--c-stage-muted); }
+.assess-con-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.assess-con-step { display: grid; gap: var(--s-2); padding: var(--s-2) 0; border-top: var(--bw) solid var(--c-stage-line); transition: opacity var(--m-base) var(--e-ui); }
+.assess-con-step.is-wait { opacity: 0.45; }
+.assess-con-row { display: grid; grid-template-columns: 16px auto 1fr; align-items: center; gap: var(--s-2); font-size: var(--t-sm); }
+.assess-con-ico { display: inline-grid; place-items: center; width: 16px; height: 16px; color: var(--c-glow); }
+.assess-con-ico .ic { width: 14px; height: 14px; }
+.assess-con-ico i { width: 6px; height: 6px; border-radius: 50%; background: var(--c-stage-muted); }
+.is-on .assess-con-ico i { background: var(--c-glow); box-shadow: 0 0 8px var(--c-glow); animation: assess-pulse 1s var(--e-ui) infinite alternate; }
+.assess-con-lbl { color: var(--c-stage-text); }
+.assess-con-meta { justify-self: end; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c-stage-muted); font-size: var(--t-xs); }
+.assess-con-body { display: grid; gap: var(--s-2); padding-left: calc(16px + var(--s-2)); animation: mo-fade-in var(--m-base) var(--e-ui) both; }
+.assess-con-txt { margin: 0; color: var(--c-stage-muted); font-size: var(--t-sm); }
+.assess-con-cap { color: var(--c-stage-muted); font-size: var(--t-xs); }
+.assess-con-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.assess-con-chip { padding: 1px 6px; border-radius: var(--r-sm); background: var(--c-stage); border: var(--bw) solid var(--c-stage-line); font: var(--w-regular) var(--t-2xs) / 1.5 var(--f-mono); animation: mo-rise-in var(--m-base) var(--e-out) both; animation-delay: calc(var(--i) * 60ms); }
+.assess-con-vec { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; }
+.assess-con-vec span { height: 10px; border-radius: 1px; background: var(--c-glow); opacity: 0.15; animation: assess-cell 1.4s var(--e-ui) infinite alternate; animation-delay: calc(var(--i) * 40ms + var(--r) * 400ms); }
+.assess-con-big { margin: 0; font: var(--w-display) var(--t-xl) / 1.1 var(--f-mono); color: var(--c-stage-text); }
+.assess-con-flick { margin: 0; min-height: 1.4em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--c-stage-muted); font-size: var(--t-xs); }
+.assess-con-bars { display: grid; gap: 4px; }
+.assess-con-bar { height: 6px; border-radius: 3px; background: var(--d); transform-origin: left; animation: assess-bar 1.6s var(--e-move) infinite alternate; animation-delay: calc(var(--i) * 90ms); }
+.assess-con-caret { display: inline-block; width: 8px; height: 1em; vertical-align: text-bottom; background: var(--c-glow); animation: assess-blink 1s steps(2) infinite; }
+.assess-con-matches { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); animation: mo-fade-in var(--m-base) var(--e-ui) both; }
+.assess-con-matches li { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s-2); font-size: var(--t-xs); color: var(--c-stage-muted); }
+.assess-con-id { color: var(--c-glow); font-family: var(--f-mono); }
+@keyframes assess-pulse { to { opacity: 0.4; } }
+@keyframes assess-cell { to { opacity: 0.85; } }
+@keyframes assess-bar { from { transform: scaleX(0.08); } to { transform: scaleX(0.9); } }
+@keyframes assess-blink { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .assess-con-vec span, .assess-con-bar, .assess-con-caret, .is-on .assess-con-ico i, .assess-con-chip { animation: none; }
+  .assess-con-vec span { opacity: 0.5; }
+  .assess-con-bar { transform: scaleX(0.5); }
+}
+[data-motion="reduced"] .assess-con-vec span, [data-motion="reduced"] .assess-con-bar, [data-motion="reduced"] .assess-con-caret { animation: none; }

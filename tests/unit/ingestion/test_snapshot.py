@@ -397,3 +397,29 @@ def test_no_sha_ignores_manifest(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     SnapshotExtractor().extract(archive, out)
     assert len(calls) == 2
     assert not (out / ".extract-manifest.json").exists()
+
+
+def test_extract_optional_members_present_absent_and_cached(tmp_path: Path) -> None:
+    """Optional members are extracted when present, tolerated when absent, and manifest-cached."""
+    members = _all_members()
+    members["mongodump_full_snapshot/aiidprod/entities.bson"] = b"bson"
+    with_entities = _make_tar(tmp_path / "a.tar.bz2", members)
+    out = tmp_path / "out"
+    paths = SnapshotExtractor().extract(
+        with_entities, out, optional=("entities.bson",), archive_sha256="s1"
+    )
+    assert paths["entities.bson"].read_bytes() == b"bson"
+    again = SnapshotExtractor().extract(
+        tmp_path / "missing.tar.bz2", out, optional=("entities.bson",), archive_sha256="s1"
+    )
+    assert set(again) == set(REQUIRED_CSVS) | {"entities.bson"}
+    without = _make_tar(tmp_path / "b.tar.bz2", _all_members())
+    out2 = tmp_path / "out2"
+    paths2 = SnapshotExtractor().extract(
+        without, out2, optional=("entities.bson",), archive_sha256="s2"
+    )
+    assert set(paths2) == set(REQUIRED_CSVS)
+    cached = SnapshotExtractor().extract(
+        tmp_path / "missing.tar.bz2", out2, optional=("entities.bson",), archive_sha256="s2"
+    )
+    assert set(cached) == set(REQUIRED_CSVS)

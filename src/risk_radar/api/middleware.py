@@ -9,6 +9,7 @@ import time
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from risk_radar.api.errors import internal_error_response
 from risk_radar.core.context import bind_context, new_id
@@ -64,4 +65,44 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         return response
 
 
-__all__ = ["REQUEST_ID_HEADER", "RequestContextMiddleware", "resolve_request_id"]
+SECURITY_HEADERS: tuple[tuple[bytes, bytes], ...] = (
+    (b"x-content-type-options", b"nosniff"),
+    (b"referrer-policy", b"no-referrer"),
+)
+NO_STORE_HEADER = (b"cache-control", b"no-store")
+
+
+class SecurityHeadersMiddleware:
+    """Pure ASGI middleware adding nosniff/no-referrer everywhere and no-store on JSON."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        """Wrap the downstream ASGI app."""
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Add the headers to the response start message of HTTP requests."""
+        if scope["type"] != "http":
+            await self._app(scope, receive, send)
+            return
+
+        async def send_with_headers(message: Message) -> None:
+            """Append missing security headers before the response starts."""
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", ()))
+                present = {name.lower() for name, _ in headers}
+                headers += [h for h in SECURITY_HEADERS if h[0] not in present]
+                content_type = next((v for n, v in headers if n.lower() == b"content-type"), b"")
+                if b"json" in content_type and NO_STORE_HEADER[0] not in present:
+                    headers.append(NO_STORE_HEADER)
+                message["headers"] = headers
+            await send(message)
+
+        await self._app(scope, receive, send_with_headers)
+
+
+__all__ = [
+    "REQUEST_ID_HEADER",
+    "RequestContextMiddleware",
+    "SecurityHeadersMiddleware",
+    "resolve_request_id",
+]

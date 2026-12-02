@@ -1,0 +1,31 @@
+/* Trends page (/trends): hero stage, ticker, KPIs, sticky filter bar, chart grid. Tokens only. */
+.trends-page { display: grid; gap: 0; padding-bottom: var(--s-8); }
+.trends-stage { width: min(1440px, 100% - 2 * var(--s-6)); margin: var(--s-5) auto 0; border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.trends-ticker { width: min(1440px, 100% - 2 * var(--s-6)); margin: 0 auto; border-radius: 0 0 var(--r-lg) var(--r-lg); }
+.trends-wrap { width: min(1440px, 100% - 2 * var(--s-6)); margin: 0 auto; display: grid; gap: var(--s-5); }
+
+.trends-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4); padding-top: var(--s-6); }
+
+.trends-filters {
+  position: sticky; top: calc(var(--head-h) + var(--s-2)); z-index: 10;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5);
+  padding: var(--s-3) var(--s-4); background: color-mix(in oklab, var(--c-surface) 92%, transparent);
+  backdrop-filter: blur(8px); border: var(--bw) solid var(--c-border); border-radius: var(--r-md); box-shadow: var(--shadow-pop, none);
+}
+.trends-years { display: flex; align-items: center; gap: var(--s-2); }
+.trends-select select { height: 32px; padding: 0 var(--s-2); width: auto; }
+.trends-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); flex: 1; min-width: 0; }
+.trends-filter-end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+
+.trends-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.trends-caveat { display: flex; align-items: center; gap: var(--s-1); color: var(--c-text-muted); }
+
+@media (max-width: 1024px) {
+  .trends-grid { grid-template-columns: minmax(0, 1fr); }
+  .trends-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .trends-stage, .trends-ticker, .trends-wrap { width: calc(100% - 2 * var(--s-4)); }
+  .trends-stage.at-trends-stage { height: 480px; padding: var(--s-4); }
+  .trends-filters { position: static; }
+}

@@ -84,6 +84,19 @@ class IncidentRepository:
         stmt = select(func.count()).select_from(Incident).where(active_incident())
         return int(self._s.execute(stmt).scalar_one())
 
+    def overview_counts(self) -> dict[str, int]:
+        """Return active incidents, human-labelled active incidents and non-deleted reports."""
+        incidents = select(func.count(), func.count(Incident.mit_risk_domain)).where(
+            active_incident()
+        )
+        total, labeled = self._s.execute(incidents).one()
+        reports = select(func.count()).select_from(Report).where(Report.is_deleted.is_(False))
+        return {
+            "incidents": int(total),
+            "labeled_incidents": int(labeled),
+            "reports": int(self._s.execute(reports).scalar_one()),
+        }
+
     # ----------------------------------------------------------------- summaries
 
     def _predictions(self, ids: Sequence[int]) -> dict[int, RiskLabel]:
@@ -278,17 +291,7 @@ class IncidentRepository:
     ) -> Page[IncidentSummary]:
         """Keyset-paginated incident search ordered by incident_id descending."""
         check_limit(limit)
-        filters = (filters or SearchFilters()).validate()
-        stmt = select(*_SUMMARY_COLUMNS).where(active_incident())
-        if query is not None:
-            if not query.strip():
-                raise InputValidationError("search query must not be blank")
-            stmt = stmt.where(
-                fulltext_condition(
-                    [Incident.title, Incident.description], query, dialect=dialect_of(self._s)
-                )
-            )
-        stmt = self._apply_filters(stmt, filters, organization_slug)
+        stmt = self._matching(select(*_SUMMARY_COLUMNS), query, filters, organization_slug)
         if cursor is not None:
             stmt = stmt.where(Incident.incident_id < cursor)
         stmt = stmt.order_by(Incident.incident_id.desc()).limit(limit + 1)
@@ -298,6 +301,38 @@ class IncidentRepository:
         items = self._summaries_from_rows(rows)
         next_cursor = items[-1].incident_id if has_more and items else None
         return Page(items=items, next_cursor=next_cursor)
+
+    def count(
+        self,
+        *,
+        query: str | None = None,
+        filters: SearchFilters | None = None,
+        organization_slug: str | None = None,
+    ) -> int:
+        """Return how many active incidents match the same conditions as `search`."""
+        base = select(func.count()).select_from(Incident)
+        stmt = self._matching(base, query, filters, organization_slug)
+        return int(self._s.execute(stmt).scalar_one())
+
+    def _matching(
+        self,
+        stmt: Select[Any],
+        query: str | None,
+        filters: SearchFilters | None,
+        organization_slug: str | None,
+    ) -> Select[Any]:
+        """Restrict a select to active incidents matching the query, filters and organization."""
+        filters = (filters or SearchFilters()).validate()
+        stmt = stmt.where(active_incident())
+        if query is not None:
+            if not query.strip():
+                raise InputValidationError("search query must not be blank")
+            stmt = stmt.where(
+                fulltext_condition(
+                    [Incident.title, Incident.description], query, dialect=dialect_of(self._s)
+                )
+            )
+        return self._apply_filters(stmt, filters, organization_slug)
 
     # ----------------------------------------------------------------- derived stores
 

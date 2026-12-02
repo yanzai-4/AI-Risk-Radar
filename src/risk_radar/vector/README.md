@@ -30,10 +30,12 @@ the query and calls `search(vector, limit, filters)`.
 - Point id = incident id. `upsert` always writes `is_deleted=False`; `mark_deleted` is a soft delete via payload
   that also blanks `content_hash` (`content_hashes` reports `""`), so a restored incident is always re-upserted.
   `search` and `count()` always exclude deleted points; `count(include_deleted=True)` does not.
+- `active_points(batch_size=512)` scrolls every non-deleted point with vector and payload (sorted by id); used by
+  the incident map.
 
 ## Errors
 - Model load failure or dimension mismatch, existing collection with a different vector size → `ConfigurationError`.
 - Qdrant/httpx failures → `VectorStoreError` (connection problems and 5xx retryable, 4xx not), retried by the
   injected `RetryPolicy`.
 
-Last updated: v0.1.5
+Last updated: v0.2.0

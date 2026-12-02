@@ -73,10 +73,12 @@ template and the chat assistant answers from retrieved incidents without an LLM.
 | `POST /assessments`, `GET /assessments/{id}/report` | Risk assessment for a system description; Markdown report |
 | `POST /search/similar` | Semantic incident search |
 | `GET /mitigations` | Cited mitigations (MIT AI Risk Mitigation Repository) by risk domain, actor, text |
-| `GET /incidents`, `GET /incidents/{id}`, `/history`, `/related` | Browse incidents, audit history, graph neighbours |
+| `GET /stats/overview` | Headline counts (incidents, reports, labels, mitigations) and data versions |
+| `GET /incidents`, `GET /incidents/{id}`, `/history`, `/related` | Browse incidents (with `total`), audit history, graph neighbours |
 | `GET /organizations/{slug}` | Organization risk profile |
 | `GET /analytics/trend`, `/top-organizations`, `/risk-distribution`, `/label-coverage` | Dashboard data |
+| `GET /analytics/incident-map` | 2D t-SNE map of all incident embeddings (cached; 503 `map_unavailable` while unavailable) |
 | `GET /models/active` | Classifier comparison (macro-F1, confusion matrix) |
-| `POST /chat/sessions`, `POST /chat/sessions/{id}/messages` | Citation-backed chat assistant |
+| `POST /chat/sessions` (optional `assessment_id`), `POST /chat/sessions/{id}/messages` | Citation-backed chat assistant, optionally about one risk check |
 | `GET /ready` | Dependency health |
 

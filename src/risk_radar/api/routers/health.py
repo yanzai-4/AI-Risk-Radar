@@ -15,8 +15,8 @@ def build_router(api: ApiSettings) -> APIRouter:
     router = APIRouter(tags=["health"])
 
     @router.get("/health", response_model=HealthOut)
-    def health() -> HealthOut:
-        """Return liveness and the application version."""
+    async def health() -> HealthOut:
+        """Return liveness and version on the event loop (never queued behind worker threads)."""
         return HealthOut(status="ok", version=__version__)
 
     @router.get("/ready", response_model=ReadyOut, responses={503: {"model": ReadyOut}})

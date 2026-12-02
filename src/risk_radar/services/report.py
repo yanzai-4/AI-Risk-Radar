@@ -63,13 +63,14 @@ class ReportExporter:
         if not result.ranked_risks:
             return [*lines, "No risk signal found.", ""]
         lines += [
-            "| Rank | Risk domain | Score | Classifier probability | Neighbour share |",
-            "|---|---|---|---|---|",
+            "| Rank | Risk domain | Level | Score | Classifier probability | Neighbour share |",
+            "|---|---|---|---|---|---|",
         ]
         for i, r in enumerate(result.ranked_risks, start=1):
             prob = "n/a" if r.classifier_probability is None else f"{r.classifier_probability:.1%}"
             lines.append(
-                f"| {i} | {_cell(r.domain)} | {r.score:.3f} | {prob} | {r.neighbour_share:.1%} |"
+                f"| {i} | {_cell(r.domain)} | {r.level} | {r.score:.3f} | {prob} "
+                f"| {r.neighbour_share:.1%} |"
             )
         return [*lines, ""]
 

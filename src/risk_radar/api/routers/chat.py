@@ -26,9 +26,11 @@ def build_router(api: ApiSettings, models: RequestModels) -> APIRouter:
     def create_session(
         container: ContainerDep, body: ChatSessionCreate | None = None
     ) -> ChatSessionOut:
-        """Open a new chat session."""
+        """Open a new chat session, optionally about one stored assessment (404 if unknown)."""
         title = None if body is None else body.title
-        return ChatSessionOut(session_id=container.chat_service.create_session(title=title))
+        linked = None if body is None or body.assessment_id is None else str(body.assessment_id)
+        session_id = container.chat_service.create_session(title=title, assessment_id=linked)
+        return ChatSessionOut(session_id=session_id)
 
     @router.get("/{session_id}/messages", response_model=ChatMessagesOut)
     @annotate(limit=limit_query(api.max_page_size))

@@ -65,15 +65,18 @@ from risk_radar.pipeline import (
 from risk_radar.pipeline.mitigation_stages import IndexMitigationsStage, LoadMitigationsStage
 from risk_radar.services.analytics import FRAMES_NAMESPACE, AnalyticsService
 from risk_radar.services.assessment import ASSESSMENT_NAMESPACE, RiskAssessmentService
-from risk_radar.services.incidents import DETAIL_NAMESPACE, IncidentService
+from risk_radar.services.incident_map import MAP_NAMESPACE, IncidentMapService
+from risk_radar.services.incidents import COUNT_NAMESPACE, DETAIL_NAMESPACE, IncidentService
 from risk_radar.services.mitigations import MITIGATION_NAMESPACE, MitigationService
 from risk_radar.services.organizations import (
+    NAMES_NAMESPACE,
     PROFILE_NAMESPACE,
     SEARCH_NAMESPACE,
     OrganizationService,
 )
 from risk_radar.services.report import ReportExporter
 from risk_radar.services.search import SIMILAR_NAMESPACE, SimilarIncidentSearch
+from risk_radar.services.stats import STATS_NAMESPACE, StatsService
 from risk_radar.services.versions import DataVersionProvider
 from risk_radar.vector.base import Embedder, VectorStore
 from risk_radar.vector.embedders import build_embedder
@@ -87,6 +90,9 @@ _logger = get_logger(__name__)
 
 T = TypeVar("T")
 
+#: Longest time a request waits for the incident map before answering 503 (build continues).
+INCIDENT_MAP_WAIT_SECONDS = 60.0
+
 #: Cache namespaces whose content depends on the ingested data.
 DATA_NAMESPACES: tuple[str, ...] = (
     DETAIL_NAMESPACE,
@@ -96,6 +102,10 @@ DATA_NAMESPACES: tuple[str, ...] = (
     PROFILE_NAMESPACE,
     FRAMES_NAMESPACE,
     MITIGATION_NAMESPACE,
+    COUNT_NAMESPACE,
+    STATS_NAMESPACE,
+    MAP_NAMESPACE,
+    NAMES_NAMESPACE,
 )
 
 _MISSING = object()
@@ -591,6 +601,44 @@ class Container:
                 self.model_registry,
                 snapshot_date=self.snapshot_date,
             ),
+        )
+
+    @property
+    def stats(self) -> StatsService:
+        """Return the overview statistics service."""
+        return self._lazy(
+            "stats",
+            lambda: StatsService(
+                self.db,
+                self.cache,
+                self.versions,
+                self.model_registry,
+                snapshot_id=self._settings.snapshot.id,
+                snapshot_date=self.snapshot_date,
+            ),
+        )
+
+    @property
+    def incident_map(self) -> IncidentMapService:
+        """Return the incident-map service (projection on its own single worker thread)."""
+        return self._lazy(
+            "incident_map",
+            lambda: IncidentMapService(
+                self.vector_store,
+                self.cache,
+                self.versions,
+                self.incident_map_executor,
+                wait_seconds=INCIDENT_MAP_WAIT_SECONDS,
+            ),
+        )
+
+    @property
+    def incident_map_executor(self) -> ThreadPoolExecutor:
+        """Return the one-thread executor that builds the incident map."""
+        return self._lazy(
+            "incident_map_executor",
+            lambda: ThreadPoolExecutor(max_workers=1, thread_name_prefix="incident-map"),
+            lambda e: e.shutdown(wait=False, cancel_futures=True),
         )
 
     @property

@@ -1,0 +1,13 @@
+/* ChartCard and InfoTip (used by the Trends and Model pages). Tokens only. */
+.trends-card {
+  display: grid; gap: var(--s-3); align-content: start; min-width: 0; padding: var(--s-5);
+  background: var(--c-surface); border: var(--bw) solid var(--c-border); border-radius: var(--r-md);
+}
+.trends-card.is-wide { grid-column: 1 / -1; }
+.trends-card-head { display: flex; align-items: center; gap: var(--s-1); flex-wrap: wrap; min-height: 32px; }
+.trends-card-actions { margin-left: auto; display: flex; align-items: center; gap: var(--s-2); }
+.trends-empty { display: grid; place-items: center; }
+.trends-summary { color: var(--c-text-muted); }
+.trends-pop { display: grid; gap: var(--s-2); max-width: 300px; }
+.trends-pop p { margin: 0; }
+@media (max-width: 640px) { .trends-card { padding: var(--s-4); } }

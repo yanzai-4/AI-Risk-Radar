@@ -362,6 +362,7 @@ class ChatSession(AuditMixin, SoftDeleteMixin, Base):
     id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     session_id: Mapped[str] = mapped_column(String(36), unique=True, nullable=False)
     title: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    assessment_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
 
 class ChatMessage(AuditMixin, SoftDeleteMixin, Base):

@@ -35,6 +35,7 @@ REQUIRED_CSVS: tuple[str, ...] = (
     "classifications_CSETv1.csv",
     "duplicates.csv",
 )
+OPTIONAL_MEMBERS: tuple[str, ...] = ("entities.bson",)
 
 MANIFEST_NAME = ".extract-manifest.json"
 SNAPSHOT_ID_RE = re.compile(r"^\d{14}$")
@@ -285,22 +286,28 @@ class SnapshotExtractor:
         out_dir: Path,
         members: Iterable[str] = REQUIRED_CSVS,
         *,
+        optional: Iterable[str] = (),
         archive_sha256: str | None = None,
     ) -> dict[str, Path]:
-        """Extract the wanted members into `out_dir`; raise DataQualityError if any is missing."""
+        """Extract the wanted members into `out_dir`; raise DataQualityError if any is missing.
+
+        `optional` members are extracted when present and silently absent otherwise.
+        """
         wanted = set(members)
+        extra = set(optional) - wanted
         out_dir.mkdir(parents=True, exist_ok=True)
         if archive_sha256 is not None:
-            cached = self._manifest_hit(out_dir, wanted, archive_sha256)
+            cached = self._manifest_hit(out_dir, wanted, extra, archive_sha256)
             if cached is not None:
                 return cached
         found: dict[str, Path] = {}
+        accepted = wanted | extra
         with log_duration(_logger, "snapshot.extract", archive=str(archive_path)) as result:
             try:
                 with tarfile.open(archive_path, "r|bz2") as tar:
                     for member in tar:
                         name = PurePosixPath(member.name.replace("\\", "/")).name
-                        if not member.isfile() or name not in wanted or name in found:
+                        if not member.isfile() or name not in accepted or name in found:
                             continue
                         found[name] = self._write_member(tar, member, out_dir / name)
             except (tarfile.TarError, OSError, EOFError) as exc:
@@ -312,13 +319,18 @@ class SnapshotExtractor:
                 raise DataQualityError(
                     "archive is missing required members", details={"missing": missing}
                 )
+            absent = sorted(extra - found.keys())
+            if absent:
+                _logger.warning("optional archive members absent", extra=kv(absent=absent))
             result.update(members=len(found))
         if archive_sha256 is not None:
-            self._write_manifest(out_dir, archive_sha256, found)
+            self._write_manifest(out_dir, archive_sha256, found, absent)
         return found
 
     @staticmethod
-    def _manifest_hit(out_dir: Path, wanted: set[str], sha256: str) -> dict[str, Path] | None:
+    def _manifest_hit(
+        out_dir: Path, wanted: set[str], optional: set[str], sha256: str
+    ) -> dict[str, Path] | None:
         """Return the extracted paths when the manifest proves they are current, else None."""
         manifest = out_dir / MANIFEST_NAME
         if not manifest.exists():
@@ -327,15 +339,17 @@ class SnapshotExtractor:
             data = json.loads(manifest.read_text(encoding="utf-8"))
             recorded = {str(k): int(v) for k, v in data["members"].items()}
             recorded_sha = str(data["archive_sha256"])
+            absent = {str(name) for name in data.get("absent", ())}
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
             _logger.warning(
                 "corrupt extraction manifest, extracting again",
                 extra=kv(manifest=str(manifest), error=str(exc)),
             )
             return None
+        present = sorted(wanted | (optional - absent))
         stale = [
             name
-            for name in sorted(wanted)
+            for name in present
             if name not in recorded
             or not (out_dir / name).is_file()
             or (out_dir / name).stat().st_size != recorded[name]
@@ -347,14 +361,17 @@ class SnapshotExtractor:
             )
             return None
         _logger.debug("extraction manifest hit", extra=kv(manifest=str(manifest)))
-        return {name: out_dir / name for name in sorted(wanted)}
+        return {name: out_dir / name for name in present}
 
     @staticmethod
-    def _write_manifest(out_dir: Path, sha256: str, found: dict[str, Path]) -> None:
-        """Atomically record the archive hash and extracted member sizes."""
+    def _write_manifest(
+        out_dir: Path, sha256: str, found: dict[str, Path], absent: Iterable[str] = ()
+    ) -> None:
+        """Atomically record the archive hash, extracted member sizes and absent optionals."""
         payload = {
             "archive_sha256": sha256,
             "members": {name: path.stat().st_size for name, path in sorted(found.items())},
+            "absent": sorted(absent),
         }
         target = out_dir / MANIFEST_NAME
         tmp = target.with_name(f"{target.name}.{uuid.uuid4().hex}.tmp")
@@ -404,7 +421,10 @@ class SnapshotSource:
         ref = self._catalog.ref(snapshot_id)
         archive = self._downloader.download(ref, self._raw_dir)
         paths = self._extractor.extract(
-            archive.path, self._raw_dir / snapshot_id, archive_sha256=archive.sha256
+            archive.path,
+            self._raw_dir / snapshot_id,
+            optional=OPTIONAL_MEMBERS,
+            archive_sha256=archive.sha256,
         )
         return AcquiredSnapshot(
             snapshot_id, archive.path, archive.sha256, archive.size_bytes, paths, ref.archive_url

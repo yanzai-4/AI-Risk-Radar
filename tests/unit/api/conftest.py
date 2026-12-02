@@ -219,6 +219,7 @@ class FakeChat:
 
     sessions: dict[str, list[FakeMessage]] = field(default_factory=dict)
     deleted: set[str] = field(default_factory=set)
+    linked: dict[str, str | None] = field(default_factory=dict)
 
     def _require(self, session_id: str) -> list[FakeMessage]:
         """Return the messages of a live session or raise NotFoundError."""
@@ -226,9 +227,10 @@ class FakeChat:
             raise NotFoundError("chat session not found", details={"session_id": session_id})
         return self.sessions[session_id]
 
-    def create_session(self, title: str | None = None) -> str:
-        """Open a session."""
+    def create_session(self, title: str | None = None, assessment_id: str | None = None) -> str:
+        """Open a session, remembering the linked assessment."""
         session_id = uuid.uuid4().hex
+        self.linked[session_id] = assessment_id
         self.sessions[session_id] = []
         return session_id
 

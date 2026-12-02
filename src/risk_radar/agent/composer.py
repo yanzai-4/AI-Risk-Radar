@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from risk_radar.agent.context import ASSESSMENT_CONTEXT_TOOL
 from risk_radar.agent.prompts import EVIDENCE_LIMIT, build_answer_messages
 from risk_radar.agent.schemas import ChatAnswer, answer_schema_for
 from risk_radar.agent.tools import Evidence, ToolResult
@@ -109,7 +110,9 @@ class TemplateAnswerComposer:
         lines: list[str] = []
         mitigation_lines: list[str] = []
         for result in results:
-            if result.tool == "risk_statistics" and result.data:
+            if result.tool == ASSESSMENT_CONTEXT_TOOL and result.data.get("headline"):
+                lines.append(f"Your risk check: {result.data['headline']}")
+            elif result.tool == "risk_statistics" and result.data:
                 line = _statistics_line(result.data)
                 if line:
                     lines.append(line)

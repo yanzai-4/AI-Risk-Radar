@@ -32,3 +32,21 @@ def test_engine_hides_parameters_in_exception_text(sqlite_db: Database) -> None:
     with pytest.raises(DatabaseError) as info:
         _bad_query(sqlite_db)
     assert SECRET not in str(info.value.__cause__)
+
+
+def test_create_schema_adds_missing_nullable_column() -> None:
+    """An older table without chat_sessions.assessment_id gains the column; reruns are no-ops."""
+    from sqlalchemy import inspect, text
+
+    from risk_radar.db.session import Database
+
+    db = Database.sqlite()
+    db.create_schema()
+    with db.session() as s:
+        s.execute(text("ALTER TABLE chat_sessions DROP COLUMN assessment_id"))
+    db.create_schema()
+    db.create_schema()
+    with db.session() as s:
+        columns = {c["name"] for c in inspect(s.connection()).get_columns("chat_sessions")}
+    assert "assessment_id" in columns
+    db.dispose()

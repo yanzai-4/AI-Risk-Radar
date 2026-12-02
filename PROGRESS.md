@@ -4,9 +4,9 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：v0.1.9（Atlas：星图自动巡游，新增数据可视化）
-- **当前阶段**：M6 S6.1，等用户确认加强后的 Atlas 和默认配色
-- **下一步**：用户拍板后写实现计划，开始 S6.2（React）
+- **当前版本**：v0.2.0（前端所需的后端接口已补齐）
+- **当前阶段**：M6 S6.2：React 前端已经完成第一个能用的版本（web 0.1.0），下一步是打磨和安全审查
+- **下一步**：用 unslop、make-interfaces-feel-better、web-design-guidelines 三个工具逐页打磨，再做安全审查和模拟攻击测试，交付 web 1.0.0
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -32,8 +32,9 @@
 | S5.5a | MIT 缓解措施库：契约 | v0.1.3 | ✅ | 主线 |
 | S5.5b | MIT 缓解措施库：下载、清洗、导入和向量化 | v0.1.4 | ✅ | 子代理 MitigationIngestBuilder |
 | S5.5c | MIT 缓解措施库：推荐服务、评估、聊天工具、API | v0.1.5 | ✅ | 子代理 MitigationServiceBuilder + 主线（性能和真实 LLM 验证） |
-| S6.1 | 前端设计：PRODUCT.md、UX 计划、风格实验页（第一轮已否；第二轮选定 A Atlas 并加强） | v0.1.6–v0.1.8 | 🔄 等用户选定 | 主线 + 子代理（Fx*、Atlas/Radar/PipelineDirection） |
-| M6 | 前端实现（React） | v0.2.0 | ⏸ 等选定风格 | — |
+| S6.1 | 前端设计：PRODUCT.md、UX 计划、风格实验页（第一轮已否；第二轮选定 A Atlas 并加强；默认配色 Frost Teal） | v0.1.6–v0.1.9 | ✅ | 主线 + 子代理 |
+| S6.2 | React 前端（`frontend/`，前端版本号单独维护）：所有页面、聊天侧栏、首次加载进度、健康检测（后端断开时跳到离线页，恢复后自动回到原页面）、错误页；后端 v0.2.0 补齐所需接口 | web 0.1.0 / v0.2.0 | 🔄 打磨中 | 主线 + 子代理 |
+| S6.3 | 打磨（unslop、make-interfaces-feel-better、web-design-guidelines）、安全审查、模拟攻击测试 | web 1.0.0 | ⏳ | 主线 + 子代理 |
 
 ## 版本日志
 | 版本 | 日期 | 内容 |
@@ -62,6 +63,7 @@
 | v0.1.7 | 2026-12-01 | 风格实验页第二轮。用户对第一轮的意见是：没有科技感，不够高级，看不出数据在流动，也看不出和 AI、风险的关系，要求用动画来体现 AI、风险和数据。改动：新增动画库 `lib/fx/`，包括星图、雷达、数据流、AI 推理过程、事故流、知识图谱、风险场、最新事故条，全部使用真实数据，系统开启"减少动态效果"时只显示静止的完整画面，持续播放的动画都有暂停按钮；新增 `tools/build-incident-map.py`，从 Qdrant 读出 1,832 个事故的真实向量，用 t-SNE 降成二维做星图；新增深色"舞台"颜色角色（`--c-stage*`）；第一轮的 5 种风格换成 3 种：A Atlas（星图）、B Radar（雷达）、C Pipeline（数据流）；参考了 Embedding Atlas、Kaspersky Cybermap、Cloudflare Radar、MIT AI Risk、Linear 和 Stripe；首页的事故数统一为 API 实际返回的 1,832 个（快照里列出 1,834 个），人工标注数为 1,496 |
 | v0.1.8 | 2026-12-02 | 用户选定 A Atlas，放弃 B、C（代码留在 git 历史里）。从 C 合并进来流程轨道（每一页都有，评估时随 AI 推理逐步点亮，结果页上可以点击跳转，滚动时当前部分亮起），以及大尺寸知识图谱区（旁边列出最强的关联）；波纹等高线背景铺在星图和事故流下面，强度随最高风险分数变化。新增跨图联动：指向风险类型或事故时，星图、雷达、图谱、列表一起高亮。评估过程到结果页之间镜头连续（新增 galaxy 的 `landed` 选项）；新增 `fx-pause` 事件，叠在一起的动画可以共用一个暂停按钮；`lab.js` 支持每种风格自己设置评估过程持续多久（`workingMs`）。结果页实测每帧约 10 毫秒 |
 | v0.1.9 | 2026-12-02 | 按用户要求改为星图自动巡游：用户不能拖动或缩放星图，只能通过左侧面板控制。镜头会依次停在 8 个最相似的事故（显示事故卡片）、你的系统、前 3 种风险的区域，循环播放；指向某一种风险就飞到对应区域，"Now showing"可以点选当前停的位置。星图上新增 7 种风险的区域名称；提示框改成深色舞台样式；标签重叠时用引线错开。新增数据可视化：风险分数拆成两段（模型给的分数、相似事故的比例），依次填满；相似事故改成"年份 × 相似度"散点图，和星图、图谱联动；趋势页新增流线图和"年份 × 风险类型"热力图。图表滚动到眼前才播放入场动画 |
+| v0.2.0 | 2026-12-02 | 为前端补齐后端接口：新增 `GET /stats/overview`（事故数、报道数、已标注数、缓解措施数、快照和版本）；新增 `GET /analytics/incident-map`（用 Qdrant 里的事故向量做 t-SNE 星图，坐标 0 到 1，按数据版本缓存，多个请求同时来只算一次，实测第一次约 5 秒、之后约 4 毫秒；向量库不可用时返回 503 `map_unavailable` 并提示稍后重试）；风险排名带 `level`（分数 ≥ 0.25 为 high，≥ 0.12 为 elevated，其余 low，报告和 LLM 摘要也用同一套阈值）；`GET /incidents` 返回符合筛选条件的总数 `total`；公司显示名改用 AIID 原始实体名（从快照里的 `entities.bson` 读取，例如 OpenAI、IBM），已重新导入；聊天会话可以带 `assessment_id`，回答会参考这次检查的结论、主要风险和相似事故；CORS 默认允许 Vite 开发和预览地址，接口统一加 nosniff、no-referrer，JSON 不缓存。`init-db` 会自动补上新增的可空列。 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -96,4 +98,4 @@
 - ~~安全：用户在聊天里直接发过一次 OpenAI key~~：用户已换了新 key，并验证可用（`models.retrieve("gpt-6.2-sol")` 成功，`doctor` 显示 llm ok）。
 - 候选外部数据：MIT AI Risk Mitigation Database 已在 v0.1.3–v0.1.5 接入。其余几个以后再决定：MITRE ATLAS（Apache 2.0，AI 攻击技术和案例）；Anthropic Economic Index（CC BY）和 OpenAI Signals（AI 使用分布，只适合做背景图）。
 - 可选优化：格式重试时只把错误原因发回给模型，不再附上被拒绝的输出（v0.1.5 实测出现过一次模型在重试中输出乱码；改成 schema 枚举后这种重试已经很少发生）。
-- 待办（S6.2 和前端一起做，详见 `design/M6-UX-PLAN.md` 第 6 节）：`GET /stats/overview`；公司显示名改用 AIID 原始实体名（现在显示成 "Openai"）；风险等级 `level` 由后端给出；聊天会话可以带 `assessment_id`；事故列表返回总数（关键词、风险类型、年份、公司的筛选已经支持）；CORS 加上 Vite 开发地址。
+- ~~待办（S6.2 和前端一起做，详见 `design/M6-UX-PLAN.md` 第 6 节）：`GET /stats/overview`；公司显示名改用 AIID 原始实体名（现在显示成 "Openai"）；风险等级 `level` 由后端给出；聊天会话可以带 `assessment_id`；事故列表返回总数（关键词、风险类型、年份、公司的筛选已经支持）；CORS 加上 Vite 开发地址。~~：已在 v0.2.0 完成。

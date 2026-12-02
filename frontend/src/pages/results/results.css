@@ -1,0 +1,26 @@
+/* Results page (route /checks/:id): additions on top of the Atlas direction recipes. Prefix: results-. */
+.dir-atlas .results .at-res-stage, .dir-atlas .results-loading { overflow: clip; }
+.dir-atlas .results-loading { display: grid; place-items: center; }
+.dir-atlas .results-loading-in { width: min(360px, 80%); }
+.dir-atlas .results-skeleton { display: grid; gap: var(--s-4); padding: var(--s-8) 0; }
+.dir-atlas .results-map-state { position: absolute; z-index: 2; right: var(--s-6); bottom: var(--s-6); width: min(320px, 100% - 2 * var(--s-6)); display: grid; gap: var(--s-2); justify-items: start; }
+.dir-atlas .results-replay { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); overflow: auto; color: var(--c-stage-text); }
+.dir-atlas .results-dot { width: 8px; height: 8px; flex: none; margin-right: var(--s-2); border-radius: 50%; background: var(--d); }
+.dir-atlas .results-dom { display: inline-flex; align-items: center; }
+.dir-atlas .results-id { font-family: var(--f-mono); color: var(--c-text-muted); }
+.dir-atlas .at-inc .results-id { color: var(--c-accent); }
+.dir-atlas .results-changed { box-shadow: inset 2px 0 0 var(--c-accent); animation: mo-lit 1.2s var(--e-ui) 1; }
+.dir-atlas .results-evidence { display: grid; gap: var(--s-6); }
+.dir-atlas .results-actions-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); max-width: 760px; }
+.dir-atlas .results-actions-list li { display: grid; grid-template-columns: 16px 1fr; gap: var(--s-2); align-items: start; }
+.dir-atlas .results-actions-list .ic { width: 16px; height: 16px; margin-top: 2px; color: var(--c-accent); }
+.dir-atlas .results-inline-error { display: grid; gap: var(--s-2); justify-items: start; }
+.dir-atlas .results-checklist-head { margin-top: var(--s-4); }
+.dir-atlas .results-checklist > summary { list-style: none; display: inline-flex; gap: var(--s-2); cursor: pointer; }
+.dir-atlas .results-checklist > summary::-webkit-details-marker { display: none; }
+.dir-atlas .results-checklist-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--s-6); padding-top: var(--s-4); animation: mo-fade-in var(--m-base) var(--e-ui) both; }
+.dir-atlas .results-check { display: grid; grid-template-columns: auto 1fr; gap: var(--s-2); align-items: start; cursor: pointer; }
+.dir-atlas .results-check > span { display: grid; gap: 2px; }
+.dir-atlas .results-check input { margin-top: 3px; accent-color: var(--c-accent); }
+.dir-atlas .results .at-disclaimer { flex-wrap: wrap; justify-content: space-between; }
+.dir-atlas .results .at-actions-in .btn { flex: none; }

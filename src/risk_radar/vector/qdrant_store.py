@@ -281,6 +281,40 @@ class QdrantVectorStore:
         )
         return int(result.count)
 
+    def active_points(self, *, batch_size: int = 512) -> list[VectorPoint]:
+        """Return every non-deleted point with its vector and payload, ordered by id."""
+        if batch_size <= 0:
+            raise ValueError("batch_size must be > 0")
+        scroll_filter = self.build_filter(None)
+        points: list[VectorPoint] = []
+        offset: models.ExtendedPointId | None = None
+        with log_duration(_logger, "qdrant scroll vectors", collection=self._collection) as out:
+            while True:
+                records, offset = self._call(
+                    "scroll",
+                    lambda o=offset: self._client.scroll(
+                        self._collection,
+                        scroll_filter=scroll_filter,
+                        limit=batch_size,
+                        offset=o,
+                        with_payload=True,
+                        with_vectors=True,
+                    ),
+                )
+                points.extend(
+                    VectorPoint(
+                        point_id=int(r.id),
+                        vector=list(r.vector or ()),  # type: ignore[arg-type]
+                        payload=dict(r.payload or {}),
+                    )
+                    for r in records
+                )
+                if offset is None:
+                    break
+            out.update(points=len(points))
+        points.sort(key=lambda p: p.point_id)
+        return points
+
     def health(self) -> None:
         """Raise VectorStoreError if the store is unreachable."""
         self._call("get_collections", self._client.get_collections)

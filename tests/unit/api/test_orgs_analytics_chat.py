@@ -104,7 +104,11 @@ def test_active_model_404_without_training(empty_client: TestClient, check_error
 
 def test_empty_database_lists_nothing(empty_client: TestClient) -> None:
     """Before ingestion the incident list and analytics are empty."""
-    assert empty_client.get(f"{API}/incidents").json() == {"items": [], "next_cursor": None}
+    assert empty_client.get(f"{API}/incidents").json() == {
+        "items": [],
+        "next_cursor": None,
+        "total": 0,
+    }
     trend = empty_client.get(f"{API}/analytics/trend").json()
     assert trend["rows"] == []
     assert trend["total"] == 0

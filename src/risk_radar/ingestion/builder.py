@@ -19,6 +19,7 @@ from risk_radar.ingestion.cleaning import (
     IncidentReportLinker,
     ReportCleaner,
 )
+from risk_radar.ingestion.entities import ENTITIES_MEMBER, read_entity_names
 from risk_radar.ingestion.readers import AiidCsvReader
 from risk_radar.ingestion.schema import (
     CLASSIFICATIONS,
@@ -102,7 +103,10 @@ class CleanSnapshotBuilder:
         )
         duplicates = self._duplicates.clean(raw_dups, quality)
         incidents = self._incidents.clean(raw_incidents, raw_mit, duplicates, quality)
-        organizations, entities = self._entities.clean(incidents, quality)
+        names = read_entity_names(paths[ENTITIES_MEMBER]) if ENTITIES_MEMBER in paths else None
+        if names is None:
+            _logger.warning("entities dump missing; organization names derived from slugs")
+        organizations, entities = self._entities.clean(incidents, quality, names)
         reports = self._reports.clean(raw_reports, quality)
         links = self._links.clean(incidents, reports, quality)
         counts = links.groupby("incident_id").size()

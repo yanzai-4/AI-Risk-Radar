@@ -60,6 +60,14 @@ budget) separate from `tool_data` (3000 chars), so large tool data never truncat
 "No results" (unknown incident or organization, graph `NotFoundError`, no hits) is an empty `ToolResult`, never an exception. Adding a tool
 means implementing `Tool` and passing it to `ToolRegistry`; the plan schema, prompt and validation follow (OCP).
 
+## Assessment context
+`ChatService.create_session(title, assessment_id=None)` validates the id as a UUID (`InputValidationError`), checks
+it exists (`NotFoundError`) and stores it on the session. Each `send` of such a session loads the stored result and
+builds `assessment_context(result)` (`context.py`): a `ToolResult` named `assessment_context` with the description,
+summary headline, top 3 risks with levels, recommended actions and the top 5 matched incidents as evidence. The
+agent shows it to the planner as a leading `context` turn and puts it first in the composer's results, so matched
+incidents can be cited; the template answer starts with "Your risk check: <headline>".
+
 ## Persistence
 `send` validates the message, verifies the session and loads the last `history_turns` messages in a short unit of
 work, runs the agent outside any transaction, then stores the user message and the assistant message (mode,
@@ -73,4 +81,4 @@ agent raises, nothing is persisted and the error propagates, so no orphan user t
 - `delete_session` soft-deletes the session and its messages; nothing is physically deleted.
 - Database errors propagate unchanged.
 
-Last updated: v0.1.5
+Last updated: v0.2.0

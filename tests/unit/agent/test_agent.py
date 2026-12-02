@@ -315,12 +315,12 @@ class _BrokenAgent:
         self.fail = True
         self.histories: list[list[dict]] = []
 
-    def respond(self, question, history=()):
+    def respond(self, question, history=(), context=None):
         """Record history, then fail or delegate."""
         self.histories.append(list(history))
         if self.fail:
             raise RiskRadarError("database down")
-        return self._inner.respond(question, history)
+        return self._inner.respond(question, history, context)
 
 
 def test_agent_failure_persists_nothing(fakes, executor, sqlite_db) -> None:
@@ -429,3 +429,83 @@ def test_llm_prompt_keeps_mitigations_despite_large_tool_data(fakes) -> None:
     entries = json.loads(payload["mitigations"])
     assert entries == [{"mitigation_id": "M1", "name": "Red teaming", "source": "Smith 2024"}]
     assert "mitigation_search" not in payload["tool_data"]
+
+
+def _stored_assessment(sqlite_db, assessment_id: str) -> None:
+    """Persist a minimal assessment that matched incidents 3 and 4."""
+    from datetime import UTC, datetime
+
+    from risk_radar.db.unit_of_work import UnitOfWork
+    from risk_radar.domain.models import IncidentSummary, SimilarIncident
+    from risk_radar.services.assessment import AssessmentResult
+    from risk_radar.services.models import AssessmentRequest, RankedRisk
+    from risk_radar.services.summary import AssessmentSummary, KeyRisk
+
+    domain = "4. Malicious Actors & Misuse"
+    result = AssessmentResult(
+        assessment_id=assessment_id,
+        created_at=datetime(2026, 12, 1, tzinfo=UTC),
+        input_hash="h",
+        request=AssessmentRequest(description="voice cloning app"),
+        similar_incidents=tuple(
+            SimilarIncident(IncidentSummary(i, f"Incident {i}", None, 2024, None), 0.9 - i / 10)
+            for i in (3, 4)
+        ),
+        ranked_risks=(
+            RankedRisk(domain=domain, score=0.4, classifier_probability=None, neighbour_share=0.4),
+        ),
+        subdomains=(),
+        checklist=(),
+        summary=AssessmentSummary(
+            headline="Misuse for fraud is the top risk",
+            key_risks=[KeyRisk(risk_domain=domain, rationale="r", cited_incident_ids=[3])],
+            recommended_actions=["Add consent checks"],
+        ),
+        mode=AnswerMode.OFFLINE,
+        warnings=(),
+        data_version="v",
+        model_version=None,
+    )
+    with UnitOfWork(sqlite_db) as uow:
+        uow.assessments.save(
+            assessment_id=assessment_id,
+            input_hash="h",
+            input_text="voice cloning app",
+            parameters={},
+            result=result.to_dict(),
+            data_version="v",
+            model_version=None,
+            mode="offline",
+        )
+
+
+def test_session_with_assessment_uses_it_as_context(fakes, executor, sqlite_db) -> None:
+    """A linked check reaches the agent: its headline and matches appear in the answer."""
+    from risk_radar.agent.context import ASSESSMENT_CONTEXT_TOOL
+
+    registry = _search_registry(fakes)
+    inner = _agent(
+        registry, HeuristicPlanner(registry, max_actions=3), TemplateAnswerComposer(), executor
+    )
+    recorder = _BrokenAgent(inner)
+    recorder.fail = False
+    service = ChatService(sqlite_db, recorder, history_turns=4)
+    assessment_id = "6f1c1d4e-1b7e-4a39-9d2a-0d3c0b3f5a10"
+    _stored_assessment(sqlite_db, assessment_id)
+    session_id = service.create_session(assessment_id=assessment_id.upper())
+    turn = service.send(session_id, "what should I fix first?")
+    assert "Your risk check: Misuse for fraud is the top risk" in turn.answer
+    sources = {e.incident_id: e.source for e in turn.evidence}
+    assert {3, 4} <= set(sources)
+    plain = ChatService(sqlite_db, recorder, history_turns=4)
+    other = plain.send(plain.create_session(), "what should I fix first?")
+    assert "Your risk check" not in other.answer
+    assert ASSESSMENT_CONTEXT_TOOL not in {e.source for e in other.evidence}
+
+
+def test_session_assessment_id_validated(chat: ChatService) -> None:
+    """Non-UUID ids are a validation error; unknown UUIDs are not found."""
+    with pytest.raises(InputValidationError):
+        chat.create_session(assessment_id="not-a-uuid")
+    with pytest.raises(NotFoundError):
+        chat.create_session(assessment_id="00000000-0000-0000-0000-000000000000")

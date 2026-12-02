@@ -1,0 +1,88 @@
+/* Color library. Every color in the product comes from these roles; nothing else may hard-code a color.
+   The product ships one palette: Frost Teal (data-palette="frost" on <html>). Sources are credited in CREDITS.md.
+
+   RESERVED: --c-critical is the one warning color. It marks high risk, errors and destructive actions only.
+   It never appears in data series, brand marks, links, hovers, selection or decoration. Every use pairs it
+   with an icon and words, so color is never the only signal. --c-caution, --c-success and --c-info are also
+   status-only. */
+
+:root {
+  /* Status, light defaults (overridden by dark palettes). */
+  --c-success: #1a7f4b;
+  --c-caution: #a35a00;
+  --c-critical: #d92d20; /* RESERVED warning color */
+  --c-critical-ink: #ffffff;
+
+  /* Seven data series, one per MIT risk domain (no red, no violet). */
+  --c-series-1: #2563eb;
+  --c-series-2: #0b7a70;
+  --c-series-3: #8f6700;
+  --c-series-4: #617016;
+  --c-series-5: #b0478a;
+  --c-series-6: #4b6584;
+  --c-series-7: #8a5a3c;
+}
+
+/* Shared derived roles: tints are mixed from the palette so every palette stays consistent. */
+[data-palette] {
+  --c-accent-hover: color-mix(in oklab, var(--c-accent) 86%, var(--c-text));
+  --c-accent-soft: color-mix(in oklab, var(--c-accent) 12%, var(--c-surface));
+  --c-accent-line: color-mix(in oklab, var(--c-accent) 40%, var(--c-surface));
+  --c-focus: color-mix(in oklab, var(--c-accent) 70%, var(--c-surface));
+  --c-info: var(--c-accent);
+  --c-info-soft: var(--c-accent-soft);
+  --c-success-soft: color-mix(in oklab, var(--c-success) 12%, var(--c-surface));
+  --c-caution-soft: color-mix(in oklab, var(--c-caution) 14%, var(--c-surface));
+  --c-critical-soft: color-mix(in oklab, var(--c-critical) 11%, var(--c-surface));
+  /* Status colors as small text on their soft tints (AA 4.5:1): darkened toward the text color. */
+  --c-critical-text: color-mix(in oklab, var(--c-critical) 80%, var(--c-text));
+  --c-caution-text: color-mix(in oklab, var(--c-caution) 75%, var(--c-text));
+  --c-success-text: color-mix(in oklab, var(--c-success) 80%, var(--c-text));
+  --c-hover: color-mix(in oklab, var(--c-text) 5%, transparent);
+  --c-press: color-mix(in oklab, var(--c-text) 9%, transparent);
+  --c-grid: color-mix(in oklab, var(--c-text) 9%, var(--c-surface));
+  --c-skeleton: color-mix(in oklab, var(--c-text) 7%, var(--c-surface));
+  --c-scrim: color-mix(in oklab, var(--c-bg) 55%, transparent);
+  /* Committed shell color (header band, board header rows): dark ink on light palettes, a raised surface on dark ones. */
+  --c-shell: var(--c-surface-inverse);
+  --c-shell-text: var(--c-text-inverse);
+  --c-shell-muted: color-mix(in oklab, var(--c-text-inverse) 70%, var(--c-surface-inverse));
+  --c-shadow: color-mix(in oklab, var(--c-text) 10%, transparent);
+  /* Stage: the dark, animated data area (star map, radar, flows) used on every palette, light ones included.
+     Deep ink tinted by the accent, bright series and a glow; the reserved critical red stays the only red. */
+  --c-stage: color-mix(in oklab, var(--c-accent) 12%, #060a13);
+  --c-stage-2: color-mix(in oklab, var(--c-accent) 16%, #0c1220);
+  --c-stage-text: #eef2f8;
+  --c-stage-muted: #9ba7bb;
+  --c-stage-line: rgb(255 255 255 / 0.09);
+  --c-glow: color-mix(in oklab, var(--c-accent) 50%, #ffffff);
+  --c-stage-critical: #ff5a4e;
+  --c-stage-caution: #f0a23b;
+  --c-stage-series-1: #6fa8ff;
+  --c-stage-series-2: #3ccfbe;
+  --c-stage-series-3: #e6b84a;
+  --c-stage-series-4: #a9bd5a;
+  --c-stage-series-5: #e68bc0;
+  --c-stage-series-6: #9db2cf;
+  --c-stage-series-7: #c99a78;
+  --c-stage-unlabeled: #5b6577;
+  color-scheme: var(--c-scheme);
+}
+
+/* ---------- Light palettes ---------- */
+
+/* Frost Teal: taste-skill "cool-white-slate". */
+[data-palette="frost"] {
+  --c-scheme: light;
+  --c-bg: #f7f9fa;
+  --c-surface: #ffffff;
+  --c-surface-2: #ecf0f2;
+  --c-surface-inverse: #1f3038;
+  --c-text: #1f3038;
+  --c-text-muted: #5d6b72;
+  --c-text-inverse: #f7f9fa;
+  --c-border: #d5dde1;
+  --c-border-strong: #8a979e;
+  --c-accent: #0d7480;
+  --c-accent-ink: #ffffff;
+}

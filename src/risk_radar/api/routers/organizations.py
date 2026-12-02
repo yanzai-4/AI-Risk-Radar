@@ -7,8 +7,14 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from risk_radar.api.deps import ContainerDep, SlugPath, annotate, limit_query
-from risk_radar.api.schemas import OrganizationListOut, OrganizationOut, OrganizationProfileOut
+from risk_radar.api.schemas import (
+    OrganizationListOut,
+    OrganizationNamesOut,
+    OrganizationOut,
+    OrganizationProfileOut,
+)
 from risk_radar.core.config import ApiSettings
+from risk_radar.services.organizations import MAX_NAME_SLUGS
 
 
 def build_router(api: ApiSettings) -> APIRouter:
@@ -25,6 +31,17 @@ def build_router(api: ApiSettings) -> APIRouter:
         """Return canonical organizations whose slug or name starts with `prefix`."""
         refs = container.organizations.search(prefix, limit=limit)
         return OrganizationListOut(items=[OrganizationOut.of(r) for r in refs])
+
+    @router.get("/names", response_model=OrganizationNamesOut)
+    def organization_names(
+        container: ContainerDep,
+        slug: Annotated[
+            list[Annotated[str, Query(min_length=1, max_length=200)]],
+            Query(max_length=MAX_NAME_SLUGS),
+        ],
+    ) -> OrganizationNamesOut:
+        """Return display names of up to 100 repeatable `slug` values; unknown slugs omitted."""
+        return OrganizationNamesOut(names=container.organizations.names(slug))
 
     @router.get("/{slug}", response_model=OrganizationProfileOut)
     def get_organization(slug: SlugPath, container: ContainerDep) -> OrganizationProfileOut:

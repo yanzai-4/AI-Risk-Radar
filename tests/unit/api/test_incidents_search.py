@@ -48,9 +48,9 @@ def test_list_filters_by_year_and_organization(client: TestClient) -> None:
 
 
 def test_list_empty_result(client: TestClient) -> None:
-    """A filter matching nothing returns an empty page without a cursor."""
+    """A filter matching nothing returns an empty page without a cursor and total 0."""
     body = client.get(f"{API}/incidents", params={"year_from": 1950, "year_to": 1951}).json()
-    assert body == {"items": [], "next_cursor": None}
+    assert body == {"items": [], "next_cursor": None, "total": 0}
 
 
 def test_list_rejects_invalid_parameters(client: TestClient, check_error: Any) -> None:

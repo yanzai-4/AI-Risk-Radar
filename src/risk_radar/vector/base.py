@@ -94,6 +94,10 @@ class VectorStore(Protocol):
         """Return the number of points."""
         ...
 
+    def active_points(self, *, batch_size: int = 512) -> list[VectorPoint]:
+        """Return every non-deleted point with its vector and payload, ordered by id."""
+        ...
+
     def health(self) -> None:
         """Raise VectorStoreError if the store is unreachable."""
         ...

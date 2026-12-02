@@ -1,0 +1,25 @@
+/* Shared explore pieces (companies + library): risk badge, org chips, lists, load-more, map layer. */
+.explore-row { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.explore-stack { display: grid; gap: var(--s-4); }
+.explore-stack-sm { display: grid; gap: var(--s-2); }
+.explore-risk { display: inline-flex; align-items: center; gap: var(--s-2); white-space: nowrap; }
+.explore-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--d); flex: none; }
+.explore-src {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 999px;
+  border: 1px solid var(--c-border); color: var(--c-text-muted);
+}
+.explore-src[data-src="human"] { color: var(--c-success-text); border-color: var(--c-success); }
+.explore-src:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.explore-orgs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-1); align-items: center; }
+.explore-org { text-decoration: none; color: inherit; }
+.explore-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
+.explore-linkbtn {
+  all: unset; cursor: pointer; display: block; padding: var(--s-1) var(--s-2); border-radius: 6px;
+  transition: background var(--m-fast) var(--e-ui);
+}
+.explore-linkbtn:hover { background: var(--c-hover); }
+.explore-linkbtn:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }
+.explore-clamp { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.explore-more { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) 0; flex-wrap: wrap; }
+.explore-notfound { padding: var(--s-8) 0; }
+

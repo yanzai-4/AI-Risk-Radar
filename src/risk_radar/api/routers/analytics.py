@@ -2,15 +2,23 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query
 
 from risk_radar.api.deps import ContainerDep, RiskDomainsQuery, SlugPath, YearQuery
-from risk_radar.api.schemas import AnalyticsOut
+from risk_radar.api.errors import error_response
+from risk_radar.api.schemas import AnalyticsOut, IncidentMapOut
 from risk_radar.core.config import ApiSettings
+from risk_radar.core.errors import ExternalServiceError, OperationTimeoutError
+from risk_radar.core.logging import get_logger, kv
 from risk_radar.domain.enums import EntityRole, Granularity
 from risk_radar.services.analytics import AnalyticsTable
+
+_logger = get_logger(__name__)
+
+MAP_UNAVAILABLE = "map_unavailable"
+MAP_RETRY_AFTER_SECONDS = 10
 
 
 def to_out(table: AnalyticsTable) -> AnalyticsOut:
@@ -91,5 +99,27 @@ def build_router(api: ApiSettings) -> APIRouter:
     def organization_timeline(slug: SlugPath, container: ContainerDep) -> AnalyticsOut:
         """Return the incidents of one organization by date."""
         return to_out(container.analytics.organization_timeline(slug))
+
+    @router.get(
+        "/incident-map",
+        response_model=IncidentMapOut,
+        responses={503: {"description": "map_unavailable: vector store down or map building"}},
+    )
+    def incident_map(container: ContainerDep) -> Any:
+        """Return the 2D t-SNE map of every active incident (first build takes seconds)."""
+        try:
+            return IncidentMapOut.of(container.incident_map.get())
+        except (ExternalServiceError, OperationTimeoutError) as exc:
+            _logger.warning(
+                "incident map unavailable", extra=kv(code=exc.code.value, reason=exc.message)
+            )
+            response = error_response(
+                503,
+                MAP_UNAVAILABLE,
+                "incident map is unavailable right now; retry shortly",
+                {"retry_after_seconds": MAP_RETRY_AFTER_SECONDS, "reason": exc.code.value},
+            )
+            response.headers["Retry-After"] = str(MAP_RETRY_AFTER_SECONDS)
+            return response
 
     return router

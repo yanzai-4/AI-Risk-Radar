@@ -20,8 +20,12 @@ frames (contract in `schema.py`, owned by the main thread).
     `out_dir/.extract-manifest.json` (`archive_sha256`, member sizes) atomically and, on later calls,
     returns immediately without opening the archive when hash and all file sizes still match;
     a corrupt or stale manifest logs WARNING and triggers a full extraction.
+  - `extract(..., optional=OPTIONAL_MEMBERS)` also extracts `entities.bson` when present; an absent optional member
+    logs WARNING and is recorded under `absent` in the manifest (still a manifest hit later).
   - `SnapshotSource(catalog, downloader, extractor, raw_dir).acquire(id)` → `AcquiredSnapshot`,
     CSVs land in `raw_dir/<id>/`; passes the archive hash to the extractor and exposes `archive_url`.
+- `entities.py` — `read_entity_names(path)`: minimal BSON reader of the Mongo `entities` dump →
+  `{normalised entity_id: original name}` (e.g. `openai` → `OpenAI`); corrupt data → `DataQualityError`.
 - `readers.py` — `AiidCsvReader`: one method per file, all cells as `string` (blank → NA),
   required-column check; `reports(path, chunksize=2000)` reads only the used columns (never `text`).
 - `aliases.py` + `aliases.yaml` — `AliasResolver`: one-hop slug → canonical slug map
@@ -49,7 +53,8 @@ frames (contract in `schema.py`, owned by the main thread).
   (`malformed_entity_list`); anything else drops that cell (`unparseable_entity_list`); slugs are
   stripped + lower-cased, blank slugs dropped (`empty_slug`); links use canonical slugs and are
   de-duplicated per (incident, slug, role) (`duplicate_key`). `organizations` has one row per raw
-  slug plus every alias target, `display_name` = title-cased words, `canonical_slug` = alias target.
+  slug plus every alias target, `display_name` = original AIID entity name
+  from `entities.bson` (fallback: title-cased words, with a WARNING when the dump is missing), `canonical_slug` = alias target.
 - reports: missing/non-integer number (`missing_report_number`) and missing URL (`missing_url`)
   are dropped; duplicate numbers keep last; blank title falls back to the URL (`title_from_url`);
   blank `source_domain` derived from the URL host, lower-cased without `www.`
@@ -73,4 +78,4 @@ frames (contract in `schema.py`, owned by the main thread).
 - Bad snapshot id → `InputValidationError`; unreadable alias file → `ConfigurationError`.
 - Missing CSV columns, missing/corrupt archive members, missing CSV paths → `DataQualityError`.
 
-Last updated: v0.0.10
+Last updated: v0.2.0

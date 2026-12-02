@@ -75,8 +75,9 @@ the evidence comes to you. Every risk claim traces back to a cited incident or m
 
 ## Evidence on Hand
 
-- AIID snapshot `backup-20261123100712`: 1,834 incidents listed, 1,832 served by the API (active); 8,191 reports;
-  1,496 active incidents carry people-made MIT risk labels.
+- AIID snapshot `backup-20261123100712`: 1,834 incidents listed, 1,832 served by the API (active); 8,191 raw report
+  records, 7,379 after cleaning (the figure the UI shows, from `/stats/overview`); 1,496 active incidents carry
+  people-made MIT risk labels.
 - MIT AI Risk Mitigation Repository (data version 2026-10-08): 2,124 mitigations after cleaning.
 - Risk classifier (TF-IDF + logistic regression): macro-F1 0.609 on the seven MIT domains.
 - Real assessment outputs can be produced from the running API for any demo description.

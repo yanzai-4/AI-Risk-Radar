@@ -1,0 +1,8 @@
+/* Design entry: the fixed libraries, then the Atlas direction, then app-shell pieces. Import once in main.tsx. */
+@import "./colors.css";
+@import "./type.css";
+@import "./motion.css";
+@import "./components.css";
+@import "./fx.css";
+@import "./atlas.css";
+@import "./app.css";

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, aliased
 
@@ -71,6 +73,16 @@ class OrganizationRepository:
             .limit(limit)
         )
         return [OrganizationRef(slug, name) for slug, name in self._s.execute(stmt)]
+
+    def names(self, slugs: Sequence[str]) -> dict[str, str]:
+        """Return `{slug: display_name}` for the live organizations among `slugs` (one query)."""
+        wanted = sorted({s for s in slugs if s})
+        if not wanted:
+            return {}
+        stmt = select(Organization.slug, Organization.display_name).where(
+            Organization.slug.in_(wanted), Organization.is_deleted.is_(False)
+        )
+        return {str(slug): str(name) for slug, name in self._s.execute(stmt).tuples()}
 
     def _canonical(self, slug: str) -> Organization:
         """Return the canonical organization for a slug or alias; NotFoundError if unknown."""

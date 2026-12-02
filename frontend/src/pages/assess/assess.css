@@ -1,0 +1,21 @@
+/* Assess page (route /): additions on top of the Atlas direction recipes. Prefix: assess-. */
+.dir-atlas .assess-hero { position: relative; overflow: clip; }
+.dir-atlas .assess-hero .at-card .field { position: relative; }
+.dir-atlas .assess-hero .at-card .textarea { min-height: 112px; }
+.dir-atlas .assess-shortcut { color: var(--c-text-muted); }
+.dir-atlas .assess-failed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.dir-atlas .assess-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4); padding-bottom: var(--s-6); }
+.dir-atlas .assess-dialog-actions { display: flex; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-4); }
+@media (max-width: 900px) { .dir-atlas .assess-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Working state: the reasoning console fills the dark panel, progress and cancel at its foot */
+.dir-atlas .assess-working { display: none; flex-direction: column; gap: var(--s-3); padding: var(--s-4); overflow: auto; color: var(--c-stage-text); }
+.dir-atlas .assess-hero.is-working .assess-working { display: flex; }
+.dir-atlas .assess-hero.is-working .at-hero-center { pointer-events: none; }
+.dir-atlas .assess-working-foot { display: grid; gap: var(--s-2); justify-items: start; margin-top: auto; }
+.dir-atlas .assess-working-foot .rr-progress { width: 100%; }
+.dir-atlas .assess-slow { color: var(--c-stage-muted); animation: mo-fade-in var(--m-panel) var(--e-ui) both; }
+.dir-atlas .assess-working .btn-quiet { color: var(--c-stage-muted); }
+.dir-atlas .assess-working .btn-quiet:hover { color: var(--c-stage-text); background: var(--c-stage); }
+
+@media (max-width: 640px) { .dir-atlas .assess-hero .at-field { opacity: 0.95; } }

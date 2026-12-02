@@ -41,6 +41,10 @@ MySQL system of record (SQLite in unit tests): schema, audit trail, bulk snapsho
 - "Active" incidents are not soft-deleted and not duplicates (`canonical_incident_id IS NULL`); search, vector rows and
   frames only return active incidents. Risk labels prefer the human MIT domain, else the active model's prediction.
 - Organization slugs are reported as canonical slugs; aliases resolve to their canonical organization.
+- `IncidentRepository.count(...)` uses the same conditions as `search` (without cursor); `overview_counts()` returns
+  active / human-labelled incidents and live reports. `ChatSession.assessment_id` (nullable) links a chat to a check.
+- `Database.create_schema()` also adds nullable model columns missing from existing tables (`ALTER TABLE ... ADD
+  COLUMN`, WARNING per column), so additive upgrades need only `risk-radar init-db`.
 - Queries are parameterised, paginate by keyset (`incident_id < cursor`, newest first), chunk `IN` lists to 1000 ids
   and batch lookups to avoid N+1 queries.
 
@@ -51,4 +55,4 @@ MySQL system of record (SQLite in unit tests): schema, audit trail, bulk snapsho
 - `IngestionLockedError` when an advisory lock is held; `ConfigurationError` for unsupported dialects or models;
   `DataQualityError` for records that do not fit the table; `DatabaseError` wraps SQLAlchemy failures.
 
-Last updated: v0.1.4
+Last updated: v0.2.0

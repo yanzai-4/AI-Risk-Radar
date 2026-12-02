@@ -8,7 +8,8 @@ HTTP API (FastAPI), composition root and command line.
 - Components: `cache`, `db` (audit hooks installed), `embedder`, `qdrant_client`, `vector_store` (collection per
   model/dimension), `neo4j_driver`, `graph_store`, `llm`, `model_registry`, `model_holder` (refreshed from the registry
   on first access), `versions`, `checklists`, `incidents`, `search`, `assessments`, `report_exporter`,
-  `organizations`, `analytics`, `mitigation_vector_store` (own collection
+  `organizations`, `analytics`, `stats`, `incident_map` (+ `incident_map_executor`, one thread, prefix
+  `incident-map`; requests wait at most `INCIDENT_MAP_WAIT_SECONDS` = 60 s), `mitigation_vector_store` (own collection
   `collection_name_for(settings.mitigation.collection_prefix, model, dim)`), `mitigation_service` (also injected into
   `assessments` and the chat tools), `agent_executor` (bounded `ThreadPoolExecutor`, prefix `agent-tool`), `chat_service`
   (`risk_radar.agent.factory.build_chat_service`, imported lazily), `http_client`, `pipeline` (eight stages: the six AIID stages, then `load_mitigations`
@@ -25,7 +26,7 @@ HTTP API (FastAPI), composition root and command line.
 - `close()` runs the owned closers in reverse creation order, each guarded (WARNING on failure); later access raises
   `ConfigurationError`.
 - `notify_data_changed()` (the pipeline's `on_data_changed`) invalidates the data version and the data-dependent cache
-  namespaces (`DATA_NAMESPACES`, including `mitigations`).
+  namespaces (`DATA_NAMESPACES`, including `mitigations`, `incident_count`, `stats_overview`, `incident_map`).
 - `readiness()` → `ReadinessReport(checks, active_model_version, data_version)`; each check is `ok`,
   `error: <code>`, or `disabled` (LLM without key). `ready` is true when MySQL is reachable.
 
@@ -34,7 +35,12 @@ HTTP API (FastAPI), composition root and command line.
   "AI Risk Radar API", version `risk_radar.__version__`. Routes under `/api/v1`, all sync endpoints.
 - `middleware.py`: `X-Request-ID` (validated `^[A-Za-z0-9._-]{1,64}$`, else generated, always echoed), binds
   `request_id` and `actor="api"`, access log INFO (WARNING for 4xx/5xx) with duration; converts unexpected exceptions
-  to the generic 500. CORS only for `settings.api.cors_origins`.
+  to the generic 500. CORS only for `settings.api.cors_origins` (default: Vite dev `http://127.0.0.1:5173`,
+  `http://localhost:5173`, preview `http://127.0.0.1:4173`; methods GET/POST/DELETE, headers `Content-Type`,
+  `X-Request-ID`, exposes `X-Request-ID`). `SecurityHeadersMiddleware` (pure ASGI, outermost) adds
+  `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer` to every response and
+  `Cache-Control: no-store` to JSON responses. `Cross-Origin-Resource-Policy` is deliberately not sent (the web
+  app runs on another origin).
 - `errors.py`: envelope `{"error": {"code", "message", "details", "request_id"}}`. `RiskRadarError` → its
   `http_status` (5xx responses drop `details`, which stay in the logs); request validation → 400
   `validation_error` with `details.errors[{loc,msg,type}]`; unknown route → 404 `not_found`; anything else → 500
@@ -42,7 +48,9 @@ HTTP API (FastAPI), composition root and command line.
 - `schemas.py`: response models built from service results via attributes; settings-bound request bodies
   (`build_request_models(api)`) document `max_text_chars` and `max_k` in OpenAPI. Query limits (`max_page_size`,
   `max_k`) are bound per app with `deps.annotate`.
-- Routes: `GET /health`, `GET /ready` (503 when MySQL is down); `GET /incidents`, `/incidents/{id}`,
+- Routes: `GET /health`, `GET /ready` (503 when MySQL is down); `GET /stats/overview` (`incidents`, `reports`,
+  `labeled_incidents`, `mitigations`, `snapshot_id`, `snapshot_date`, `model_version`, `data_version`);
+  `GET /incidents` (page + `total` for the same filters), `/incidents/{id}`,
   `/incidents/{id}/history`, `/incidents/{id}/related` (graph hits hydrated from MySQL, inactive ids dropped;
   empty + warning when the graph is down);
   `POST /search/similar`; `GET /mitigations?risk_domain=&actor=&query=&cursor=&limit=` (repeatable
@@ -51,7 +59,11 @@ HTTP API (FastAPI), composition root and command line.
   (`text/markdown`); `GET /organizations?prefix`, `/organizations/{slug}`; `GET /analytics/trend`,
   `/analytics/top-organizations`, `/analytics/risk-distribution`, `/analytics/label-coverage`,
   `/analytics/organizations/{slug}/timeline` (`columns`, `rows`, `total`, `partial_period_end`);
-  `GET /models/active` (404 without a model); `POST /chat/sessions` (201), `GET|POST
+  `GET /analytics/incident-map` (`method`, `columns` = id/x/y/domain/year/title, `rows`, `data_version`; 503
+  `map_unavailable` with `details.retry_after_seconds` and `Retry-After` when the vector store is down or the first
+  build is still running);
+  `GET /models/active` (404 without a model); `POST /chat/sessions` (201; optional `assessment_id` UUID, 400 when
+  malformed, 404 when unknown), `GET|POST
   /chat/sessions/{id}/messages`, `DELETE /chat/sessions/{id}` (204, soft delete). No ingestion endpoint.
 
 ## CLI — `risk-radar` (`risk_radar/cli.py`)
@@ -59,4 +71,4 @@ HTTP API (FastAPI), composition root and command line.
 [--reload]` (uvicorn with the `create_app` factory), `doctor` (same checks as `/ready`). Exit codes: 0 success,
 1 domain error (message on stderr, details logged), 2 usage error. The container is always closed.
 
-Last updated: v0.1.5
+Last updated: v0.2.0

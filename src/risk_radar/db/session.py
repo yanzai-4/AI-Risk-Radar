@@ -5,11 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
-from sqlalchemy import URL, Engine, create_engine, event, text
+from sqlalchemy import URL, Engine, create_engine, event, inspect, text
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.orm.exc import StaleDataError
 from sqlalchemy.pool import StaticPool
+from sqlalchemy.schema import CreateColumn
 
 from risk_radar.core.config import MySQLSettings
 from risk_radar.core.errors import ConflictError, DatabaseError, RiskRadarError
@@ -146,15 +147,37 @@ class Database:
             session.close()
 
     def create_schema(self) -> None:
-        """Create all tables and indexes that do not exist yet (idempotent)."""
+        """Create missing tables/indexes and add missing nullable columns (idempotent)."""
         try:
             Base.metadata.create_all(self._engine, checkfirst=True)
+            added = self._add_missing_columns()
         except SQLAlchemyError as exc:
             raise DatabaseError("schema creation failed", details=db_error_details(exc)) from exc
         _logger.info(
             "database schema ensured",
-            extra=kv(dialect=self.dialect_name, tables=len(Base.metadata.tables)),
+            extra=kv(
+                dialect=self.dialect_name, tables=len(Base.metadata.tables), columns_added=added
+            ),
         )
+
+    def _add_missing_columns(self) -> list[str]:
+        """Add nullable model columns that existing tables lack (additive upgrades only)."""
+        added: list[str] = []
+        with self._engine.begin() as conn:
+            inspector = inspect(conn)
+            for table in Base.metadata.sorted_tables:
+                present = {c["name"] for c in inspector.get_columns(table.name)}
+                for column in table.columns:
+                    if column.name in present or not column.nullable:
+                        continue
+                    ddl = CreateColumn(column).compile(dialect=conn.dialect)
+                    conn.execute(text(f"ALTER TABLE {table.name} ADD COLUMN {ddl}"))
+                    added.append(f"{table.name}.{column.name}")
+                    _logger.warning(
+                        "schema upgraded: column added",
+                        extra=kv(table=table.name, column=column.name),
+                    )
+        return added
 
     def ping(self) -> None:
         """Run `SELECT 1`; raise DatabaseError when the database is unreachable."""
