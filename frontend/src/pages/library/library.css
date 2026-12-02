@@ -57,3 +57,15 @@
   .library-field { flex: 1 1 40%; }
 }
 .library-filters + div .rr-table-wrap { overflow-x: auto; }
+
+/* Quiet id, row hover with accent edge, colored fix cards. */
+.library-id { font: var(--w-regular) var(--t-xs) / 1 var(--f-mono); font-variant-numeric: tabular-nums; color: var(--c-text-muted); }
+.library-filters + div .table tbody tr { box-shadow: inset 2px 0 0 transparent; transition: background-color var(--m-base) var(--e-ui), box-shadow var(--m-base) var(--e-ui); }
+.library-filters + div .table tbody tr:hover { box-shadow: inset 2px 0 0 var(--c-accent); }
+.library-filters + div .table tbody tr:hover .library-id { color: var(--c-accent); }
+.library-fix { position: relative; overflow: hidden; border-top: 3px solid var(--d); transition: translate var(--m-base) var(--e-out), box-shadow var(--m-base) var(--e-out); }
+.library-fix::before { content: ""; position: absolute; inset: 0 0 auto; height: 72px; background: linear-gradient(180deg, color-mix(in oklab, var(--d) 9%, transparent), transparent); pointer-events: none; }
+.library-fix > * { position: relative; }
+.library-fix:hover { translate: 0 -2px; box-shadow: 0 10px 24px -14px var(--c-shadow); }
+.library-tag { height: 22px; padding: 0 var(--s-2); border-color: transparent; background: var(--c-surface-2); color: var(--c-text-muted); font: var(--w-regular) var(--t-xs) / 1 var(--f-ui); }
+@media (prefers-reduced-motion: reduce) { .library-fix:hover { translate: none; } }

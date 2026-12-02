@@ -3,6 +3,7 @@ import { createBrowserRouter, redirect, type LoaderFunctionArgs, type RouteObjec
 import { NotFoundPage, OfflinePage, RouteError } from "./ErrorPages";
 import { isValidParam, type ParamKind } from "./params";
 import { Shell } from "./Shell";
+import { withViewTransitions } from "./transition";
 
 /** Loader that throws a 404 response when `param` is not a valid `kind`. */
 export function guard(param: string, kind: ParamKind) {
@@ -37,6 +38,8 @@ export const routes: RouteObject[] = [
           { path: "library/fixes", lazy: page(() => import("../pages/library/FixesPage")) },
           { path: "model", lazy: page(() => import("../pages/model/ModelPage")) },
           { path: "status", lazy: page(() => import("../pages/status/StatusPage")) },
+          // Dev-only design lab for chart styling directions; not part of production builds.
+          ...(import.meta.env.DEV ? [{ path: "lab/viz", lazy: page(() => import("../pages/lab/VizLabPage")) }] : []),
           { path: "offline", Component: OfflinePage },
           { path: "*", Component: NotFoundPage },
         ],
@@ -45,5 +48,5 @@ export const routes: RouteObject[] = [
   },
 ];
 
-/** Create the browser router. */
-export const createRouter = () => createBrowserRouter(routes);
+/** Create the browser router; path changes run as view transitions. */
+export const createRouter = () => withViewTransitions(createBrowserRouter(routes));

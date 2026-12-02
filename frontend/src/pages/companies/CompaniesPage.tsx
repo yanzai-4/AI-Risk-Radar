@@ -1,6 +1,6 @@
 // Companies (/companies): prefix search for organizations plus top developer/deployer boards.
 import { ArrowRight, Factory, Search, Store, X } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useOrganizations, useTopOrganizations } from "../../api/queries";
 import { Chip, EmptyState, IconButton, Page, Segmented, Skeleton } from "../../components";
@@ -8,17 +8,25 @@ import { InlineError } from "../../features/explore/Bits";
 import { useDebounced, useErrorToast } from "../../features/explore/hooks";
 import { topRows, type TopRow } from "../../features/explore/model";
 import { t } from "../../i18n";
-import { num } from "../../lib/risk";
+import { pct } from "../../lib/risk";
+import { RankRows } from "../../lib/viz/Rank";
+import { useOrgSparks } from "../../features/trends/sparks";
 import "./companies.css";
 
 type BoardRole = "developer" | "deployer";
+
+const SPARK_FROM = 2012;
+/** Years shown in the leaderboard sparklines (2012 to this year). */
+const SPARK_YEARS = Array.from({ length: new Date().getUTCFullYear() - SPARK_FROM + 1 }, (_, i) => SPARK_FROM + i);
 
 /** One leaderboard of organizations by incident count with inline meters. */
 function Board({ role }: { role: BoardRole }) {
   const q = useTopOrganizations({ role, n: 15 });
   useErrorToast(q.error, () => void q.refetch());
   const rows = topRows(q.data);
-  const max = rows[0]?.incidents ?? 1;
+  const slugs = useMemo(() => rows.map((r) => r.slug), [rows]);
+  const sparks = useOrgSparks(slugs, SPARK_YEARS, role);
+  const total = rows.reduce((s, r) => s + r.incidents, 0) || 1;
   if (q.isPending) {
     return (
       <div className="companies-board" aria-busy="true">
@@ -29,21 +37,20 @@ function Board({ role }: { role: BoardRole }) {
   if (q.isError) return <InlineError onRetry={() => void q.refetch()} />;
   if (!rows.length) return <EmptyState title={t("companies.board.empty")} body={t("common.noDataBody")} />;
   return (
-    <ol className="companies-board" aria-label={t(`companies.board.${role}`)} style={{ opacity: q.isPlaceholderData ? 0.6 : 1 }}>
-      {rows.map((r, k) => (
-        <li key={r.slug}>
-          <Link className="companies-row mo-press" to={`/companies/${encodeURIComponent(r.slug)}`}>
-            <span className="companies-rank ts-caption tabular">{k + 1}</span>
-            <span className="companies-name ts-body-sm" title={r.name}>{r.name}</span>
-            <span className="companies-bar" aria-hidden="true">
-              <span className="companies-bar-fill mo-grow-x" style={{ width: `${Math.max(2, (r.incidents / max) * 100)}%`, ["--i" as string]: k }} />
-            </span>
-            <span className="companies-count ts-data tabular">{num(r.incidents)}</span>
-            <span className="sr-only">{t("companies.incidentsN", { n: num(r.incidents) })}</span>
-          </Link>
-        </li>
-      ))}
-    </ol>
+    <div style={{ opacity: q.isPlaceholderData ? 0.6 : 1 }}>
+      <RankRows
+        ranked
+        label={t(`companies.board.${role}`)}
+        items={rows.map((r) => ({
+          key: r.slug,
+          label: r.name,
+          value: r.incidents,
+          aside: `${pct(r.incidents / total)}%`,
+          spark: sparks.get(r.slug) ?? null,
+          href: `/companies/${encodeURIComponent(r.slug)}`,
+        }))}
+      />
+    </div>
   );
 }
 
@@ -139,7 +146,7 @@ export default function CompaniesPage() {
           )}
         </section>
 
-        <section className="panel panel-pad companies-boards" aria-labelledby="companies-board-h">
+        <section className="panel panel-pad companies-boards viz-instrument viz-panel" aria-labelledby="companies-board-h">
           <div className="companies-boardhead">
             <h2 id="companies-board-h" className="ts-subheading">{t(`companies.board.${role}`)}</h2>
             <Segmented<BoardRole>

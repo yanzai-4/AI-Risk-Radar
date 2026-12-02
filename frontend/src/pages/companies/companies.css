@@ -7,23 +7,17 @@
 .companies-searchbox { display: flex; align-items: center; gap: var(--s-2); }
 .companies-searchbox .input { flex: 1; min-width: 0; }
 .companies-boardhead { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
-.companies-board, .companies-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.companies-row, .companies-result {
+.companies-board { display: grid; gap: var(--s-2); }
+.companies-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.companies-result {
   display: grid; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: 8px;
   color: inherit; text-decoration: none; transition: background var(--m-fast) var(--e-ui);
 }
-.companies-row { grid-template-columns: 1.6em minmax(0, 1.4fr) minmax(60px, 1fr) 3.5em; }
 .companies-result { grid-template-columns: minmax(0, 1fr) auto; }
-.companies-row:hover, .companies-result:hover { background: var(--c-hover); }
-.companies-row:focus-visible, .companies-result:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }
-.companies-rank { color: var(--c-text-muted); text-align: right; }
-.companies-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.companies-bar { height: 8px; border-radius: 4px; background: var(--c-surface-2); overflow: hidden; }
-.companies-bar-fill { display: block; height: 100%; border-radius: 4px; background: var(--c-accent); }
-.companies-count { text-align: right; }
+.companies-result:hover { background: var(--c-hover); }
+.companies-result:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }
 .companies-go { opacity: 0; transition: opacity var(--m-fast) var(--e-ui), transform var(--m-fast) var(--e-ui); }
 .companies-result:hover .companies-go, .companies-result:focus-visible .companies-go { opacity: 1; transform: translateX(2px); }
-@media (max-width: 480px) { .companies-row { grid-template-columns: 1.4em minmax(0, 1fr) 3em; } .companies-bar { display: none; } }
 
 /* Company profile */
 .companies-head { display: flex; gap: var(--s-4); align-items: center; flex-wrap: wrap; }
@@ -32,10 +26,6 @@
 .companies-two { display: grid; gap: var(--s-5); grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
 @media (max-width: 900px) { .companies-two { grid-template-columns: minmax(0, 1fr); } }
 .companies-sechead { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
-.companies-mix { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
-.companies-mix li { display: grid; grid-template-columns: minmax(0, 1fr) 3em; gap: var(--s-1) var(--s-3); align-items: center; }
-.companies-mix .companies-bar { grid-column: 1 / -1; }
-.companies-mix .companies-bar-fill { background: var(--d); }
 .companies-recent { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
 .companies-recent a {
   display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-1) var(--s-3); padding: var(--s-2) var(--s-3);
@@ -48,3 +38,7 @@
 .companies-stage { margin-top: var(--s-5); }
 .companies-search .chip { max-width: 100%; }
 .companies-search .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Quiet suggestion chips: hairline, no fill until hover. */
+.companies-search .chip { background: transparent; border-color: var(--c-border); color: var(--c-text-muted); font-size: var(--t-xs); }
+.companies-search .chip:hover { background: var(--c-hover); color: var(--c-text); }
+.companies-boards.viz-panel { border-color: transparent; }

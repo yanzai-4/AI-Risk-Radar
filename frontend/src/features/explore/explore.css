@@ -2,16 +2,15 @@
 .explore-row { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
 .explore-stack { display: grid; gap: var(--s-4); }
 .explore-stack-sm { display: grid; gap: var(--s-2); }
-.explore-risk { display: inline-flex; align-items: center; gap: var(--s-2); white-space: nowrap; }
-.explore-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--d); flex: none; }
-.explore-src {
-  display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 999px;
-  border: 1px solid var(--c-border); color: var(--c-text-muted);
-}
-.explore-src[data-src="human"] { color: var(--c-success-text); border-color: var(--c-success); }
+.explore-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--d); flex: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--d) 18%, transparent); }
+.explore-src { display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px; border-radius: var(--r-sm); color: var(--c-text-muted); }
+.explore-src .ic { width: 13px; height: 13px; }
+.explore-src[data-src="human"] { color: var(--c-success-text); }
 .explore-src:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 .explore-orgs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-1); align-items: center; }
-.explore-org { text-decoration: none; color: inherit; }
+.explore-org { text-decoration: none; color: var(--c-text-muted); }
+.explore-org.chip { height: 22px; padding: 0 var(--s-2); border-color: transparent; background: var(--c-surface-2); font: var(--w-regular) var(--t-xs) / 1 var(--f-ui); }
+.explore-org.chip:hover { color: var(--c-text); background: color-mix(in oklab, var(--c-accent) 10%, var(--c-surface)); border-color: transparent; }
 .explore-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
 .explore-linkbtn {
   all: unset; cursor: pointer; display: block; padding: var(--s-1) var(--s-2); border-radius: 6px;
@@ -25,8 +24,8 @@
 
 
 /* Hit targets, touch and wrapping (shared by explore pages) */
-.explore-linkbtn, .companies-row, .companies-result, .companies-recent a, .library-rel { min-height: 40px; touch-action: manipulation; }
-@media (pointer: coarse) { .explore-linkbtn, .companies-row, .companies-result, .companies-recent a, .library-rel { min-height: 44px; } }
+.explore-linkbtn, .companies-result, .companies-recent a, .library-rel { min-height: 40px; touch-action: manipulation; }
+@media (pointer: coarse) { .explore-linkbtn, .companies-result, .companies-recent a, .library-rel { min-height: 44px; } }
 .explore-clamp, .library-fix p, .library-main .ts-read { text-wrap: pretty; }
 .library-fix h3, .rr-drawer-body .ts-subheading, .library-title { text-wrap: balance; }
 .explore-org { max-width: 100%; }
@@ -35,3 +34,9 @@
 .library-history[open] > :not(summary) { animation: explore-in var(--m-base) var(--e-out); }
 @keyframes explore-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .library-history[open] > :not(summary) { animation: none; } }
+/* Risk cell: fixed dot | source icon | label grid so icons line up on every row; label stays on one line. */
+.explore-risk { display: inline-grid; grid-template-columns: 8px auto minmax(0, 1fr); align-items: center; column-gap: var(--s-2); max-width: 100%; }
+/* In tables the label sets the column width (no ellipsis): the longest label is short and must stay readable. */
+.explore-risk.is-compact { grid-template-columns: 8px 18px max-content; }
+.explore-risk.is-compact .explore-src { padding: 0; width: 18px; justify-content: center; }
+.explore-risk-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

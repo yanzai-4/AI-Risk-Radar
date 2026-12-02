@@ -18,11 +18,12 @@ import { useNavigate } from "react-router";
 import { useActiveModel, useOverview } from "../../api/queries";
 import { ApiError } from "../../api/client";
 import { notifyError } from "../../app/toast";
-import { Button, DataTable, EmptyState, ExternalLink, Meter, Page, Skeleton, type ChartOption, type Column } from "../../components";
-import { readColor } from "../../design/tokens";
+import { Button, DataTable, EmptyState, ExternalLink, Meter, Page, Skeleton, type Column } from "../../components";
 import { ChartCard, InfoTip } from "../../features/trends/ChartCard";
+import { confusionOption } from "../../features/trends/options";
+import { RankRows } from "../../lib/viz/Rank";
 import { t } from "../../i18n";
-import { date, domainIndex, esc, num, pct } from "../../lib/risk";
+import { date, domainIndex, num, pct } from "../../lib/risk";
 import "./model.css";
 
 /** Friendly name of a training method (raw id when unknown). */
@@ -53,59 +54,6 @@ interface ClassRow {
   recall: number;
   f1: number;
   support: number;
-}
-
-/** Method scores as horizontal bars; the method in use is solid accent. */
-function candidatesOption(rows: Cand[]): ChartOption {
-  return {
-    animationDuration: 800,
-    animationEasing: "cubicOut",
-    animationDelay: (i: number) => i * 90,
-    grid: { left: 8, right: 40, top: 8, bottom: 8, containLabel: true },
-    tooltip: { confine: true, formatter: (p: { name: string; value: number }) => `${esc(p.name)}: ${p.value}` },
-    xAxis: { type: "value", min: 0, max: 100 },
-    yAxis: { type: "category", inverse: true, data: rows.map((r) => methodName(r.id)), axisTick: { show: false } },
-    series: [
-      {
-        type: "bar",
-        barMaxWidth: 22,
-        data: rows.map((r) => ({ value: pct(r.f1), itemStyle: { color: readColor(r.best ? "accent" : "border-strong"), borderRadius: [0, 3, 3, 0] } })),
-        label: { show: true, position: "right", color: readColor("text"), fontWeight: 500 },
-      },
-    ],
-  };
-}
-
-/** Confusion matrix heatmap: rows = true type, columns = guess; diagonal is right. */
-function confusionOption(labels: string[], matrix: number[][]): ChartOption {
-  const names = labels.map(shortLabel);
-  const max = Math.max(1, ...matrix.flat());
-  const ink = readColor("accent-ink");
-  const text = readColor("text");
-  const narrow = window.matchMedia("(max-width: 640px)").matches;
-  const data = matrix.flatMap((row, i) => row.map((n, j) => ({ value: [j, i, n], label: { color: n > max * 0.5 ? ink : text } })));
-  return {
-    animationDuration: 700,
-    animationDelay: (i: number) => i * 6,
-    grid: { left: 8, right: 8, top: 8, bottom: 8, containLabel: true },
-    tooltip: {
-      confine: true,
-      formatter: (p: { value: [number, number, number] }) =>
-        esc(t("model.confusion.cell", { truth: names[p.value[1]], guess: names[p.value[0]], n: num(p.value[2]) })),
-    },
-    xAxis: { type: "category", data: names, name: t("model.confusion.guess"), nameLocation: "middle", nameGap: narrow ? 64 : 28, axisTick: { show: false }, axisLabel: { interval: 0, width: 90, overflow: "truncate", rotate: narrow ? 40 : 0 } },
-    yAxis: { type: "category", inverse: true, data: names, name: t("model.confusion.true"), nameLocation: "start", axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: text } },
-    visualMap: { show: false, min: 0, max, inRange: { color: [readColor("surface-2"), readColor("accent")] } },
-    series: [
-      {
-        type: "heatmap",
-        data,
-        label: { show: true, fontSize: 11 },
-        itemStyle: { borderColor: readColor("surface"), borderWidth: 2, borderRadius: 3 },
-        emphasis: { itemStyle: { borderColor: text, borderWidth: 1 } },
-      },
-    ],
-  };
 }
 
 const LIMITS: { id: string; icon: LucideIcon }[] = [
@@ -147,8 +95,7 @@ export default function ModelPage() {
         .sort((a, b) => a.d - b.d),
     [m],
   );
-  const candOpt = useMemo(() => (cands.length ? candidatesOption(cands) : null), [cands]);
-  const confOpt = useMemo(() => (m?.confusion_matrix.length ? confusionOption(m.confusion_labels, m.confusion_matrix) : null), [m]);
+  const confOpt = useMemo(() => (m?.confusion_matrix.length ? confusionOption(m.confusion_labels.map(shortLabel), m.confusion_matrix, matchMedia("(max-width: 640px)").matches) : null), [m]);
   const confTotal = m?.confusion_matrix.flat().reduce((a, n) => a + n, 0) ?? 0;
   const confRight = m?.confusion_matrix.reduce((a, row, i) => a + (row[i] ?? 0), 0) ?? 0;
   const trained = typeof (m as Record<string, unknown> | undefined)?.trained_at === "string" ? String((m as Record<string, unknown>).trained_at) : null;
@@ -246,7 +193,14 @@ export default function ModelPage() {
             <ChartCard
               title={t("model.candidates")}
               info={<p>{t("model.candidates.tip")}</p>}
-              option={candOpt}
+              option={null}
+              body={
+                <RankRows
+                  label={t("model.candidates")}
+                  max={100}
+                  items={cands.map((c) => ({ key: c.id, label: methodName(c.id), value: pct(c.f1), display: `${pct(c.f1)}%`, color: c.best ? undefined : "var(--v-muted)", aside: c.best ? "✓" : "" }))}
+                />
+              }
               label={t("model.candidates")}
               summary={cands[0] ? `${methodName(cands[0].id)}: ${pct(cands[0].f1)}` : undefined}
               height={200}
@@ -262,8 +216,8 @@ export default function ModelPage() {
               <h2 id="model-formula" className="ts-subheading">{t("model.formula")}</h2>
               <p className="ts-body-sm ts-muted">{t("model.formula.lead")}</p>
               <div className="model-split" role="img" aria-label={t("model.formula.aria")}>
-                <span className="model-split-part is-model"><span className="tabular">50%</span></span>
-                <span className="model-split-part is-similar"><span className="tabular">50%</span></span>
+                <span className="model-split-part is-model"><b className="tabular">50%</b><span>{t("model.formula.model")}</span></span>
+                <span className="model-split-part is-similar"><b className="tabular">50%</b><span>{t("model.formula.similar")}</span></span>
               </div>
               <div className="model-split-legend">
                 <div>

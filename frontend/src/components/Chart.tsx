@@ -1,8 +1,9 @@
-// ECharts wrapper: token theme, SVG renderer, resize, lazy init when scrolled into view, loading/empty/error states.
+// ECharts wrapper: viz token theme (A instrument inside .viz-instrument, else B editorial), SVG renderer, resize, lazy init when scrolled into view, loading/empty/error states.
 import { echarts } from "../lib/echarts";
 import { RotateCw } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { readColor, type SeriesIndex } from "../design/tokens";
+import { prefersReducedMotion } from "../design/tokens";
+import { readViz, vizTheme, type VizTokens } from "../lib/viz/theme";
 import { t } from "../i18n";
 import { Button } from "./Button";
 import { EmptyState, Skeleton } from "./Feedback";
@@ -12,35 +13,8 @@ export type ChartOption = echarts.EChartsCoreOption;
 /** Live ECharts instance handed out by Chart onReady. */
 export type EChartsInstance = echarts.ECharts;
 
-/** Theme built from the color and type tokens (read once per chart init). */
-export function chartTheme(): Record<string, unknown> {
-  const c = (r: Parameters<typeof readColor>[0]) => readColor(r);
-  const font = getComputedStyle(document.documentElement).getPropertyValue("--f-ui").trim() || "system-ui";
-  const axis = {
-    axisLine: { lineStyle: { color: c("border") } },
-    axisTick: { lineStyle: { color: c("border") } },
-    axisLabel: { color: c("text-muted"), fontSize: 11 },
-    splitLine: { lineStyle: { color: c("grid") } },
-    nameTextStyle: { color: c("text-muted") },
-  };
-  return {
-    color: ([1, 2, 3, 4, 5, 6, 7] as SeriesIndex[]).map((i) => c(`series-${i}`)),
-    backgroundColor: "transparent",
-    textStyle: { fontFamily: font, color: c("text") },
-    title: { textStyle: { color: c("text") }, subtextStyle: { color: c("text-muted") } },
-    legend: { textStyle: { color: c("text-muted") } },
-    tooltip: {
-      backgroundColor: c("surface"),
-      borderColor: c("border"),
-      textStyle: { color: c("text"), fontSize: 12 },
-      extraCssText: "box-shadow: var(--shadow-pop); border-radius: 6px;",
-    },
-    categoryAxis: axis,
-    valueAxis: axis,
-    timeAxis: axis,
-    logAxis: axis,
-  };
-}
+/** Option, or a builder that receives the host's viz tokens (direction-aware colors). */
+export type ChartInput = ChartOption | ((k: VizTokens) => ChartOption);
 
 /** Chart with states: pass `loading`, `error` (+ `onRetry`) or `empty` (+ `emptyAction`); otherwise `option` renders. */
 export function Chart({
@@ -55,7 +29,7 @@ export function Chart({
   onEvents,
   onReady,
 }: {
-  option: ChartOption | null;
+  option: ChartInput | null;
   height?: number | string;
   label: string;
   loading?: boolean;
@@ -73,6 +47,7 @@ export function Chart({
   });
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<EChartsInstance | null>(null);
+  const tokens = useRef<VizTokens | null>(null);
   const [visible, setVisible] = useState(false);
   const ready = visible && !loading && !error && !empty && option != null;
 
@@ -87,7 +62,8 @@ export function Chart({
   useEffect(() => {
     const el = host.current;
     if (!ready || !el) return;
-    const inst = echarts.init(el, chartTheme(), { renderer: "svg" });
+    tokens.current = readViz(el);
+    const inst = echarts.init(el, vizTheme(tokens.current), { renderer: "svg" });
     chart.current = inst;
     const ro = new ResizeObserver(() => inst.resize());
     ro.observe(el);
@@ -101,9 +77,9 @@ export function Chart({
 
   useEffect(() => {
     const inst = chart.current;
-    if (!inst || !option) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    inst.setOption({ animation: !reduced, ...option }, { notMerge: true });
+    if (!inst || !option || !tokens.current) return;
+    const built = typeof option === "function" ? option(tokens.current) : option;
+    inst.setOption({ animation: !prefersReducedMotion(), ...built }, { notMerge: true });
   }, [option, ready]);
 
   // After the first option is set, hand the instance out (runs after the setOption effect above).

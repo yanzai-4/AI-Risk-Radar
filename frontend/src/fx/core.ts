@@ -142,6 +142,9 @@ export function canvas(el: HTMLElement, { webgl = false } = {}): FxCanvas {
   return box;
 }
 
+/** Minimum ms between effect frames (~30 fps; 2 ms slack so 60 Hz displays draw every other frame). */
+const FRAME_MS = 1000 / 30 - 2;
+
 /**
  * Animation loop for `el`: calls draw(t, dt) every frame while the element is on screen, the tab is visible,
  * the user has not paused it and motion is allowed. Under reduced motion it draws one still frame.
@@ -154,6 +157,8 @@ export function loop(el: HTMLElement, draw: (t: number, dt: number) => void): Fx
   const t0 = performance.now();
   const frame = (now: number) => {
     raf = 0;
+    // ~30 fps cap: skip display frames that arrive before the budget (dt still spans the real gap).
+    if (last && now - last < FRAME_MS) return schedule();
     const dt = Math.min(64, now - (last || now));
     last = now;
     draw((now - t0) / 1000, dt / 1000);

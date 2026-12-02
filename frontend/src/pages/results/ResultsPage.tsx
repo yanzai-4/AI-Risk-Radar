@@ -336,11 +336,16 @@ function ResultsView({ a }: { a: AssessmentResult }) {
   };
 
   const animKey = a.assessment_id;
-  const delay = prev ? 0 : landed ? 150 : 1700;
+  const delay = prev ? 0 : 150;
+  const seqStart = prev ? 0 : landed ? 200 : 500;
   const topName = risks[0] ? t(`domain.${risks[0].i}.short`) : "";
 
   return (
-    <div ref={root} className="results" onPointerOver={(e) => linker().onPointerOver(e)} onPointerOut={(e) => linker().onPointerOut(e)}>
+    <div
+      ref={root}
+      className="results mo-sequence"
+      style={{ ["--seq-start" as string]: `${seqStart}ms` }}
+      onPointerOver={(e) => linker().onPointerOver(e)} onPointerOut={(e) => linker().onPointerOut(e)}>
       <section className="fx-stage at-res-stage at-galaxy-stage" data-sec="embed" aria-label={t("fx.galaxy.ariaCheck", { count: mapQ.data?.rows.length ?? 0, ids: matchIds.slice(0, 5).map((i) => `#${i}`).join(", ") })}>
         <div ref={fieldHost} className="at-layer at-field" />
         <div ref={galaxyHost} className="at-layer" />
@@ -386,7 +391,7 @@ function ResultsView({ a }: { a: AssessmentResult }) {
           <h2 className="ts-heading">{t("results.similar")}</h2>
           <span className="ts-caption tabular">{t("results.snapshotFrom", { date: date(a.created_at) })}</span>
         </div>
-        <div className="at-sim-grid mo-fade-in" key={`sim-${animKey}`}>
+        <div className="at-sim-grid" key={`sim-${animKey}`}>
           <SimilarList
             matches={matches}
             onOpen={openIncident}
@@ -404,7 +409,7 @@ function ResultsView({ a }: { a: AssessmentResult }) {
       <div className="at-wrap at-grid" data-sec="score">
         <section className="at-sec">
           <h2 className="ts-heading">{t("results.top")}</h2>
-          <div className="mo-fade-in" key={`risks-${animKey}`}>
+          <div key={`risks-${animKey}`}>
             <RiskList risks={risks} changed={changed} onOpen={openIncident} />
           </div>
         </section>
@@ -413,7 +418,7 @@ function ResultsView({ a }: { a: AssessmentResult }) {
 
       <section className="at-wrap at-sec" data-sec="explain">
         <h2 className="ts-heading">{t("results.summary")}</h2>
-        <div className="mo-fade-in" key={`ev-${animKey}`}>
+        <div key={`ev-${animKey}`}>
           <Evidence a={a} onOpen={openIncident} />
         </div>
       </section>
@@ -456,7 +461,7 @@ function ResultsView({ a }: { a: AssessmentResult }) {
 
       <section className="at-wrap at-sec" data-sec="act">
         <h2 className="ts-heading">{t("results.todo")}</h2>
-        <div className="mo-fade-in" key={`fix-${animKey}`}>
+        <div key={`fix-${animKey}`}>
           {Object.keys(a.mitigations ?? {}).length ? (
             <Fixes a={a} />
           ) : (

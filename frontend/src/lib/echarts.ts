@@ -1,5 +1,5 @@
 // Tree-shaken ECharts build shared by the Chart component and the graph effect. Register new chart types here.
-import { BarChart, GraphChart, HeatmapChart, LineChart, PieChart, SankeyChart, ScatterChart, ThemeRiverChart, TreemapChart } from "echarts/charts";
+import { BarChart, GraphChart, HeatmapChart, LineChart, PieChart, SankeyChart, ScatterChart, TreemapChart } from "echarts/charts";
 import {
   AriaComponent,
   DatasetComponent,
@@ -9,7 +9,6 @@ import {
   MarkAreaComponent,
   MarkLineComponent,
   MarkPointComponent,
-  SingleAxisComponent,
   TitleComponent,
   TooltipComponent,
   VisualMapComponent,
@@ -19,9 +18,9 @@ import { LabelLayout, UniversalTransition } from "echarts/features";
 import { CanvasRenderer, SVGRenderer } from "echarts/renderers";
 
 echarts.use([
-  BarChart, GraphChart, HeatmapChart, LineChart, PieChart, SankeyChart, ScatterChart, ThemeRiverChart, TreemapChart,
+  BarChart, GraphChart, HeatmapChart, LineChart, PieChart, SankeyChart, ScatterChart, TreemapChart,
   AriaComponent, DatasetComponent, DataZoomComponent, GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent,
-  MarkPointComponent, SingleAxisComponent, TitleComponent, TooltipComponent, VisualMapComponent,
+  MarkPointComponent, TitleComponent, TooltipComponent, VisualMapComponent,
   LabelLayout, UniversalTransition, CanvasRenderer, SVGRenderer,
 ]);
 

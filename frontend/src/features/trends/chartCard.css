@@ -16,3 +16,13 @@
 .trends-info { position: relative; }
 .trends-info::after { content: ""; position: absolute; inset: -4px; }
 @media (max-width: 640px) { .trends-card { padding: var(--s-4); } }
+
+/* Direction A (instrument): the one headline chart per page sits on dark glass. */
+.trends-card.viz-instrument { border-color: transparent; color: var(--v-text); }
+.trends-card.viz-instrument .ts-subheading { color: var(--v-text); }
+.trends-card.viz-instrument .trends-summary { color: var(--v-muted); }
+.trends-card.viz-instrument .icon-btn, .trends-card.viz-instrument .btn-quiet { color: var(--v-muted); }
+.trends-card.viz-instrument .icon-btn:hover { color: var(--v-text); background: color-mix(in oklab, var(--v-text) 10%, transparent); }
+.trends-card.viz-instrument .rr-table-wrap { background: var(--c-surface); color: var(--c-text); border-radius: var(--r-sm); }
+.trends-card { animation: mo-rise-in var(--m-reveal) var(--e-out) both; }
+@media (prefers-reduced-motion: reduce) { .trends-card { animation: none; } }

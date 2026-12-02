@@ -4,17 +4,20 @@
 import { CornerDownRight, History, RotateCw, ScanSearch, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { useCreateAssessment, useIncidents, useOverview } from "../../api/queries";
+import { useQueryClient } from "@tanstack/react-query";
+import { fetchers, qk, useCreateAssessment, useIncidents, useOverview } from "../../api/queries";
 import type { AssessmentResult } from "../../api/schemas";
 import { useRailControl } from "../../app/rail";
+import { morph } from "../../app/transition";
 import { notify, notifyError } from "../../app/toast";
 import { Button, Chip, Dialog, EmptyState, Kbd, Kpi, Note, PhasedProgress, ProgressBar } from "../../components";
-import { STAGES } from "../../design/tokens";
+import { MOTION, prefersReducedMotion, STAGES } from "../../design/tokens";
 import { useEffectFx } from "../../fx";
 import { t } from "../../i18n";
 import { date } from "../../lib/risk";
 import { useRecentChecks } from "../../lib/storage";
 import { descriptionProblem, MAX_DESCRIPTION, newestIncidents } from "../../features/assessment/logic";
+import { fxCall } from "../../features/assessment/linker";
 import { WorkingConsole } from "../../features/assessment/parts";
 import { prevIdFrom } from "../../features/assessment/logic";
 import "./assess.css";
@@ -23,8 +26,16 @@ const EXAMPLES = ["hr", "triage", "school"] as const;
 const PHASES = STAGES.slice(0, 5).map((id, k) => ({ id, label: t(`fx.reasoning.s${k + 1}`) }));
 /** Waits longer than this show the calm "Still working" note. */
 const SLOW_MS = 15_000;
-/** Short pause on the finished console before the Results page opens. */
-const LAND_MS = 400;
+/** Contour field intensity at rest and while a check runs (speeds up and brightens the lines). */
+const FIELD_REST = 0.2;
+const FIELD_WORKING = 0.6;
+
+/** Warm what Results needs on landing: the incident map, the Results chunk and the galaxy effect. */
+function prefetchResults(qc: ReturnType<typeof useQueryClient>): void {
+  void qc.prefetchQuery({ queryKey: qk.incidentMap(), queryFn: ({ signal }) => fetchers.incidentMap(signal), staleTime: Infinity });
+  void import("../results/ResultsPage");
+  void import("../../fx/galaxy.js");
+}
 
 /** Starting text: router state (Edit description) or ?describe= (incident pages), capped at the limit. */
 function initialText(state: unknown, param: string | null): string {
@@ -41,6 +52,7 @@ export default function AssessPage() {
   const [showError, setShowError] = useState(false);
   const [failed, setFailed] = useState(false);
   const [done, setDone] = useState<AssessmentResult | null>(null);
+  const [engaged, setEngaged] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [confirmClear, setConfirmClear] = useState(false);
   const run = useCreateAssessment();
@@ -51,6 +63,11 @@ export default function AssessPage() {
   const fieldHost = useRef<HTMLDivElement>(null);
   const tickerHost = useRef<HTMLDivElement>(null);
 
+  const qc = useQueryClient();
+  useEffect(() => {
+    const id = window.requestIdleCallback ? window.requestIdleCallback(() => prefetchResults(qc), { timeout: 2000 }) : window.setTimeout(() => prefetchResults(qc), 600);
+    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : window.clearTimeout(id));
+  }, [qc]);
   const overview = useOverview();
   const latestQ = useIncidents({ limit: 60 });
   const recent = useRecentChecks();
@@ -60,11 +77,14 @@ export default function AssessPage() {
   }, []);
 
   const openIncident = useCallback((id: number) => navigate(`/library/incidents/${id}`), [navigate]);
-  useEffectFx("field", fieldHost, useMemo(() => ({ kind: "contour", dense: true, intensity: 0.2 }), []));
+  const field = useEffectFx("field", fieldHost, useMemo(() => ({ kind: "contour", dense: true, intensity: FIELD_REST }), []));
   const latest = useMemo(() => newestIncidents(latestQ.data?.items ?? [], 20), [latestQ.data]);
   useEffectFx("ticker", tickerHost, useMemo(() => (latest.length ? { items: latest, onStage: false, onPick: openIncident } : null), [latest, openIncident]), [latest]);
   
-  const working = run.isPending || done != null;
+  const working = engaged || done != null;
+  useEffect(() => {
+    fxCall(field.current, "update", { intensity: working ? FIELD_WORKING : FIELD_REST });
+  }, [working, field]);
   useEffect(() => {
     if (!run.isPending) return;
     started.current = performance.now();
@@ -76,15 +96,19 @@ export default function AssessPage() {
 
   const problem = descriptionProblem(text);
   const submit = () => {
-    if (problem || run.isPending || done) {
+    if (problem || working) {
       setShowError(!!problem);
       if (problem) textarea.current?.focus();
       return;
     }
+    prefetchResults(qc);
     const description = text;
     const token = ++runToken.current;
-    setFailed(false);
-    setElapsed(0);
+    morph(() => {
+      setFailed(false);
+      setElapsed(0);
+      setEngaged(true);
+    });
     run.mutate(
       { description },
       {
@@ -94,11 +118,14 @@ export default function AssessPage() {
           setDone(a);
           window.setTimeout(() => {
             if (token === runToken.current) navigate(`/checks/${a.assessment_id}`, { state: { prevId: prevIdFrom(location.state) } });
-          }, LAND_MS);
+          }, prefersReducedMotion() ? 150 : MOTION.beat);
         },
         onError: (err) => {
           if (token !== runToken.current) return;
-          setFailed(true);
+          morph(() => {
+            setEngaged(false);
+            setFailed(true);
+          });
           notifyError(err, submit);
         },
       },
@@ -108,7 +135,10 @@ export default function AssessPage() {
     runToken.current++;
     run.cancel();
     run.reset();
-    setDone(null);
+    morph(() => {
+      setEngaged(false);
+      setDone(null);
+    });
     notify("info", t("assess.canceled"));
     textarea.current?.focus();
   };
@@ -138,11 +168,12 @@ export default function AssessPage() {
                 titles={[]}
               />
               <div className="assess-working-foot">
-                {done ? (
-                  <ProgressBar label={t("assess.working.landing")} />
-                ) : (
-                  <PhasedProgress phases={PHASES} current={run.phase} label={t("assess.working.label")} />
-                )}
+                <PhasedProgress
+                  phases={PHASES}
+                  current={run.phase}
+                  complete={done != null}
+                  label={t(done ? "assess.working.landing" : "assess.working.label")}
+                />
                 {!done && elapsed > SLOW_MS && <p className="ts-caption assess-slow">{t("assess.working.slow")}</p>}
                 {!done && (
                   <Button size="sm" variant="quiet" icon={X} onClick={cancel}>

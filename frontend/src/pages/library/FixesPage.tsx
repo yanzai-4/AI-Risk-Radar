@@ -24,12 +24,12 @@ function FixCard({ m, i }: { m: Mitigation; i: number }) {
   const d = domainIndex(m.risk_domain);
   const long = m.definition.length > 220;
   return (
-    <article className="library-fix panel panel-pad mo-rise-in" style={{ ["--i" as string]: i % 12 }}>
+    <article className="library-fix panel panel-pad mo-rise-in" style={{ ["--i" as string]: i % 12, ["--d" as string]: d ? `var(--c-series-${d})` : "var(--c-border)" }}>
       <h3 className="ts-subheading">{m.name}</h3>
       <div className="explore-row">
         {d > 0 && (
           <span className="explore-risk">
-            <span className="explore-dot" aria-hidden="true" style={{ ["--d" as string]: `var(--c-series-${d})` }} />
+            <span className="explore-dot" aria-hidden="true" />
             <span className="ts-caption">{t(`domain.${d}.short`)}</span>
           </span>
         )}

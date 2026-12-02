@@ -15,6 +15,7 @@ const loaders = {
   graph: () => import("./graph.js").then((m) => m.graph as FxDef),
   field: () => import("./field.js").then((m) => m.field as FxDef),
   ticker: () => import("./ticker.js").then((m) => m.ticker as FxDef),
+  backdrop: () => import("./backdrop").then((m) => m.backdrop),
 } as const;
 
 /** Name of an available effect. */

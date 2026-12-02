@@ -1,0 +1,138 @@
+/* Chart tokens: two directions as CSS scopes. Charts read every color from these `--v-*` variables on their host.
+   .viz-instrument = A (dark glass panels, luminous fills). .viz-editorial = B (light panels, refined ramps).
+   Categorical palettes: 7 MIT risk types, equal-ish OKLCH lightness per direction; no red or purple (reserved). */
+
+.viz-instrument {
+  --v-1: var(--c-stage-series-1);
+  --v-2: var(--c-stage-series-2);
+  --v-3: var(--c-stage-series-3);
+  --v-4: var(--c-stage-series-4);
+  --v-5: var(--c-stage-series-5);
+  --v-6: var(--c-stage-series-6);
+  --v-7: var(--c-stage-series-7);
+  --v-none: var(--c-stage-unlabeled);
+  --v-ramp-0: #0e1c26;
+  --v-ramp-1: #10363f;
+  --v-ramp-2: #0f5f66;
+  --v-ramp-3: #14908f;
+  --v-ramp-4: #3fd0c0;
+  --v-ramp-5: #c4f7ee;
+  --v-panel: var(--c-stage);
+  --v-panel-2: var(--c-stage-2);
+  --v-text: var(--c-stage-text);
+  --v-muted: var(--c-stage-muted);
+  --v-grid: rgb(255 255 255 / 0.06);
+  --v-axis: rgb(255 255 255 / 0.14);
+  --v-accent: #3fd0c0;
+  --v-glow: var(--c-glow);
+  --v-gap: var(--c-stage);
+  --v-tip: rgb(10 16 26 / 0.92);
+  --v-tip-line: rgb(255 255 255 / 0.12);
+  --v-track: rgb(255 255 255 / 0.06);
+  --v-hatch: rgb(255 255 255 / 0.35);
+}
+
+:root,
+.viz-editorial {
+  --v-1: var(--c-series-1);
+  --v-2: var(--c-series-2);
+  --v-3: var(--c-series-3);
+  --v-4: var(--c-series-4);
+  --v-5: var(--c-series-5);
+  --v-6: var(--c-series-6);
+  --v-7: var(--c-series-7);
+  --v-none: var(--c-unlabeled);
+  --v-ramp-0: #f3f8f8;
+  --v-ramp-1: #d3e9e8;
+  --v-ramp-2: #96cdc9;
+  --v-ramp-3: #4ba3a2;
+  --v-ramp-4: #0d7480;
+  --v-ramp-5: #0a4652;
+  --v-panel: var(--c-surface);
+  --v-panel-2: var(--c-bg);
+  --v-text: var(--c-text);
+  --v-muted: var(--c-text-muted);
+  --v-grid: var(--c-grid);
+  --v-axis: var(--c-border-strong);
+  --v-accent: var(--c-accent);
+  --v-glow: transparent;
+  --v-gap: var(--c-surface);
+  --v-tip: var(--c-surface);
+  --v-tip-line: var(--c-border);
+  --v-track: var(--c-surface-2);
+  --v-hatch: var(--c-surface);
+}
+
+/* Dark surfaces (stages, instrument panels) swap the risk palette to its bright variant, so chips, dots and
+   legends inside them switch with the charts. */
+.rr-stage,
+.viz-instrument {
+  --c-series-1: var(--c-stage-series-1);
+  --c-series-2: var(--c-stage-series-2);
+  --c-series-3: var(--c-stage-series-3);
+  --c-series-4: var(--c-stage-series-4);
+  --c-series-5: var(--c-stage-series-5);
+  --c-series-6: var(--c-stage-series-6);
+  --c-series-7: var(--c-stage-series-7);
+  --c-unlabeled: var(--c-stage-unlabeled);
+}
+
+/* Panel shells: .viz-panel is the chart card body for either direction. */
+.viz-instrument.viz-panel {
+  color: var(--v-text);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(120% 80% at 0% 0%, color-mix(in oklab, var(--v-accent) 10%, transparent), transparent 60%),
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.045) 1px, transparent 0) 0 0 / 14px 14px,
+    linear-gradient(180deg, var(--v-panel-2), var(--v-panel));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 0 0 1px var(--c-stage-line), 0 18px 40px -24px var(--c-shadow);
+}
+
+/* Rank rows (lib/viz/Rank.tsx): swatch or rank, name, bar, value, aside, optional sparkline. */
+.viz-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.viz-rank-link {
+  display: grid; grid-template-columns: var(--cols); align-items: center; gap: var(--s-3);
+  padding: 7px var(--s-2); border-radius: var(--r-sm); color: inherit; text-decoration: none; transition: background var(--m-fast) var(--e-ui);
+}
+a.viz-rank-link, a.viz-rank-link:hover { color: inherit; text-decoration: none; }
+a.viz-rank-link:hover, .viz-rank-row:hover .viz-rank-link { background: color-mix(in oklab, var(--v-text) 5%, transparent); }
+a.viz-rank-link:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }
+.viz-rank-row { animation: viz-in var(--m-panel) var(--e-out) both; animation-delay: calc(var(--i) * 45ms + 120ms); transition: opacity var(--m-fast) var(--e-ui); }
+.viz-rank-row[data-dim] { opacity: 0.35; }
+.viz-rank-n { font: var(--w-medium) var(--t-xs) / 1 var(--f-mono); color: var(--v-muted); }
+.viz-rank-row:first-child .viz-rank-n { color: var(--v-accent); }
+.viz-rank-name { font-size: var(--t-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.viz-swatch { width: 10px; height: 10px; border-radius: 3px; background: var(--d); }
+.viz-track { position: relative; height: 10px; border-radius: 2px; overflow: hidden; }
+.viz-fill { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--d); transform-origin: left; animation: viz-grow var(--m-count) var(--e-out) both; animation-delay: calc(var(--i) * 55ms + 180ms); }
+.viz-num { font: var(--w-medium) var(--t-sm) / 1 var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.viz-aside { font: var(--w-regular) var(--t-xs) / 1 var(--f-mono); color: var(--v-muted); text-align: right; }
+.viz-instrument .viz-track { height: 8px; border-radius: var(--r-pill); background: var(--v-track); }
+.viz-instrument .viz-fill { border-radius: inherit; background: linear-gradient(90deg, color-mix(in oklab, var(--d) 30%, transparent), var(--d)); box-shadow: 0 0 12px -2px var(--d); }
+.viz-instrument .viz-fill::after { content: ""; position: absolute; right: 0; top: -2px; bottom: -2px; width: 2px; border-radius: 1px; background: var(--v-text); box-shadow: 0 0 8px var(--d); }
+.viz-rank-row + .viz-rank-row { border-top: 1px solid var(--v-grid); }
+.viz-instrument .viz-rank-row + .viz-rank-row { border-top: 0; }
+
+/* Sparkline. */
+.viz-spark { overflow: visible; display: block; }
+.viz-spark.is-loading { width: 88px; height: 22px; border-radius: 4px; background: var(--v-track); }
+.viz-spark-line { fill: none; stroke: var(--d); stroke-width: 1.5; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: viz-draw var(--m-count) var(--e-out) forwards; animation-delay: calc(var(--i) * 55ms + 240ms); }
+.viz-spark-area { fill: color-mix(in oklab, var(--d) 16%, transparent); }
+.viz-spark-dot { fill: var(--d); }
+.viz-instrument .viz-spark-line { filter: drop-shadow(0 0 3px var(--d)); }
+
+@keyframes viz-in { from { opacity: 0; transform: translateX(-4px); } }
+@keyframes viz-grow { from { transform: scaleX(0); } }
+@keyframes viz-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .viz-rank-row, .viz-fill { animation: none; }
+  .viz-spark-line { animation: none; stroke-dashoffset: 0; }
+}
+@media (max-width: 560px) {
+  .viz-rank-link { grid-template-columns: 1.6rem minmax(0, 1fr) 3.5rem; }
+  .viz-rank .viz-track, .viz-rank .viz-spark, .viz-rank .viz-aside { display: none; }
+}
+
+/* Text and quiet controls inside an instrument panel. */
+.viz-instrument.viz-panel :is(.ts-heading, .ts-subheading, .ts-title) { color: var(--v-text); }
+.viz-instrument.viz-panel :is(.ts-muted, .ts-caption) { color: var(--v-muted); }

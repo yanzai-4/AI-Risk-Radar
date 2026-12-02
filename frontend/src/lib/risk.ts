@@ -5,7 +5,7 @@ import { t } from "../i18n";
 export { t };
 
 const nf = new Intl.NumberFormat("en-US");
-const df = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+const df = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "2-digit", timeZone: "UTC" });
 
 /** Escape text for the effects' escaped markup strings (React code never needs this). */
 export function esc(value: unknown): string {
@@ -19,7 +19,7 @@ export function esc(value: unknown): string {
 export const num = (n: number): string => nf.format(n);
 /** Format a 0..1 share as a whole percent number (no sign). */
 export const pct = (x: number): number => Math.round(x * 100);
-/** Format an ISO date (or datetime) as "Aug 10, 2016". */
+/** Format an ISO date (or datetime) as "Aug 01, 2016" (fixed width: zero-padded day; pair with .tabular). */
 export const date = (iso: string | null | undefined): string =>
   iso ? df.format(new Date(`${iso.slice(0, 10)}T00:00:00Z`)) : "";
 

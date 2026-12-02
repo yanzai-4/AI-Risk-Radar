@@ -1,7 +1,7 @@
 // Chart panel for Trends/Model: title, info popover, chart or table view, states, and cross-chart risk-type hover.
 import { BarChart3, Info, RotateCcw, Table2 } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Button, Chart, DataTable, EmptyState, IconButton, Popover, type ChartOption, type Column } from "../../components";
+import { Button, Chart, DataTable, EmptyState, IconButton, Popover, type ChartInput, type Column } from "../../components";
 import { t } from "../../i18n";
 import type { EChartsInstance } from "../../components/Chart";
 import type { Highlight } from "./options";
@@ -21,7 +21,7 @@ export interface ChartCardProps<R> {
   title: ReactNode;
   info?: ReactNode;
   actions?: ReactNode;
-  option: ChartOption | null;
+  option: ChartInput | null;
   label: string;
   /** One-line text summary of the data (shown under the chart, read by screen readers). */
   summary?: string;
@@ -44,6 +44,10 @@ export interface ChartCardProps<R> {
   onHover?: (d: number | null) => void;
   onItemClick?: (params: Record<string, unknown>) => void;
   footer?: ReactNode;
+  /** Visual direction: "instrument" = dark glass panel (one headline chart per page); default editorial. */
+  variant?: "instrument" | "editorial";
+  /** Custom body (e.g. rank rows) shown instead of the ECharts chart. */
+  body?: ReactNode;
 }
 
 /** Card with a chart (or its data as a table), loading/empty/error states and hover sync. */
@@ -76,7 +80,7 @@ export function ChartCard<R>(p: ChartCardProps<R>) {
   const empty = p.empty && !p.loading && !p.error;
 
   return (
-    <section className={`trends-card${p.wide ? " is-wide" : ""}`}>
+    <section className={`trends-card ${p.variant === "instrument" ? "viz-instrument viz-panel" : "viz-editorial"}${p.wide ? " is-wide" : ""}`}>
       <div className="trends-card-head">
         <h2 className="ts-subheading">{p.title}</h2>
         {p.info && <InfoTip>{p.info}</InfoTip>}
@@ -102,6 +106,8 @@ export function ChartCard<R>(p: ChartCardProps<R>) {
             maxHeight={`${p.height ?? 280}px`}
             empty={<EmptyState title={t("trends.empty")} body={t("trends.emptyBody")} action={reset} />}
           />
+        ) : p.body && !empty && !p.loading && !p.error ? (
+          p.body
         ) : empty ? (
           <div className="trends-empty" style={{ minHeight: p.height ?? 280 }}>
             <EmptyState title={t("trends.empty")} body={t("trends.emptyBody")} action={reset} />

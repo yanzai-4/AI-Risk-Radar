@@ -163,3 +163,62 @@ html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 /* A dense animated field keeps its pause control even inside the pointer-less .at-field layer. */
 .dir-atlas .at-field.fx-static .fx-pause { display: inline-grid; pointer-events: auto; }
 .dir-atlas .at-field.fx-static .fx-pause[hidden] { display: none; }
+
+/* ---- Glass header (top bar + pipeline rail read as one): translucent surface with blur, hairline gradient edge,
+   faint inner highlight. Turns to dark glass over a full-width dark stage; shrinks a little once scrolled. ---- */
+.app { --top-h: 56px; --rail-h: 40px; --head-h: calc(var(--top-h) + var(--rail-h)); }
+.app.is-scrolled { --top-h: 48px; }
+.dir-atlas .at-head.rr-glass {
+  --g-bg: color-mix(in oklab, var(--c-surface) 72%, transparent);
+  --g-ink: var(--c-text); --g-muted: var(--c-text-muted); --g-line: color-mix(in oklab, var(--c-text) 9%, transparent);
+  --g-fill: color-mix(in oklab, var(--c-text) 6%, transparent); --g-fill-2: color-mix(in oklab, var(--c-text) 10%, transparent);
+  --g-hi: rgb(255 255 255 / 0.7);
+  background: var(--g-bg); border-bottom: 0; color: var(--g-ink);
+  backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: inset 0 1px 0 var(--g-hi), 0 8px 24px -18px var(--c-shadow);
+  transition: background-color var(--m-panel) var(--e-out), color var(--m-panel) var(--e-out), box-shadow var(--m-panel) var(--e-out);
+}
+.dir-atlas .at-head.rr-glass::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--c-accent) 45%, var(--g-line)) 30%, var(--g-line) 70%, transparent); }
+.dir-atlas .at-head.rr-glass.is-dark {
+  --g-bg: color-mix(in oklab, var(--c-stage) 90%, transparent);
+  --g-ink: var(--c-stage-text); --g-muted: var(--c-stage-muted); --g-line: rgb(255 255 255 / 0.1);
+  --g-fill: rgb(255 255 255 / 0.06); --g-fill-2: rgb(255 255 255 / 0.11); --g-hi: rgb(255 255 255 / 0.08);
+  color-scheme: dark;
+}
+.dir-atlas .rr-glass .at-top { height: var(--top-h); background: transparent; gap: var(--s-5); transition: height var(--m-panel) var(--e-out); }
+.dir-atlas .rr-glass .at-brand { gap: 10px; color: var(--g-ink); font: var(--w-strong) var(--t-base) / 1 var(--f-display, var(--f-ui)); letter-spacing: -0.01em; min-height: 40px; }
+.dir-atlas .rr-glass .at-mark { width: 24px; height: 24px; border-radius: 7px; box-shadow: 0 0 0 1px var(--g-line), 0 4px 12px -4px color-mix(in oklab, var(--c-accent) 60%, transparent); }
+.dir-atlas .rr-glass .at-tabs { gap: 2px; padding: 3px; border-radius: var(--r-pill); background: var(--g-fill); box-shadow: inset 0 0 0 1px var(--g-line); }
+.dir-atlas .rr-glass .at-tab { position: relative; display: inline-flex; align-items: center; min-height: 34px; padding: 0 var(--s-3); border-radius: var(--r-pill); color: var(--g-muted); background: transparent; font-size: var(--t-sm); }
+.dir-atlas .rr-glass .at-tab:hover { color: var(--g-ink); background: transparent; }
+.dir-atlas .rr-glass .at-tab.is-active { color: var(--g-ink); background: transparent; }
+.dir-atlas .rr-glass .at-tab::before { content: ""; position: absolute; inset: 50% auto auto 50%; width: 100%; height: 40px; transform: translate(-50%, -50%); }
+.dir-atlas .rr-glass .at-tab:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.at-tab-pill { position: absolute; inset: 0; z-index: 0; border-radius: inherit; background: var(--c-surface); box-shadow: 0 1px 2px var(--c-shadow), inset 0 0 0 1px var(--g-line); }
+.is-dark .at-tab-pill { background: var(--g-fill-2); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 1px var(--g-line); }
+.at-tab-label { position: relative; z-index: 1; }
+.dir-atlas .rr-glass .rr-search-btn { min-height: 40px; height: 40px; border-radius: var(--r-pill); background: var(--g-fill); border-color: var(--g-line); color: var(--g-muted); box-shadow: inset 0 1px 0 var(--g-hi); }
+.dir-atlas .rr-glass .rr-search-btn:hover { background: var(--g-fill-2); color: var(--g-ink); border-color: var(--g-line); }
+.dir-atlas .rr-glass .rr-search-btn .kbd { background: transparent; border-color: var(--g-line); color: var(--g-muted); }
+.dir-atlas .rr-glass .rr-ask { min-height: 40px; border-radius: var(--r-pill); box-shadow: 0 6px 16px -8px color-mix(in oklab, var(--c-accent) 80%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.2); }
+.dir-atlas .rr-glass .rr-burger { color: var(--g-ink); }
+/* Rail: thinner glass chips; the connector is a hairline and moves only while a check runs. */
+.dir-atlas .rr-glass .at-rail { height: var(--rail-h); border-top: 1px solid var(--g-line); }
+.dir-atlas .rr-glass .at-track { height: 1px; margin-top: 0; background: var(--g-line); }
+.dir-atlas .rr-glass .at-rail:not(.is-playing) .at-particles { opacity: 0.35; }
+.dir-atlas .rr-glass .at-rnode > button, .dir-atlas .rr-glass .at-rnode > span { height: 24px; padding: 0 10px; gap: 6px; background: color-mix(in oklab, var(--g-bg) 60%, var(--g-fill-2)); border-color: var(--g-line); color: var(--g-muted); backdrop-filter: blur(8px); }
+.dir-atlas .rr-glass .at-rnode > button:hover { color: var(--g-ink); border-color: color-mix(in oklab, var(--c-accent) 40%, var(--g-line)); }
+.dir-atlas .rr-glass .at-rnum { color: var(--g-muted); opacity: 0.8; }
+.dir-atlas .rr-glass .at-rnode.is-current > * { color: var(--g-ink); border-color: color-mix(in oklab, var(--c-accent) 70%, transparent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--c-accent) 16%, transparent); }
+.dir-atlas .at-actions { top: calc(var(--lab-h, 0px) + var(--head-h)); transition: top var(--m-panel) var(--e-out); }
+.dir-atlas .at-tl { top: calc(var(--lab-h, 0px) + var(--head-h) + 60px); }
+@supports not (backdrop-filter: blur(1px)) { .dir-atlas .at-head.rr-glass { --g-bg: var(--c-surface); } .dir-atlas .at-head.rr-glass.is-dark { --g-bg: var(--c-stage); } }
+@media (max-width: 900px) { .dir-atlas .rr-glass .at-top { gap: var(--s-2); } .dir-atlas .rr-glass .rr-search-btn { margin-left: auto; width: 40px; padding: 0; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .dir-atlas .at-head.rr-glass, .dir-atlas .rr-glass .at-top, .dir-atlas .at-actions { transition-duration: 1ms; } }
+
+/* Page backdrop: one fixed canvas behind all content (cards and dark stages paint over it); no layout impact. */
+.rr-backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; contain: strict;
+  background-image: radial-gradient(circle, var(--c-bg-grid) 0 0.8px, transparent 1.2px); background-size: 24px 24px;
+  animation: mo-fade-in var(--m-page) var(--e-out) both; }
+.app { position: relative; isolation: isolate; }

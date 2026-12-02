@@ -109,7 +109,7 @@ export default function IncidentsPage() {
   };
 
   const columns: Column<IncidentSummary>[] = [
-    { id: "id", header: t("library.col.id"), cell: (r) => <span className="cite">#{r.incident_id}</span>, sortValue: (r) => r.incident_id, numeric: true, width: "5.5em" },
+    { id: "id", header: t("library.col.id"), cell: (r) => <span className="library-id">#{r.incident_id}</span>, sortValue: (r) => r.incident_id, numeric: true, width: "5.5em" },
     {
       id: "title",
       header: t("library.col.title"),
@@ -121,8 +121,8 @@ export default function IncidentsPage() {
       sortValue: (r) => r.title,
     },
     { id: "date", header: t("library.col.date"), cell: (r) => <span className="tabular library-nowrap">{date(r.incident_date)}</span>, sortValue: (r) => r.incident_date, width: "8.5em" },
-    { id: "risk", header: t("library.col.risk"), cell: (r) => <RiskBadge risk={r.risk} compact />, sortValue: (r) => r.risk?.domain },
-    { id: "deployers", header: t("library.col.deployers"), cell: (r) => <OrgChips slugs={r.deployers} max={2} label={t("library.col.deployers")} /> },
+    { id: "risk", header: t("library.col.risk"), cell: (r) => <RiskBadge risk={r.risk} compact />, sortValue: (r) => r.risk?.domain, width: "15em" },
+    { id: "deployers", header: t("library.col.deployers"), cell: (r) => <OrgChips slugs={r.deployers} max={2} label={t("library.col.deployers")} />, width: "17em" },
   ];
 
   return (

@@ -56,20 +56,20 @@ export function ProgressBar({ value, label, detail }: { value?: number; label: s
   );
 }
 
-/** Phased progress: one segment per phase, current phase label underneath. */
-export function PhasedProgress({ phases, current, label }: { phases: { id: string; label: string }[]; current: string; label: string }) {
-  const k = Math.max(0, phases.findIndex((p) => p.id === current));
+/** Phased progress: one segment per phase, current phase label underneath; `complete` fills every segment. */
+export function PhasedProgress({ phases, current, label, complete = false }: { phases: { id: string; label: string }[]; current: string; label: string; complete?: boolean }) {
+  const k = complete ? phases.length : Math.max(0, phases.findIndex((p) => p.id === current));
   return (
-    <div className="rr-progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={phases.length} aria-valuenow={k + 1} aria-valuetext={phases[k]?.label}>
+    <div className="rr-progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={phases.length} aria-valuenow={Math.min(k + 1, phases.length)} aria-valuetext={complete ? label : phases[k]?.label}>
       <div className="rr-phases">
         {phases.map((p, j) => (
           <span key={p.id} className={`rr-phase${j < k ? " is-done" : j === k ? " is-current" : ""}`} />
         ))}
       </div>
       <div className="rr-progress-row">
-        <span className="ts-label" aria-live="polite">{phases[k]?.label}</span>
+        <span className="ts-label" aria-live="polite">{complete ? label : phases[k]?.label}</span>
         <span className="ts-caption tabular">
-          {k + 1} / {phases.length}
+          {Math.min(k + 1, phases.length)} / {phases.length}
         </span>
       </div>
     </div>

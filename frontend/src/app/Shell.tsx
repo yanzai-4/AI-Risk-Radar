@@ -2,16 +2,21 @@
 // version badge, chat drawer, search palette. Root layout route.
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { Menu as MenuIcon, MessageSquareText, Search } from "lucide-react";
-import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from "react-router";
+import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useMatches } from "react-router";
 import { Button, IconButton } from "../components/Button";
 import { Kbd } from "../components/Controls";
 import { Mark } from "../components/Mark";
+import { EASE, MOTION } from "../design/tokens";
+import { useEffectFx } from "../fx";
 import { t, type TextKey } from "../i18n";
 import { ChatDrawerHost, useChat } from "./chat";
 import { HealthMonitor, OfflineBanner } from "./health";
 import { PipelineRail, useRailState } from "./rail";
 import { RouteProgress } from "./RouteProgress";
 import { SearchPalette, useSearchShortcut } from "./SearchPalette";
+import { canViewTransition } from "./transition";
 import { VersionBadge } from "./VersionBadge";
 
 /** Main navigation entries; `match` marks extra path prefixes that keep a tab active. */
@@ -29,10 +34,64 @@ function isActive(n: (typeof NAV)[number], pathname: string): boolean {
   return pathname.startsWith(n.to) || n.match.some((m) => pathname.startsWith(m));
 }
 
+/** Header state from scroll: `scrolled` past the top, `dark` while a full-width dark stage sits under or right below it. */
+function useHeaderState(head: RefObject<HTMLElement | null>): { scrolled: boolean; dark: boolean } {
+  const { pathname } = useLocation();
+  const [state, setState] = useState({ scrolled: false, dark: false });
+  useEffect(() => {
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const bottom = head.current?.getBoundingClientRect().bottom ?? 0;
+      const wide = window.innerWidth * 0.8;
+      let dark = false;
+      for (const el of document.querySelectorAll<HTMLElement>("#main .fx-stage")) {
+        const r = el.getBoundingClientRect();
+        if (r.width >= wide && r.top <= bottom + 2 && r.bottom > bottom + 24) {
+          dark = true;
+          break;
+        }
+      }
+      const scrolled = window.scrollY > 8;
+      setState((s) => (s.dark === dark && s.scrolled === scrolled ? s : { scrolled, dark }));
+    };
+    const queue = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    const main = document.getElementById("main");
+    const ro = new ResizeObserver(queue);
+    if (main) ro.observe(main);
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    queue();
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+    };
+  }, [head, pathname]);
+  return state;
+}
+
+const BACKDROP = {};
+/** App-wide data-flow backdrop, mounted once the browser is idle after first paint. */
+function Backdrop() {
+  const host = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const id = requestIdleCallback(() => setReady(true), { timeout: 1500 });
+    return () => cancelIdleCallback(id);
+  }, []);
+  useEffectFx("backdrop", host, ready ? BACKDROP : null);
+  return <div ref={host} className="rr-backdrop" aria-hidden="true" />;
+}
+
 /** Top bar with brand, tabs (burger menu on small screens), search trigger and Ask button. */
 function TopBar({ onSearch }: { onSearch: () => void }) {
   const { pathname } = useLocation();
   const chat = useChat();
+  const still = useReducedMotion();
   return (
     <header className="at-top">
       <Menu.Root>
@@ -58,7 +117,15 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
           const active = isActive(n, pathname);
           return (
             <NavLink key={n.to} to={n.to} className={`at-tab${active ? " is-active" : ""}`} aria-current={active ? "page" : undefined}>
-              {t(n.key)}
+              {active && (
+                <motion.span
+                  layoutId="nav-pill"
+                  className="at-tab-pill"
+                  aria-hidden="true"
+                  transition={still ? { duration: 0 } : { duration: MOTION.panel / 1000, ease: EASE.out }}
+                />
+              )}
+              <span className="at-tab-label">{t(n.key)}</span>
             </NavLink>
           );
         })}
@@ -68,7 +135,7 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
         <span className="btn-label">{t("common.search")}</span>
         <Kbd>{t("kbd.search")}</Kbd>
       </button>
-      <Button icon={MessageSquareText} size="sm" onClick={() => chat.open()}>{t("nav.ask")}</Button>
+      <Button icon={MessageSquareText} size="sm" variant="primary" className="rr-ask" onClick={() => chat.open()}>{t("nav.ask")}</Button>
     </header>
   );
 }
@@ -78,24 +145,38 @@ export function scrollKey(location: { key: string; pathname: string; search: str
   return location.key === "default" ? `${location.pathname}${location.search}` : location.key;
 }
 
+/** Routed page. Without the View Transitions API it fades up once per route (same-route param changes stay mounted). */
+function RoutedPage() {
+  const matches = useMatches();
+  if (canViewTransition()) return <Outlet />;
+  return (
+    <div key={matches[matches.length - 1]?.id} className="mo-page-in">
+      <Outlet />
+    </div>
+  );
+}
+
 /** Root layout element. */
 export function Shell() {
   const [searchOpen, setSearchOpen] = useSearchShortcut();
   const rail = useRailState();
   const { pathname } = useLocation();
   const errorish = pathname === "/offline";
+  const head = useRef<HTMLDivElement>(null);
+  const { scrolled, dark } = useHeaderState(head);
   return (
     <HealthMonitor>
-      <div className="app">
+      <div className={`app${scrolled ? " is-scrolled" : ""}`}>
         <a className="sr-only rr-skip" href="#main">{t("nav.skip")}</a>
+        <Backdrop />
         <RouteProgress />
         <OfflineBanner />
-        <div className="at-head">
+        <div ref={head} className={`at-head rr-glass${dark ? " is-dark" : ""}`}>
           <TopBar onSearch={() => setSearchOpen(true)} />
           <PipelineRail {...rail} neutral={rail.neutral ?? errorish} />
         </div>
         <main id="main" className="rr-main" tabIndex={-1}>
-          <Outlet />
+          <RoutedPage />
         </main>
         <VersionBadge />
         <ChatDrawerHost />

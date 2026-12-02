@@ -10,14 +10,14 @@ import "./explore.css";
 
 /** Risk type with its series dot plus a human/model label badge (model shows confidence). */
 export function RiskBadge({ risk, compact = false }: { risk: IncidentSummary["risk"]; compact?: boolean }) {
-  if (!risk) return <span className="explore-risk ts-caption ts-muted">{t("library.risk.none")}</span>;
+  if (!risk) return <span className="ts-caption ts-muted">{t("library.risk.none")}</span>;
   const d = domainIndex(risk.domain);
   const human = risk.source === "human";
+  const name = d ? t(`domain.${d}.short`) : risk.domain;
   const tip = human ? t("library.risk.humanTip") : t("library.risk.modelTip", { pct: pct(risk.confidence ?? 0) });
   return (
-    <span className="explore-risk">
-      <span className="explore-dot" style={{ ["--d" as string]: `var(--c-series-${d || 6})` }} aria-hidden="true" />
-      <span className="ts-body-sm">{d ? t(`domain.${d}.short`) : risk.domain}</span>
+    <span className={`explore-risk${compact ? " is-compact" : ""}`}>
+      <span className="explore-dot" style={{ ["--d" as string]: d ? `var(--c-series-${d})` : "var(--c-unlabeled)" }} aria-hidden="true" />
       <Tooltip content={tip}>
         <span className="explore-src ts-caption" tabIndex={0} data-src={human ? "human" : "model"}>
           {human ? <UserCheck className="ic" aria-hidden="true" /> : <Bot className="ic" aria-hidden="true" />}
@@ -25,6 +25,7 @@ export function RiskBadge({ risk, compact = false }: { risk: IncidentSummary["ri
           {compact && <span className="sr-only">{tip}</span>}
         </span>
       </Tooltip>
+      <span className="ts-body-sm explore-risk-name" title={name}>{name}</span>
     </span>
   );
 }

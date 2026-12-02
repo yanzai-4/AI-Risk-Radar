@@ -26,23 +26,9 @@ import {
   type TopRow,
   type TrendFilters,
 } from "../../features/trends/data";
-import {
-  byRiskHighlight,
-  byRiskOption,
-  coverageOption,
-  heatDomain,
-  heatHighlight,
-  heatOption,
-  nameDomain,
-  perYearHighlight,
-  perYearOption,
-  riverDomain,
-  riverHighlight,
-  riverOption,
-  seriesDomain,
-  short,
-  topOption,
-} from "../../features/trends/options";
+import { coverageOption, heatDomain, heatHighlight, heatOption, multiplesOption, perYearOption, seriesDomain, seriesHighlight, short } from "../../features/trends/options";
+import { useOrgSparks } from "../../features/trends/sparks";
+import { RankRows } from "../../lib/viz/Rank";
 import { useEffectFx } from "../../fx";
 import { t } from "../../i18n";
 import { date, domainIndex, num, pct } from "../../lib/risk";
@@ -114,6 +100,8 @@ export default function TrendsPage() {
   });
   useErrorToast(top);
   const topList = useMemo(() => topRows(top.data?.rows), [top.data]);
+  const topSlugs = useMemo(() => topList.map((r) => r.organization_slug), [topList]);
+  const narrow = useMemo(() => matchMedia("(max-width: 640px)").matches, []);
 
   // Cross-hover: one risk type lit across the stage and every chart; legend click pins it.
   const [hover, setHover] = useState<number | null>(null);
@@ -179,23 +167,14 @@ export default function TrendsPage() {
   const opts = useMemo(
     () => ({
       perYear: ready ? perYearOption(m, partial) : null,
-      river: ready && m.years.length > 1 ? riverOption(m) : null,
+      river: ready && m.years.length > 1 ? multiplesOption(m, narrow) : null,
       heat: ready ? heatOption(m, partial) : null,
-      byRisk: ready ? byRiskOption(risk) : null,
       heatHi: heatHighlight(m.years.length),
-      byRiskHi: byRiskHighlight(risk.map((r) => r.d)),
     }),
-    [ready, m, partial, risk],
+    [ready, m, partial, narrow],
   );
-  const topOpt = useMemo(() => (topList.length ? topOption(topList) : null), [topList]);
+  const sparks = useOrgSparks(topSlugs, m.years, f.role);
   const covOpt = useMemo(() => (cov.length ? coverageOption(cov, partial) : null), [cov, partial]);
-  const openTop = useCallback(
-    (p: Record<string, unknown>) => {
-      const row = topList[Number(p.dataIndex)];
-      if (row) navigate(`/companies/${encodeURIComponent(row.organization_slug)}`);
-    },
-    [topList, navigate],
-  );
   const to = f.to ?? latest;
   const peak = m.totals.reduce((best, n, k) => (n > m.totals[best] ? k : best), 0);
   const snapshot = date(s?.snapshot_date ?? trend.data?.partial_period_end);
@@ -333,6 +312,7 @@ export default function TrendsPage() {
         <div className="trends-grid">
           <ChartCard
             wide
+            variant="instrument"
             title={t("trends.perYear")}
             info={<>{datesInfo}{partialInfo}{modelInfo}</>}
             option={opts.perYear}
@@ -347,7 +327,7 @@ export default function TrendsPage() {
             columns={yearCols}
             rows={yearTable}
             rowKey={(r) => r.year}
-            highlight={perYearHighlight}
+            highlight={seriesHighlight}
             domainOf={seriesDomain}
             {...hoverProps}
           />
@@ -357,7 +337,8 @@ export default function TrendsPage() {
             info={datesInfo}
             option={opts.river}
             label={t("trends.river")}
-            height={300}
+            summary={t("trends.note.multiples")}
+            height={narrow ? 520 : 340}
             loading={loadingTrend}
             error={failedTrend}
             onRetry={retryTrend}
@@ -366,8 +347,8 @@ export default function TrendsPage() {
             columns={heatCols}
             rows={heatRows}
             rowKey={(r) => r.year}
-            highlight={riverHighlight}
-            domainOf={riverDomain}
+            highlight={seriesHighlight}
+            domainOf={seriesDomain}
             {...hoverProps}
           />
           <ChartCard
@@ -391,7 +372,8 @@ export default function TrendsPage() {
           <ChartCard
             title={t("trends.byRisk")}
             info={modelInfo}
-            option={opts.byRisk}
+            option={null}
+            body={<RankRows label={t("trends.byRisk")} lit={lit} onHover={setHover} items={risk.map((r) => ({ key: r.d, d: r.d, label: short(r.d), value: r.count, aside: `${m.total ? pct(r.count / m.total) : 0}%` }))} />}
             label={t("trends.byRisk")}
             summary={risk[0] ? t("trends.summary.byRisk", { name: short(risk[0].d), count: num(risk[0].count) }) : undefined}
             loading={loadingTrend}
@@ -402,9 +384,6 @@ export default function TrendsPage() {
             columns={riskCols}
             rows={risk}
             rowKey={(r) => r.d}
-            highlight={opts.byRiskHi}
-            domainOf={nameDomain}
-            {...hoverProps}
           />
           <ChartCard
             title={t(f.role === "deployer" ? "trends.topDeployers" : "trends.topDevelopers")}
@@ -420,7 +399,14 @@ export default function TrendsPage() {
                 ]}
               />
             }
-            option={topOpt}
+            option={null}
+            body={
+              <RankRows
+                ranked
+                label={t(f.role === "deployer" ? "trends.topDeployers" : "trends.topDevelopers")}
+                items={topList.map((r) => ({ key: r.organization_slug, label: r.display_name, value: r.incidents, spark: sparks.get(r.organization_slug) ?? null, href: `/companies/${encodeURIComponent(r.organization_slug)}` }))}
+              />
+            }
             label={t(f.role === "deployer" ? "trends.topDeployers" : "trends.topDevelopers")}
             summary={topList[0] ? t("trends.summary.top", { role: roleLabel.toLowerCase(), name: topList[0].display_name, count: num(topList[0].incidents) }) : undefined}
             height={320}
@@ -432,7 +418,6 @@ export default function TrendsPage() {
             columns={topCols}
             rows={topList}
             rowKey={(r) => r.organization_slug}
-            onItemClick={openTop}
           />
           <ChartCard
             title={t("trends.coverage")}

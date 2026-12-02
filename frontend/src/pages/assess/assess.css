@@ -12,7 +12,15 @@
 .dir-atlas .assess-working { display: none; flex-direction: column; gap: var(--s-3); padding: var(--s-4); overflow: auto; color: var(--c-stage-text); }
 .dir-atlas .assess-hero.is-working .assess-working { display: flex; }
 .dir-atlas .assess-hero.is-working .at-hero-center { pointer-events: none; }
-.dir-atlas .assess-working-foot { display: grid; gap: var(--s-2); justify-items: start; margin-top: auto; }
+.dir-atlas .assess-working-foot { display: grid; gap: var(--s-2); justify-items: start; margin-top: auto; animation: mo-rise-in var(--m-panel) var(--e-out) var(--m-panel) both; }
+
+/* Check flow motion: the stage carries over to Results (vt-stage); the input card morphs into the working console
+   (vt-check) and back on error/cancel; the contour field brightens while working. */
+.dir-atlas .assess-hero { view-transition-name: vt-stage; }
+.dir-atlas .assess-hero:not(.is-working) .at-card { view-transition-name: vt-check; }
+.dir-atlas .assess-hero.is-working .assess-working { view-transition-name: vt-check; }
+.dir-atlas .assess-field { transition: filter var(--m-page) var(--e-out); }
+.dir-atlas .assess-hero.is-working .assess-field { filter: brightness(1.3) saturate(1.15); }
 .dir-atlas .assess-working-foot .rr-progress { width: 100%; }
 .dir-atlas .assess-slow { color: var(--c-stage-muted); animation: mo-fade-in var(--m-panel) var(--e-ui) both; }
 .dir-atlas .assess-working .btn-quiet { color: var(--c-stage-muted); }

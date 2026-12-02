@@ -9,7 +9,7 @@ export type ColorRole =
   | "scrim" | "shell" | "shell-text" | "shell-muted" | "shadow"
   | `series-${SeriesIndex}`
   | "stage" | "stage-2" | "stage-text" | "stage-muted" | "stage-line" | "glow" | "stage-critical" | "stage-caution"
-  | "stage-unlabeled" | `stage-series-${SeriesIndex}`;
+  | "stage-unlabeled" | "unlabeled" | `stage-series-${SeriesIndex}`;
 
 /** One series per MIT risk domain (1-7). */
 export type SeriesIndex = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -35,9 +35,12 @@ export function readColor(role: ColorRole, el: Element = document.documentElemen
 export const MOTION = {
   press: 90,
   fast: 120,
-  base: 160,
-  panel: 240,
+  base: 180,
+  panel: 320,
   move: 360,
+  page: 520,
+  pageOut: 200,
+  beat: 450,
   reveal: 600,
   count: 900,
   toast: 4500,

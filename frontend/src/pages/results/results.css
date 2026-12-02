@@ -25,6 +25,11 @@
 .dir-atlas .results .at-disclaimer { flex-wrap: wrap; justify-content: space-between; }
 .dir-atlas .results .at-actions-in .btn { flex: none; }
 
+/* Arrival: the hero stage carries over from Assess (vt-stage, no entrance of its own); the summary panel lands at its
+   delay, then the action bar and sections follow as one sequence (mo-sequence on .results). */
+.dir-atlas .results .at-res-stage, .dir-atlas .results-loading { view-transition-name: vt-stage; }
+.dir-atlas .results.mo-sequence > .at-res-stage { animation: none; }
+
 /* Polish: wrapping, scroll targets, hit areas, scroll containment */
 .dir-atlas .results .at-headline, .dir-atlas .results h2 { text-wrap: balance; }
 .dir-atlas .results .ts-body-sm, .dir-atlas .results .at-keyrisks p { text-wrap: pretty; }

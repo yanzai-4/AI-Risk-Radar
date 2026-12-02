@@ -127,7 +127,7 @@ export default function IncidentPage() {
                   {(allReports ? d.reports : d.reports.slice(0, 6)).map((r) => (
                     <li key={r.report_number}>
                       <ExternalLink href={r.url}>{r.title || r.url}</ExternalLink>
-                      <span className="ts-caption ts-muted">
+                      <span className="ts-caption ts-muted tabular">
                         {[r.source_domain, date(r.date_published)].filter(Boolean).join(" · ")}
                       </span>
                     </li>

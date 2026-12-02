@@ -5,14 +5,18 @@
 :root {
   --m-press: 90ms; /* button press */
   --m-fast: 120ms; /* hover out, tooltip, close */
-  --m-base: 160ms; /* hover in, routine state */
-  --m-panel: 240ms; /* drawer, dialog, menu open */
+  --m-base: 180ms; /* micro: hover in, routine state, crossfades */
+  --m-panel: 320ms; /* panel: drawer, dialog, menu open, card morph */
   --m-move: 360ms; /* rows reranking, indicator travel */
+  --m-page: 520ms; /* page: route arrival, shared stage morph */
+  --m-page-out: 200ms; /* page: outgoing content leaves quickly */
+  --m-beat: 450ms; /* finished-work pause before the next view */
+  --m-shimmer: 1400ms; /* skeleton shimmer sweep */
   --m-reveal: 600ms; /* one result reveal per view */
   --m-count: 900ms; /* number roll */
   --m-toast: 4500ms; /* toast stays this long (errors stay until closed) */
 
-  --e-out: cubic-bezier(0.16, 1, 0.3, 1); /* arrivals */
+  --e-out: cubic-bezier(0.16, 1, 0.3, 1); /* arrivals (expo-out) */
   --e-ui: cubic-bezier(0.2, 0.8, 0.2, 1); /* routine UI */
   --e-move: cubic-bezier(0.65, 0, 0.35, 1); /* travel between two places */
   --e-in: cubic-bezier(0.4, 0, 1, 1); /* exits */
@@ -44,23 +48,61 @@
 .mo-skeleton {
   background: linear-gradient(90deg, var(--c-skeleton) 25%, color-mix(in oklab, var(--c-skeleton) 40%, var(--c-surface)) 50%, var(--c-skeleton) 75%);
   background-size: 200% 100%;
-  animation: mo-shimmer 1.4s linear infinite;
+  animation: mo-fade-in var(--m-base) var(--e-ui) var(--m-fast) both, mo-shimmer var(--m-shimmer) var(--e-move) infinite;
   border-radius: var(--r-sm, 4px);
   color: transparent;
 }
+
+/* Loading → content: a skeleton appears only after a beat (fast loads never flash it); the shared data blocks that
+   replace it (chart, table, empty state) fade in at the reserved size, so the swap reads as one crossfade. */
+.rr-chart, .rr-table-wrap, .empty, .mo-swap { animation: mo-fade-in var(--m-panel) var(--e-out) both; }
+
+/* Page transitions (View Transitions API, started by the router on every path change). Head, rail, route progress
+   and version badge are captured on their own and stay put; the page leaves fast and the new one rises in. Hero
+   stages share vt-stage so the dark stage carries over between Assess and Results. In-page morphs (html.vt-local)
+   keep a plain crossfade for the page and animate only their named parts. */
+.at-head { view-transition-name: vt-head; }
+.rr-route-progress { view-transition-name: vt-progress; }
+.rr-version { view-transition-name: vt-badge; }
+::view-transition-group(vt-head), ::view-transition-group(vt-progress), ::view-transition-group(vt-badge) { animation: none; }
+::view-transition-old(vt-head), ::view-transition-old(vt-progress), ::view-transition-old(vt-badge) { display: none; }
+::view-transition-new(vt-head), ::view-transition-new(vt-progress), ::view-transition-new(vt-badge) { animation: none; }
+html:not(.vt-local)::view-transition-old(root) { animation: mo-fade-out var(--m-page-out) var(--e-in) both, mo-lift var(--m-page-out) var(--e-in) both; }
+html:not(.vt-local)::view-transition-new(root) { animation: mo-page-in var(--m-page) var(--e-out) both; }
+::view-transition-group(vt-stage), ::view-transition-group(vt-check) { animation-duration: var(--m-page); animation-timing-function: var(--e-out); }
+::view-transition-old(vt-stage), ::view-transition-new(vt-stage) { animation-duration: var(--m-page); height: 100%; object-fit: cover; object-position: top; }
+::view-transition-old(vt-check) { animation: mo-fade-out var(--m-base) var(--e-in) both; }
+::view-transition-new(vt-check) { animation: mo-fade-in var(--m-panel) var(--e-out) var(--m-fast) both; }
+html.vt-local::view-transition-old(root), html.vt-local::view-transition-new(root) { animation-duration: var(--m-panel); }
+@keyframes mo-fade-out { to { opacity: 0; } }
+@keyframes mo-lift { to { transform: translateY(-6px); } }
+@keyframes mo-page-in { from { opacity: 0; transform: translateY(14px); } }
+/* Fallback without the API: the routed page fades up once per route. */
+.mo-page-in { animation: mo-page-in var(--m-page) var(--e-out) both; }
+
+/* Orchestrated reveal: children of .mo-sequence rise in order after --seq-start (one sequence, not per-section fades). */
+.mo-sequence > * { animation: mo-rise-in var(--m-panel) var(--e-out) both; animation-delay: calc(var(--seq-start, 0ms) + var(--i, 0) * var(--m-seq-step, 70ms)); }
+.mo-sequence > :nth-child(2) { --i: 1; } .mo-sequence > :nth-child(3) { --i: 2; } .mo-sequence > :nth-child(4) { --i: 3; }
+.mo-sequence > :nth-child(5) { --i: 4; } .mo-sequence > :nth-child(6) { --i: 5; } .mo-sequence > :nth-child(n + 7) { --i: 6; }
 
 /* Press feedback shared by every pressable control. */
 .mo-press { transition: transform var(--m-press) var(--e-ui), background-color var(--m-base) var(--e-ui), border-color var(--m-base) var(--e-ui), color var(--m-base) var(--e-ui); }
 .mo-press:active { transform: scale(0.96); }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --m-move: 1ms; --m-reveal: 1ms; --m-count: 1ms; --m-panel: 100ms; --stagger: 0ms; }
+  :root { --m-move: 1ms; --m-reveal: 1ms; --m-count: 1ms; --m-panel: 100ms; --m-page: 120ms; --m-page-out: 100ms; --m-beat: 150ms; --m-seq-step: 0ms; --seq-start: 0ms; --stagger: 0ms; }
   .mo-rise-in, .mo-grow-x, .mo-grow-y, .mo-draw, .mo-pop-in { animation-name: mo-fade-in; animation-duration: 100ms; }
   .mo-press:active { transform: none; }
+  .mo-sequence > *, .mo-page-in { animation-name: mo-fade-in; }
+  .mo-skeleton { animation: mo-fade-in var(--m-base) var(--e-ui) var(--m-fast) both; }
+  ::view-transition-group(*) { animation-duration: 1ms !important; }
+  html:not(.vt-local)::view-transition-old(root) { animation: mo-fade-out var(--m-page-out) linear both; }
+  html:not(.vt-local)::view-transition-new(root) { animation: mo-fade-in var(--m-page) linear both; }
 }
 [data-motion="reduced"] {
-  --m-move: 1ms; --m-reveal: 1ms; --m-count: 1ms; --m-panel: 100ms; --stagger: 0ms;
+  --m-move: 1ms; --m-reveal: 1ms; --m-count: 1ms; --m-panel: 100ms; --m-page: 120ms; --m-page-out: 100ms; --m-beat: 150ms; --m-seq-step: 0ms; --seq-start: 0ms; --stagger: 0ms;
 }
 [data-motion="reduced"] .mo-rise-in, [data-motion="reduced"] .mo-grow-x, [data-motion="reduced"] .mo-grow-y,
 [data-motion="reduced"] .mo-draw, [data-motion="reduced"] .mo-pop-in { animation-name: mo-fade-in; animation-duration: 100ms; }
 [data-motion="reduced"] .mo-press:active { transform: none; }
+[data-motion="reduced"] .mo-sequence > *, [data-motion="reduced"] .mo-page-in { animation-name: mo-fade-in; }
