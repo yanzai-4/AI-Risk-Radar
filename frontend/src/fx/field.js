@@ -2,7 +2,8 @@
 // lines (or a dot matrix) of a noise height field; intensity 0..1 raises speed and line density and warms the peaks
 // toward caution (and, at >= 0.8, a faint critical). opts: { intensity, kind: "contour" | "dots", controls = true
 // (false: no pause button; drive instance.pause()/resume() from another effect's control), static (true: one crisp
-// contour frame, no loop or pause button, redrawn only on resize/update; no dots even without WebGL) }; update({intensity}).
+// contour frame, no loop or pause button, redrawn only on resize/update; no dots even without WebGL), dense (true: the
+// static look, i.e. dense edge-to-edge clearly visible lines, but animated with the pause button) }; update({intensity}).
 // Technique (domain-warped fbm, screen-space iso-line coverage) adapted from taste-skill's contour-lines and
 // dot-terrain effects, MIT License, Leonxlnx/taste-skill.
 import * as C from "../lib/risk";
@@ -123,6 +124,7 @@ export const field = {
     }
 
     const still = !!o.static;
+    const dense = still || !!o.dense; // dense look (shader u_static) with or without motion
     const reduced = kit.reduced() || still;
     if (!initGL()) initCPU();
     readColors();
@@ -140,7 +142,7 @@ export const field = {
         gl.uniform1f(U.u_i, cur);
         gl.uniform1f(U.u_dpr, box.dpr);
         gl.uniform1f(U.u_kind, o.kind === "dots" ? 1 : 0);
-        gl.uniform1f(U.u_static, still ? 1 : 0);
+        gl.uniform1f(U.u_static, dense ? 1 : 0);
         gl.uniform3fv(U.u_line, cols.line); gl.uniform3fv(U.u_glow, cols.glow);
         gl.uniform3fv(U.u_warm, cols.warm); gl.uniform3fv(U.u_crit, cols.crit);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -148,7 +150,7 @@ export const field = {
       }
       const b = cpu.box, ctx = b.ctx, s = 10, sc = b.height * 0.42 / 1.6;
       ctx.clearRect(0, 0, b.width, b.height);
-      if (still) return; // the CPU fallback only knows dots; a static hero stays plain instead
+      if (dense) return; // the CPU fallback only knows dots; a contour hero stays plain instead
       for (let y = s / 2; y < b.height; y += s) {
         for (let x = s / 2; x < b.width; x += s) {
           const h = cpu.h(x / sc, y / sc, tt);
@@ -167,10 +169,8 @@ export const field = {
     const L = still
       ? { pause() {}, resume() {}, stop() {}, redraw: () => draw(0, 0), paused: true }
       : kit.loop(draw);
-    if (still) {
-      el.classList.add("fx-static"); // full layer opacity: the static map sets its own line alpha
-      L.redraw();
-    }
+    if (dense) el.classList.add("fx-static"); // full layer opacity: the dense map sets its own line alpha
+    if (still) L.redraw();
     const btn = still || o.controls === false ? null : kit.pauseButton(L);
     const ro = new ResizeObserver(() => { (cpu ? cpu.box : box).resize(); L.redraw(); });
     ro.observe(el);

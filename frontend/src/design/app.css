@@ -159,3 +159,6 @@ html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 }
 /* Wide screens: the top bar content sits on the same 1200px column as pages and the rail. */
 @media (min-width: 1265px) { .dir-atlas .at-top { padding-inline: calc((100% - 1200px) / 2); } }
+/* A dense animated field keeps its pause control even inside the pointer-less .at-field layer. */
+.dir-atlas .at-field.fx-static .fx-pause { display: inline-grid; pointer-events: auto; }
+.dir-atlas .at-field.fx-static .fx-pause[hidden] { display: none; }

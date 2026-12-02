@@ -60,7 +60,7 @@ export default function AssessPage() {
   }, []);
 
   const openIncident = useCallback((id: number) => navigate(`/library/incidents/${id}`), [navigate]);
-  useEffectFx("field", fieldHost, useMemo(() => ({ kind: "contour", intensity: matchMedia("(max-width: 640px)").matches ? 0.3 : 0.2, controls: false, static: true }), []));
+  useEffectFx("field", fieldHost, useMemo(() => ({ kind: "contour", dense: true, intensity: 0.2 }), []));
   const latest = useMemo(() => newestIncidents(latestQ.data?.items ?? [], 20), [latestQ.data]);
   useEffectFx("ticker", tickerHost, useMemo(() => (latest.length ? { items: latest, onStage: false, onPick: openIncident } : null), [latest, openIncident]), [latest]);
   
@@ -125,7 +125,7 @@ export default function AssessPage() {
   return (
     <div ref={root} className="assess">
       <section className={`fx-stage at-hero assess-hero${working ? " is-working" : ""}`}>
-        <div ref={fieldHost} className="at-layer at-field" />
+        <div ref={fieldHost} className="at-layer assess-field" />
         <div className="at-working assess-working">
           {working && (
             <>
@@ -172,7 +172,7 @@ export default function AssessPage() {
                 aria-keyshortcuts="Control+Enter Meta+Enter"
                 ref={textarea}
                 className="input textarea"
-                rows={4}
+                rows={8}
                 maxLength={MAX_DESCRIPTION}
                 placeholder={t("assess.placeholder")}
                 value={text}

@@ -18,7 +18,6 @@
 .dir-atlas .assess-working .btn-quiet { color: var(--c-stage-muted); }
 .dir-atlas .assess-working .btn-quiet:hover { color: var(--c-stage-text); background: var(--c-stage); }
 
-@media (max-width: 640px) { .dir-atlas .assess-hero .at-field { opacity: 0.95; } }
 
 /* Polish: wrapping, keycaps, scroll containment */
 .dir-atlas .assess-hero .ts-title { text-wrap: balance; }
@@ -27,3 +26,17 @@
 .dir-atlas .assess-working { overscroll-behavior: contain; scrollbar-width: thin; }
 .dir-atlas .assess .at-recent { min-width: 0; }
 @media (max-width: 640px) { .dir-atlas .assess-shortcut { display: none; } }
+
+/* Bigger input card over the moving contour field (pause control stays visible) */
+.dir-atlas .assess-hero { min-height: max(76vh, 720px); padding-block: var(--s-8); }
+.dir-atlas .assess-field { pointer-events: none; }
+.dir-atlas .assess-field .fx-pause { pointer-events: auto; }
+.dir-atlas .assess-hero .at-hero-center { width: min(880px, 100%); }
+.dir-atlas .assess-hero .at-card { padding: var(--s-6); gap: var(--s-5); }
+.dir-atlas .assess-hero .at-card .ts-title { font-size: var(--t-3xl); }
+.dir-atlas .assess-hero .at-card .textarea { min-height: calc(8lh + 2 * var(--s-2)); max-height: calc(14lh + 2 * var(--s-2)); field-sizing: content; resize: vertical; }
+@media (max-width: 640px) {
+  .dir-atlas .assess-hero { min-height: 0; padding: var(--s-6) var(--s-4) var(--s-8); }
+  .dir-atlas .assess-hero .at-card { padding: var(--s-5); }
+  .dir-atlas .assess-hero .at-card .ts-title { font-size: var(--t-2xl); }
+}
