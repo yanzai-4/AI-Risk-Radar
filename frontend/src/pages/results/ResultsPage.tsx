@@ -10,6 +10,7 @@ import { qk, useAssessment, useAssessmentReport, useCreateAssessment, useInciden
 import type { AssessmentResult, IncidentMap } from "../../api/schemas";
 import { useChat } from "../../app/chat";
 import { useRailControl } from "../../app/rail";
+import { transitionSettled } from "../../app/transition";
 import { notify, notifyError } from "../../app/toast";
 import { Button, EmptyState, Note, PhasedProgress, ProgressBar, safeHref, Skeleton } from "../../components";
 import { MOTION, STAGES, type Stage } from "../../design/tokens";
@@ -122,11 +123,20 @@ function ResultsView({ a }: { a: AssessmentResult }) {
   useEffect(() => {
     if (mapQ.data) setIncidentMap(mapQ.data);
   }, [mapQ.data]);
+  // Mount the star map after the landing transition: its setup is heavy and would stall the morph.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void transitionSettled().then(() => live && setSettled(true));
+    return () => {
+      live = false;
+    };
+  }, []);
   const placed = useMemo(() => {
-    if (!mapQ.data) return null;
+    if (!mapQ.data || !settled) return null;
     const map: IncidentMap = { ...mapQ.data, checks: [] };
     return { map, k: placeOnMap(map, first) };
-  }, [mapQ.data, first]);
+  }, [mapQ.data, first, settled]);
   const galaxyOpts = useMemo(
     () =>
       placed && {
@@ -164,9 +174,9 @@ function ResultsView({ a }: { a: AssessmentResult }) {
   const linker = () => (linkerRef.current ??= createLinker({ root, galaxy, radar, graphHost, timelineHost, tourScope: ".at-sp" }));
 
   // Heavy stages mount when scrolled near.
-  const radarSeen = useInView(radarHost);
-  const graphSeen = useInView(graphHost);
-  const flowSeen = useInView(flowHost);
+  const radarSeen = useInView(radarHost, undefined, settled);
+  const graphSeen = useInView(graphHost, undefined, settled);
+  const flowSeen = useInView(flowHost, undefined, settled);
   const radar = useEffectFx(
     "radar",
     radarHost,
@@ -386,6 +396,9 @@ function ResultsView({ a }: { a: AssessmentResult }) {
         </div>
       </div>
 
+      {/* Sections render after the landing transition, so its first frame stays light (no frozen morph). */}
+      {settled && (
+      <>
       <section className="at-wrap at-sec" data-sec="search">
         <div className="at-sec-head">
           <h2 className="ts-heading">{t("results.similar")}</h2>
@@ -476,6 +489,8 @@ function ResultsView({ a }: { a: AssessmentResult }) {
         <span>{t("results.disclaimer")}</span>
         <span className="results-id tabular">{t("results.id")}: {a.assessment_id}</span>
       </p>
+      </>
+      )}
     </div>
   );
 }

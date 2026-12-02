@@ -2,6 +2,19 @@
 import { flushSync } from "react-dom";
 import type { DataRouter, RouterNavigateOptions, To } from "react-router";
 
+let running: Promise<void> = Promise.resolve();
+if (typeof document !== "undefined" && "startViewTransition" in document) {
+  const start = document.startViewTransition.bind(document);
+  document.startViewTransition = ((arg: Parameters<typeof start>[0]) => {
+    const vt = start(arg);
+    running = vt.finished.catch(() => undefined);
+    return vt;
+  }) as typeof document.startViewTransition;
+}
+
+/** Resolves once the current view transition (if any) has finished; heavy effect setup waits for it. */
+export const transitionSettled = (): Promise<void> => running;
+
 /** True when the browser has the View Transitions API. */
 export const canViewTransition = (): boolean => typeof document !== "undefined" && "startViewTransition" in document;
 

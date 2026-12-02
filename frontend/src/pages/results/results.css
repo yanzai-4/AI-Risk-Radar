@@ -39,10 +39,28 @@
 /* Summary panel fits without an inner scroll: tighter rhythm, headline clamped to 3 lines (full text in title). */
 .dir-atlas .results .at-sp { max-height: none; overflow: visible; gap: var(--s-2); padding: var(--s-4) var(--s-5); }
 .dir-atlas .results .at-sp > [data-part="panel"] { gap: var(--s-2); }
-.dir-atlas .results .at-headline { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: var(--t-lg); }
+.dir-atlas .results .at-headline { display: grid; font-size: var(--t-lg); }
+.dir-atlas .results .at-typed > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.dir-atlas .results .at-typed-rest { color: transparent; }
+/* Landing: the console box morphs into the panel (vt-check group); the panel itself doesn't rise, its parts
+   reveal in place with a short stagger once the box has mostly settled. Scores keep a fixed tabular width. */
+.dir-atlas .results .at-sp.at-rise { animation: none; }
+.dir-atlas .results .at-sp > [data-part="panel"] > *, .dir-atlas .results .at-sp > .at-now { animation: mo-rise-in var(--m-panel) var(--e-out) both; animation-delay: calc(var(--i, 0) * 35ms); }
+.dir-atlas .results .at-sp > [data-part="panel"] > :nth-child(2) { --i: 1; }
+.dir-atlas .results .at-sp > [data-part="panel"] > :nth-child(3) { --i: 2; }
+.dir-atlas .results .at-sp > [data-part="panel"] > :nth-child(4) { --i: 3; }
+.dir-atlas .results .at-sp > [data-part="panel"] > :nth-child(5) { --i: 4; }
+.dir-atlas .results .at-sp > [data-part="panel"] > :nth-child(6) { --i: 5; }
+.dir-atlas .results .at-sp > .at-now { --i: 6; }
+.dir-atlas .results .at-sp-score { min-width: 3ch; font-variant-numeric: tabular-nums; }
+/* Below-the-fold sections skip layout/paint until near, keeping the landing frame (and its view transition) light. */
+.dir-atlas .results > .at-sec, .dir-atlas .results > .at-grid, .dir-atlas .results > .at-band { content-visibility: auto; contain-intrinsic-size: auto 640px; }
 .dir-atlas .results .at-sp-list li { padding: 6px 0; }
 .dir-atlas .results .at-now { grid-template-columns: 1fr; padding-top: var(--s-2); }
-@media (prefers-reduced-motion: reduce) { .dir-atlas .results .at-field.fx-static { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .dir-atlas .results .at-field.fx-static { animation: none; }
+  .dir-atlas .results .at-sp > [data-part="panel"] > *, .dir-atlas .results .at-sp > .at-now { animation-name: mo-fade-in; animation-delay: 0ms; }
+}
 
 /* Polish: wrapping, scroll targets, hit areas, scroll containment */
 .dir-atlas .results .at-headline, .dir-atlas .results h2 { text-wrap: balance; }

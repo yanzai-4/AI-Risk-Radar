@@ -50,7 +50,8 @@ export function StagePanel({
   delay: number;
 }) {
   const llm = a.mode === "llm";
-  const headline = useTyped(a.summary?.headline ?? t("results.summary.empty"), delay + 650);
+  const full = a.summary?.headline ?? t("results.summary.empty");
+  const headline = useTyped(full, delay + 300);
   const tour = (stop: unknown) => fxCall(galaxy.current, "tourTo", stop);
   const nowLabel = (() => {
     const s = now?.stop;
@@ -68,7 +69,13 @@ export function StagePanel({
             {t(llm ? "results.mode.llm" : "results.mode.template")}
           </span>
         </Tooltip>
-        <p className="at-headline" aria-label={a.summary?.headline} title={a.summary?.headline}>{headline}</p>
+        <p className="at-headline at-typed" aria-label={full} title={full}>
+          {/* The untyped rest stays in the layout (transparent), so lines never rewrap or grow while typing. */}
+          <span aria-hidden="true">
+            {headline}
+            <span className="at-typed-rest">{full.slice(headline.length)}</span>
+          </span>
+        </p>
         <p className="ts-caption">{t("results.top")}</p>
         <ol className="at-sp-list">
           {risks.slice(0, 3).map((r, k) => (

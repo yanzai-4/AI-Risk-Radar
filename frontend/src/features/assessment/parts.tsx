@@ -15,16 +15,16 @@ import "./parts.css";
 export const FIELD_REST = 0.2;
 export const FIELD_WORKING = 0.6;
 
-/** True once `ref` has scrolled near the viewport (heavy stages mount only then). */
-export function useInView(ref: RefObject<Element | null>, margin = "200px"): boolean {
+/** True once `ref` has scrolled near the viewport (heavy stages mount only then); `mounted` false = element not rendered yet. */
+export function useInView(ref: RefObject<Element | null>, margin = "200px", mounted = true): boolean {
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     const el = ref.current;
-    if (!el || seen) return;
+    if (!mounted || !el || seen) return;
     const io = new IntersectionObserver(([e]) => e.isIntersecting && setSeen(true), { rootMargin: margin });
     io.observe(el);
     return () => io.disconnect();
-  }, [ref, margin, seen]);
+  }, [ref, margin, seen, mounted]);
   return seen;
 }
 

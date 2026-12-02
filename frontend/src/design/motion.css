@@ -71,8 +71,14 @@ html:not(.vt-local)::view-transition-old(root) { animation: mo-fade-out var(--m-
 html:not(.vt-local)::view-transition-new(root) { animation: mo-page-in var(--m-page) var(--e-out) both; }
 ::view-transition-group(vt-stage), ::view-transition-group(vt-check) { animation-duration: var(--m-page); animation-timing-function: var(--e-out); }
 ::view-transition-old(vt-stage), ::view-transition-new(vt-stage) { animation-duration: var(--m-page); height: 100%; object-fit: cover; object-position: top; }
-::view-transition-old(vt-check) { animation: mo-fade-out var(--m-base) var(--e-in) both; }
-::view-transition-new(vt-check) { animation: mo-fade-in var(--m-panel) var(--e-out) var(--m-fast) both; }
+/* The box morphs (group size/position); contents stay unscaled, pinned top-left and clipped to the box. */
+::view-transition-image-pair(vt-check) { overflow: hidden; border-radius: var(--r-lg); }
+::view-transition-old(vt-check), ::view-transition-new(vt-check) { width: auto; height: auto; object-fit: none; object-position: left top; inset: 0 auto auto 0; }
+/* Old contents fade out over the first ~60% of the morph; the new box is live and its contents reveal themselves
+   from the start with a short stagger (they overlap, so the box is never empty). */
+/* Old sits above the live new box (its opaque panel would otherwise hide the console from the first frame). */
+::view-transition-old(vt-check) { z-index: 1; animation: mo-fade-out calc(var(--m-page) * 0.6) var(--e-in) both; }
+::view-transition-new(vt-check) { animation: none; }
 html.vt-local::view-transition-old(root), html.vt-local::view-transition-new(root) { animation-duration: var(--m-panel); }
 @keyframes mo-fade-out { to { opacity: 0; } }
 @keyframes mo-lift { to { transform: translateY(-6px); } }
