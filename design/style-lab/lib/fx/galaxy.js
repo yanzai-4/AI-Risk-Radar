@@ -1,8 +1,14 @@
 // Risk star map: every incident as a glowing point at its t-SNE position; a check flies in, links to its matches.
 // opts: { map, check, flyIn, highlightDomain, mode: 'full'|'focus', labels, onPick(id), onHover(id|null),
 //   fit: 'contain' (default, whole map visible) | 'cover' (map fills the whole stage, edges cropped),
-//   padding: { left, right, top, bottom } in CSS px: free area the camera centers in; labels stay inside it }.
-// All opts work in update().
+//   padding: { left, right, top, bottom } in CSS px: free area the camera centers in; labels stay inside it,
+//   interactive: true (default) | false: no wheel zoom, drag pan or double-click reset; hover tooltips stay and clicks
+//     on matches still call onPick,
+//   autopilot: false (default) | true: after landing the camera tours stops in a loop (each match, the whole check,
+//     the top-3 risk domains; without a check, the 7 domain territories), onStop(stop, index, total) fires per stop;
+//     stop = {type:'incident', id} | {type:'check'} | {type:'domain', domain} }.
+// Instance: update(opts), setDomain(i), focusIncident(id), tourTo(stop) (go now, hold 8 s, then continue),
+//   setAutopilot(on), pause(), resume(), destroy(). All opts work in update(). Pausing also pauses the tour.
 (function () {
   "use strict";
   Object.assign(window.STRINGS["en-US"], {
@@ -11,6 +17,7 @@
     "fx.galaxy.ariaCheck": "Star map of {count} incidents; your system is closest to {ids}. Use arrow keys to step through them, Enter to open.",
     "fx.galaxy.nolabel": "No label yet",
     "fx.galaxy.you": "Your system",
+    "fx.galaxy.match": "{pct}% match",
   });
 
   const TAU = Math.PI * 2;
@@ -67,13 +74,47 @@
       const speed = new Float32Array(N).map(() => 0.6 + rnd() * 1.1);
       const recency = new Float32Array(N).map((_, i) => (rows[i][4] ? (rows[i][4] - yMin) / Math.max(1, yMax - yMin) : 0.3));
 
+      // Domain territories: median and 10-90% extent of the densest 60% of each domain's points (outliers ignored).
+      const terr = [null];
+      for (let d = 1; d <= 7; d++) {
+        const pts = [];
+        for (let i = 0; i < N; i++) if (rows[i][3] === d) pts.push(i);
+        if (pts.length < 5) { terr.push(null); continue; }
+        const dens = pts.map((i) => {
+          let n = 0;
+          for (const j of pts) { const dx = rows[i][1] - rows[j][1], dy = rows[i][2] - rows[j][2]; if (dx * dx + dy * dy < 0.0016) n++; }
+          return [n, i];
+        });
+        dens.sort((a, b) => b[0] - a[0]);
+        const core = dens.slice(0, Math.ceil(pts.length * 0.6)).map((p) => p[1]);
+        const xs = core.map((i) => rows[i][1]).sort((a, b) => a - b), ys = core.map((i) => rows[i][2]).sort((a, b) => a - b);
+        const q = (a, f) => a[Math.min(a.length - 1, Math.floor(a.length * f))];
+        terr.push({ x: q(xs, 0.5), y: q(ys, 0.5), w: q(xs, 0.9) - q(xs, 0.1), h: q(ys, 0.9) - q(ys, 0.1) });
+      }
+
       const box = kit.canvas();
       const ctx = box.ctx;
       el.tabIndex = 0;
-      el.style.cursor = "grab";
+      // Tooltip and callout share one stage-token skin (inline: fx.css is shared, this keeps the change local).
+      const skin = (n) =>
+        Object.assign(n.style, {
+          background: "color-mix(in oklab, var(--c-stage-2) 92%, transparent)",
+          color: "var(--c-stage-text)",
+          border: "1px solid var(--c-stage-line)",
+          borderRadius: "8px",
+          boxShadow: "0 8px 24px color-mix(in oklab, var(--c-stage) 70%, transparent)",
+          padding: "8px 10px",
+        });
       const tip = document.createElement("div");
       tip.className = "fx-tip";
+      skin(tip);
       el.appendChild(tip);
+      const card = document.createElement("div");
+      card.className = "fx-tip";
+      skin(card);
+      Object.assign(card.style, { width: "250px", maxWidth: "250px" });
+      el.appendChild(card);
+      const muted = "color:var(--c-stage-muted)";
 
       // ---- palette (re-read on update) ----
       let pal;
@@ -184,10 +225,15 @@
       // ---- domain focus ----
       const dimA = new Float32Array(8).fill(1);
       const dimT = new Float32Array(8).fill(1);
+      let tourDomain = 0; // domain the autopilot is showing (overrides highlightDomain while there)
+      function applyDim() {
+        const d = tourDomain || o.highlightDomain;
+        for (let k = 0; k < 8; k++) dimT[k] = !d || k === d ? 1 : tourDomain ? 0.25 : 0.15;
+        if (kit.reduced()) dimA.set(dimT);
+      }
       function setDomain(i) {
         o.highlightDomain = i || 0;
-        for (let d = 0; d < 8; d++) dimT[d] = !o.highlightDomain || d === o.highlightDomain ? 1 : 0.15;
-        if (kit.reduced()) dimA.set(dimT);
+        applyDim();
         loop.redraw();
       }
 
@@ -197,11 +243,88 @@
       const stream = Array.from({ length: 46 }, () => ({ y: rnd(), d: rnd() * 0.5, c: rnd() * 2 - 1, s: 0.6 + rnd() * 1.4 }));
       let focusN = -1;
 
+      // ---- autopilot tour (own clock: advances only while frames run, so pause also pauses the tour) ----
+      const T_TRAVEL = 1.6;
+      let tourClock = 0;
+      let tween = null; // {from, to, t0, dur}
+      const tour = { on: !!o.autopilot, stops: [], idx: -1, next: 1.5, cur: null, t0: 0, to: null };
+      function resetTour() {
+        Object.assign(tour, { idx: -1, cur: null, next: tourClock + 1.5, to: null });
+        tween = null;
+        if (tourDomain) { tourDomain = 0; applyDim(); }
+        showCard(null);
+      }
+      function buildStops() {
+        if (!chk) return [1, 2, 3, 4, 5, 6, 7].filter((d) => terr[d]).map((domain) => ({ type: "domain", domain }));
+        const a = findAssessment(map, chk.k);
+        const doms = a ? C.rankedRisks(a).filter((r) => r.i && terr[r.i]).slice(0, 3).map((r) => r.i) : [];
+        return [...chk.neigh.map((i) => ({ type: "incident", id: rows[i][0] })), { type: "check" }, ...doms.map((domain) => ({ type: "domain", domain }))];
+      }
+      const sameStop = (a, b) => a.type === b.type && a.id === b.id && a.domain === b.domain;
+      function stopCam(s) {
+        if (s.type === "incident") { const i = byId.get(s.id); return { x: rows[i][1], y: rows[i][2], z: 3 }; }
+        if (s.type === "check") return checkCam();
+        const t = terr[s.domain];
+        const z = Math.min(aw() / ((t.w + 0.06) * base()), ah() / ((t.h + 0.06) * base()));
+        return { x: t.x, y: t.y, z: clamp(z, 1, chk ? 4 : 1.7) };
+      }
+      const dwell = (s) => (s.type === "incident" ? T_TRAVEL + 3.5 : s.type === "check" ? T_TRAVEL + 3 : chk ? T_TRAVEL + 3.5 : 3 + 4);
+      function goStop(s, hold) {
+        const to = stopCam(s);
+        clampCam(to);
+        const red = kit.reduced();
+        tween = red ? null : { from: { ...cam }, to, t0: tourClock, dur: chk ? T_TRAVEL : 3 };
+        Object.assign(camT, to);
+        if (red) Object.assign(cam, to);
+        userCam = false;
+        Object.assign(tour, { cur: s, t0: tourClock, to, next: tourClock + (hold ? 8 : dwell(s)) });
+        focusN = s.type === "incident" && chk ? chk.neigh.indexOf(byId.get(s.id)) : -1;
+        tourDomain = s.type === "domain" ? s.domain : 0;
+        applyDim();
+        showCard(s.type === "incident" ? byId.get(s.id) : null);
+        o.onStop?.(s, tour.idx, tour.stops.length);
+        loop.redraw();
+      }
+      function tourTick() {
+        if (!tour.on || kit.reduced() || tourClock < tour.next) return;
+        if (chk && age() < tLinks() + chk.neigh.length * T_LINK + LINK_DRAW + 1.2) return; // let the landing finish
+        tour.stops = buildStops();
+        if (!tour.stops.length) return;
+        tour.idx = (tour.idx + 1) % tour.stops.length;
+        goStop(tour.stops[tour.idx], false);
+      }
+      function tourTo(s) {
+        tour.stops = buildStops();
+        const k = tour.stops.findIndex((x) => sameStop(x, s));
+        if (k >= 0) tour.idx = k;
+        goStop(s, true);
+      }
+      function setAutopilot(on) {
+        tour.on = !!on;
+        o.autopilot = tour.on;
+        if (!tour.on) { resetTour(); if (chk) Object.assign(camT, checkCam()); clampCam(camT); }
+        else tour.next = tourClock + 1.5;
+        loop.redraw();
+      }
+      const holdTour = () => { if (tour.on) tour.next = tourClock + 8; tween = null; };
+
+      /** Camera that frames the check: toward ~2.2x but never so far that a match (plus label room) leaves the area. */
+      function checkCam() {
+        let z = FOCUS_ZOOM;
+        for (const i of chk.neigh) {
+          const dx = Math.abs(rows[i][1] - chk.x), dy = Math.abs(rows[i][2] - chk.y);
+          if (dx) z = Math.min(z, (aw() / 2 - 180) / (dx * base()));
+          if (dy) z = Math.min(z, (ah() / 2 - 40) / (dy * base()));
+        }
+        return { x: chk.x, y: chk.y, z: Math.max(1, z) };
+      }
+
       function setCheck(k, glide) {
         if (k == null || !map.checks[k]) {
           chk = null;
           focusN = -1;
           if (!userCam) Object.assign(camT, { x: 0.5, y: 0.5, z: 1 });
+          resetTour();
           aria();
           return;
         }
@@ -212,18 +335,12 @@
         const from = glide && chk ? { x: curX(), y: curY() } : null;
         // opts.landed: start already arrived (camera at the target, links drawn), e.g. right after a fly-in elsewhere.
         chk = { k, x: c.x, y: c.y, from, t0: o.landed && !glide ? clock - 1e3 : clock, neigh: c.neighbours.map((id) => byId.get(id)).filter((i) => i != null), crit, fly: !from && o.flyIn && !o.landed };
+        const sims = a ? a.similar_incidents : [];
+        chk.score = new Map(sims.map((s) => [s.incident.incident_id, s.score]));
         focusN = -1;
         userCam = false;
-        if (o.mode === "focus" || o.flyIn) {
-          // zoom toward ~2.2x but never so far that a match (plus its label room) leaves the stage
-          let z = FOCUS_ZOOM;
-          for (const i of chk.neigh) {
-            const dx = Math.abs(rows[i][1] - c.x), dy = Math.abs(rows[i][2] - c.y);
-            if (dx) z = Math.min(z, (aw() / 2 - 180) / (dx * base()));
-            if (dy) z = Math.min(z, (ah() / 2 - 40) / (dy * base()));
-          }
-          Object.assign(camT, { x: c.x, y: c.y, z: Math.max(1, z) });
-        }
+        resetTour();
+        if (o.mode === "focus" || o.flyIn) Object.assign(camT, checkCam());
         clampCam(camT);
         if (kit.reduced() || (o.landed && !glide)) Object.assign(cam, camT);
         aria();
@@ -234,6 +351,37 @@
       const age = () => (kit.reduced() ? 1e9 : clock - chk.t0);
       const curX = () => (chk.from ? chk.from.x + (chk.x - chk.from.x) * easeIO(age() / 1.2) : chk.x);
       const curY = () => (chk.from ? chk.from.y + (chk.y - chk.from.y) * easeIO(age() / 1.2) : chk.y);
+
+      // ---- callout card for the toured incident ----
+      let cardI = -1;
+      function showCard(i) {
+        cardI = i == null ? -1 : i;
+        if (cardI < 0) { card.removeAttribute("data-show"); return; }
+        const r = rows[cardI];
+        const dom = r[3] ? C.t(`domain.${r[3]}.short`) : C.t("fx.galaxy.nolabel");
+        const sc = chk?.score.get(r[0]);
+        const dot = `<span style="display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:var(${r[3] ? `--c-stage-series-${r[3]}` : "--c-stage-unlabeled"})"></span>`;
+        card.innerHTML =
+          `<div style="display:flex;justify-content:space-between;gap:8px;${muted};font-variant-numeric:tabular-nums"><span>#${r[0]}</span>${sc != null ? `<span style="color:var(--c-glow)">${C.esc(C.t("fx.galaxy.match", { pct: C.pct(sc) }))}</span>` : ""}</div>` +
+          `<div style="font-weight:600;margin:3px 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${C.esc(r[5])}</div>` +
+          `<div style="${muted}">${dot}${r[4] || ""} · ${C.esc(dom)}</div>`;
+      }
+      /** Position the card beside its star inside the padded area; returns the star and card rects for the leader. */
+      function placeCard() {
+        if (cardI < 0) return null;
+        const shown = kit.reduced() || !tween || tourClock - tour.t0 > T_TRAVEL * 0.85;
+        if (!shown) { card.removeAttribute("data-show"); return null; }
+        const p = P();
+        const x0 = sx(rows[cardI][1]), y0 = sy(rows[cardI][2]);
+        const w = card.offsetWidth, h = card.offsetHeight;
+        let x = x0 + 46;
+        if (x + w > box.width - p.right - 8) x = x0 - 46 - w;
+        const y = clamp(y0 - h - 26, p.top + 8, box.height - p.bottom - h - 8);
+        card.style.left = `${x}px`;
+        card.style.top = `${y}px`;
+        card.setAttribute("data-show", "");
+        return { x0, y0, r: { x, y, w, h } };
+      }
 
       function aria() {
         const count = C.num ? C.num(N) : N;
@@ -246,16 +394,39 @@
         ctx.font = kit.font(11, 500);
         const w = ctx.measureText(text).width + 12;
         const h = 18;
+        const p = P();
+        const fits = (c) =>
+          c.x >= p.left + 4 && c.x + w <= box.width - p.right - 4 && c.y >= p.top + 4 && c.y + h <= box.height - p.bottom - 4 &&
+          !placed.some((q) => c.x < q.x + q.w + 2 && c.x + c.w + 2 > q.x && c.y < q.y + q.h + 2 && c.y + c.h + 2 > q.y);
         const tries = [[10, -9], [10, -30], [10, 12], [-w - 10, -9], [-w - 10, -30], [-w - 10, 12]];
         let r = null;
+        let leader = false;
         for (const [dx, dy] of tries) {
           const c = { x: x + dx, y: y + dy, w, h };
-          const p = P();
-          if (c.x < p.left + 4 || c.x + w > box.width - p.right - 4 || c.y < p.top + 4 || c.y + h > box.height - p.bottom - 4) continue;
-          if (!placed.some((p) => c.x < p.x + p.w && c.x + c.w > p.x && c.y < p.y + p.h && c.y + c.h > p.y)) { r = c; break; }
+          if (fits(c)) { r = c; break; }
+        }
+        // crowded: search outward rings and connect with a short leader line
+        for (let rad = 40; !r && rad <= 240; rad += 20) {
+          for (let k = 0; k < 16; k++) {
+            const a = (k / 16) * TAU + 0.2;
+            const cx = x + Math.cos(a) * rad, cy = y + Math.sin(a) * rad;
+            const c = { x: Math.cos(a) >= 0 ? cx : cx - w, y: cy - h / 2, w, h };
+            if (fits(c)) { r = c; leader = true; break; }
+          }
         }
         if (!r) return;
         placed.push(r);
+        if (leader) {
+          ctx.save();
+          ctx.globalAlpha *= 0.7;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(clamp(x, r.x, r.x + r.w), clamp(y, r.y, r.y + r.h));
+          ctx.stroke();
+          ctx.restore();
+        }
         ctx.fillStyle = pal.stage;
         ctx.strokeStyle = color;
         ctx.lineWidth = 1;
@@ -268,14 +439,64 @@
         ctx.fillText(text, r.x + 6, r.y + h / 2 + 0.5);
       }
 
+      /** Faint domain names at each territory's density center; fade out when zoomed in, bright for the toured one. */
+      function drawTerritories() {
+        const fade = clamp((2.4 - cam.z) / 1, 0, 1);
+        ctx.font = kit.font(12, 600);
+        ctx.letterSpacing = "0.06em";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineJoin = "round";
+        const p = P();
+        const taken = [];
+        const order = [tourDomain, 1, 2, 3, 4, 5, 6, 7].filter((d, k, arr) => d && arr.indexOf(d) === k);
+        for (const d of order) {
+          if (!terr[d]) continue;
+          const on = d === tourDomain;
+          const a = on ? 0.95 : 0.5 * fade * dimA[d];
+          if (a < 0.02) continue;
+          const x = sx(terr[d].x), y = sy(terr[d].y);
+          if (x < p.left + 40 || x > box.width - p.right - 40 || y < p.top + 12 || y > box.height - p.bottom - 12) continue;
+          const text = C.t(`domain.${d}.short`).toUpperCase();
+          const hw = ctx.measureText(text).width / 2 + 8;
+          if (taken.some((q) => Math.abs(q.x - x) < q.hw + hw && Math.abs(q.y - y) < 18)) continue;
+          taken.push({ x, y, hw });
+          ctx.globalAlpha = a;
+          ctx.strokeStyle = pal.stage;
+          ctx.lineWidth = 4;
+          ctx.strokeText(text, x, y);
+          ctx.fillStyle = on ? pal.text : pal.series[d];
+          ctx.fillText(text, x, y);
+        }
+        ctx.letterSpacing = "0px";
+        ctx.textAlign = "start";
+      }
+
+      let placed = [];
       function draw(t, dt) {
         clock = t;
+        tourClock += dt;
         const red = kit.reduced();
         const k = red ? 1 : 1 - Math.pow(0.002, dt);
         for (let d = 0; d < 8; d++) dimA[d] += (dimT[d] - dimA[d]) * (red ? 1 : 1 - Math.pow(0.02, dt));
-        // camera starts easing once the point has arrived
-        if (!chk || age() >= tArrive() * 0.75 || chk.from) {
+        tourTick();
+        if (tween) {
+          // autopilot glide: eased position, zoom eased in log space so it feels constant-speed
+          const q = easeIO((tourClock - tween.t0) / tween.dur);
+          const f = tween.from, to = tween.to;
+          cam.x = f.x + (to.x - f.x) * q;
+          cam.y = f.y + (to.y - f.y) * q;
+          cam.z = f.z * Math.pow(to.z / f.z, q);
+          if (q >= 1) tween = null;
+        } else if (!chk || age() >= tArrive() * 0.75 || chk.from) {
+          // camera starts easing once the point has arrived
           if (chk && chk.from && !userCam) { camT.x = curX(); camT.y = curY(); clampCam(camT); }
+          if (!chk && tour.on && tour.to) {
+            // wide tour without a check: gentle drift around the territory
+            camT.x = tour.to.x + 0.012 * Math.sin(tourClock * 0.21);
+            camT.y = tour.to.y + 0.009 * Math.cos(tourClock * 0.17);
+            clampCam(camT);
+          }
           cam.x += (camT.x - cam.x) * k;
           cam.y += (camT.y - cam.y) * k;
           cam.z += (camT.z - cam.z) * k;
@@ -308,9 +529,28 @@
           ctx.drawImage(pal.sprites[d], x - s / 2, y - s / 2, s, s);
         }
 
-        if (chk) drawCheck(t, red);
-        ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = "source-over";
+        drawTerritories();
+        ctx.globalCompositeOperation = "lighter";
+        placed = [];
+        const cardAt = placeCard();
+        if (cardAt) placed.push(cardAt.r);
+        if (chk) drawCheck(t, red);
+        ctx.globalCompositeOperation = "source-over";
+        if (cardAt) {
+          // leader from the star to the callout's nearest edge
+          const { x0, y0, r } = cardAt;
+          const tx = clamp(x0, r.x, r.x + r.w), ty = clamp(y0, r.y + 8, r.y + r.h - 8);
+          ctx.globalAlpha = 0.85;
+          ctx.strokeStyle = pal.glow;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(x0, y0, 13, 0, TAU);
+          ctx.moveTo(x0 + ((tx - x0) * 13) / Math.hypot(tx - x0, ty - y0), y0 + ((ty - y0) * 13) / Math.hypot(tx - x0, ty - y0));
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
       }
 
       function drawCheck(t, red) {
@@ -342,7 +582,6 @@
         }
         const arrived = ease((a - tArrive() * 0.85) / 0.4);
         // links + pulses
-        const placed = [];
         const lt = a - tLinks();
         if (!chk.from || a > 1.2) {
           chk.neigh.forEach((i, n) => {
@@ -418,7 +657,7 @@
           for (const n of order) {
             const i = chk.neigh[n];
             const q = red ? 1 : (lt - n * T_LINK - LINK_DRAW) / 0.3;
-            if (q <= 0 || (chk.from && a < 1.2)) continue;
+            if (q <= 0 || (chk.from && a < 1.2) || i === cardI) continue;
             ctx.globalAlpha = Math.min(1, q);
             const title = rows[i][5].length > 26 ? rows[i][5].slice(0, 25).trim() + "…" : rows[i][5];
             const isCrit = chk.crit && rows[i][3] === chk.crit;
@@ -450,12 +689,15 @@
         if (i < 0) { tip.removeAttribute("data-show"); return; }
         const r = rows[i];
         const dom = r[3] ? C.t(`domain.${r[3]}.short`) : C.t("fx.galaxy.nolabel");
-        tip.innerHTML = `<strong>#${r[0]}</strong> ${C.esc(r[5])}<br><span style="opacity:.75">${r[4] || ""} · ${C.esc(dom)}</span>`;
+        tip.innerHTML = `<div style="${muted}">#${r[0]}</div><div style="font-weight:600;margin:2px 0 3px">${C.esc(r[5])}</div><div style="${muted}">${r[4] || ""} · ${C.esc(dom)}</div>`;
         tip.setAttribute("data-show", "");
         const tw = tip.offsetWidth, th = tip.offsetHeight;
         tip.style.left = `${clamp(mx + 14, 4, box.width - tw - 4)}px`;
         tip.style.top = `${clamp(my + 14 + th > box.height ? my - th - 10 : my + 14, 4, box.height - th - 4)}px`;
       }
+      const idle = () => (o.interactive === false ? "default" : "grab");
+      const pickable = (i) => i >= 0 && (o.interactive !== false || (chk && chk.neigh.includes(i)));
+      el.style.cursor = idle();
       const local = (e) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
       let drag = null;
       const onDown = (e) => {
@@ -466,11 +708,12 @@
       };
       const onMove = (e) => {
         const [mx, my] = local(e);
-        if (drag) {
+        if (drag && o.interactive !== false) {
           if (Math.abs(mx - drag.mx) + Math.abs(my - drag.my) > 3) drag.moved = true;
           if (drag.moved) {
             el.style.cursor = "grabbing";
             userCam = true;
+            holdTour();
             const B = base() * cam.z;
             camT.x = drag.x - (mx - drag.mx) / B;
             camT.y = drag.y - (my - drag.my) / B;
@@ -484,22 +727,24 @@
         }
         const i = nearest(mx, my);
         if (i !== hover) { hover = i; o.onHover?.(i < 0 ? null : rows[i][0]); }
-        el.style.cursor = i >= 0 ? "pointer" : "grab";
+        el.style.cursor = pickable(i) ? "pointer" : idle();
         showTip(i, mx, my);
       };
       const onUp = (e) => {
         if (drag && !drag.moved) {
           const [mx, my] = local(e);
           const i = nearest(mx, my);
-          if (i >= 0) o.onPick?.(rows[i][0]);
+          if (pickable(i)) o.onPick?.(rows[i][0]);
         }
         drag = null;
-        el.style.cursor = "grab";
+        el.style.cursor = idle();
       };
       const onLeave = () => { showTip(-1); if (hover >= 0) { hover = -1; o.onHover?.(null); } };
       const onWheel = (e) => {
+        if (o.interactive === false) return;
         e.preventDefault();
         userCam = true;
+        holdTour();
         const [mx, my] = local(e);
         const ax = wx(mx), ay = wy(my);
         cam.z = clamp(cam.z * Math.exp(-e.deltaY * 0.0015), 1, 10);
@@ -512,7 +757,9 @@
         loop.redraw();
       };
       const onDbl = () => {
+        if (o.interactive === false) return;
         userCam = true;
+        holdTour();
         Object.assign(camT, { x: 0.5, y: 0.5, z: 1 });
         if (kit.reduced()) Object.assign(cam, camT);
         loop.redraw();
@@ -525,6 +772,7 @@
         else if (e.key === "Enter" && focusN >= 0) { o.onPick?.(rows[chk.neigh[focusN]][0]); return; }
         else return;
         e.preventDefault();
+        holdTour();
         const i = chk.neigh[focusN];
         const x = sx(rows[i][1]), y = sy(rows[i][2]);
         if (x < 40 || y < 40 || x > box.width - 40 || y > box.height - 40) focusIncident(rows[i][0], true);
@@ -536,6 +784,7 @@
         if (i == null) return;
         if (!keepIndex && chk) { const n = chk.neigh.indexOf(i); if (n >= 0) focusN = n; }
         userCam = true;
+        holdTour();
         Object.assign(camT, { x: rows[i][1], y: rows[i][2], z: Math.max(cam.z, FOCUS_ZOOM) });
         clampCam(camT);
         if (kit.reduced()) Object.assign(cam, camT);
@@ -551,6 +800,8 @@
         update(next = {}) {
           const prev = o.check;
           o = { ...o, ...next };
+          if ("autopilot" in next && !!next.autopilot !== tour.on) setAutopilot(next.autopilot);
+          if ("interactive" in next) el.style.cursor = idle();
           readPalette();
           if ("highlightDomain" in next) setDomain(o.highlightDomain);
           if ("check" in next && next.check !== prev) setCheck(o.check, prev != null);
@@ -563,6 +814,8 @@
         },
         setDomain,
         focusIncident: (id) => focusIncident(id, false),
+        tourTo,
+        setAutopilot,
         pause: () => loop.pause(),
         resume: () => loop.resume(),
         destroy() {
@@ -572,6 +825,7 @@
           el.removeEventListener("wheel", onWheel);
           box.canvas.remove();
           tip.remove();
+          card.remove();
           pauseBtn.remove();
           el.removeAttribute("aria-label");
           el.removeAttribute("role");

@@ -212,3 +212,47 @@
   .dir-atlas .at-res-stage .at-sp { position: relative; left: auto; top: auto; width: auto; margin: var(--s-4); }
   .dir-atlas .at-res-stage .at-method { position: relative; left: auto; bottom: auto; padding: 0 var(--s-4) var(--s-4); }
 }
+
+/* ---- Round 4: guided tour, score split, evidence timeline, new trend charts ---- */
+.dir-atlas .at-sp-chips { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.dir-atlas .at-tchip { display: inline-flex; align-items: center; gap: var(--s-1); height: 24px; padding: 0 var(--s-2); border-radius: var(--r-pill); border: var(--bw) solid var(--c-stage-line); background: transparent; color: var(--c-stage-text); font: var(--w-medium) var(--t-xs) / 1 var(--f-mono); cursor: pointer; }
+.dir-atlas .at-tchip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--d); box-shadow: 0 0 6px var(--d); }
+.dir-atlas .at-tchip:hover { border-color: var(--c-stage-muted); background: var(--c-stage); }
+.dir-atlas .at-sp-list li { cursor: default; }
+.dir-atlas .at-sp-list li:hover { background: color-mix(in oklab, var(--c-stage-text) 5%, transparent); }
+.dir-atlas .at-now { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s-1) var(--s-3); margin-top: var(--s-1); padding-top: var(--s-3); border-top: var(--bw) solid var(--c-stage-line); }
+.dir-atlas .at-now .ts-caption { grid-column: 1 / -1; color: var(--c-stage-muted); }
+.dir-atlas .at-now-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c-stage-text); font-size: var(--t-sm); }
+.dir-atlas .at-steps { display: flex; gap: 4px; }
+.dir-atlas .at-step { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: var(--c-stage-line); cursor: pointer; transition: background var(--m-fast) var(--e-ui), transform var(--m-fast) var(--e-ui); }
+.dir-atlas .at-step:hover { background: var(--c-stage-muted); }
+.dir-atlas .at-step[aria-current="true"] { background: var(--c-glow); transform: scale(1.25); }
+.dir-atlas .at-lchip.is-touring { border-color: var(--c-glow); box-shadow: 0 0 0 2px color-mix(in oklab, var(--c-glow) 30%, transparent); }
+
+.dir-atlas .at-split { flex: 1; display: flex; height: 8px; border-radius: 4px; background: var(--c-surface-2); overflow: hidden; }
+.dir-atlas .at-seg { display: block; height: 100%; transform-origin: left; }
+.dir-atlas .at-seg-m { background: var(--d, var(--c-text-muted)); }
+.dir-atlas .at-seg-n { background: color-mix(in oklab, var(--d, var(--c-text-muted)) 45%, var(--c-surface)); box-shadow: inset 1px 0 0 var(--c-surface); }
+.dir-atlas .at-split .at-seg-m { animation: at-grow 500ms var(--e-ui) calc(var(--k) * 60ms) both; }
+.dir-atlas .at-split .at-seg-n { animation: at-grow 500ms var(--e-ui) calc(var(--k) * 60ms + 450ms) both; }
+@keyframes at-grow { from { transform: scaleX(0); } }
+.dir-atlas .at-split-legend { display: flex; gap: var(--s-4); padding: 0 var(--s-2) var(--s-2); color: var(--c-text-muted); }
+.dir-atlas .at-split-legend span { display: inline-flex; align-items: center; gap: var(--s-1); }
+.dir-atlas .at-split-legend .at-seg { width: 14px; height: 8px; border-radius: 2px; --d: var(--c-text-muted); }
+
+.dir-atlas .at-sim-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-6); align-items: start; }
+.dir-atlas .at-tl { margin: 0; display: grid; gap: var(--s-3); }
+.dir-atlas .at-tl figcaption { display: grid; gap: var(--s-1); }
+.dir-atlas .at-tl-stage { height: 300px; border-radius: var(--r-lg); }
+.dir-atlas .at-tl-chart { position: absolute; inset: var(--s-3); }
+
+.dir-atlas .at-panel-wide { grid-column: 1 / -1; }
+.dir-atlas .at-chart-tall { height: 320px; }
+
+@media (max-width: 900px) { .dir-atlas .at-sim-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .dir-atlas .at-split .at-seg { animation: none; } }
+.dir-atlas[data-motion="reduced"] .at-split .at-seg { animation: none; }
+.dir-atlas .at-sp > [data-part="panel"] { display: grid; gap: var(--s-3); }
+.dir-atlas .at-tl { position: sticky; top: calc(var(--lab-h, 44px) + 56px + 44px + 60px); }
+@media (max-width: 900px) { .dir-atlas .at-tl { position: static; } }
+.dir-atlas .at-now-label { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }

@@ -27,6 +27,12 @@
         <label><input type="checkbox" id="red" /> reduced motion</label>
         <label>Fit <select id="fit"><option>contain</option><option>cover</option></select></label>
         <label><input type="checkbox" id="padl" /> 420px left panel</label>
+        <label><input type="checkbox" id="auto" checked /> autopilot</label>
+        <label><input type="checkbox" id="inter" /> interactive</label>
+        <button id="to1343">tourTo #1343</button>
+        <button id="toChk">tourTo check</button>
+        <button id="toD2">tourTo domain 2</button>
+        <span id="stop" class="ts-caption"></span>
       </div>
       <div class="fx-stage" id="stage"><div id="panel" hidden style="position:absolute;z-index:2;left:16px;top:16px;bottom:16px;width:388px;border-radius:12px;background:var(--c-surface);opacity:.92"></div></div>
       <p class="ts-caption" id="cap"></p>
@@ -52,8 +58,10 @@
         inst = window.inst = LabFx.mount("galaxy", $("stage"), {
           map: INCIDENT_MAP, check: c === "" ? null : Number(c), flyIn: true, mode: "focus", labels: true,
           highlightDomain: Number($("dom").value), fit: $("fit").value, padding: pad(),
+          autopilot: $("auto").checked, interactive: $("inter").checked,
           onPick: (id) => ($("out").textContent = `picked #${id}`),
           onHover: () => {},
+          onStop: (s, i, n) => ($("stop").textContent = `stop ${i + 1}/${n}: ${JSON.stringify(s)}`),
         });
         $("cap").textContent = LabCore.t("fx.galaxy.method");
       }
@@ -61,7 +69,12 @@
       $("fit").addEventListener("change", () => inst.update({ fit: $("fit").value }));
       $("padl").addEventListener("change", () => inst.update({ padding: pad() }));
       $("dom").addEventListener("change", () => inst.setDomain(Number($("dom").value)));
-      $("up3").onclick = () => inst.update({ check: 3 });
+      $("up0").onclick = () => inst.update({ check: 0 });
+      $("auto").addEventListener("change", () => inst.update({ autopilot: $("auto").checked }));
+      $("inter").addEventListener("change", () => inst.update({ interactive: $("inter").checked }));
+      $("to1343").onclick = () => inst.tourTo({ type: "incident", id: 1343 });
+      $("toChk").onclick = () => inst.tourTo({ type: "check" });
+      $("toD2").onclick = () => inst.tourTo({ type: "domain", domain: 2 });
       $("up0").onclick = () => inst.update({ check: 0 });
       mount();
     </script>

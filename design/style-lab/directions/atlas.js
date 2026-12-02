@@ -24,6 +24,21 @@
     "atlas.link.count": "{n} incidents share this",
     "atlas.trends.lead": "Every point is one incident, placed in the year it became public.",
     "atlas.latest": "Newest incidents",
+    "atlas.now": "Now showing",
+    "atlas.now.incident": "#{id} {title} · {pct}% match",
+    "atlas.step": "Stop {n} of {total}",
+    "atlas.closest": "Closest incidents",
+    "atlas.split.model": "Model",
+    "atlas.split.similar": "Similar incidents",
+    "atlas.split.tip": "Score {score}: half from the model ({model}) and half from similar incidents ({share}).",
+    "atlas.timeline": "When the closest incidents happened",
+    "atlas.timeline.body": "Higher dots match your system more closely. Bigger dots had more news reports.",
+    "atlas.timeline.tip": "{year} · {pct}% match",
+    "atlas.timeline.x": "Year",
+    "atlas.timeline.y": "Match %",
+    "atlas.river": "Incidents by risk type over time",
+    "atlas.river.note": "Labeled by people",
+    "atlas.heat": "Incidents per year and risk type",
   });
 
   const NAV = [
@@ -44,6 +59,10 @@
   let offScroll = null;
   let pinned = 0;
   let handoff = false; // the working state already played the fly-in; Results continues from the landed camera
+  let observers = []; // first-view observers for charts and counters
+  let ownCharts = []; // ECharts instances this direction made (the lab disposes only LabCharts ones)
+  let tourStops = []; // galaxy tour stops seen so far, by index (for the step dots)
+  let curSimilar = []; // similar incidents of the check on screen (changes on Check again)
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
   const reducedMotion = () => document.getElementById("app").dataset.motion === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -146,8 +165,8 @@
 
   /** Score cell: meter, number and the score tooltip. */
   function score(ctx, r, k) {
-    const tip = ctx.t("results.score.tip", { model: ctx.pct(r.classifier_probability), share: ctx.pct(r.neighbour_share) });
-    return `<span class="at-score" data-tip="${ctx.esc(tip)}">${ctx.ui.meter(r.score, { domain: r.i, i: k })}<span class="tabular ts-data">${ctx.pct(r.score)}</span></span>`;
+    const tip = ctx.t("atlas.split.tip", { model: ctx.pct(r.classifier_probability), share: ctx.pct(r.neighbour_share), score: ctx.pct(r.score) });
+    return `<span class="at-score" data-tip="${ctx.esc(tip)}"><span class="at-split" role="img" aria-label="${ctx.esc(tip)}" style="--d: var(--c-series-${r.i}); --k: ${k}"><i class="at-seg at-seg-m" style="width: ${50 * r.classifier_probability}%"></i><i class="at-seg at-seg-n" style="width: ${50 * r.neighbour_share}%"></i></span><span class="tabular ts-data">${ctx.pct(r.score)}</span></span>`;
   }
 
   /** "Changed" tag when a risk's score moved since the previous check. */
@@ -162,13 +181,15 @@
     const top = risks.slice(0, 3).map((r) => `<li data-dom="${r.i}"><span class="at-ldot" style="--d: var(--c-stage-series-${r.i})"></span><span class="at-sp-name">${esc(t(`domain.${r.i}.short`))}${changed(ctx, r, prev)}</span>${ctx.ui.levelBadge(r.score)}<span class="tabular at-sp-score" data-n="${pct(r.score)}" data-tip="${esc(t("results.score.tip", { model: pct(r.classifier_probability), share: pct(r.neighbour_share) }))}">${pct(r.score)}</span></li>`).join("");
     return `<span class="at-mode" data-tip="${esc(t("results.mode.llm.tip"))}">${icon("bot")}${esc(t("results.mode.llm"))}</span>
       <p class="at-headline" data-headline>${esc(a.summary.headline)}</p>
-      <p class="ts-caption">${esc(t("results.top"))}</p><ol class="at-sp-list">${top}</ol>`;
+      <p class="ts-caption">${esc(t("results.top"))}</p><ol class="at-sp-list">${top}</ol>
+      <p class="ts-caption">${esc(t("atlas.closest"))}</p><div class="at-sp-chips">${window.LabCore.similar(a).slice(0, 4).map((s) => `<button type="button" class="at-tchip mo-press" data-action="tour" data-id="${s.incident_id}" data-star="${s.incident_id}" style="--d: var(--c-stage-series-${s.i})">#${s.incident_id}</button>`).join("")}</div>`;
   }
 
   /** Ranked risk list with meters and evidence citations. */
   function riskList(ctx, risks, prev) {
     const { t, ui, esc } = ctx;
-    return risks.map((r, k) => `<li class="at-risk" data-dom="${r.i}"><span class="ts-caption tabular">${r.rank}</span><span class="at-risk-name">${ui.domain(r.i)}${changed(ctx, r, prev)}</span>${ui.levelBadge(r.score)}${score(ctx, r, k)}<span class="at-cites">${r.supporting_incident_ids.slice(0, 3).map(ui.cite).join("")}</span></li>`).join("") + `<li class="at-risk-foot ts-caption">${esc(t("results.level.tip"))}</li>`;
+    const legend = `<li class="at-split-legend ts-caption" aria-hidden="true"><span><i class="at-seg at-seg-m"></i>${esc(t("atlas.split.model"))}</span><span><i class="at-seg at-seg-n"></i>${esc(t("atlas.split.similar"))}</span></li>`;
+    return legend + risks.map((r, k) => `<li class="at-risk" data-dom="${r.i}"><span class="ts-caption tabular">${r.rank}</span><span class="at-risk-name">${ui.domain(r.i)}${changed(ctx, r, prev)}</span>${ui.levelBadge(r.score)}${score(ctx, r, k)}<span class="at-cites">${r.supporting_incident_ids.slice(0, 3).map(ui.cite).join("")}</span></li>`).join("") + `<li class="at-risk-foot ts-caption">${esc(t("results.level.tip"))}</li>`;
   }
 
   /** Similar incidents list; hover lights the star and the graph node, click opens it. */
@@ -219,7 +240,7 @@
       <section class="fx-stage at-res-stage at-galaxy-stage" data-sec="embed">
         <div class="at-layer at-field" data-fx="field"></div>
         <div class="at-layer" data-fx="galaxy"></div>
-        <div class="at-sp" data-part="panel">${stagePanel(ctx, a, ctx.risks)}</div>
+        <div class="at-sp"><div data-part="panel">${stagePanel(ctx, a, ctx.risks)}</div><div class="at-now" aria-live="polite"><span class="ts-caption">${esc(t("atlas.now"))}</span><p class="at-now-label" data-now-label>${esc(t("fx.galaxy.you"))}</p><div class="at-steps" data-now-dots></div></div></div>
         <div class="at-working at-replay" data-replay-host></div>
         <p class="ts-caption at-method">${esc(t("fx.galaxy.method"))}</p>
       </section>
@@ -233,7 +254,9 @@
           ${ui.button({ label: t("results.export"), icon: "download", variant: "primary", size: "sm", attrs: { "data-toast": "exported" } })}
         </div>
       </div>
-      <section class="at-wrap at-sec" data-sec="search"><div class="at-sec-head"><h2 class="ts-heading">${esc(t("results.similar"))}</h2><span class="ts-caption">${esc(t("results.match"))}</span></div><ul class="at-incs" data-part="similar">${similarList(ctx, ctx.similar)}</ul></section>
+      <section class="at-wrap at-sec" data-sec="search"><div class="at-sec-head"><h2 class="ts-heading">${esc(t("results.similar"))}</h2><span class="ts-caption">${esc(t("results.match"))}</span></div>
+        <div class="at-sim-grid"><ul class="at-incs" data-part="similar">${similarList(ctx, ctx.similar)}</ul>
+        <figure class="at-tl"><figcaption><p class="ts-label">${esc(t("atlas.timeline"))}</p><p class="ts-caption at-muted">${esc(t("atlas.timeline.body"))}</p></figcaption><div class="fx-stage at-tl-stage"><div class="at-tl-chart" data-own="timeline"></div></div></figure></div></section>
       <div class="at-wrap at-grid" data-sec="score">
         <section class="at-sec"><h2 class="ts-heading">${esc(t("results.top"))}</h2><ol class="at-risks" data-part="risks">${riskList(ctx, ctx.risks)}</ol></section>
         <div class="fx-stage at-radar" data-fx="radar"></div>
@@ -273,6 +296,8 @@
         <div class="at-charts">
           ${card("trends.perYear", "perYear", "", ui.note("caution", t("trends.caveat.partial", { date: ctx.date(s.date) })))}
           ${card("trends.byRisk", "byRisk")}
+          <section class="at-panel at-panel-wide"><div class="at-sec-head"><h2 class="ts-heading">${esc(t("atlas.river"))}</h2><span class="ts-caption at-muted">${esc(t("atlas.river.note"))}</span></div><div class="at-chart at-chart-tall" data-own="river"></div></section>
+          <section class="at-panel at-panel-wide"><div class="at-sec-head"><h2 class="ts-heading">${esc(t("atlas.heat"))}</h2><span class="ts-caption at-muted">${esc(t("atlas.river.note"))}</span></div><div class="at-chart at-chart-tall" data-own="heat"></div></section>
           ${card("trends.topDevelopers", "topOrgs", ui.segmented("role", [{ value: "developer", label: t("trends.role.developer") }, { value: "deployer", label: t("trends.role.deployer") }], "developer"))}
           ${card("trends.coverage", "coverage", "", `<p class="ts-caption">${esc(t("trends.caveat.predicted"))}</p>`)}
         </div>
@@ -307,17 +332,126 @@
     return DOMAINS.find((d) => ctx.t(`domain.${d}.short`) === base) || 0;
   }
 
-  /** Mount effects for the page the lab just rendered. */
+  /** Run `fn(el)` once, the first time `el` scrolls into view (charts animate in only when seen). */
+  function whenVisible(el, fn) {
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      fn(el);
+    }, { rootMargin: "0px 0px -10% 0px" });
+    io.observe(el);
+    observers.push(io);
+  }
+
+  /** Entrance motion for chart k: tokens' 600 ms cubic-out, staggered by chart and by item. */
+  const anim = (k) => (reducedMotion() ? { animation: false } : { animationDuration: 600, animationEasing: "cubicOut", animationDelay: (i) => k * 80 + i * 12 });
+
+  /** An ECharts instance owned by this direction (disposed on the next render). */
+  function own(el, option, wire) {
+    const c = window.echarts.init(el, null, { renderer: "canvas" });
+    c.setOption(option);
+    ownCharts.push(c);
+    wire?.(c);
+    return c;
+  }
+
+  /** Hovering a risk type in a chart highlights it in the stream. */
+  function syncStream(ctx, c) {
+    c?.on("mouseover", (e) => fx.stream?.highlightDomain(domainOfName(ctx, e.seriesName) || domainOfName(ctx, Array.isArray(e.data) ? e.data[2] : e.name) || (e.seriesType === "heatmap" ? e.value[1] + 1 : 0) || pinned));
+    c?.on("mouseout", () => fx.stream?.highlightDomain(pinned));
+  }
+
+  const tooltip = (th) => ({ confine: true, backgroundColor: th.inverse, borderWidth: 0, padding: [6, 8], textStyle: { color: th.inverseText, fontFamily: th.font, fontSize: 12 } });
+
+  /** Streamgraph of human-labeled incidents per risk type and year. */
+  function riverOption(ctx, th) {
+    const { years, human } = window.LabCharts.yearMatrix(ctx.data.trend, 2012);
+    const data = DOMAINS.flatMap((d) => years.map((y, k) => [y, human[d][k], ctx.t(`domain.${d}.short`)]));
+    return {
+      ...anim(2), color: th.series, textStyle: { fontFamily: th.font, color: th.muted, fontSize: 11 },
+      tooltip: { ...tooltip(th), trigger: "axis", axisPointer: { type: "line", lineStyle: { color: th.border } }, formatter: (ps) => `${Math.round(ps[0].value[0])}<br>${ps.filter((p) => p.value[1]).map((p) => `${p.marker}${ctx.esc(p.value[2])}: ${ctx.num(p.value[1])}`).join("<br>")}` },
+      singleAxis: { type: "value", min: years[0], max: years[years.length - 1], interval: 2, top: 12, bottom: 28, left: 16, right: 16, axisLabel: { formatter: String, color: th.muted }, axisLine: { lineStyle: { color: th.border } }, axisTick: { lineStyle: { color: th.border } }, splitLine: { show: false } },
+      series: [{ type: "themeRiver", data, label: { show: false }, emphasis: { focus: "self", label: { show: false } }, blur: { itemStyle: { opacity: 0.2 } } }],
+    };
+  }
+
+  /** Year × risk type heatmap with counts; sequential scale from the surface to the accent. */
+  function heatOption(ctx, th, app) {
+    const { years, human } = window.LabCharts.yearMatrix(ctx.data.trend, 2012);
+    const ink = getComputedStyle(app).getPropertyValue("--c-accent-ink").trim();
+    const max = Math.max(...DOMAINS.flatMap((d) => human[d]));
+    const data = DOMAINS.flatMap((d) => years.map((y, k) => ({ value: [k, d - 1, human[d][k]], label: { color: human[d][k] > max * 0.5 ? ink : th.text } })));
+    return {
+      ...anim(3), textStyle: { fontFamily: th.font, color: th.muted, fontSize: 11 },
+      tooltip: { ...tooltip(th), formatter: (p) => `${ctx.esc(ctx.t(`domain.${p.value[1] + 1}.short`))} · ${years[p.value[0]]}: ${ctx.num(p.value[2])}` },
+      grid: { left: 4, right: 8, top: 8, bottom: 24, containLabel: true },
+      xAxis: { type: "category", data: years.map(String), axisLine: { lineStyle: { color: th.border } }, axisTick: { show: false }, axisLabel: { color: th.muted }, splitArea: { show: false } },
+      yAxis: { type: "category", inverse: true, data: DOMAINS.map((d) => ctx.t(`domain.${d}.short`)), axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: th.text } },
+      visualMap: { show: false, min: 0, max, inRange: { color: [th.surface2, th.accent] } },
+      series: [{ type: "heatmap", data, label: { show: true, fontSize: 10, fontFamily: th.mono, formatter: (p) => (p.value[2] ? p.value[2] : "") }, itemStyle: { borderColor: th.surface, borderWidth: 2, borderRadius: 3 }, emphasis: { itemStyle: { borderColor: th.text, borderWidth: 1 } } }],
+    };
+  }
+
+  /** Evidence timeline on a dark mini stage: year × match %, dots in domain color sized by news reports. */
+  function timelineOption(ctx, el, list) {
+    const cs = getComputedStyle(el);
+    const v = (n) => cs.getPropertyValue(n).trim();
+    const top = [...list].sort((a, b) => b.score - a.score).slice(0, 3).map((s) => s.incident_id);
+    const data = list.map((s) => {
+      const rep = ctx.data.incidents[s.incident_id]?.reports;
+      const col = v(`--c-stage-series-${s.i}`) || v("--c-stage-unlabeled");
+      return { id: s.incident_id, title: s.title, value: [s.year, Math.round(s.score * 100)], symbolSize: rep ? 8 + Math.sqrt(rep) * 2.2 : 12, itemStyle: { color: col, shadowBlur: 12, shadowColor: col, borderColor: v("--c-stage"), borderWidth: 1 }, label: { show: top.includes(s.incident_id), formatter: `#${s.incident_id}`, position: "right", color: v("--c-stage-text"), fontFamily: v("--f-mono"), fontSize: 11 } };
+    });
+    const ys = data.map((d) => d.value[0]), ms = data.map((d) => d.value[1]);
+    const axis = { axisLine: { lineStyle: { color: v("--c-stage-line") } }, axisTick: { show: false }, axisLabel: { color: v("--c-stage-muted"), fontSize: 11 }, splitLine: { lineStyle: { color: v("--c-stage-line"), type: "dashed" } }, nameTextStyle: { color: v("--c-stage-muted"), fontSize: 11 } };
+    return {
+      ...(reducedMotion() ? { animation: false } : { animationDuration: 900, animationEasing: "bounceOut", animationDelay: (i) => i * 90 }),
+      textStyle: { fontFamily: cs.fontFamily },
+      grid: { left: 8, right: 56, top: 24, bottom: 8, containLabel: true },
+      tooltip: { confine: true, backgroundColor: v("--c-stage-2"), borderColor: v("--c-stage-line"), textStyle: { color: v("--c-stage-text"), fontSize: 12 }, formatter: (p) => `#${p.data.id} ${ctx.esc(p.data.title)}<br>${ctx.esc(ctx.t("atlas.timeline.tip", { year: p.value[0], pct: p.value[1] }))}` },
+      xAxis: { type: "value", name: ctx.t("atlas.timeline.x"), nameLocation: "end", min: Math.min(...ys) - 1, max: Math.max(...ys), minInterval: 1, splitNumber: 6, ...axis, axisLabel: { ...axis.axisLabel, formatter: String } },
+      yAxis: { type: "value", name: ctx.t("atlas.timeline.y"), min: Math.floor((Math.min(...ms) - 4) / 5) * 5, max: Math.ceil((Math.max(...ms) + 2) / 5) * 5, ...axis },
+      series: [{ type: "scatter", data, emphasis: { scale: 1.5, label: { show: true } } }],
+    };
+  }
+
+  /** The galaxy's tour order for a check (lib/fx/galaxy.js buildStops): each match, the whole check, the top 3 risk types. */
+  function stopsFor(ctx, k, a) {
+    const ids = new Set(ctx.map.rows.map((r) => r[0]));
+    const near = (ctx.map.checks[k]?.neighbours || []).filter((id) => ids.has(id)).map((id) => ({ type: "incident", id }));
+    return [...near, { type: "check" }, ...window.LabCore.rankedRisks(a).filter((r) => r.i).slice(0, 3).map((r) => ({ type: "domain", domain: r.i }))];
+  }
+
+  /** "Now showing" strip: the galaxy tour's current stop and clickable step dots. */
+  function nowShowing(ctx, app, stop, k, total) {
+    if (!stop) return;
+    tourStops[k] = stop;
+    const lbl = app.querySelector("[data-now-label]");
+    const dots = app.querySelector("[data-now-dots]");
+    if (!lbl) return;
+    if (stop.type === "incident") {
+      const s = curSimilar.find((x) => x.incident_id === stop.id);
+      const title = s?.title || ctx.map.rows.find((r) => r[0] === stop.id)?.[5] || "";
+      lbl.textContent = s ? ctx.t("atlas.now.incident", { id: stop.id, title, pct: ctx.pct(s.score) }) : `#${stop.id} ${title}`;
+    } else lbl.textContent = stop.type === "domain" ? ctx.t(`domain.${stop.domain}.short`) : ctx.t("fx.galaxy.you");
+    if (dots.childElementCount !== total) dots.innerHTML = Array.from({ length: total }, (_, j) => `<button type="button" class="at-step" data-action="tourstep" data-k="${j}" aria-label="${ctx.esc(ctx.t("atlas.step", { n: j + 1, total }))}"></button>`).join("");
+    [...dots.children].forEach((b, j) => b.setAttribute("aria-current", String(j === k)));
+  }
+
+  /** Mount effects for the page the lab just rendered. Charts mount when first scrolled into view. */
   const mounts = {
     assess(ctx, app) {
-      fx.galaxy = ctx.fx.mount("galaxy", app.querySelector('[data-fx="galaxy"]'), { map: ctx.map, check: null, mode: "full", fit: "cover", flyIn: false, labels: false, onPick: ctx.openIncident });
+      fx.galaxy = ctx.fx.mount("galaxy", app.querySelector('[data-fx="galaxy"]'), { map: ctx.map, check: null, mode: "full", fit: "cover", flyIn: false, labels: false, interactive: false, autopilot: true, onPick: ctx.openIncident, onStop: (stop) => app.querySelectorAll(".at-lchip").forEach((c) => c.classList.toggle("is-touring", stop?.type === "domain" && Number(c.dataset.dom) === stop.domain)) });
       fx.field = ambient(ctx, app, "galaxy", 0.2);
       fx.ticker = ctx.fx.mount("ticker", app.querySelector('[data-fx="ticker"]'), { items: ctx.data.latest, onStage: false, onPick: ctx.openIncident });
     },
     results(ctx, app) {
       const cont = handoff;
       handoff = false;
-      fx.galaxy = ctx.fx.mount("galaxy", app.querySelector('[data-fx="galaxy"]'), { map: ctx.map, check: 0, flyIn: !cont, landed: cont, mode: "focus", labels: true, fit: "cover", padding: panelPad(), onPick: ctx.openIncident, onHover: (id) => graphFocus(id) });
+      curSimilar = ctx.similar;
+      tourStops = stopsFor(ctx, 0, ctx.assessment);
+      fx.galaxy = ctx.fx.mount("galaxy", app.querySelector('[data-fx="galaxy"]'), { map: ctx.map, check: 0, flyIn: !cont, landed: cont, mode: "focus", labels: true, fit: "cover", padding: panelPad(), interactive: false, autopilot: true, onPick: ctx.openIncident, onHover: (id) => graphFocus(id), onStop: (stop, k, total) => nowShowing(ctx, app, stop, k, total) });
       fx.field = ambient(ctx, app, "galaxy", ctx.risks[0].score);
       fx.radar = ctx.fx.mount("radar", app.querySelector('[data-fx="radar"]'), { risks: ctx.risks, similar: ctx.similar, onPick: ctx.openIncident, onDomain: (i) => lightDomain(i), onHover: (i) => lightDomain(i || pinned, "radar") });
       fx.graph = ctx.fx.mount("graph", app.querySelector('[data-fx="graph"]'), { assessment: ctx.assessment, onPick: ctx.openIncident });
@@ -325,6 +459,10 @@
       chart?.on("mouseover", (e) => { if (e.dataType === "node" && /^i\d+$/.test(e.name)) lightIncident(Number(e.name.slice(1)), false); });
       chart?.on("mouseout", () => app.querySelectorAll("[data-inc].is-lit").forEach((n) => n.classList.remove("is-lit")));
       fx.flow = ctx.fx.mount("flow", app.querySelector('[data-fx="flow"]'), { assessment: ctx.assessment, onDomain: (i) => jump(app, "score", i), onFix: (m) => m.source_url && window.open(m.source_url, "_blank", "noreferrer") });
+      whenVisible(app.querySelector('[data-own="timeline"]'), (el) => own(el, timelineOption(ctx, el, ctx.similar), (c) => {
+        c.on("mouseover", (e) => lightIncident(e.data.id, true));
+        c.on("mouseout", () => graphFocus(null));
+      }));
       if (ctx.page === "results") reveal(app, cont);
       watch(app);
     },
@@ -332,13 +470,14 @@
       fx.stream = ctx.fx.mount("stream", app.querySelector('[data-fx="stream"]'), { trend: ctx.data.trend });
       fx.field = ambient(ctx, app, "stream", 0.35);
       fx.ticker = ctx.fx.mount("ticker", app.querySelector('[data-fx="ticker"]'), { items: ctx.data.latest, onStage: true, onPick: ctx.openIncident });
-      app.querySelectorAll("[data-chart]").forEach((el) => {
-        window.LabCharts.render(el, el.dataset.chart, el.dataset.chart === "perYear" ? { kind: "bar", legend: false } : {});
-        const c = window.echarts.getInstanceByDom(el);
-        c?.on("mouseover", (e) => fx.stream?.highlightDomain(domainOfName(ctx, e.seriesName) || domainOfName(ctx, e.name) || pinned));
-        c?.on("mouseout", () => fx.stream?.highlightDomain(pinned));
-      });
-      if (!reducedMotion()) app.querySelectorAll("[data-count]").forEach((el, k) => { el.textContent = "0"; later(() => window.LabFx.scramble(el, Number(el.dataset.count), { ms: 1100 }), 150 + k * 90); });
+      app.querySelectorAll("[data-chart]").forEach((el, k) => whenVisible(el, () => {
+        window.LabCharts.render(el, el.dataset.chart, { ...(el.dataset.chart === "perYear" ? { kind: "bar", legend: false } : {}), patch: () => anim(k) });
+        syncStream(ctx, window.echarts.getInstanceByDom(el));
+      }));
+      const th = window.LabCharts.theme(app);
+      whenVisible(app.querySelector('[data-own="river"]'), (el) => own(el, riverOption(ctx, th), (c) => syncStream(ctx, c)));
+      whenVisible(app.querySelector('[data-own="heat"]'), (el) => own(el, heatOption(ctx, th, app), (c) => syncStream(ctx, c)));
+      if (!reducedMotion()) app.querySelectorAll("[data-count]").forEach((el, k) => { el.textContent = "0"; whenVisible(el, () => later(() => window.LabFx.scramble(el, Number(el.dataset.count), { ms: 1100 }), k * 90)); });
     },
     error(ctx, app) {
       fx.field = ctx.fx.mount("field", app.querySelector('[data-fx="field"]'), { kind: "contour", intensity: { 404: 0.25, 500: 0.85, 503: 0.6, offline: 0.15 }[ctx.code] });
@@ -406,6 +545,11 @@
     fx = {};
     timers.forEach(clearTimeout);
     timers = [];
+    observers.forEach((o) => o.disconnect());
+    observers = [];
+    ownCharts.forEach((c) => c.dispose());
+    ownCharts = [];
+    tourStops = [];
     offScroll?.();
     offScroll = null;
     pinned = 0;
@@ -448,6 +592,7 @@
     const dom = e.target.closest?.("[data-dom]");
     if (!dom || (!on && dom.contains(e.relatedTarget))) return;
     if (dom.getAttribute("aria-pressed") === "true") return;
+    if (on && dom.closest(".at-sp")) fx.galaxy?.tourTo?.({ type: "domain", domain: Number(dom.dataset.dom) });
     lightDomain(on ? Number(dom.dataset.dom) : pinned);
   }
 
@@ -460,10 +605,18 @@
     document.querySelectorAll("#app li[data-dom], #app .at-lchip, #app .at-fixgroup").forEach((n) => n.classList.toggle("is-dim", !!i && Number(n.dataset.dom) !== i));
   }
 
-  /** One incident: fly the star map to it, light its graph node and its list row. */
+  /** One incident: tour the star map to it (or focus it), light its graph node, timeline dot and list row. */
   function lightIncident(id, toGraph) {
-    fx.galaxy?.focusIncident(id);
+    if (fx.galaxy?.tourTo) fx.galaxy.tourTo({ type: "incident", id });
+    else fx.galaxy?.focusIncident(id);
     if (toGraph) graphFocus(id);
+    const tl = document.querySelector('#app [data-own="timeline"]');
+    const c = tl && window.echarts.getInstanceByDom(tl);
+    if (c) {
+      c.dispatchAction({ type: "downplay", seriesIndex: 0 });
+      const k = c.getOption().series[0].data.findIndex((d) => d.id === id);
+      if (k >= 0) c.dispatchAction({ type: "highlight", seriesIndex: 0, dataIndex: k });
+    }
     document.querySelectorAll("#app [data-inc]").forEach((n) => n.classList.toggle("is-lit", Number(n.dataset.inc) === id));
   }
 
@@ -475,7 +628,11 @@
     if (!chart) return;
     chart.dispatchAction({ type: "downplay", seriesIndex: 0 });
     if (name) chart.dispatchAction({ type: "highlight", seriesIndex: 0, name });
-    if (name == null) document.querySelectorAll("#app [data-inc].is-lit").forEach((n) => n.classList.remove("is-lit"));
+    if (name == null) {
+      document.querySelectorAll("#app [data-inc].is-lit").forEach((n) => n.classList.remove("is-lit"));
+      const tl = document.querySelector('#app [data-own="timeline"]');
+      if (tl) window.echarts.getInstanceByDom(tl)?.dispatchAction({ type: "downplay", seriesIndex: 0 });
+    }
   }
 
   /** Role toggle re-renders the organizations chart. */
@@ -501,7 +658,11 @@
       fx.replay = null;
       host.replaceChildren();
       host.classList.remove("is-on");
+      curSimilar = similar;
+      tourStops = stopsFor(ctx, 3, a);
       fx.galaxy?.update({ check: 3 });
+      const tl = app.querySelector('[data-own="timeline"]');
+      if (tl) window.echarts.getInstanceByDom(tl)?.setOption(timelineOption(ctx, tl, similar), true);
       fx.field?.update({ intensity: ctx.rerunRisks[0].score });
       fx.radar?.update({ risks: ctx.rerunRisks, similar });
       fx.flow?.update({ assessment: a });
@@ -535,6 +696,12 @@
       pinned = pinned === i ? 0 : i;
       app.querySelectorAll(".at-lchip").forEach((c) => c.setAttribute("aria-pressed", String(Number(c.dataset.dom) === pinned)));
       lightDomain(pinned);
+      if (i) fx.galaxy?.tourTo?.({ type: "domain", domain: i });
+    }
+    if (action === "tour") fx.galaxy?.tourTo?.({ type: "incident", id: Number(el.dataset.id) });
+    if (action === "tourstep") {
+      const stop = tourStops[Number(el.dataset.k)];
+      if (stop) fx.galaxy?.tourTo?.(stop);
     }
     if (action === "rail") jump(app, el.dataset.stage);
     if (action === "rerun") rerun(ctx, app);
