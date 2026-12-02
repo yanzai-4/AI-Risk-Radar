@@ -1,15 +1,14 @@
 /* Model page (/model): plain steps, model card, charts, score formula split bar, limits, sources. Tokens only. */
 .model-what { display: grid; gap: var(--s-3); }
-.model-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
+.model-what h2, .model-card h2, .model-formula h2 { text-wrap: balance; }
+.model-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); }
 .model-step {
-  display: flex; align-items: center; gap: var(--s-3); padding: var(--s-4);
-  background: var(--c-surface); border: var(--bw) solid var(--c-border); border-radius: var(--r-md);
-  animation: mo-fade-in var(--m-reveal) var(--e-out) both; animation-delay: calc(var(--i, 0) * 90ms);
+  display: flex; align-items: baseline; gap: var(--s-3); padding-top: var(--s-3); border-top: var(--bw) solid var(--c-border);
+  text-wrap: pretty; animation: mo-rise-in var(--m-reveal) var(--e-out) both; animation-delay: calc(var(--i, 0) * 90ms);
 }
-.model-step-icon {
-  display: inline-grid; place-items: center; width: 36px; height: 36px; flex: none;
-  border-radius: 50%; background: var(--c-accent-soft); color: var(--c-accent);
-}
+.model-step-n { font: var(--w-medium) var(--t-sm) / 1 var(--f-mono); color: var(--c-accent); flex: none; }
+.model-limit[open] > p { animation: mo-rise-in var(--m-panel) var(--e-out) both; text-wrap: pretty; }
+@media (prefers-reduced-motion: reduce) { .model-limit[open] > p { animation: none; } }
 
 .model-card {
   display: grid; gap: var(--s-4); padding: var(--s-5);

@@ -360,8 +360,8 @@ export const radar = {
         ctx.textBaseline = "middle";
         if (!overview && r0 >= 40) {
           ctx.fillStyle = col.muted;
-          ctx.font = kit.font(L.small ? 8 : 10, 500);
-          ctx.fillText(t("fx.radar.top").toUpperCase(), cx, cy - r0 * 0.38);
+          ctx.font = kit.font(L.small ? 10 : 11, 500);
+          ctx.fillText(t("fx.radar.top"), cx, cy - r0 * 0.38);
         }
         let nfs = L.small ? 11 : 13;
         const name = overview ? opts.caption || "" : t(`domain.${top.i}.short`);

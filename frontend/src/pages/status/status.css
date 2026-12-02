@@ -6,30 +6,27 @@
   display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); padding: var(--s-4) var(--s-5);
   border-radius: var(--r-md); border: var(--bw) solid var(--c-border); background: var(--c-surface);
 }
-.status-overall.is-ok { background: var(--c-success-soft); color: var(--c-success-text); border-color: var(--c-success); }
+.status-overall.is-ok { color: var(--c-success-text); }
 .status-overall.is-degraded { background: var(--c-caution-soft); color: var(--c-caution-text); border-color: var(--c-caution); }
 .status-overall.is-down, .status-overall.is-api { background: var(--c-critical-soft); color: var(--c-critical-text); border-color: var(--c-critical); }
-.status-auto { margin-left: auto; color: inherit; opacity: 0.8; }
+.status-auto { margin-left: auto; color: var(--c-text-muted); }
 
 .status-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
 .status-card {
   display: grid; gap: var(--s-3); align-content: start; padding: var(--s-5);
-  background: var(--c-surface); border: var(--bw) solid var(--c-border); border-left-width: 4px; border-radius: var(--r-md);
-  animation: mo-fade-in var(--m-reveal) var(--e-out) both; animation-delay: calc(var(--i, 0) * 70ms);
+  background: var(--c-surface); border: var(--bw) solid var(--c-border); border-radius: var(--r-md);
+  animation: mo-rise-in var(--m-reveal) var(--e-out) both; animation-delay: calc(var(--i, 0) * 70ms);
   transition: border-color var(--m-base) var(--e-ui);
 }
-.status-card.is-ok { border-left-color: var(--c-success); }
-.status-card.is-degraded { border-left-color: var(--c-caution); }
-.status-card.is-down { border-left-color: var(--c-critical); }
-.status-card-head { display: flex; align-items: center; gap: var(--s-3); }
-.status-card-head h2 { flex: 1; margin: 0; }
-.status-icon {
-  display: inline-grid; place-items: center; width: 36px; height: 36px; flex: none;
-  border-radius: var(--r-md); background: var(--c-accent-soft); color: var(--c-accent);
-}
+.status-card.is-degraded { border-color: var(--c-caution); }
+.status-card.is-down { border-color: var(--c-critical); }
+.status-card-head { display: flex; align-items: center; gap: var(--s-2); }
+.status-card-head h2 { flex: 1; margin: 0; min-width: 0; text-wrap: balance; }
+.status-icon { display: inline-grid; place-items: center; flex: none; color: var(--c-text-muted); }
+.status-actions .ts-caption { font-variant-numeric: tabular-nums; }
 
 .status-pill {
-  display: inline-flex; align-items: center; gap: var(--s-1); height: 26px; padding: 0 var(--s-3);
+  display: inline-flex; align-items: center; gap: var(--s-1); height: 28px; padding: 0 var(--s-3);
   border-radius: var(--r-pill); font: var(--w-medium) var(--t-xs) / 1 var(--f-ui);
 }
 .status-pill.is-ok { background: var(--c-success-soft); color: var(--c-success-text); }

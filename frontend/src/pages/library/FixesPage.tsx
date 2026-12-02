@@ -24,7 +24,7 @@ function FixCard({ m, i }: { m: Mitigation; i: number }) {
   const d = domainIndex(m.risk_domain);
   const long = m.definition.length > 220;
   return (
-    <article className="library-fix panel panel-pad mo-rise-in" style={{ ["--i" as string]: i % 12, ["--d" as string]: `var(--c-series-${d || 6})` }}>
+    <article className="library-fix panel panel-pad mo-rise-in" style={{ ["--i" as string]: i % 12 }}>
       <h3 className="ts-subheading">{m.name}</h3>
       <div className="explore-row">
         {d > 0 && (
@@ -100,7 +100,7 @@ export default function FixesPage() {
           <span className="ts-label">{t("library.filter.keyword")}</span>
           <span className="search library-searchbox">
             <Search className="ic" aria-hidden="true" />
-            <input className="input" type="search" value={text} maxLength={200} placeholder={t("library.fix.keywordPh")} onChange={(e) => { setText(e.target.value); pushQuery(e.target.value); }} />
+            <input className="input" type="search" name="query" autoComplete="off" value={text} maxLength={200} placeholder={t("library.fix.keywordPh")} onChange={(e) => { setText(e.target.value); pushQuery(e.target.value); }} />
           </span>
         </label>
         <label className="library-field">

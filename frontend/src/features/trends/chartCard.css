@@ -10,4 +10,9 @@
 .trends-summary { color: var(--c-text-muted); }
 .trends-pop { display: grid; gap: var(--s-2); max-width: 300px; }
 .trends-pop p { margin: 0; }
+.trends-card-head h2 { text-wrap: balance; min-width: 0; }
+.trends-summary, .trends-pop p { text-wrap: pretty; font-variant-numeric: tabular-nums; }
+.trends-card .rr-table-wrap { overscroll-behavior: contain; scrollbar-width: thin; }
+.trends-info { position: relative; }
+.trends-info::after { content: ""; position: absolute; inset: -4px; }
 @media (max-width: 640px) { .trends-card { padding: var(--s-4); } }

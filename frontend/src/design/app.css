@@ -102,7 +102,7 @@ body { background: var(--c-bg); color: var(--c-text); font: var(--w-regular) var
 .rr-drawer-body { flex: 1; overflow: auto; padding: var(--s-4); }
 
 /* Command palette (cmdk) */
-.rr-cmd { position: fixed; z-index: 85; left: 50%; top: 12vh; transform: translateX(-50%); width: min(600px, calc(100vw - 24px)); border-radius: var(--r-lg); border: var(--bw) solid var(--c-border); background: var(--c-surface); box-shadow: var(--shadow-pop); overflow: hidden; animation: mo-pop-in var(--m-panel) var(--e-out) both; }
+.rr-cmd { position: fixed; z-index: 85; left: 0; right: 0; margin-inline: auto; top: 12vh; width: min(600px, calc(100vw - 24px)); border-radius: var(--r-lg); border: var(--bw) solid var(--c-border); background: var(--c-surface); box-shadow: var(--shadow-pop); overflow: hidden; animation: mo-pop-in var(--m-panel) var(--e-out) both; }
 .rr-cmd [cmdk-input] { width: 100%; height: 48px; padding: 0 var(--s-4); border: 0; border-bottom: var(--bw) solid var(--c-border); background: transparent; color: var(--c-text); font: var(--w-regular) var(--t-md) / 1 var(--f-ui); outline: none; }
 .rr-cmd [cmdk-list] { max-height: min(420px, 60vh); overflow: auto; padding: var(--s-2); }
 .rr-cmd [cmdk-group-heading] { padding: var(--s-2) var(--s-2) var(--s-1); color: var(--c-text-muted); font: var(--w-medium) var(--t-xs) / 1 var(--f-ui); }
@@ -122,3 +122,40 @@ body { background: var(--c-bg); color: var(--c-text); font: var(--w-regular) var
 /* Error pages */
 .rr-error { min-height: 60vh; display: grid; align-content: center; justify-items: start; }
 .rr-error-mark { width: 48px; height: 48px; }
+
+/* ---- Polish (web 0.1.1): rendering, scrolling, touch, hit areas, wrapping ---- */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-padding-top: calc(var(--head-h) + var(--s-4)); scrollbar-color: var(--c-border-strong) transparent; scrollbar-width: thin; }
+@media (pointer: fine) { html { overscroll-behavior: none; } }
+.app button, .app a, .app [role="button"], .app summary, .tab, .seg, .chip { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.rr-drawer-body, .rr-table-wrap, .rr-cmd [cmdk-list], .dialog { overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--c-border-strong) transparent; }
+.dir-atlas .at-rail { overscroll-behavior-x: contain; }
+/* Small controls keep their look but get a 40px (44px on touch) hit area. */
+.btn-sm, .chip, .cite, .seg, .kbd-btn, .dir-atlas .at-rnode > button, .rr-sort { position: relative; }
+.fx-pause::before, .btn-sm::before, .chip::before, .cite::before, .seg::before, .dir-atlas .at-rnode > button::before, .rr-sort::before { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
+@media (pointer: coarse) {
+  .fx-pause::before, .btn-sm::before, .chip::before, .cite::before, .seg::before, .dir-atlas .at-rnode > button::before, .rr-sort::before { width: max(100%, 44px); height: max(100%, 44px); }
+  .btn { min-height: 40px; }
+}
+/* Rail dots move only while a check runs; at rest the line is still (no idle loop). */
+.dir-atlas .at-rail:not(.is-playing) .at-particles, .dir-atlas .at-rail:not(.is-playing) .at-particles::after { animation-play-state: paused; }
+/* Long content: truncate single-line items, wrap the rest safely. */
+.rr-cmd [cmdk-item] { min-width: 0; }
+.rr-cmd-text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rr-menu-item, .dir-atlas .at-brand span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast, .rr-banner, .err { overflow-wrap: anywhere; }
+.rr-banner { text-wrap: balance; text-align: center; }
+.empty .ts-subheading, .err .ts-title { text-wrap: balance; }
+.empty .ts-body-sm, .err .ts-body { text-wrap: pretty; max-width: 48ch; }
+.rr-version, .rr-progress .ts-caption, .rr-cmd-id, .at-rnum { font-variant-numeric: tabular-nums; }
+/* Entering overlays fade and rise a few pixels; exits are quick fades (Radix data-state). */
+.rr-pop[data-state="closed"], .rr-menu[data-state="closed"], .rr-tip[data-state="closed"] { animation: mo-fade-out var(--m-fast) var(--e-in) both; }
+@keyframes mo-fade-out { to { opacity: 0; } }
+.dialog[data-state="closed"] { animation: mo-fade-out var(--m-fast) var(--e-in) both; }
+.drawer[data-state="closed"] { animation: mo-drawer-out var(--m-fast) var(--e-in) both; }
+.scrim[data-state="closed"] { animation: mo-fade-out var(--m-fast) var(--e-in) both; }
+@media (prefers-reduced-motion: reduce) {
+  .rr-pop, .rr-menu, .rr-tip, .dialog, .drawer, .scrim, .rr-cmd { animation-duration: 1ms !important; }
+  .rr-progress-fill, .rr-route-progress > span { transition: none; }
+}
+/* Wide screens: the top bar content sits on the same 1200px column as pages and the rail. */
+@media (min-width: 1265px) { .dir-atlas .at-top { padding-inline: calc((100% - 1200px) / 2); } }

@@ -1,20 +1,21 @@
 // Chat drawer body: lazy session, restored from sessionStorage, history, optimistic send with phased thinking, Stop, retry,
 // markdown answers with citation popovers, sources, follow-ups, starters. Mounted by app/chat's ChatDrawerHost.
-import { ArrowUp, Bot, ChevronDown, FileSearch, RotateCcw, Sparkles, SquarePen, Square, X } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowUp, ChevronDown, CornerDownRight, FileSearch, RotateCcw, SquarePen, Square, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
 import { Link, useLocation } from "react-router";
 import remarkGfm from "remark-gfm";
 import { ApiError } from "../../api/client";
-import { useAssessment, useChatMessages, useCreateChatSession, useDeleteChatSession, useIncident, useSendChatMessage } from "../../api/queries";
+import { qk, useAssessment, useChatMessages, useCreateChatSession, useDeleteChatSession, useIncident, useSendChatMessage } from "../../api/queries";
 import type * as S from "../../api/schemas";
 import type { ChatContext } from "../../app/chat";
 import { notifyError } from "../../app/toast";
 import { Button, IconButton } from "../../components/Button";
-import { Badge } from "../../components/Controls";
 import { ExternalLink } from "../../components/ExternalLink";
 import { EmptyState, Note, PhasedProgress, Skeleton } from "../../components/Feedback";
+import { Mark } from "../../components/Mark";
 import { Popover, Tooltip } from "../../components/Overlay";
 import { t } from "../../i18n";
 import { date } from "../../lib/risk";
@@ -47,7 +48,8 @@ let keySeq = 0;
 
 /** Chat panel inside the drawer. */
 export default function ChatPanel({ context }: { context: ChatContext | null }) {
-  const del = useDeleteChatSession();
+  // `mutate` is stable; the mutation object itself changes every render.
+  const { mutate: deleteSession } = useDeleteChatSession();
   const createSession = useCreateChatSession();
   const [stored, setStored] = useState<StoredChat | null>(() => {
     const s = chatStore.read();
@@ -68,6 +70,7 @@ export default function ChatPanel({ context }: { context: ChatContext | null }) 
   const sendMessage = useSendChatMessage(sessionId);
 
   const history = useChatMessages(restored);
+  const qc = useQueryClient();
   const historyMsgs = useMemo<Msg[]>(
     () =>
       (restored && history.data?.items ? history.data.items : []).map((m) => ({
@@ -82,15 +85,34 @@ export default function ChatPanel({ context }: { context: ChatContext | null }) 
   const msgs = useMemo(() => [...historyMsgs, ...local], [historyMsgs, local]);
   const historyGone = !!restored && history.error instanceof ApiError && history.error.status === 404;
 
-  /** Drop the current session (server copy too) and start empty. */
+  /** Chat just cleared by "New chat": kept for Undo; its server copy is deleted once a new chat starts or the panel closes. */
+  const [cleared, setCleared] = useState<StoredChat | null>(null);
+  const clearedRef = useRef(cleared);
+  useEffect(() => {
+    clearedRef.current = cleared;
+  }, [cleared]);
+  useEffect(() => () => void (clearedRef.current && deleteSession(clearedRef.current.sessionId)), [deleteSession]);
+
+  /** Start empty; the old session stays restorable via Undo until the next chat starts. */
   const reset = (nextAssessment: string | null) => {
     pending?.ctrl.abort();
-    if (sessionId) del.mutate(sessionId);
+    if (cleared) deleteSession(cleared.sessionId);
+    setCleared(stored);
     chatStore.clear();
     setStored(null);
     setRestored(null);
     setLocal([]);
     setAssessmentId(nextAssessment);
+  };
+
+  const undoReset = () => {
+    if (!cleared) return;
+    chatStore.write(cleared);
+    setStored(cleared);
+    setRestored(cleared.sessionId);
+    setAssessmentId(cleared.assessmentId);
+    setCleared(null);
+    void qc.invalidateQueries({ queryKey: qk.chatMessages(cleared.sessionId) });
   };
 
   // A new context while the panel is open (another "Ask" button): adjust state during render.
@@ -164,6 +186,8 @@ export default function ChatPanel({ context }: { context: ChatContext | null }) 
         if (!sessionId) {
           const s = await createSession.mutateAsync(assessmentId ? { assessment_id: assessmentId } : {});
           if (ctrl.signal.aborted) throw ctrl.signal.reason;
+          if (cleared) deleteSession(cleared.sessionId);
+          setCleared(null);
           const next = { sessionId: s.session_id, assessmentId };
           chatStore.write(next);
           // Sync render (its effects flush with it) so the send hook below is bound to the new session id.
@@ -195,7 +219,7 @@ export default function ChatPanel({ context }: { context: ChatContext | null }) 
         inputRef.current?.focus();
       }
     },
-    [assessmentId, createSession, historyMsgs, pending, restored, sendMessage, sessionId],
+    [assessmentId, cleared, createSession, deleteSession, historyMsgs, pending, restored, sendMessage, sessionId],
   );
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -219,6 +243,7 @@ export default function ChatPanel({ context }: { context: ChatContext | null }) 
   const lastMode = [...msgs].reverse().find((m) => m.role === "assistant")?.mode;
   const loadingHistory = !!restored && history.isPending;
   const tooLong = input.length > MAX_CHARS;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const elapsed = pending ? now - pending.started : 0;
   const lastAnswerKey = [...msgs].reverse().find((m) => m.role === "assistant")?.key;
 
@@ -236,20 +261,28 @@ export default function ChatPanel({ context }: { context: ChatContext | null }) 
 
       <div className="chatp-log" ref={logRef} role="log" aria-label={t("chat.log")} aria-busy={!!pending}>
         {loadingHistory ? (
-          <div className="chatp-skel" aria-label={t("chat.loadingHistory")}>
+          <div className="chatp-skel" aria-label={t("chat.loadingHistory")} role="status">
             <Skeleton height="2.2rem" width="60%" style={{ justifySelf: "end" }} />
             <Skeleton height="5rem" />
           </div>
         ) : historyGone && msgs.length === 0 ? (
-          <EmptyState icon={Bot} title={t("chat.historyGone")} action={<Button variant="primary" icon={SquarePen} onClick={() => reset(assessmentId)}>{t("chat.new")}</Button>} />
+          <EmptyState icon={FileSearch} title={t("chat.historyGone")} action={<Button variant="primary" icon={SquarePen} onClick={() => reset(assessmentId)}>{t("chat.new")}</Button>} />
         ) : msgs.length === 0 && !pending ? (
           <div className="chatp-empty">
-            <EmptyState icon={Sparkles} title={t("chat.title")} body={t("chat.empty")} />
+            {cleared && (
+              <div className="chatp-undo" role="status">
+                <span>{t("chat.cleared")}</span>
+                <Button size="sm" variant="quiet" icon={Undo2} onClick={undoReset}>
+                  {t("chat.undo")}
+                </Button>
+              </div>
+            )}
+            <p className="chatp-intro">{t("chat.intro")}</p>
             <p className="ts-label">{t("chat.startersTitle")}</p>
             <div className="chatp-starters">
               {starterList.map((q) => (
                 <button key={q} type="button" className="chatp-starter mo-press" onClick={() => void send(q)}>
-                  <Sparkles className="ic" aria-hidden="true" />
+                  <CornerDownRight className="ic" aria-hidden="true" />
                   <span>{q}</span>
                 </button>
               ))}
@@ -267,13 +300,8 @@ export default function ChatPanel({ context }: { context: ChatContext | null }) 
         {pending && (
           <div className="msg chatp-thinking" aria-live="polite">
             <span className="msg-who">
-              <Bot className="ic" aria-hidden="true" />
+              <Mark size={16} tile={false} lit={reducedMotion ? 1 : Math.floor(elapsed / 250) % 7} />
               {t("chat.assistant")}
-              <span className="chatp-dots" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
             </span>
             <PhasedProgress phases={PHASES} current={phaseFor(elapsed)} label={t("chat.thinking")} />
             <div className="chatp-thinking-row">
@@ -300,8 +328,10 @@ export default function ChatPanel({ context }: { context: ChatContext | null }) 
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={t("chat.placeholder")}
+          placeholder={t("chat.inputPlaceholder")}
           aria-label={t("chat.placeholder")}
+          name="chat-message"
+          autoComplete="off"
           aria-describedby="chatp-hint"
           aria-invalid={tooLong || undefined}
           maxLength={MAX_CHARS + 200}
@@ -338,10 +368,8 @@ function ModeBadge({ mode }: { mode: string }) {
   const llm = mode === "llm";
   return (
     <Tooltip content={t(llm ? "chat.mode.llmTip" : "chat.mode.offlineTip")}>
-      <span tabIndex={0} className="chatp-mode">
-        <Badge tone={llm ? "low" : "elevated"} icon={llm ? Sparkles : FileSearch}>
-          {t(llm ? "chat.mode.llm" : "chat.mode.offline")}
-        </Badge>
+      <span tabIndex={0} className={`chatp-mode${llm ? "" : " is-basic"}`}>
+        {t(llm ? "chat.mode.llm" : "chat.mode.offline")}
       </span>
     </Tooltip>
   );
@@ -389,7 +417,7 @@ function AssistantMsg({ msg, showFollowUps, onAsk }: { msg: Msg; showFollowUps: 
   return (
     <div className="msg chatp-answer">
       <span className="msg-who">
-        <Bot className="ic" aria-hidden="true" />
+        <Mark size={16} tile={false} lit={-1} />
         {t("chat.assistant")}
       </span>
       <div className="msg-body chatp-md">{body}</div>

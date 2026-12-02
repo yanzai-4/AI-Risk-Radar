@@ -6,12 +6,10 @@ import {
   CalendarClock,
   ChevronDown,
   Database,
-  FileText,
   Home,
   Hourglass,
   Languages,
   ShieldQuestion,
-  Sparkles,
   Tags,
   type LucideIcon,
 } from "lucide-react";
@@ -20,7 +18,7 @@ import { useNavigate } from "react-router";
 import { useActiveModel, useOverview } from "../../api/queries";
 import { ApiError } from "../../api/client";
 import { notifyError } from "../../app/toast";
-import { Badge, Button, DataTable, EmptyState, ExternalLink, Meter, Page, Skeleton, type ChartOption, type Column } from "../../components";
+import { Button, DataTable, EmptyState, ExternalLink, Meter, Page, Skeleton, type ChartOption, type Column } from "../../components";
 import { readColor } from "../../design/tokens";
 import { ChartCard, InfoTip } from "../../features/trends/ChartCard";
 import { t } from "../../i18n";
@@ -71,8 +69,8 @@ function candidatesOption(rows: Cand[]): ChartOption {
       {
         type: "bar",
         barMaxWidth: 22,
-        data: rows.map((r) => ({ value: pct(r.f1), itemStyle: { color: readColor("accent"), opacity: r.best ? 1 : 0.45, borderRadius: [0, 3, 3, 0] } })),
-        label: { show: true, position: "right", color: readColor("text"), fontWeight: 600 },
+        data: rows.map((r) => ({ value: pct(r.f1), itemStyle: { color: readColor(r.best ? "accent" : "border-strong"), borderRadius: [0, 3, 3, 0] } })),
+        label: { show: true, position: "right", color: readColor("text"), fontWeight: 500 },
       },
     ],
   };
@@ -206,10 +204,10 @@ export default function ModelPage() {
       <section className="model-what" aria-labelledby="model-what">
         <h2 id="model-what" className="ts-subheading">{t("model.what.title")}</h2>
         <ol className="model-steps">
-          {([FileText, Sparkles, Tags] as LucideIcon[]).map((Icon, k) => (
-            <li key={k} className="model-step" style={{ ["--i" as string]: k }}>
-              <span className="model-step-icon"><Icon className="ic" aria-hidden="true" /></span>
-              <span className="ts-body">{t(`model.what.${k + 1}`)}</span>
+          {[1, 2, 3].map((n) => (
+            <li key={n} className="model-step" style={{ ["--i" as string]: n - 1 }}>
+              <span className="model-step-n tabular" aria-hidden="true">{n}</span>
+              <span className="ts-body">{t(`model.what.${n}`)}</span>
             </li>
           ))}
         </ol>
@@ -227,11 +225,10 @@ export default function ModelPage() {
           <section className="model-card" aria-labelledby="model-active">
             <div className="model-card-head">
               <h2 id="model-active" className="ts-subheading">{t("model.active")}</h2>
-              {m && <Badge icon={Sparkles}>{t("model.best.tag")}</Badge>}
             </div>
             <dl className="model-facts">
               {[
-                { k: "model.version", v: m && <code className="model-code">{m.model_version}</code> },
+                { k: "model.version", v: m && <code className="model-code" translate="no">{m.model_version}</code> },
                 { k: "model.best", v: m && methodName(m.best_candidate) },
                 { k: "model.samples", v: m && t("model.samplesValue", { n: num(m.n_samples) }) },
                 trained ? { k: "model.trained", v: date(trained) } : { k: "model.dataUpTo", v: snapshot ? date(snapshot) : overview.isPending ? undefined : "—" },

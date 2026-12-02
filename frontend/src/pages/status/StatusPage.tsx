@@ -115,7 +115,7 @@ export default function StatusPage() {
           {versions.map((v) => (
             <div key={v.k} className="status-version">
               <dt className="ts-caption">{t(v.k)}</dt>
-              <dd className={v.mono ? "status-mono" : "ts-body"}>{v.v ?? (isPending || overview.isPending ? <Skeleton width="6em" /> : "—")}</dd>
+              <dd className={v.mono ? "status-mono" : "ts-body"} translate={v.mono ? "no" : undefined}>{v.v ?? (isPending || overview.isPending ? <Skeleton width="6em" /> : "—")}</dd>
             </div>
           ))}
         </dl>

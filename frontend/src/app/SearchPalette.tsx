@@ -61,7 +61,7 @@ export function SearchPalette({ open, onOpenChange }: { open: boolean; onOpenCha
     >
       <RDialog.Title className="sr-only">{t("search.title")}</RDialog.Title>
       <RDialog.Description className="sr-only">{t("nav.search")}</RDialog.Description>
-      <Command.Input value={text} onValueChange={setText} placeholder={t("nav.search")} maxLength={200} />
+      <Command.Input value={text} onValueChange={setText} placeholder={t("search.placeholder")} aria-label={t("nav.search")} maxLength={200} autoComplete="off" spellCheck={false} name="search" />
       <Command.List>
         {!enabled && <div cmdk-empty="">{t("search.hint")}</div>}
         {loading && incItems.length + orgItems.length === 0 && <Command.Loading>{t("search.searching")}</Command.Loading>}
@@ -72,7 +72,7 @@ export function SearchPalette({ open, onOpenChange }: { open: boolean; onOpenCha
               <Command.Item key={`i${i.incident_id}`} value={`incident-${i.incident_id}`} onSelect={() => go(`/library/incidents/${i.incident_id}`)}>
                 <FileWarning className="ic" aria-hidden="true" />
                 <span className="rr-cmd-id">#{i.incident_id}</span>
-                <span>{i.title}</span>
+                <span className="rr-cmd-text" title={i.title}>{i.title}</span>
               </Command.Item>
             ))}
           </Command.Group>
@@ -82,7 +82,7 @@ export function SearchPalette({ open, onOpenChange }: { open: boolean; onOpenCha
             {orgItems.map((o) => (
               <Command.Item key={`o${o.slug}`} value={`org-${o.slug}`} onSelect={() => go(`/companies/${encodeURIComponent(o.slug)}`)}>
                 <Building2 className="ic" aria-hidden="true" />
-                <span>{o.display_name}</span>
+                <span className="rr-cmd-text" title={o.display_name}>{o.display_name}</span>
               </Command.Item>
             ))}
           </Command.Group>

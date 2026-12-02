@@ -14,11 +14,20 @@
 }
 .trends-years { display: flex; align-items: center; gap: var(--s-2); }
 .trends-select select { height: 32px; padding: 0 var(--s-2); width: auto; }
-.trends-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); flex: 1; min-width: 0; }
+.trends-chips { display: flex; flex-wrap: wrap; gap: var(--s-2); flex: 1 1 320px; min-width: 0; }
+.trends-filters .chip { white-space: nowrap; }
 .trends-filter-end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 
 .trends-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
 .trends-caveat { display: flex; align-items: center; gap: var(--s-1); color: var(--c-text-muted); }
+
+/* Polish: native select colors, 40px hit areas on small chips/legend, wrapping. */
+.trends-select select { background-color: var(--c-surface); color: var(--c-text); }
+.trends-chips .chip, .trends-filter-end .chip, .trends-stage .at-lchip { position: relative; }
+.trends-chips .chip::after, .trends-filter-end .chip::after, .trends-stage .at-lchip::after { content: ""; position: absolute; inset: -4px -2px; }
+.trends-stage .at-lchip:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.at-trends-head .ts-title { text-wrap: balance; }
+.trends-caveat span { text-wrap: pretty; }
 
 @media (max-width: 1024px) {
   .trends-grid { grid-template-columns: minmax(0, 1fr); }

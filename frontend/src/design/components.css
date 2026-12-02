@@ -42,7 +42,7 @@
 .btn .spinner { width: 1em; height: 1em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
 
 /* Chips, segmented control, tabs */
-.chip { display: inline-flex; align-items: center; gap: var(--s-1); height: var(--control-h-sm); padding: 0 var(--s-3); border-radius: var(--r-pill); border: var(--bw) solid var(--c-border); background: var(--c-surface); color: var(--c-text); font: var(--w-medium) var(--t-sm) / 1 var(--f-ui); cursor: pointer; }
+.chip { display: inline-flex; align-items: center; gap: var(--s-1); height: var(--control-h-sm); padding: 0 var(--s-3); border-radius: var(--r-pill); border: var(--bw) solid var(--c-border); background: var(--c-surface); color: var(--c-text); font: var(--w-medium) var(--t-sm) / 1 var(--f-ui); white-space: nowrap; cursor: pointer; }
 .chip:hover { border-color: var(--c-border-strong); }
 .chip[aria-pressed="true"] { background: var(--c-accent-soft); border-color: var(--c-accent); color: var(--c-text); }
 .segmented { display: inline-flex; padding: 2px; border-radius: var(--r-md); background: var(--c-surface-2); gap: 2px; }

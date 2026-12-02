@@ -442,8 +442,7 @@ export const galaxy = {
     /** Faint domain names at each territory's density center; fade out when zoomed in, bright for the toured one. */
     function drawTerritories() {
       const fade = clamp((2.4 - cam.z) / 1, 0, 1);
-      ctx.font = kit.font(12, 600);
-      ctx.letterSpacing = "0.06em";
+      ctx.font = kit.font(12, 500);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
@@ -457,7 +456,7 @@ export const galaxy = {
         if (a < 0.02) continue;
         const x = sx(terr[d].x), y = sy(terr[d].y);
         if (x < p.left + 40 || x > box.width - p.right - 40 || y < p.top + 12 || y > box.height - p.bottom - 12) continue;
-        const text = C.t(`domain.${d}.short`).toUpperCase();
+        const text = C.t(`domain.${d}.short`);
         const hw = ctx.measureText(text).width / 2 + 8;
         if (taken.some((q) => Math.abs(q.x - x) < q.hw + hw && Math.abs(q.y - y) < 18)) continue;
         taken.push({ x, y, hw });
@@ -468,7 +467,6 @@ export const galaxy = {
         ctx.fillStyle = on ? pal.text : pal.series[d];
         ctx.fillText(text, x, y);
       }
-      ctx.letterSpacing = "0px";
       ctx.textAlign = "start";
     }
 

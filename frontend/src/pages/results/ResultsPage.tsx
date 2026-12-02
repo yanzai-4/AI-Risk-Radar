@@ -381,7 +381,7 @@ function ResultsView({ a }: { a: AssessmentResult }) {
       <section className="at-wrap at-sec" data-sec="search">
         <div className="at-sec-head">
           <h2 className="ts-heading">{t("results.similar")}</h2>
-          <span className="ts-caption">{t("results.match")} · {t("results.snapshotFrom", { date: date(a.created_at) })}</span>
+          <span className="ts-caption tabular">{t("results.snapshotFrom", { date: date(a.created_at) })}</span>
         </div>
         <div className="at-sim-grid mo-fade-in" key={`sim-${animKey}`}>
           <SimilarList

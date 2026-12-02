@@ -1,5 +1,5 @@
 // Companies (/companies): prefix search for organizations plus top developer/deployer boards.
-import { ArrowRight, Building2, Factory, Search, Store, X } from "lucide-react";
+import { ArrowRight, Factory, Search, Store, X } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useOrganizations, useTopOrganizations } from "../../api/queries";
@@ -34,7 +34,7 @@ function Board({ role }: { role: BoardRole }) {
         <li key={r.slug}>
           <Link className="companies-row mo-press" to={`/companies/${encodeURIComponent(r.slug)}`}>
             <span className="companies-rank ts-caption tabular">{k + 1}</span>
-            <span className="companies-name ts-body-sm">{r.name}</span>
+            <span className="companies-name ts-body-sm" title={r.name}>{r.name}</span>
             <span className="companies-bar" aria-hidden="true">
               <span className="companies-bar-fill mo-grow-x" style={{ width: `${Math.max(2, (r.incidents / max) * 100)}%`, ["--i" as string]: k }} />
             </span>
@@ -61,7 +61,7 @@ function Results({ prefix, suggestions, onPick }: { prefix: string; suggestions:
         body={t("companies.search.noneBody")}
         action={
           <div className="explore-row" style={{ justifyContent: "center" }}>
-            {suggestions.slice(0, 4).map((s) => <Chip key={s.slug} label={s.name} icon={Building2} onClick={() => onPick(s.name)} />)}
+            {suggestions.slice(0, 4).map((s) => <Chip key={s.slug} label={s.name} onClick={() => onPick(s.name)} />)}
           </div>
         }
       />
@@ -72,7 +72,6 @@ function Results({ prefix, suggestions, onPick }: { prefix: string; suggestions:
       {q.data.items.map((o) => (
         <li key={o.slug}>
           <Link className="companies-result mo-press" to={`/companies/${encodeURIComponent(o.slug)}`}>
-            <Building2 className="ic" aria-hidden="true" />
             <span className="ts-body-sm">{o.display_name}</span>
             <ArrowRight className="ic companies-go" aria-hidden="true" />
           </Link>
@@ -113,6 +112,8 @@ export default function CompaniesPage() {
             <input
               className="input"
               type="search"
+              name="company"
+              autoComplete="off"
               value={text}
               maxLength={80}
               placeholder={t("companies.search.placeholder")}
@@ -131,7 +132,7 @@ export default function CompaniesPage() {
               <span className="ts-caption ts-muted">{t("companies.search.try")}</span>
               <div className="explore-row">
                 {sugg.length
-                  ? sugg.slice(0, 6).map((s) => <Chip key={s.slug} label={s.name} icon={Building2} onClick={() => navigate(`/companies/${encodeURIComponent(s.slug)}`)} />)
+                  ? sugg.slice(0, 6).map((s) => <Chip key={s.slug} label={s.name} onClick={() => navigate(`/companies/${encodeURIComponent(s.slug)}`)} />)
                   : Array.from({ length: 4 }, (_, k) => <Skeleton key={k} width="6rem" height="1.8rem" />)}
               </div>
             </div>

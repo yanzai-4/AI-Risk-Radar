@@ -51,7 +51,7 @@
 
 /* Press feedback shared by every pressable control. */
 .mo-press { transition: transform var(--m-press) var(--e-ui), background-color var(--m-base) var(--e-ui), border-color var(--m-base) var(--e-ui), color var(--m-base) var(--e-ui); }
-.mo-press:active { transform: translateY(1px) scale(0.985); }
+.mo-press:active { transform: scale(0.96); }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --m-move: 1ms; --m-reveal: 1ms; --m-count: 1ms; --m-panel: 100ms; --stagger: 0ms; }

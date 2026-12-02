@@ -19,7 +19,7 @@ export function VersionBadge() {
   const state = badgeState(health);
   return (
     <Tooltip content={snap ? t("version.snapshot", { date: date(snap) }) : t("version.noSnapshot")} side="left">
-      <span className={`rr-version is-${state}`} tabIndex={0} data-testid="version-badge">
+      <span className={`rr-version is-${state}`} tabIndex={0} data-testid="version-badge" translate="no">
         <span className="rr-version-dot" aria-hidden="true" />
         {t("version.badge", { web: WEB_VERSION, api: state === "ok" ? (apiVersion ?? "") : t(state === "down" ? "version.apiUnknown" : "version.checking") })}
       </span>

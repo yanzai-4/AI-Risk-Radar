@@ -1,5 +1,5 @@
 // Shared pieces of the explore pages: risk badge, organization chips, inline error, not-found state, load-more bar.
-import { Bot, Building2, Home, RotateCw, SearchX, UserCheck } from "lucide-react";
+import { Bot, Home, RotateCw, SearchX, UserCheck } from "lucide-react";
 import { Link } from "react-router";
 import type { IncidentSummary } from "../../api/schemas";
 import { Button, EmptyState, ProgressBar, Tooltip } from "../../components";
@@ -39,8 +39,7 @@ export function OrgChips({ slugs, max = 99, label }: { slugs: string[] | undefin
       {shown.map((s) => (
         <li key={s}>
           <Link className="chip mo-press explore-org" to={`/companies/${encodeURIComponent(s)}`} onClick={(e) => e.stopPropagation()}>
-            <Building2 className="ic" aria-hidden="true" />
-            <span>{name(s)}</span>
+            <span title={name(s)}>{name(s)}</span>
           </Link>
         </li>
       ))}

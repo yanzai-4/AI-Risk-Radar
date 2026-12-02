@@ -1,7 +1,7 @@
 // Company profile (/companies/:slug): header with role counts, star map of its incidents, timeline, risk mix, recent list.
 import { ArrowLeft, Factory, MessageCircle, ShieldAlert, Store, Users } from "lucide-react";
-import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useMemo } from "react";
+import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useOrganization, useOrgTimeline } from "../../api/queries";
 import { Button, Chart, EmptyState, Kpi, Page, Segmented, Skeleton, type ChartOption } from "../../components";
@@ -46,7 +46,10 @@ export default function CompanyPage() {
   const org = useOrganization(slug);
   const tl = useOrgTimeline(slug);
   const chat = useChat();
-  const [role, setRole] = useState<RoleFilter>("all");
+  const [params, setParams] = useSearchParams();
+  const rawRole = params.get("role");
+  const role: RoleFilter = rawRole === "developer" || rawRole === "deployer" || rawRole === "harmed" ? rawRole : "all";
+  const setRole = (r: RoleFilter) => setParams(r === "all" ? {} : { role: r }, { replace: true });
   const notFound = org.error instanceof ApiError && org.error.status === 404;
   useErrorToast(notFound ? null : org.error, () => void org.refetch());
   useErrorToast(tl.error, () => void tl.refetch());

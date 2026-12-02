@@ -1,12 +1,12 @@
 // Incident library (/library/incidents): URL-synced filters, keyset results table with total, preview drawer.
-import { Building2, FilterX, Search, X } from "lucide-react";
+import { FilterX, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { IncidentFilters } from "../../api/queries";
 import { useIncidents, useOrganizations } from "../../api/queries";
 import type { IncidentSummary } from "../../api/schemas";
 import { Button, DataTable, EmptyState, IconButton, Page, type Column } from "../../components";
-import { isSlug } from "../../app/params";
+import { isSlug, parsePositiveInt } from "../../app/params";
 import { InlineError, LoadMore, OrgChips, RiskBadge } from "../../features/explore/Bits";
 import { IncidentDrawer } from "../../features/explore/IncidentDrawer";
 import { LibraryTabs } from "../../features/explore/LibraryTabs";
@@ -28,7 +28,6 @@ function CompanyField({ slug, onPick }: { slug: string; onPick: (slug: string) =
   if (slug) {
     return (
       <span className="chip library-chip">
-        <Building2 className="ic" aria-hidden="true" />
         <span>{slugName(slug)}</span>
         <IconButton icon={X} size="sm" label={t("library.filter.clearCompany")} onClick={() => onPick("")} />
       </span>
@@ -40,6 +39,8 @@ function CompanyField({ slug, onPick }: { slug: string; onPick: (slug: string) =
       <input
         className="input"
         list="library-orgs"
+        name="company"
+        autoComplete="off"
         value={text}
         maxLength={80}
         placeholder={t("library.filter.companyPh")}
@@ -68,7 +69,7 @@ export default function IncidentsPage() {
   const to = parseYear(params.get("to"), MAX_YEAR);
   const company = isSlug(params.get("company") ?? undefined) ? (params.get("company") as string) : "";
   const [text, setText] = useState(query);
-  const [open, setOpen] = useState<number | null>(null);
+  const open = parsePositiveInt(params.get("open") ?? undefined);
 
   /** Set or clear one URL filter (replace: filters are not history steps). */
   const setParam = (key: string, value: string | number | undefined) => {
@@ -82,6 +83,7 @@ export default function IncidentsPage() {
       { replace: true },
     );
   };
+  const setOpen = (id: number | null) => setParam("open", id ?? undefined);
   const pushQuery = useDebouncedCallback((v: string) => setParam("query", cleanQuery(v)), 300);
   const filters: IncidentFilters = useMemo(
     () => ({
@@ -131,7 +133,7 @@ export default function IncidentsPage() {
           <span className="ts-label">{t("library.filter.keyword")}</span>
           <span className="search library-searchbox">
             <Search className="ic" aria-hidden="true" />
-            <input className="input" type="search" value={text} maxLength={200} placeholder={t("library.filter.keywordPh")} onChange={(e) => { setText(e.target.value); pushQuery(e.target.value); }} />
+            <input className="input" type="search" name="query" autoComplete="off" value={text} maxLength={200} placeholder={t("library.filter.keywordPh")} onChange={(e) => { setText(e.target.value); pushQuery(e.target.value); }} />
           </span>
         </label>
         <label className="library-field">

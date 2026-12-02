@@ -1,6 +1,6 @@
 // Trends (/trends): dark stream hero over field ripples with the newest-incident ticker, KPIs, a URL-driven filter bar
 // and six charts that share one hovered risk type.
-import { Link2, RotateCcw, Sparkles } from "lucide-react";
+import { Link2, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useIncidents, useLabelCoverage, useOverview, useTopOrganizations, useTrend } from "../../api/queries";
@@ -316,7 +316,7 @@ export default function TrendsPage() {
           <div className="trends-filter-end">
             <Tooltip content={t("trends.filter.modelTip")}>
               <span>
-                <Chip icon={Sparkles} label={t("trends.filter.model")} selected={f.model} onClick={() => setF({ model: !f.model })} />
+                <Chip label={t("trends.filter.model")} selected={f.model} onClick={() => setF({ model: !f.model })} />
               </span>
             </Tooltip>
             {active > 0 && (

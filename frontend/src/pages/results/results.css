@@ -24,3 +24,18 @@
 .dir-atlas .results-check input { margin-top: 3px; accent-color: var(--c-accent); }
 .dir-atlas .results .at-disclaimer { flex-wrap: wrap; justify-content: space-between; }
 .dir-atlas .results .at-actions-in .btn { flex: none; }
+
+/* Polish: wrapping, scroll targets, hit areas, scroll containment */
+.dir-atlas .results .at-headline, .dir-atlas .results h2 { text-wrap: balance; }
+.dir-atlas .results .ts-body-sm, .dir-atlas .results .at-keyrisks p { text-wrap: pretty; }
+.dir-atlas .results [data-sec] { scroll-margin-top: calc(var(--head-h) + 64px); }
+.dir-atlas .results-replay { overscroll-behavior: contain; scrollbar-width: thin; }
+.dir-atlas .results .at-tchip, .dir-atlas .results .at-step { position: relative; }
+.dir-atlas .results .at-tchip::after { content: ""; position: absolute; inset: -8px -2px; }
+.dir-atlas .results .at-step::after { content: ""; position: absolute; inset: -14px -2px; }
+.dir-atlas .results .at-steps { gap: 6px; }
+.dir-atlas .results .at-inc { min-height: 44px; }
+.dir-atlas .results .at-risk-name, .dir-atlas .results .at-inc > .at-clamp { min-width: 0; }
+.dir-atlas .results .at-sp-chips .at-tchip:active, .dir-atlas .results .at-step:active { transform: scale(0.96); }
+.dir-atlas .results-check { padding-block: var(--s-1); }
+@media (max-width: 640px) { .dir-atlas .results .at-sec-head { flex-wrap: wrap; } }

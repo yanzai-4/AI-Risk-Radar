@@ -51,7 +51,7 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
       </Menu.Root>
       <Link className="at-brand" to="/">
         <span className="at-mark"><Mark size={22} /></span>
-        <span>{t("app.name")}</span>
+        <span translate="no">{t("app.name")}</span>
       </Link>
       <nav className="at-tabs" aria-label={t("nav.main")}>
         {NAV.map((n) => {
@@ -66,7 +66,7 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
       <button type="button" className="btn btn-secondary btn-md rr-search-btn mo-press" onClick={onSearch} aria-label={t("nav.search")} aria-keyshortcuts="Control+K">
         <Search className="ic" aria-hidden="true" />
         <span className="btn-label">{t("common.search")}</span>
-        <Kbd>Ctrl K</Kbd>
+        <Kbd>{t("kbd.search")}</Kbd>
       </button>
       <Button icon={MessageSquareText} size="sm" onClick={() => chat.open()}>{t("nav.ask")}</Button>
     </header>

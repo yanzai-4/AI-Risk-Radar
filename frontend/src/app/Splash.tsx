@@ -43,7 +43,7 @@ export function Splash() {
         <span className="rr-splash-mark">
           <Mark size={56} />
         </span>
-        <p className="ts-subheading">{t("app.name")}</p>
+        <p className="ts-subheading" translate="no">{t("app.name")}</p>
         <ProgressBar value={done.filter(Boolean).length / TASKS.length} label={t(k < 0 ? "splash.ready" : TASKS[k])} />
       </div>
     </div>

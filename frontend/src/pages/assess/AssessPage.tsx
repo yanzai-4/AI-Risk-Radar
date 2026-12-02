@@ -8,7 +8,7 @@ import { useCreateAssessment, useIncidents, useOverview } from "../../api/querie
 import type { AssessmentResult } from "../../api/schemas";
 import { useRailControl } from "../../app/rail";
 import { notify, notifyError } from "../../app/toast";
-import { Button, Chip, Dialog, EmptyState, Kpi, Note, PhasedProgress, ProgressBar } from "../../components";
+import { Button, Chip, Dialog, EmptyState, Kbd, Kpi, Note, PhasedProgress, ProgressBar } from "../../components";
 import { STAGES } from "../../design/tokens";
 import { useEffectFx } from "../../fx";
 import { t } from "../../i18n";
@@ -167,6 +167,9 @@ export default function AssessPage() {
               <p id="describe-hint" className="ts-caption">{t("assess.hint")}</p>
               <textarea
                 id="describe"
+                name="description"
+                autoComplete="off"
+                aria-keyshortcuts="Control+Enter Meta+Enter"
                 ref={textarea}
                 className="input textarea"
                 rows={4}
@@ -212,7 +215,7 @@ export default function AssessPage() {
               <Button type="submit" variant="primary" size="lg" icon={ScanSearch} disabled={working}>
                 {t("assess.submit")}
               </Button>
-              <span className="ts-caption assess-shortcut">{t("assess.shortcut")}</span>
+              <span className="ts-caption assess-shortcut" aria-hidden="true"><Kbd>{t("assess.key.ctrl")}</Kbd><Kbd>{t("assess.key.enter")}</Kbd> {t("assess.shortcut")}</span>
               {ov && <span className="ts-caption">{t("assess.basis", { incidents: ov.incidents.toLocaleString("en-US"), mitigations: ov.mitigations.toLocaleString("en-US") })}</span>}
             </div>
           </form>
@@ -237,7 +240,7 @@ export default function AssessPage() {
                   className="at-recent"
                   to={`/checks/${r.id}`}
                 >
-                  <span className="ts-label at-clamp">{r.headline}</span>
+                  <span className="ts-label at-clamp" title={r.headline}>{r.headline}</span>
                   <span className="ts-caption tabular">{date(r.createdAt)}</span>
                 </Link>
               ))}

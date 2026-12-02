@@ -19,3 +19,11 @@
 .dir-atlas .assess-working .btn-quiet:hover { color: var(--c-stage-text); background: var(--c-stage); }
 
 @media (max-width: 640px) { .dir-atlas .assess-hero .at-field { opacity: 0.95; } }
+
+/* Polish: wrapping, keycaps, scroll containment */
+.dir-atlas .assess-hero .ts-title { text-wrap: balance; }
+.dir-atlas .assess .at-recent .ts-label, .dir-atlas .assess-hero .ts-caption { text-wrap: pretty; }
+.dir-atlas .assess-shortcut { display: inline-flex; align-items: center; gap: var(--s-1); }
+.dir-atlas .assess-working { overscroll-behavior: contain; scrollbar-width: thin; }
+.dir-atlas .assess .at-recent { min-width: 0; }
+@media (max-width: 640px) { .dir-atlas .assess-shortcut { display: none; } }
