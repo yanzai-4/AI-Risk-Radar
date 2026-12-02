@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Harness: stream + graph + field + ticker</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="../lib/colors.css" />
+    <link rel="stylesheet" href="../lib/type.css" />
+    <link rel="stylesheet" href="../lib/motion.css" />
+    <link rel="stylesheet" href="../lib/components.css" />
+    <link rel="stylesheet" href="../lib/fx/fx.css" />
+    <style>
+      body { margin: 0; }
+      .app { background: var(--c-bg); color: var(--c-text); padding: 24px; font-family: var(--f-ui); display: grid; gap: 20px; min-height: 100vh; box-sizing: border-box; }
+      .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      .fx-stage { width: 1200px; height: 640px; max-width: 100%; }
+      .fx-stage.short { height: 52px; }
+      .light { width: 1200px; height: 52px; max-width: 100%; position: relative; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-lg); overflow: hidden; }
+      .hero { display: grid; place-content: center; text-align: center; }
+      .hero h2 { position: relative; z-index: 1; margin: 0; font-size: 40px; letter-spacing: -0.02em; }
+    </style>
+  </head>
+  <body>
+    <div class="app" data-palette="frost" data-direction="atlas" id="wrap">
+      <div class="bar">
+        <select id="pal"><option>frost</option><option>graphite</option><option>navy</option><option>bone</option><option>cobalt</option><option>enamel</option><option>sheet</option><option>stone</option></select>
+        <label><input type="checkbox" id="red" /> reduced motion</label>
+        <select id="dom"><option value="">stream: all types</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select>
+        <button id="f2">field 0.2</button>
+        <button id="f9">field 0.9</button>
+        <span id="log"></span>
+      </div>
+      <div class="fx-stage short" id="ticker"></div>
+      <div class="light" id="ticker-light"></div>
+      <div class="fx-stage" id="stream"></div>
+      <div class="fx-stage" id="graph"></div>
+      <div class="fx-stage hero" id="field"><h2>Field · contour</h2></div>
+      <div class="fx-stage hero" id="field-hot"><h2>Field · contour · 0.9</h2></div>
+      <div class="fx-stage hero" id="field-dots"><h2>Field · dots</h2></div>
+    </div>
+    <script src="../vendor/echarts.min.js"></script>
+    <script src="../vendor/lucide.min.js"></script>
+    <script src="../data/demo-data.js"></script>
+    <script src="../data/incident-map.js"></script>
+    <script src="../lib/strings.en-US.js"></script>
+    <script src="../lib/core.js"></script>
+    <script src="../lib/fx/core.js"></script>
+    <script src="../lib/fx/stream.js"></script>
+    <script src="../lib/fx/graph.js"></script>
+    <script src="../lib/fx/field.js"></script>
+    <script src="../lib/fx/ticker.js"></script>
+    <script>
+      const $ = (s) => document.getElementById(s);
+      const log = (m) => ($("log").textContent = m);
+      let inst = {};
+      function mountAll() {
+        LabFx.disposeAll();
+        inst.ticker = LabFx.mount("ticker", $("ticker"), { onPick: (id) => log(`pick #${id}`) });
+        inst.tickerLight = LabFx.mount("ticker", $("ticker-light"), { onStage: false, onPick: (id) => log(`pick #${id}`) });
+        inst.stream = LabFx.mount("stream", $("stream"), { onYear: (y) => log(`year ${y}`) });
+        inst.graph = LabFx.mount("graph", $("graph"), { onPick: (id) => log(`pick #${id}`) });
+        inst.field = LabFx.mount("field", $("field"), { intensity: 0.2 });
+        inst.fieldHot = LabFx.mount("field", $("field-hot"), { intensity: 0.9 });
+        inst.fieldDots = LabFx.mount("field", $("field-dots"), { intensity: 0.5, kind: "dots" });
+      }
+      $("pal").onchange = (e) => { $("wrap").dataset.palette = e.target.value; mountAll(); };
+      $("red").onchange = (e) => { if (e.target.checked) $("wrap").dataset.motion = "reduced"; else delete $("wrap").dataset.motion; mountAll(); };
+      $("dom").onchange = (e) => inst.stream.highlightDomain(e.target.value ? Number(e.target.value) : null);
+      $("f2").onclick = () => inst.field.update({ intensity: 0.2 });
+      $("f9").onclick = () => inst.field.update({ intensity: 0.9 });
+      mountAll();
+    </script>
+  </body>
+</html>

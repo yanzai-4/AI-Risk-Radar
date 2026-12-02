@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Harness: flow + reasoning</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="../lib/colors.css" />
+    <link rel="stylesheet" href="../lib/type.css" />
+    <link rel="stylesheet" href="../lib/motion.css" />
+    <link rel="stylesheet" href="../lib/components.css" />
+    <link rel="stylesheet" href="../lib/fx/fx.css" />
+    <style>
+      body { margin: 0; }
+      .app { background: var(--c-bg); color: var(--c-text); padding: 24px; font-family: var(--f-ui); display: grid; gap: 20px; min-height: 100vh; box-sizing: border-box; }
+      .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+      .fx-stage { width: 1200px; height: 640px; max-width: 100%; }
+      #flow-narrow { width: 420px; height: 760px; }
+    </style>
+  </head>
+  <body>
+    <div class="app" data-palette="frost" data-direction="atlas" id="wrap">
+      <div class="bar">
+        <select id="pal"><option>frost</option><option>graphite</option><option>navy</option><option>bone</option><option>cobalt</option><option>enamel</option><option>sheet</option><option>stone</option></select>
+        <label><input type="checkbox" id="red" /> reduced motion</label>
+        <button id="rerun">Flow: re-run data</button>
+        <button id="first">Flow: first data</button>
+        <button id="replay">Reasoning: replay</button>
+        <span id="log"></span>
+      </div>
+      <div class="fx-stage" id="flow"></div>
+      <div class="fx-stage" id="reasoning"></div>
+      <div class="fx-stage" id="flow-narrow"></div>
+    </div>
+    <script src="../vendor/lucide.min.js"></script>
+    <script src="../data/demo-data.js"></script>
+    <script src="../data/incident-map.js"></script>
+    <script src="../lib/strings.en-US.js"></script>
+    <script src="../lib/core.js"></script>
+    <script src="../lib/fx/core.js"></script>
+    <script src="../lib/fx/flow.js"></script>
+    <script src="../lib/fx/reasoning.js"></script>
+    <script>
+      const D = window.DEMO_DATA, $ = (s) => document.getElementById(s);
+      const log = (m) => ($("log").textContent = m);
+      let inst = {};
+      function mountAll() {
+        LabFx.disposeAll();
+        const a = D.assessments[0];
+        inst.flow = LabFx.mount("flow", $("flow"), { assessment: a, onDomain: (i) => log(`domain ${i}`), onFix: (m) => log(`fix ${m.source_url}`) });
+        inst.narrow = LabFx.mount("flow", $("flow-narrow"), { assessment: a, onDomain: (i) => log(`domain ${i}`), onFix: (m) => log(`fix ${m.source_url}`) });
+        inst.reasoning = LabFx.mount("reasoning", $("reasoning"), { assessment: a, duration: 6000, onDone: () => log("reasoning done") });
+      }
+      $("pal").onchange = (e) => { $("wrap").dataset.palette = e.target.value; mountAll(); };
+      $("red").onchange = (e) => { if (e.target.checked) $("wrap").dataset.motion = "reduced"; else delete $("wrap").dataset.motion; mountAll(); };
+      $("rerun").onclick = () => { inst.flow.update({ assessment: D.rerun }); inst.narrow.update({ assessment: D.rerun }); };
+      $("first").onclick = () => { inst.flow.update({ assessment: D.assessments[0] }); inst.narrow.update({ assessment: D.assessments[0] }); };
+      $("replay").onclick = () => inst.reasoning.update({});
+      mountAll();
+    </script>
+  </body>
+</html>

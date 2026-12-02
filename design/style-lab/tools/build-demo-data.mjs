@@ -64,10 +64,19 @@ for (const id of incidentIds) {
   };
 }
 const openai = await get("/organizations/openai");
+// Knowledge-graph neighbourhood of the first check's matches (Neo4j via /incidents/{id}/related).
+const related = {};
+for (const s of assessments[0].similar_incidents) {
+  const id = s.incident.incident_id;
+  related[id] = (await get(`/incidents/${id}/related?limit=6`)).items;
+}
+// Newest incidents for the live ticker (the list is ordered by id, newest first).
+const latest = (await get("/incidents?limit=24")).items;
 
 const data = {
-  generatedFrom: "Risk Radar API v0.1.5, AIID snapshot 20261123100712",
-  snapshot: { id: "20261123100712", date: "2026-11-23", incidents: 1834, reports: 8191, labeled: 1498, mitigations: 2124 },
+  generatedFrom: "Risk Radar API v0.1.6, AIID snapshot 20261123100712",
+  // Counts the API actually serves (active incidents, people-labeled incidents); the raw snapshot lists 1,834.
+  snapshot: { id: "20261123100712", date: "2026-11-23", incidents: trend.total, reports: 8191, labeled: distribution.rows.reduce((s, r) => s + r.count, 0), mitigations: 2124 },
   readiness: ready,
   model,
   trend,
@@ -76,6 +85,8 @@ const data = {
   topDevelopers: topDev,
   topDeployers: topDep,
   organization: openai,
+  related,
+  latest,
   assessments,
   rerun,
   chat: { question: "What went wrong with AI resume screening tools, and what should we test before launch?", ...chat },

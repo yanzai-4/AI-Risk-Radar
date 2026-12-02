@@ -34,7 +34,7 @@ which two or three risks matter most, sees the real incidents that prove it, and
 ## Positioning
 
 AIID's own search is keyword-only: you must already know what to look for. Risk Radar matches the meaning of your
-system description to 1,834 real incidents and maps them onto the MIT risk taxonomy and mitigation repository, so
+system description to 1,832 real incidents and maps them onto the MIT risk taxonomy and mitigation repository, so
 the evidence comes to you. Every risk claim traces back to a cited incident or mitigation source.
 
 ## Operating Context
@@ -75,7 +75,8 @@ the evidence comes to you. Every risk claim traces back to a cited incident or m
 
 ## Evidence on Hand
 
-- AIID snapshot `backup-20261123100712`: 1,834 incidents, 8,191 reports, 1,498 incidents with MIT risk labels.
+- AIID snapshot `backup-20261123100712`: 1,834 incidents listed, 1,832 served by the API (active); 8,191 reports;
+  1,496 active incidents carry people-made MIT risk labels.
 - MIT AI Risk Mitigation Repository (data version 2026-10-08): 2,124 mitigations after cleaning.
 - Risk classifier (TF-IDF + logistic regression): macro-F1 0.609 on the seven MIT domains.
 - Real assessment outputs can be produced from the running API for any demo description.

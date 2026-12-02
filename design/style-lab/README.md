@@ -59,3 +59,18 @@ copied|saved|pinned|template|partial|network|tooLong"` fires a toast, `data-inci
 - No eyebrow labels above headings, no gradient text, no glass or blur, no side-stripe borders, no nested cards, no
   emoji, no violet, no monospace as decoration, no "Learn more" or "Explore", no page-load choreography.
 - One authored reveal per view; everything else answers a user action. Reduced motion keeps only short fades.
+
+## Animated effects (`lib/fx/`)
+
+Every animation that carries data lives in `lib/fx/<name>.js` and registers with `LabFx.register(name, { mount(el,
+opts, kit) })`. Directions call `ctx.fx.mount(name, el, opts)` inside `mount()`; the lab calls `LabFx.disposeAll()`
+before each render. `mount` returns an instance with optional `update(opts)`, `pause()`, `resume()`, `destroy()`.
+
+- `kit.color("--c-stage-series-1", alpha)` resolves any token (including `color-mix`) to `rgba()`; `kit.rgb01()` gives
+  shader floats; `kit.canvas({ webgl })` makes a HiDPI canvas filling the element; `kit.loop(draw)` runs frames only
+  while visible and allowed (reduced motion draws one still frame); `kit.pauseButton(loop)` adds the standard pause
+  control to any continuously moving stage; `kit.rng(seed)` is deterministic.
+- Effects draw on a dark stage (`.fx-stage`, tokens `--c-stage*`, `--c-glow`, `--c-stage-series-1..7`,
+  `--c-stage-critical`) on every palette. `--c-stage-critical` is the reserved red: high risk only.
+- Data is real: `window.DEMO_DATA` (API output) and `window.INCIDENT_MAP` (t-SNE of the 1,832 incident embeddings in
+  Qdrant; checks are placed at the similarity-weighted mean of their matches, an approximation the UI must label).

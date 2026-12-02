@@ -64,7 +64,7 @@
       risks: C.rankedRisks(assessment), similar: C.similar(assessment), mitigations: C.mitigations(assessment),
       page: state.page, palette: state.pal, code: state.code, run: state.run, pinned: state.pinned,
       recent: DATA.assessments.map((a) => ({ id: a.assessment_id, text: a.request.description, headline: a.summary.headline, created: a.created_at })),
-      rerun: DATA.rerun, rerunRisks: C.rankedRisks(DATA.rerun),
+      rerun: DATA.rerun, rerunRisks: C.rankedRisks(DATA.rerun), map: window.INCIDENT_MAP, fx: window.LabFx,
       go, toast, openChat, openIncident, LAB,
     };
   }
@@ -102,6 +102,7 @@
     renderBar();
     if (window.lucide) window.lucide.createIcons({ icons: window.lucide.icons, root: document.getElementById("labbar") });
     window.LabCharts.disposeAll();
+    window.LabFx?.disposeAll();
     const d = dirById(state.dir);
     const app = document.getElementById("app");
     app.className = `app dir-${d.id}`;
@@ -319,7 +320,7 @@
   function systemPage() {
     const roles = ["bg", "surface", "surface-2", "text", "text-muted", "border", "border-strong", "accent", "accent-soft", "success", "caution", "critical"];
     const series = [1, 2, 3, 4, 5, 6, 7].map((i) => `<div class="sys-series">${ui.domainMark(i, { size: "lg" })}<span class="ts-body-sm">${esc(t(`domain.${i}.short`))}</span><span class="ts-caption">${esc(t(`domain.${i}.hint`))}</span></div>`).join("");
-    const textStyles = [["ts-display", "Check risks before launch"], ["ts-title", "Top risks"], ["ts-heading", "Similar incidents"], ["ts-subheading", "What to do"], ["ts-body", "Describe it in plain English. One paragraph is enough."], ["ts-body-sm", "Compared with 1,834 real incidents and 2,124 known fixes."], ["ts-label", "Export report"], ["ts-caption", "Data as of Nov 23, 2026"], ["ts-data", "0.269  1,834  37%"], ["ts-figure", "1,834"], ["ts-code", "A1159_China_NTC2602024"]];
+    const textStyles = [["ts-display", "Check risks before launch"], ["ts-title", "Top risks"], ["ts-heading", "Similar incidents"], ["ts-subheading", "What to do"], ["ts-body", "Describe it in plain English. One paragraph is enough."], ["ts-body-sm", "Compared with 1,832 real incidents and 2,124 known fixes."], ["ts-label", "Export report"], ["ts-caption", "Data as of Nov 23, 2026"], ["ts-data", "0.269  1,832  37%"], ["ts-figure", "1,832"], ["ts-code", "A1159_China_NTC2602024"]];
     const motions = [["mo-rise-in", "Rise in", "--m-panel"], ["mo-grow-x", "Grow bar", "--m-reveal"], ["mo-pop-in", "Pop in", "--m-panel"], ["mo-fade-in", "Fade in", "--m-base"]];
     const keys = Object.entries(window.STRINGS["en-US"]).slice(0, 18);
     return `<div class="sys">

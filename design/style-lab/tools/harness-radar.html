@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Harness · radar</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="../lib/colors.css" />
+    <link rel="stylesheet" href="../lib/type.css" />
+    <link rel="stylesheet" href="../lib/motion.css" />
+    <link rel="stylesheet" href="../lib/components.css" />
+    <link rel="stylesheet" href="../lib/fx/fx.css" />
+    <style>
+      body { margin: 0; }
+      .app { min-height: 100vh; padding: 20px; background: var(--c-bg); color: var(--c-text); font-family: var(--f-ui); }
+      .bar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+      .row { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+      #s1 { width: 640px; height: 640px; }
+      #s2 { width: 420px; height: 420px; }
+    </style>
+  </head>
+  <body>
+    <div class="app" id="app" data-palette="frost" data-direction="atlas">
+      <div class="bar">
+        <select id="pal"><option>frost</option><option>graphite</option><option>cobalt</option><option>stone</option><option>navy</option><option>sheet</option><option>enamel</option><option>bone</option></select>
+        <label><input type="checkbox" id="mo" /> Reduced motion</label>
+        <button type="button" id="rerun">Update with re-run</button>
+        <button type="button" id="orig">Back to original</button>
+        <span id="log" class="ts-caption"></span>
+      </div>
+      <div class="row"><div class="fx-stage" id="s1"></div><div class="fx-stage" id="s2"></div><div class="fx-stage" id="s3" style="width:420px;height:420px"></div></div>
+    </div>
+    <script src="../vendor/lucide.min.js"></script>
+    <script src="../data/demo-data.js"></script>
+    <script src="../lib/strings.en-US.js"></script>
+    <script src="../lib/core.js"></script>
+    <script src="../lib/fx/core.js"></script>
+    <script src="../lib/fx/radar.js"></script>
+    <script>
+      const D = window.DEMO_DATA, C = window.LabCore, app = document.getElementById("app");
+      const data = (a) => ({ risks: C.rankedRisks(a), similar: C.similar(a) });
+      const log = (m) => (document.getElementById("log").textContent = m);
+      let insts = [];
+      function mountAll() {
+        insts.forEach((i) => i.destroy());
+        insts = ["s1", "s2"].map((id) => LabFx.mount("radar", document.getElementById(id), { ...data(D.assessments[0]), size: "auto", onPick: (x) => log(`pick #${x}`), onDomain: (i) => log(`domain ${i}`) }));
+        const rows = D.distribution.rows.filter((r) => r.label_source === "human").map((r, k) => ({ i: C.domainIndex(r.label), score: r.share, rank: k + 1 }));
+        insts.push(LabFx.mount("radar", document.getElementById("s3"), { mode: "overview", caption: "All incidents", risks: rows, similar: [], onHover: (i) => log(`hover ${i}`), onDomain: (i) => log(`domain ${i}`) }));
+      }
+      document.getElementById("pal").onchange = (e) => { app.dataset.palette = e.target.value; mountAll(); };
+      document.getElementById("mo").onchange = (e) => { e.target.checked ? (app.dataset.motion = "reduced") : delete app.dataset.motion; mountAll(); };
+      document.getElementById("rerun").onclick = () => insts.slice(0, 2).forEach((i) => i.update(data(D.rerun)));
+      document.getElementById("orig").onclick = () => insts.slice(0, 2).forEach((i) => i.update(data(D.assessments[0])));
+      mountAll();
+    </script>
+  </body>
+</html>

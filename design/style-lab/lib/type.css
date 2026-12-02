@@ -31,47 +31,28 @@
   --track-display: -0.02em;
 }
 
-/* Outlook: Public Sans (U.S. Web Design System), the voice of public forecast products. */
-[data-direction="outlook"] {
-  --f-ui: "Public Sans", system-ui, sans-serif;
-  --f-mono: "Public Sans", system-ui, sans-serif; /* IDs use tabular Public Sans, no mono costume */
-  --w-display: 700;
-  --track-display: -0.015em;
-}
-
-/* Bulletin: Source Serif 4 for titles, Source Sans 3 for everything you operate. */
-[data-direction="bulletin"] {
-  --f-ui: "Source Sans 3", system-ui, sans-serif;
-  --f-display: "Source Serif 4", Georgia, serif;
-  --f-read: "Source Serif 4", Georgia, serif;
-  --f-mono: "Source Code Pro", ui-monospace, monospace;
-  --w-display: 600;
-  --track-display: -0.01em;
-}
-
-/* Transit: Fira Sans, a humanist face from the FF Meta / transit-signage lineage. */
-[data-direction="transit"] {
-  --f-ui: "Fira Sans", system-ui, sans-serif;
-  --f-mono: "Fira Code", ui-monospace, monospace;
-  --w-display: 600;
-  --track-display: -0.01em;
-}
-
-/* Gate: Barlow for UI, Barlow Condensed for board headings, JetBrains Mono for codes. */
-[data-direction="gate"] {
-  --f-ui: "Barlow", system-ui, sans-serif;
-  --f-display: "Barlow Condensed", "Barlow", sans-serif;
+/* Atlas: Host Grotesk for UI, JetBrains Mono for coordinates, scores and IDs on the star map. */
+[data-direction="atlas"] {
+  --f-ui: "Host Grotesk", system-ui, sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, monospace;
   --w-display: 600;
-  --track-display: 0;
+  --track-display: -0.03em;
 }
 
-/* Console: IBM Plex Sans and Plex Mono, the category standard played straight. */
-[data-direction="console"] {
-  --f-ui: "IBM Plex Sans", system-ui, sans-serif;
+/* Radar: Manrope with open numerals, JetBrains Mono for readouts. */
+[data-direction="radar"] {
+  --f-ui: "Manrope", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, monospace;
+  --w-display: 700;
+  --track-display: -0.025em;
+}
+
+/* Pipeline: Onest for UI, IBM Plex Mono for the step log and numbers in flight. */
+[data-direction="pipeline"] {
+  --f-ui: "Onest", system-ui, sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, monospace;
   --w-display: 600;
-  --track-display: -0.02em;
+  --track-display: -0.03em;
 }
 
 /* ---------- Text styles ---------- */
@@ -108,10 +89,12 @@
 }
 .ts-label {
   font: var(--w-medium) var(--t-base) / var(--lh-snug) var(--f-ui);
+  text-wrap: pretty;
 }
 .ts-caption {
   font: var(--w-regular) var(--t-xs) / var(--lh-snug) var(--f-ui);
   color: var(--c-text-muted);
+  text-wrap: pretty;
 }
 .ts-data {
   font: var(--w-medium) var(--t-base) / var(--lh-tight) var(--f-ui);

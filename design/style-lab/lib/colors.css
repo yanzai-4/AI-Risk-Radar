@@ -48,6 +48,24 @@
   --c-shell-text: var(--c-text-inverse);
   --c-shell-muted: color-mix(in oklab, var(--c-text-inverse) 70%, var(--c-surface-inverse));
   --c-shadow: color-mix(in oklab, var(--c-text) 10%, transparent);
+  /* Stage: the dark, animated data area (star map, radar, flows) used on every palette, light ones included.
+     Deep ink tinted by the accent, bright series and a glow; the reserved critical red stays the only red. */
+  --c-stage: color-mix(in oklab, var(--c-accent) 12%, #060a13);
+  --c-stage-2: color-mix(in oklab, var(--c-accent) 16%, #0c1220);
+  --c-stage-text: #eef2f8;
+  --c-stage-muted: #9ba7bb;
+  --c-stage-line: rgb(255 255 255 / 0.09);
+  --c-glow: color-mix(in oklab, var(--c-accent) 50%, #ffffff);
+  --c-stage-critical: #ff5a4e;
+  --c-stage-caution: #f0a23b;
+  --c-stage-series-1: #6fa8ff;
+  --c-stage-series-2: #3ccfbe;
+  --c-stage-series-3: #e6b84a;
+  --c-stage-series-4: #a9bd5a;
+  --c-stage-series-5: #e68bc0;
+  --c-stage-series-6: #9db2cf;
+  --c-stage-series-7: #c99a78;
+  --c-stage-unlabeled: #5b6577;
   color-scheme: var(--c-scheme);
 }
 
@@ -156,6 +174,9 @@
   --c-shell: color-mix(in oklab, var(--c-surface-2) 70%, var(--c-bg));
   --c-shell-text: var(--c-text);
   --c-shell-muted: var(--c-text-muted);
+  --c-stage: color-mix(in oklab, var(--c-bg) 65%, #000000);
+  --c-stage-2: color-mix(in oklab, var(--c-bg) 85%, #000000);
+  --c-glow: color-mix(in oklab, var(--c-accent) 70%, #ffffff);
 }
 
 /* Midnight Enamel: impeccable world "midnight transit diagram" ground with taste-skill "blue-black-cornflower" accent. */
@@ -195,7 +216,7 @@
   --c-surface-2: #27312e;
   --c-surface-inverse: #e3e2da;
   --c-text: #e3e2da;
-  --c-text-muted: #8e948d;
+  --c-text-muted: #9aa39b;
   --c-text-inverse: #161c1a;
   --c-border: #33403c;
   --c-border-strong: #5f6c66;

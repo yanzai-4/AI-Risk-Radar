@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Harness: galaxy</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="../lib/colors.css" />
+    <link rel="stylesheet" href="../lib/type.css" />
+    <link rel="stylesheet" href="../lib/motion.css" />
+    <link rel="stylesheet" href="../lib/components.css" />
+    <link rel="stylesheet" href="../lib/fx/fx.css" />
+    <style>
+      body { margin: 0; background: var(--c-bg); color: var(--c-text); font-family: var(--f-ui); }
+      .app { padding: 20px; display: grid; gap: 12px; background: var(--c-bg); min-height: 100vh; }
+      .fx-stage { width: 1200px; height: 640px; }
+      .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    </style>
+  </head>
+  <body>
+    <div class="app" id="app" data-palette="frost" data-direction="atlas">
+      <div class="bar">
+        <label>Palette <select id="pal"><option>frost</option><option>cobalt</option><option>stone</option><option>navy</option><option>sheet</option><option>enamel</option><option>graphite</option><option>bone</option></select></label>
+        <label>Check <select id="chk"><option value="">none</option><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+        <button id="up3">update({check:3})</button>
+        <button id="up0">update({check:0})</button>
+        <label>Domain <select id="dom"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+        <label><input type="checkbox" id="red" /> reduced motion</label>
+        <label>Fit <select id="fit"><option>contain</option><option>cover</option></select></label>
+        <label><input type="checkbox" id="padl" /> 420px left panel</label>
+      </div>
+      <div class="fx-stage" id="stage"><div id="panel" hidden style="position:absolute;z-index:2;left:16px;top:16px;bottom:16px;width:388px;border-radius:12px;background:var(--c-surface);opacity:.92"></div></div>
+      <p class="ts-caption" id="cap"></p>
+    </div>
+    <script src="../vendor/lucide.min.js"></script>
+    <script src="../data/demo-data.js"></script>
+    <script src="../data/incident-map.js"></script>
+    <script src="../lib/strings.en-US.js"></script>
+    <script src="../lib/core.js"></script>
+    <script src="../lib/fx/core.js"></script>
+    <script src="../lib/fx/galaxy.js"></script>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const q = new URLSearchParams(location.search);
+      if (q.get("palette")) $("pal").value = q.get("palette");
+      if (q.has("check")) $("chk").value = q.get("check");
+      let inst;
+      function mount() {
+        LabFx.disposeAll();
+        $("app").dataset.palette = $("pal").value;
+        $("red").checked ? ($("app").dataset.motion = "reduced") : delete $("app").dataset.motion;
+        const c = $("chk").value;
+        inst = window.inst = LabFx.mount("galaxy", $("stage"), {
+          map: INCIDENT_MAP, check: c === "" ? null : Number(c), flyIn: true, mode: "focus", labels: true,
+          highlightDomain: Number($("dom").value), fit: $("fit").value, padding: pad(),
+          onPick: (id) => ($("out").textContent = `picked #${id}`),
+          onHover: () => {},
+        });
+        $("cap").textContent = LabCore.t("fx.galaxy.method");
+      }
+      function pad() { $("panel").hidden = !$("padl").checked; return $("padl").checked ? { left: 420 } : {}; }
+      $("fit").addEventListener("change", () => inst.update({ fit: $("fit").value }));
+      $("padl").addEventListener("change", () => inst.update({ padding: pad() }));
+      $("dom").addEventListener("change", () => inst.setDomain(Number($("dom").value)));
+      $("up3").onclick = () => inst.update({ check: 3 });
+      $("up0").onclick = () => inst.update({ check: 0 });
+      mount();
+    </script>
+  </body>
+</html>
