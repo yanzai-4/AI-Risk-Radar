@@ -510,7 +510,6 @@ export const radar = {
       if (bx) showTip(sectorTip(focusD), bx.x - 14, bx.y + bx.h - 10);
     }
     function onKey(e) {
-      if (e.target.closest(".fx-pause")) return;
       if (["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.key)) {
         e.preventDefault();
         const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
@@ -545,7 +544,6 @@ export const radar = {
     setSimilar(opts.similar || []);
     setAria();
     const loop = kit.loop(draw);
-    const pauseBtn = kit.pauseButton(loop);
     const ro = new ResizeObserver(() => {
       box.resize();
       layout();
@@ -584,7 +582,6 @@ export const radar = {
         el.removeEventListener("blur", onBlur);
         box.canvas.remove();
         tip.remove();
-        pauseBtn.remove();
         el.removeAttribute("aria-label");
         el.removeAttribute("role");
         el.style.cursor = "";

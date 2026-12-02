@@ -18,7 +18,7 @@ import { date } from "../../lib/risk";
 import { useRecentChecks } from "../../lib/storage";
 import { descriptionProblem, MAX_DESCRIPTION, newestIncidents } from "../../features/assessment/logic";
 import { fxCall } from "../../features/assessment/linker";
-import { WorkingConsole } from "../../features/assessment/parts";
+import { FIELD_REST, FIELD_WORKING, WorkingConsole } from "../../features/assessment/parts";
 import { prevIdFrom } from "../../features/assessment/logic";
 import "./assess.css";
 
@@ -26,9 +26,9 @@ const EXAMPLES = ["hr", "triage", "school"] as const;
 const PHASES = STAGES.slice(0, 5).map((id, k) => ({ id, label: t(`fx.reasoning.s${k + 1}`) }));
 /** Waits longer than this show the calm "Still working" note. */
 const SLOW_MS = 15_000;
-/** Contour field intensity at rest and while a check runs (speeds up and brightens the lines). */
-const FIELD_REST = 0.2;
-const FIELD_WORKING = 0.6;
+/** Minimum time each reasoning phase stays on screen, so fast (cached) answers stay readable. */
+const PHASE_MIN_MS = 850;
+const PHASE_MIN_REDUCED_MS = 250;
 
 /** Warm what Results needs on landing: the incident map, the Results chunk and the galaxy effect. */
 function prefetchResults(qc: ReturnType<typeof useQueryClient>): void {
@@ -85,14 +85,18 @@ export default function AssessPage() {
   useEffect(() => {
     fxCall(field.current, "update", { intensity: working ? FIELD_WORKING : FIELD_REST });
   }, [working, field]);
+  const pacing = engaged && !done;
   useEffect(() => {
-    if (!run.isPending) return;
-    started.current = performance.now();
-    const id = window.setInterval(() => setElapsed(performance.now() - started.current), 200);
+    if (!pacing) return;
+    const id = window.setInterval(() => setElapsed(performance.now() - started.current), 100);
     return () => window.clearInterval(id);
-  }, [run.isPending]);
+  }, [pacing]);
+  // Shown phase: the real phase, but never faster than PHASE_MIN_MS per phase.
+  const phaseMs = prefersReducedMotion() ? PHASE_MIN_REDUCED_MS : PHASE_MIN_MS;
+  const realK = run.phase === "act" ? PHASES.length - 1 : Math.max(0, PHASES.findIndex((p) => p.id === run.phase));
+  const shown = PHASES[Math.min(realK, Math.floor(elapsed / phaseMs), PHASES.length - 1)].id;
 
-  useRailControl({ active: done ? "act" : run.isPending ? run.phase : null, playing: working });
+  useRailControl({ active: done ? "act" : working ? shown : null, playing: working });
 
   const problem = descriptionProblem(text);
   const submit = () => {
@@ -104,6 +108,8 @@ export default function AssessPage() {
     prefetchResults(qc);
     const description = text;
     const token = ++runToken.current;
+    // eslint-disable-next-line react/purity -- submit runs from the form handler, not during render
+    started.current = performance.now();
     morph(() => {
       setFailed(false);
       setElapsed(0);
@@ -115,10 +121,15 @@ export default function AssessPage() {
         onSuccess: (a) => {
           if (token !== runToken.current) return;
           recent.add({ id: a.assessment_id, headline: (a.summary?.headline || description).slice(0, 300), createdAt: a.created_at.slice(0, 40) });
-          setDone(a);
+          // Fast answers wait until every phase had its minimum time; slow answers add no delay.
+          const hold = Math.max(0, PHASES.length * phaseMs - (performance.now() - started.current));
           window.setTimeout(() => {
-            if (token === runToken.current) navigate(`/checks/${a.assessment_id}`, { state: { prevId: prevIdFrom(location.state) } });
-          }, prefersReducedMotion() ? 150 : MOTION.beat);
+            if (token !== runToken.current) return;
+            setDone(a);
+            window.setTimeout(() => {
+              if (token === runToken.current) navigate(`/checks/${a.assessment_id}`, { state: { prevId: prevIdFrom(location.state) } });
+            }, prefersReducedMotion() ? 150 : MOTION.beat);
+          }, hold);
         },
         onError: (err) => {
           if (token !== runToken.current) return;
@@ -161,7 +172,7 @@ export default function AssessPage() {
             <>
               <WorkingConsole
                 description={text}
-                phase={run.phase}
+                phase={done ? "act" : shown}
                 elapsedMs={elapsed}
                 result={done}
                 incidents={ov?.incidents ?? 0}
@@ -170,7 +181,7 @@ export default function AssessPage() {
               <div className="assess-working-foot">
                 <PhasedProgress
                   phases={PHASES}
-                  current={run.phase}
+                  current={shown}
                   complete={done != null}
                   label={t(done ? "assess.working.landing" : "assess.working.label")}
                 />

@@ -90,8 +90,8 @@
 
 /* ---- Page backdrop (app-wide "data flow" layer behind light pages; fx/backdrop.ts). Owner: shell/motion. ---- */
 :root {
-  --c-bg-flow: color-mix(in oklab, var(--c-accent) 17%, transparent); /* drifting dot streams */
-  --c-bg-flow-2: color-mix(in oklab, var(--c-border-strong) 15%, transparent); /* steel streams */
-  --c-bg-packet: color-mix(in oklab, var(--c-accent) 34%, transparent); /* brighter packet */
-  --c-bg-grid: color-mix(in oklab, var(--c-border-strong) 13%, transparent); /* barely visible dot grid */
+  --c-bg-flow: color-mix(in oklab, var(--c-accent) 28%, transparent); /* drifting dot streams */
+  --c-bg-flow-2: color-mix(in oklab, var(--c-border-strong) 24%, transparent); /* steel streams */
+  --c-bg-packet: color-mix(in oklab, var(--c-accent) 55%, transparent); /* brighter packet */
+  --c-bg-grid: color-mix(in oklab, var(--c-border-strong) 20%, transparent); /* barely visible dot grid */
 }

@@ -68,7 +68,7 @@ export function StagePanel({
             {t(llm ? "results.mode.llm" : "results.mode.template")}
           </span>
         </Tooltip>
-        <p className="at-headline" aria-label={a.summary?.headline}>{headline}</p>
+        <p className="at-headline" aria-label={a.summary?.headline} title={a.summary?.headline}>{headline}</p>
         <p className="ts-caption">{t("results.top")}</p>
         <ol className="at-sp-list">
           {risks.slice(0, 3).map((r, k) => (

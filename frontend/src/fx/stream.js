@@ -281,7 +281,6 @@ export const stream = {
     buildData();
     layout();
     const L = kit.loop(draw);
-    const btn = kit.pauseButton(L);
     const ro = new ResizeObserver(() => {
       if (Math.abs(el.getBoundingClientRect().width - box.width) < 1 && Math.abs(el.getBoundingClientRect().height - box.height) < 1) return;
       box.resize(); layout(); L.redraw();
@@ -314,7 +313,7 @@ export const stream = {
         el.removeEventListener("click", onClick);
         el.removeEventListener("keydown", onKey);
         el.removeEventListener("blur", onBlur);
-        box.canvas.remove(); tip.remove(); btn.remove();
+        box.canvas.remove(); tip.remove();
         el.removeAttribute("aria-label");
         el.style.cursor = "";
       },

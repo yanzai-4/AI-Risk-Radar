@@ -243,8 +243,6 @@ export const enUS = {
   "fx.ticker.open": "Open incident #{id}",
 
   // App shell keys (frontend 0.1.0).
-  "fx.play": "Play animation",
-  "fx.pause": "Pause animation",
   "fx.map.loading": "Building the star map…",
   "fx.map.loadingBody": "The first build can take about 10 seconds.",
   "fx.map.empty": "Star map unavailable",

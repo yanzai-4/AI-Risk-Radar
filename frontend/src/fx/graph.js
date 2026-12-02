@@ -210,7 +210,6 @@ export const graph = {
     buildModel();
     chart.setOption(option());
     const L = kit.loop(draw);
-    const btn = kit.pauseButton(L);
     const ro = new ResizeObserver(() => { chart.resize(); box.resize(); });
     ro.observe(el);
 
@@ -228,7 +227,7 @@ export const graph = {
         el.removeEventListener("keydown", onKey);
         el.removeEventListener("blur", onBlur);
         chart.dispose();
-        host.remove(); box.canvas.remove(); tip.remove(); btn.remove();
+        host.remove(); box.canvas.remove(); tip.remove();
         el.removeAttribute("aria-label");
       },
     };

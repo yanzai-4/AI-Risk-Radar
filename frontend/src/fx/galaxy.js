@@ -52,6 +52,8 @@ function findAssessment(map, k) {
 export const galaxy = {
   mount(el, opts, kit) {
     let o = { check: null, flyIn: true, highlightDomain: 0, mode: "full", labels: true, ...opts };
+    // Arriving from a check (fly-in, not already landed): reveal the map instead of showing it fully drawn at once.
+    const introOn = !!o.flyIn && !o.landed;
     const map = o.map || getIncidentMap();
     const rows = map.rows;
     const N = rows.length;
@@ -479,7 +481,7 @@ export const galaxy = {
       clock = t;
       tourClock += dt;
       const red = kit.reduced();
-      const k = red ? 1 : 1 - Math.pow(0.002, dt);
+      const k = red ? 1 : 1 - Math.pow(introOn && t < 2.5 ? 0.02 : 0.002, dt); // gentler camera during the arrival
       for (let d = 0; d < 8; d++) dimA[d] += (dimT[d] - dimA[d]) * (red ? 1 : 1 - Math.pow(0.02, dt));
       tourTick();
       if (tween) {
@@ -508,12 +510,15 @@ export const galaxy = {
       ctx.clearRect(0, 0, W, H);
       ctx.globalCompositeOperation = "lighter";
 
+      // intro (fly-in arrivals): haze fades in over ~0.7 s, stars fade/scale in staggered by distance from the check
+      const intro = red || !introOn ? 1 : ease(t / 0.7);
+      const cx0 = chk ? chk.x : 0.5, cy0 = chk ? chk.y : 0.5;
       // nebula
       const ox = sx(0), oy = sy(0);
       for (let d = 1; d <= 7; d++) {
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
-        ctx.globalAlpha = 0.9 * dimA[d];
+        ctx.globalAlpha = 0.9 * dimA[d] * intro;
         ctx.drawImage(nebula[d - 1], ox, oy, B, B);
       }
 
@@ -528,8 +533,10 @@ export const galaxy = {
         const rec = recency[i];
         const lit = hl.size ? hl.has(rows[i][0]) : false;
         const hlA = hl.size ? (lit ? 1.6 : 0.15) : 1;
-        ctx.globalAlpha = Math.min(1, (d ? 0.55 + 0.45 * rec : 0.38) * tw * (lit ? 1 : dimA[d]) * ctxFade * hlA);
-        const s = (d ? 7 + 5 * rec : 6) * zs * (lit ? 1.7 : 1);
+        const born = intro >= 1 ? 1 : ease((t - 0.08 - Math.hypot(rows[i][1] - cx0, rows[i][2] - cy0) * 0.9) / 0.45);
+        if (born <= 0) continue;
+        ctx.globalAlpha = Math.min(1, (d ? 0.55 + 0.45 * rec : 0.38) * tw * (lit ? 1 : dimA[d]) * ctxFade * hlA * born);
+        const s = (d ? 7 + 5 * rec : 6) * zs * (lit ? 1.7 : 1) * (0.5 + 0.5 * born);
         ctx.drawImage(pal.sprites[d], x - s / 2, y - s / 2, s, s);
       }
 
@@ -672,7 +679,6 @@ export const galaxy = {
     }
 
     const loop = kit.loop(draw);
-    const pauseBtn = kit.pauseButton(loop);
     setDomain(o.highlightDomain);
     if (o.highlightIds) setHighlight(o.highlightIds);
     setCheck(o.check, false);
@@ -706,7 +712,7 @@ export const galaxy = {
     const local = (e) => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     let drag = null;
     const onDown = (e) => {
-      if (e.button !== 0 || e.target.closest(".fx-pause")) return;
+      if (e.button !== 0) return;
       const [mx, my] = local(e);
       drag = { mx, my, x: cam.x, y: cam.y, moved: false };
       el.setPointerCapture(e.pointerId);
@@ -837,7 +843,6 @@ export const galaxy = {
         box.canvas.remove();
         tip.remove();
         card.remove();
-        pauseBtn.remove();
         el.removeAttribute("aria-label");
         el.removeAttribute("role");
         el.removeAttribute("tabindex");

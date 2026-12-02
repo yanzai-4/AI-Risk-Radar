@@ -7,12 +7,6 @@
 .fx-stage .level-low { background: var(--c-stage-line); color: var(--c-stage-muted); }
 .fx-canvas { position: absolute; inset: 0; z-index: 0; display: block; }
 .fx-layer { position: relative; z-index: 1; }
-.fx-pause[hidden] { display: none; }
-.fx-pause { position: absolute; z-index: 3; right: 10px; bottom: 10px; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--c-stage-line); background: color-mix(in oklab, var(--c-stage) 70%, transparent); color: var(--c-stage-muted); cursor: pointer; transition: color var(--m-base) var(--e-ui), border-color var(--m-base) var(--e-ui); }
-.fx-pause:hover { color: var(--c-stage-text); border-color: var(--c-stage-muted); }
 /* Effects mounted on light surfaces (e.g. a ticker outside a stage) use the light roles for their pause control. */
-.fx-on-light .fx-pause { border-color: var(--c-border); background: var(--c-surface); color: var(--c-text-muted); }
-.fx-on-light .fx-pause:hover { color: var(--c-text); border-color: var(--c-border-strong); }
-.fx-pause .ic { width: 14px; height: 14px; }
 .fx-tip { position: absolute; z-index: 4; pointer-events: none; max-width: 260px; padding: 6px 8px; border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-text); box-shadow: var(--shadow-pop); font: var(--w-regular) var(--t-xs) / 1.4 var(--f-ui); opacity: 0; transition: opacity var(--m-fast) var(--e-ui); }
 .fx-tip[data-show] { opacity: 1; }

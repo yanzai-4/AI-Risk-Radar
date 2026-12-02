@@ -1,6 +1,5 @@
 // Shared runtime for the animated effects (galaxy, radar, flow, reasoning, stream, graph, field, ticker).
 // Ported from design/style-lab/lib/fx/core.js as an ES module: no window globals, no registry; effects are imported.
-import { t } from "../i18n";
 import type { IncidentMap } from "../api/schemas";
 
 /** Instance returned by an effect's mount(); every method is optional. */
@@ -38,7 +37,6 @@ export interface FxKit {
   font(size?: number, weight?: number): string;
   canvas(opts?: { webgl?: boolean }): FxCanvas;
   loop(draw: (t: number, dt: number) => void): FxLoop;
-  pauseButton(target: FxLoop | { paused: boolean; pause(): void; resume(): void }): HTMLButtonElement;
   reduced(): boolean;
   rng(seed?: number): () => number;
 }
@@ -201,63 +199,6 @@ export function loop(el: HTMLElement, draw: (t: number, dt: number) => void): Fx
   };
 }
 
-const SVG_NS = "http://www.w3.org/2000/svg";
-/** Build a Lucide-style play or pause icon as DOM nodes (no markup strings). */
-function playPauseIcon(play: boolean): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  for (const [k, v] of Object.entries({
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    "stroke-width": "2",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    class: "ic",
-    "aria-hidden": "true",
-  }))
-    svg.setAttribute(k, v);
-  const shapes = play
-    ? [["polygon", { points: "6 3 20 12 6 21 6 3" }]]
-    : [
-        ["rect", { x: "14", y: "4", width: "4", height: "16", rx: "1" }],
-        ["rect", { x: "6", y: "4", width: "4", height: "16", rx: "1" }],
-      ];
-  for (const [tag, attrs] of shapes as [string, Record<string, string>][]) {
-    const node = document.createElementNS(SVG_NS, tag);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-    svg.appendChild(node);
-  }
-  return svg;
-}
-
-/** Add the standard pause/play button to a continuously animated stage (bottom-right corner). */
-export function pauseButton(
-  el: HTMLElement,
-  target: { paused: boolean; pause(): void; resume(): void },
-): HTMLButtonElement {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "fx-pause";
-  const set = () => {
-    const p = target.paused;
-    const label = t(p ? "fx.play" : "fx.pause");
-    b.setAttribute("aria-label", label);
-    b.title = label;
-    b.replaceChildren(playPauseIcon(p));
-  };
-  b.addEventListener("click", () => {
-    if (target.paused) target.resume();
-    else target.pause();
-    set();
-    // Lets layered effects follow this control: el.addEventListener("fx-pause", (e) => e.detail.paused ...).
-    el.dispatchEvent(new CustomEvent("fx-pause", { detail: { paused: target.paused } }));
-  });
-  set();
-  if (reduced(el)) b.hidden = true;
-  el.appendChild(b);
-  return b;
-}
-
 /** Seeded pseudo-random generator so every load draws the same picture. */
 export function rng(seed = 1): () => number {
   let s = seed >>> 0 || 1;
@@ -272,7 +213,6 @@ export function kit(el: HTMLElement): FxKit {
     font: (s, w) => font(el, s, w),
     canvas: (o) => canvas(el, o),
     loop: (d) => loop(el, d),
-    pauseButton: (target) => pauseButton(el, target),
     reduced: () => reduced(el),
     rng,
   };

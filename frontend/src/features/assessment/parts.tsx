@@ -11,6 +11,10 @@ import { t } from "../../i18n";
 import { num, pct, rankedRisks, similar } from "../../lib/risk";
 import "./parts.css";
 
+/** Contour field intensity at rest and while a check runs; Results starts at the working level so the field continues. */
+export const FIELD_REST = 0.2;
+export const FIELD_WORKING = 0.6;
+
 /** True once `ref` has scrolled near the viewport (heavy stages mount only then). */
 export function useInView(ref: RefObject<Element | null>, margin = "200px"): boolean {
   const [seen, setSeen] = useState(false);

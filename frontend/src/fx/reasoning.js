@@ -329,7 +329,6 @@ export const reasoning = {
     prepare();
     build();
     const loop = kit.loop((t, dt) => frame(t, dt));
-    const pauseBtn = kit.pauseButton(loop);
 
     return {
       update(next = {}) {
@@ -343,7 +342,7 @@ export const reasoning = {
       resume() { loop.resume(); },
       destroy() {
         loop.stop();
-        [style, root, pauseBtn].forEach((n) => n.remove());
+        [style, root].forEach((n) => n.remove());
         el.removeAttribute("aria-label");
         el.removeAttribute("tabindex");
       },

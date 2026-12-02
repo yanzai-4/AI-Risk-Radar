@@ -12,7 +12,7 @@ import { useChat } from "../../app/chat";
 import { useRailControl } from "../../app/rail";
 import { notify, notifyError } from "../../app/toast";
 import { Button, EmptyState, Note, PhasedProgress, ProgressBar, safeHref, Skeleton } from "../../components";
-import { STAGES, type Stage } from "../../design/tokens";
+import { MOTION, STAGES, type Stage } from "../../design/tokens";
 import { reduced, setIncidentMap, useEffectFx } from "../../fx";
 import { t } from "../../i18n";
 import { echarts } from "../../lib/echarts";
@@ -20,7 +20,7 @@ import { date, rankedRisks, similar } from "../../lib/risk";
 import { useRecentChecks } from "../../lib/storage";
 import { createLinker, fxCall, type Linker } from "../../features/assessment/linker";
 import { changedDomains, copyText, downloadText, placeOnMap, prevIdFrom, reportFilename, strongLinks, type RelatedMap } from "../../features/assessment/logic";
-import { useInView, WorkingConsole } from "../../features/assessment/parts";
+import { FIELD_WORKING, useInView, WorkingConsole } from "../../features/assessment/parts";
 import { Checklist, Evidence, Fixes, LinkList, RiskList, SimilarList, StagePanel, Timeline, type NowStop } from "../../features/assessment/sections";
 import "./results.css";
 
@@ -148,18 +148,18 @@ function ResultsView({ a }: { a: AssessmentResult }) {
   );
   const galaxy = useEffectFx("galaxy", galaxyHost, galaxyOpts, [placed]);
   const top = risks[0]?.score ?? 0.2;
-  const field = useEffectFx("field", fieldHost, useMemo(() => ({ kind: "contour", intensity: top, controls: false }), [top]));
+  // Arriving from Assess the contour field continues at the working intensity, then settles to this check's level.
+  const [fieldI, setFieldI] = useState(landed || prev ? top : FIELD_WORKING);
+  useEffect(() => {
+    const id = window.setTimeout(() => setFieldI(top), MOTION.page);
+    return () => window.clearTimeout(id);
+  }, [top]);
+  useEffectFx("field", fieldHost, useMemo(() => ({ kind: "contour", dense: true, intensity: fieldI }), [fieldI]));
   useEffect(() => {
     if (!placed) return;
     const k = placeOnMap(placed.map, a);
     if (k != null) fxCall(galaxy.current, "update", { check: k });
   }, [a, placed, galaxy]);
-  useEffect(() => {
-    const el = galaxyHost.current;
-    const onPause = (e: Event) => fxCall(field.current, e instanceof CustomEvent && e.detail?.paused ? "pause" : "resume");
-    el?.addEventListener("fx-pause", onPause);
-    return () => el?.removeEventListener("fx-pause", onPause);
-  }, [field]);
 
   const linker = () => (linkerRef.current ??= createLinker({ root, galaxy, radar, graphHost, timelineHost, tourScope: ".at-sp" }));
 

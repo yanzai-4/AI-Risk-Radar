@@ -133,9 +133,9 @@ html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .dir-atlas .at-rail { overscroll-behavior-x: contain; }
 /* Small controls keep their look but get a 40px (44px on touch) hit area. */
 .btn-sm, .chip, .cite, .seg, .kbd-btn, .dir-atlas .at-rnode > button, .rr-sort { position: relative; }
-.fx-pause::before, .btn-sm::before, .chip::before, .cite::before, .seg::before, .dir-atlas .at-rnode > button::before, .rr-sort::before { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
+.btn-sm::before, .chip::before, .cite::before, .seg::before, .dir-atlas .at-rnode > button::before, .rr-sort::before { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
 @media (pointer: coarse) {
-  .fx-pause::before, .btn-sm::before, .chip::before, .cite::before, .seg::before, .dir-atlas .at-rnode > button::before, .rr-sort::before { width: max(100%, 44px); height: max(100%, 44px); }
+  .btn-sm::before, .chip::before, .cite::before, .seg::before, .dir-atlas .at-rnode > button::before, .rr-sort::before { width: max(100%, 44px); height: max(100%, 44px); }
   .btn { min-height: 40px; }
 }
 /* Rail dots move only while a check runs; at rest the line is still (no idle loop). */
@@ -162,13 +162,17 @@ html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 /* Wide screens: the top bar content sits on the same 1200px column as pages and the rail. */
 @media (min-width: 1265px) { .dir-atlas .at-top { padding-inline: calc((100% - 1200px) / 2); } }
 /* A dense animated field keeps its pause control even inside the pointer-less .at-field layer. */
-.dir-atlas .at-field.fx-static .fx-pause { display: inline-grid; pointer-events: auto; }
-.dir-atlas .at-field.fx-static .fx-pause[hidden] { display: none; }
 
 /* ---- Glass header (top bar + pipeline rail read as one): translucent surface with blur, hairline gradient edge,
    faint inner highlight. Turns to dark glass over a full-width dark stage; shrinks a little once scrolled. ---- */
-.app { --top-h: 56px; --rail-h: 40px; --head-h: calc(var(--top-h) + var(--rail-h)); }
-.app.is-scrolled { --top-h: 48px; }
+/* The header box keeps one layout height (a height change would resize the document and jerk the scroll at the
+   bottom); "shrinking" slides it up by --head-shift and re-centers the top-bar content in what stays visible. */
+.app { --top-h: 56px; --rail-h: 40px; --head-shift: 0px; --head-h: calc(var(--top-h) + var(--rail-h) - var(--head-shift)); }
+.app.is-scrolled { --head-shift: 8px; }
+.dir-atlas .at-head.rr-glass { transform: translateY(calc(-1 * var(--head-shift))); }
+.dir-atlas .rr-glass .at-top > * { transform: translateY(calc(var(--head-shift) / 2)); transition: transform var(--m-panel) var(--e-out); }
+/* Hero stage height shared by Assess and Results (the stage carries over between them). */
+:root { --stage-hero-h: clamp(600px, calc(100svh - 96px - 72px), 720px); }
 .dir-atlas .at-head.rr-glass {
   --g-bg: color-mix(in oklab, var(--c-surface) 72%, transparent);
   --g-ink: var(--c-text); --g-muted: var(--c-text-muted); --g-line: color-mix(in oklab, var(--c-text) 9%, transparent);
@@ -177,7 +181,7 @@ html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
   background: var(--g-bg); border-bottom: 0; color: var(--g-ink);
   backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
   box-shadow: inset 0 1px 0 var(--g-hi), 0 8px 24px -18px var(--c-shadow);
-  transition: background-color var(--m-panel) var(--e-out), color var(--m-panel) var(--e-out), box-shadow var(--m-panel) var(--e-out);
+  transition: background-color var(--m-panel) var(--e-out), color var(--m-panel) var(--e-out), box-shadow var(--m-panel) var(--e-out), transform var(--m-panel) var(--e-out);
 }
 .dir-atlas .at-head.rr-glass::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none;
   background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--c-accent) 45%, var(--g-line)) 30%, var(--g-line) 70%, transparent); }
@@ -187,7 +191,7 @@ html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
   --g-fill: rgb(255 255 255 / 0.06); --g-fill-2: rgb(255 255 255 / 0.11); --g-hi: rgb(255 255 255 / 0.08);
   color-scheme: dark;
 }
-.dir-atlas .rr-glass .at-top { height: var(--top-h); background: transparent; gap: var(--s-5); transition: height var(--m-panel) var(--e-out); }
+.dir-atlas .rr-glass .at-top { height: var(--top-h); background: transparent; gap: var(--s-5); }
 .dir-atlas .rr-glass .at-brand { gap: 10px; color: var(--g-ink); font: var(--w-strong) var(--t-base) / 1 var(--f-display, var(--f-ui)); letter-spacing: -0.01em; min-height: 40px; }
 .dir-atlas .rr-glass .at-mark { width: 24px; height: 24px; border-radius: 7px; box-shadow: 0 0 0 1px var(--g-line), 0 4px 12px -4px color-mix(in oklab, var(--c-accent) 60%, transparent); }
 .dir-atlas .rr-glass .at-tabs { gap: 2px; padding: 3px; border-radius: var(--r-pill); background: var(--g-fill); box-shadow: inset 0 0 0 1px var(--g-line); }
@@ -216,7 +220,7 @@ html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .dir-atlas .at-tl { top: calc(var(--lab-h, 0px) + var(--head-h) + 60px); }
 @supports not (backdrop-filter: blur(1px)) { .dir-atlas .at-head.rr-glass { --g-bg: var(--c-surface); } .dir-atlas .at-head.rr-glass.is-dark { --g-bg: var(--c-stage); } }
 @media (max-width: 900px) { .dir-atlas .rr-glass .at-top { gap: var(--s-2); } .dir-atlas .rr-glass .rr-search-btn { margin-left: auto; width: 40px; padding: 0; justify-content: center; } }
-@media (prefers-reduced-motion: reduce) { .dir-atlas .at-head.rr-glass, .dir-atlas .rr-glass .at-top, .dir-atlas .at-actions { transition-duration: 1ms; } }
+@media (prefers-reduced-motion: reduce) { .dir-atlas .at-head.rr-glass, .dir-atlas .rr-glass .at-top > *, .dir-atlas .at-actions { transition-duration: 1ms; } }
 
 /* Page backdrop: one fixed canvas behind all content (cards and dark stages paint over it); no layout impact. */
 .rr-backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; contain: strict;

@@ -29,6 +29,20 @@
    delay, then the action bar and sections follow as one sequence (mo-sequence on .results). */
 .dir-atlas .results .at-res-stage, .dir-atlas .results-loading { view-transition-name: vt-stage; }
 .dir-atlas .results.mo-sequence > .at-res-stage { animation: none; }
+/* Same height as the Assess hero, so the white page below never jumps at the handoff. */
+.dir-atlas .results .at-res-stage.at-galaxy-stage { height: var(--stage-hero-h); }
+/* The working console morphs into the summary panel (shared name with .assess-working). */
+.dir-atlas .results .at-sp { view-transition-name: vt-check; }
+/* The contour field arrives at full Assess strength, then settles under the stars. */
+.dir-atlas .results .at-field.fx-static { opacity: 0.55; animation: results-field-settle 900ms var(--e-out) 200ms both; }
+@keyframes results-field-settle { from { opacity: 1; } }
+/* Summary panel fits without an inner scroll: tighter rhythm, headline clamped to 3 lines (full text in title). */
+.dir-atlas .results .at-sp { max-height: none; overflow: visible; gap: var(--s-2); padding: var(--s-4) var(--s-5); }
+.dir-atlas .results .at-sp > [data-part="panel"] { gap: var(--s-2); }
+.dir-atlas .results .at-headline { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: var(--t-lg); }
+.dir-atlas .results .at-sp-list li { padding: 6px 0; }
+.dir-atlas .results .at-now { grid-template-columns: 1fr; padding-top: var(--s-2); }
+@media (prefers-reduced-motion: reduce) { .dir-atlas .results .at-field.fx-static { animation: none; } }
 
 /* Polish: wrapping, scroll targets, hit areas, scroll containment */
 .dir-atlas .results .at-headline, .dir-atlas .results h2 { text-wrap: balance; }

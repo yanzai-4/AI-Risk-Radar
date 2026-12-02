@@ -395,7 +395,6 @@ export const flow = {
       if (rev >= 1) partAlpha = Math.min(1, partAlpha + dt / 0.5);
       drawParticles(t, dt, partAlpha);
     });
-    const pauseBtn = kit.pauseButton(loop);
 
     // interaction
     const inFocus = (e) => focus === "src" || (e && (e.kind === "src" || e.d === focus));
@@ -517,7 +516,7 @@ export const flow = {
         root.removeEventListener("click", onClick);
         el.removeEventListener("keydown", onKey);
         el.removeEventListener("blur", onBlur);
-        [style, root, tip, box.canvas, pauseBtn].forEach((n) => n.remove());
+        [style, root, tip, box.canvas].forEach((n) => n.remove());
         el.removeAttribute("aria-label");
         el.removeAttribute("tabindex");
       },

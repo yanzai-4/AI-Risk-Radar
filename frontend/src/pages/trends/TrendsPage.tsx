@@ -34,7 +34,7 @@ import { t } from "../../i18n";
 import { date, domainIndex, num, pct } from "../../lib/risk";
 import "./trends.css";
 
-const FIELD_OPTS = { kind: "contour", intensity: 0.35, controls: false };
+const FIELD_OPTS = { kind: "contour", intensity: 0.35 };
 
 /** Toast once per failure of a query, with retry. */
 function useErrorToast(q: { isError: boolean; error: unknown; refetch: () => unknown }) {
@@ -121,7 +121,7 @@ export default function TrendsPage() {
     return { trend: { rows: kept, partial_period_end: trend.data.partial_period_end ?? null }, from: f.from, to, fromYear };
   }, [trend.data, rows, f.risks, f.from, f.to, latest]);
   const stream = useEffectFx("stream", streamHost, streamOpts);
-  const field = useEffectFx("field", fieldHost, FIELD_OPTS);
+  useEffectFx("field", fieldHost, FIELD_OPTS);
   const tickerOpts = useMemo(
     () => (latestIncidents.data?.items.length ? { items: latestIncidents.data.items, onStage: true, onPick: (id: number) => navigate(`/library/incidents/${id}`) } : null),
     [latestIncidents.data, navigate],
@@ -131,13 +131,6 @@ export default function TrendsPage() {
   useEffect(() => {
     (stream.current?.highlightDomain as ((d: number | null) => void) | undefined)?.(lit);
   }, [lit, stream]);
-  useEffect(() => {
-    const el = streamHost.current;
-    if (!el) return;
-    const follow = (e: Event) => ((e as CustomEvent<{ paused: boolean }>).detail.paused ? field.current?.pause?.() : field.current?.resume?.());
-    el.addEventListener("fx-pause", follow);
-    return () => el.removeEventListener("fx-pause", follow);
-  }, [field]);
 
   // KPIs count up from zero the first time they are seen.
   const kpiRow = useRef<HTMLDivElement>(null);

@@ -79,11 +79,6 @@ export const ticker = {
 
     build();
     const L = kit.loop(draw);
-    const btn = kit.pauseButton(L);
-    btn.style.top = "50%";
-    btn.style.bottom = "auto";
-    btn.style.transform = "translateY(-50%)";
-    btn.style.right = "6px";
     if (!o.onStage) el.classList.add("fx-on-light");
 
     return {
@@ -100,7 +95,7 @@ export const ticker = {
         view.removeEventListener("pointerleave", onLeave);
         view.removeEventListener("focusin", onFocus);
         view.removeEventListener("focusout", onBlur);
-        view.remove(); btn.remove(); el.classList.remove("fx-on-light");
+        view.remove(); el.classList.remove("fx-on-light");
         el.removeAttribute("aria-label");
       },
     };

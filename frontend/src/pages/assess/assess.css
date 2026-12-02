@@ -35,10 +35,9 @@
 .dir-atlas .assess .at-recent { min-width: 0; }
 @media (max-width: 640px) { .dir-atlas .assess-shortcut { display: none; } }
 
-/* Bigger input card over the moving contour field (pause control stays visible) */
-.dir-atlas .assess-hero { min-height: max(76vh, 720px); padding-block: var(--s-8); }
+/* Bigger input card over the moving contour field */
+.dir-atlas .assess-hero { min-height: var(--stage-hero-h); padding-block: var(--s-6); }
 .dir-atlas .assess-field { pointer-events: none; }
-.dir-atlas .assess-field .fx-pause { pointer-events: auto; }
 .dir-atlas .assess-hero .at-hero-center { width: min(880px, 100%); }
 .dir-atlas .assess-hero .at-card { padding: var(--s-6); gap: var(--s-5); }
 .dir-atlas .assess-hero .at-card .ts-title { font-size: var(--t-3xl); }

@@ -1,5 +1,5 @@
 // Stage: the dark .fx-stage frame hosting one effect, with caption and loading/empty overlays.
-// Effects add their own pause button (kit.pauseButton) and respect reduced motion.
+// Effects pause on their own (off screen, tab hidden) and respect reduced motion.
 import { Map as MapIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useIncidentMap } from "../api/queries";

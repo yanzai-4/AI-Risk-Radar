@@ -1,9 +1,8 @@
 // Effect "field": ambient risk terrain for hero backgrounds. A WebGL fragment shader draws slowly flowing contour
 // lines (or a dot matrix) of a noise height field; intensity 0..1 raises speed and line density and warms the peaks
-// toward caution (and, at >= 0.8, a faint critical). opts: { intensity, kind: "contour" | "dots", controls = true
-// (false: no pause button; drive instance.pause()/resume() from another effect's control), static (true: one crisp
-// contour frame, no loop or pause button, redrawn only on resize/update; no dots even without WebGL), dense (true: the
-// static look, i.e. dense edge-to-edge clearly visible lines, but animated with the pause button) }; update({intensity}).
+// toward caution (and, at >= 0.8, a faint critical). opts: { intensity, kind: "contour" | "dots", static (true: one crisp
+// contour frame, no loop, redrawn only on resize/update; no dots even without WebGL), dense (true: the static look,
+// i.e. dense edge-to-edge clearly visible lines, but animated) }; update({intensity}).
 // Technique (domain-warped fbm, screen-space iso-line coverage) adapted from taste-skill's contour-lines and
 // dot-terrain effects, MIT License, Leonxlnx/taste-skill.
 import * as C from "../lib/risk";
@@ -72,11 +71,14 @@ if (u_kind < .5) {
 gl_FragColor = vec4(col, a * edge);
 }`;
 
+/** Contour clock shared by every field mount, so the Assess hero's lines continue under the Results stage. */
+let sharedPhase = 0;
+
 /** Effect "field" definition: mount(el, opts, kit) returns the live instance. */
 export const field = {
   mount(el, opts, kit) {
     let o = { intensity: 0.3, kind: "contour", ...opts };
-    let cur = o.intensity, target = o.intensity, phase = 0;
+    let cur = o.intensity, target = o.intensity, phase = sharedPhase;
     const box = kit.canvas({ webgl: true });
     let gl = box.ctx, prog, U = {}, cols, cpu = null;
     const label = () => el.setAttribute("aria-label", C.t("fx.field.aria", { n: Math.round(target * 100) }));
@@ -130,6 +132,7 @@ export const field = {
     function draw(t, dt) {
       cur += (target - cur) * (reduced ? 1 : 1 - Math.exp(-dt * 3.5));
       phase += dt * (0.05 + cur * 0.16);
+      sharedPhase = phase;
       const tt = reduced ? 4.2 : phase + 4.2;
       if (!cpu) {
         gl.viewport(0, 0, box.canvas.width, box.canvas.height);
@@ -169,7 +172,6 @@ export const field = {
       : kit.loop(draw);
     if (dense) el.classList.add("fx-static"); // full layer opacity: the dense map sets its own line alpha
     if (still) L.redraw();
-    const btn = still || o.controls === false ? null : kit.pauseButton(L);
     const ro = new ResizeObserver(() => { (cpu ? cpu.box : box).resize(); L.redraw(); });
     ro.observe(el);
 
@@ -187,7 +189,7 @@ export const field = {
       destroy() {
         L.stop(); ro.disconnect();
         gl?.getExtension("WEBGL_lose_context")?.loseContext();
-        box.canvas.remove(); cpu?.box.canvas.remove(); btn?.remove();
+        box.canvas.remove(); cpu?.box.canvas.remove();
         el.classList.remove("fx-static");
         el.removeAttribute("aria-label");
       },

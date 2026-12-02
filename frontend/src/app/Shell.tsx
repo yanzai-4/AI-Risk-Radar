@@ -34,7 +34,7 @@ function isActive(n: (typeof NAV)[number], pathname: string): boolean {
   return pathname.startsWith(n.to) || n.match.some((m) => pathname.startsWith(m));
 }
 
-/** Header state from scroll: `scrolled` past the top, `dark` while a full-width dark stage sits under or right below it. */
+/** Header state from scroll: `scrolled` past the top (visual shrink only; the header's layout height never changes), `dark` while a full-width dark stage sits under or right below it. */
 function useHeaderState(head: RefObject<HTMLElement | null>): { scrolled: boolean; dark: boolean } {
   const { pathname } = useLocation();
   const [state, setState] = useState({ scrolled: false, dark: false });
@@ -52,8 +52,12 @@ function useHeaderState(head: RefObject<HTMLElement | null>): { scrolled: boolea
           break;
         }
       }
-      const scrolled = window.scrollY > 8;
-      setState((s) => (s.dark === dark && s.scrolled === scrolled ? s : { scrolled, dark }));
+      // Hysteresis (on past 24 px, off under 4 px); short pages never shrink, so the threshold can't flicker.
+      const room = document.documentElement.scrollHeight - window.innerHeight >= 120;
+      setState((s) => {
+        const scrolled = room && (s.scrolled ? window.scrollY > 4 : window.scrollY > 24);
+        return s.dark === dark && s.scrolled === scrolled ? s : { scrolled, dark };
+      });
     };
     const queue = () => {
       if (!raf) raf = requestAnimationFrame(measure);
