@@ -73,6 +73,11 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
   );
 }
 
+/** Scroll-restoration key: history key, or the URL for first loads (all share key "default", so they'd reuse one position). */
+export function scrollKey(location: { key: string; pathname: string; search: string }): string {
+  return location.key === "default" ? `${location.pathname}${location.search}` : location.key;
+}
+
 /** Root layout element. */
 export function Shell() {
   const [searchOpen, setSearchOpen] = useSearchShortcut();
@@ -95,7 +100,7 @@ export function Shell() {
         <VersionBadge />
         <ChatDrawerHost />
         <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} />
-        <ScrollRestoration />
+        <ScrollRestoration getKey={scrollKey} />
       </div>
     </HealthMonitor>
   );

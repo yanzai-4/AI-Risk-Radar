@@ -29,10 +29,8 @@ return (fbm(p + 1.6*w + vec2(u_t*.25,-u_t*.18)) - .22) / .5;
 }
 void main(){
 vec2 fc = gl_FragCoord.xy;
-vec2 uv = fc / u_res;
-// Edge fade measured against the short side so portrait (phone) stages keep their contour.
-float m = min(u_res.x, u_res.y);
-float edge = u_static > .5 ? 1. : smoothstep(0., .18, min(min(uv.x,1.-uv.x)*u_res.x, min(uv.y,1.-uv.y)*u_res.y)/m);
+// No edge fade: stages are full-bleed, and a fade reads as a dark strip along the window edge.
+float edge = 1.;
 float hgt = height(fc);
 float peak = smoothstep(.68, .9, hgt);
 vec3 col; float a;

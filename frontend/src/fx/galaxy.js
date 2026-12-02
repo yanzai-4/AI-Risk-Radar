@@ -177,7 +177,11 @@ export const galaxy = {
         const cx = c.getContext("2d");
         const img = cx.createImageData(S, S);
         for (let j = 0; j < a.length; j++) {
-          const v = Math.pow(a[j] / max, 0.6) * 0.22;
+          // Fade to zero toward the image border so the nebula never ends in a visible straight edge.
+          const px = j % S, py = (j / S) | 0;
+          const e = Math.min(px, S - 1 - px, py, S - 1 - py) / (S * 0.08);
+          const win = e >= 1 ? 1 : e * e * (3 - 2 * e);
+          const v = Math.pow(a[j] / max, 0.6) * 0.22 * win;
           img.data[j * 4] = r * 255;
           img.data[j * 4 + 1] = g * 255;
           img.data[j * 4 + 2] = b * 255;

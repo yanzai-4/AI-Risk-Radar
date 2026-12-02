@@ -33,6 +33,15 @@ export function isValidParam(kind: ParamKind, raw: string | undefined): boolean 
 
 /** Sanitize an in-app return path (from `?from=`): must be a same-origin path, never "//host" or a URL. */
 export function safeReturnPath(raw: string | null | undefined): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\") || raw.startsWith("/offline")) return "/";
-  return raw;
+  if (!raw || !raw.startsWith("/")) return "/";
+  // Resolve like the browser does (it drops tabs/newlines and reads "\" as "/"), then require the same origin.
+  const base = "http://app.invalid";
+  let u: URL;
+  try {
+    u = new URL(raw, base);
+  } catch {
+    return "/";
+  }
+  if (u.origin !== base || u.pathname.startsWith("/offline")) return "/";
+  return u.pathname + u.search + u.hash;
 }

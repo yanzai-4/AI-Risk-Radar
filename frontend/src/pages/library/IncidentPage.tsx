@@ -12,7 +12,7 @@ import { InlineError, NotFoundState, OrgChips, RiskBadge } from "../../features/
 import { useErrorToast } from "../../features/explore/hooks";
 import { parseReason, type Reason } from "../../features/explore/model";
 import { t } from "../../i18n";
-import { date, num } from "../../lib/risk";
+import { date, esc, num } from "../../lib/risk";
 import "./library.css";
 
 const reasonText = (r: Reason) => t(`library.reason.${r.kind}`, { value: r.value });
@@ -25,14 +25,14 @@ function nodeId(p: unknown): number {
   return Number(data.name) || 0;
 }
 /** Small radial graph: this incident in the middle, related incidents around it (edge width = link strength). */
-function relatedOption(id: number, rel: RelatedIncidents): ChartOption {
+export function relatedOption(id: number, rel: RelatedIncidents): ChartOption {
   const accent = readColor("accent");
   const muted = readColor("text-muted");
   const line = readColor("border-strong");
   const max = Math.max(...rel.items.map((r) => r.score), 1);
   const n = rel.items.length;
   return {
-    tooltip: { formatter: (p: { data?: { title?: string } }) => p.data?.title ?? "" },
+    tooltip: { formatter: (p: { data?: { title?: string } }) => esc(p.data?.title) },
     series: [
       {
         type: "graph",

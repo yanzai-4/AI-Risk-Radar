@@ -42,8 +42,13 @@ describe("starters", () => {
 describe("chatStore", () => {
   afterEach(() => sessionStorage.clear());
   it("round-trips and rejects bad data", () => {
-    chatStore.write({ sessionId: "abc", assessmentId: null });
-    expect(chatStore.read()).toEqual({ sessionId: "abc", assessmentId: null });
+    const sessionId = "1cf3a855-cf90-4440-9000-530e13a708e0";
+    chatStore.write({ sessionId, assessmentId: null });
+    expect(chatStore.read()).toEqual({ sessionId, assessmentId: null });
+    for (const bad of ["..", "../../health", "a/b"]) {
+      sessionStorage.setItem("rr:v1:chat", JSON.stringify({ sessionId: bad, assessmentId: null }));
+      expect(chatStore.read()).toBeNull();
+    }
     sessionStorage.setItem("rr:v1:chat", JSON.stringify({ sessionId: 5 }));
     expect(chatStore.read()).toBeNull();
     chatStore.clear();

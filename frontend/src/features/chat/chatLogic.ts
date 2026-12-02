@@ -1,5 +1,6 @@
 // Chat logic without React: stored session (sessionStorage, zod-checked), thinking phases, citation linking, starter questions.
 import { z } from "zod";
+import { UUID_RE } from "../../app/params";
 import { readValue, removeValue, writeValue } from "../../lib/storage";
 
 /** Max characters per question (matches the API's MAX_QUESTION_CHARS). */
@@ -7,8 +8,9 @@ export const MAX_CHARS = 2000;
 
 const STORE_KEY = "chat";
 const StoredSchema = z.object({
-  sessionId: z.string().min(1).max(100),
-  assessmentId: z.string().max(100).nullable(),
+  // UUIDs only: the id goes into API paths, so ".." or "/" must never get through.
+  sessionId: z.string().regex(UUID_RE),
+  assessmentId: z.string().regex(UUID_RE).nullable(),
 });
 export type StoredChat = z.infer<typeof StoredSchema>;
 

@@ -18,7 +18,8 @@ describe("param guards", () => {
   });
   it("sanitizes return paths", () => {
     expect(safeReturnPath("/trends?x=1")).toBe("/trends?x=1");
-    for (const bad of [null, "", "//evil.com", "https://evil.com", "/\\evil.com", "/offline?from=/"]) expect(safeReturnPath(bad)).toBe("/");
+    for (const bad of [null, "", "//evil.com", "https://evil.com", "/\\evil.com", "/\t/evil.com", "/\n/evil.com", "/\\/evil.com", "/offline?from=/"])
+      expect(safeReturnPath(bad)).toBe("/");
   });
   it("route loaders throw a 404 response for bad params", () => {
     const load = guard("id", "int");

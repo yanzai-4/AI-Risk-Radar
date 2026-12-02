@@ -99,7 +99,7 @@ function ResultsView({ a }: { a: AssessmentResult }) {
     return id && id !== a.assessment_id ? (qc.getQueryData<AssessmentResult>(qk.assessment(id)) ?? null) : null;
   });
   const [now, setNow] = useState<NowStop | null>(null);
-  const [active, setActive] = useState<Stage>("describe");
+  const [active, setActive] = useState<Stage>("act");
   const [elapsed, setElapsed] = useState(0);
   const started = useRef(0);
 
@@ -277,8 +277,8 @@ function ResultsView({ a }: { a: AssessmentResult }) {
       const secs = root.current?.querySelectorAll<HTMLElement>("[data-sec]") ?? [];
       const head = document.querySelector(".at-head")?.getBoundingClientRect().bottom ?? 0;
       const line = Math.max(head + 120, window.innerHeight * 0.45);
-      let s = (window.scrollY < 60 ? "describe" : "embed") as Stage;
-      if (s !== "describe") for (const sec of secs) if (sec.getBoundingClientRect().top <= line) s = sec.dataset.sec as Stage;
+      let s = (window.scrollY < 60 ? "act" : "embed") as Stage;
+      if (s !== "act") for (const sec of secs) if (sec.getBoundingClientRect().top <= line) s = sec.dataset.sec as Stage;
       setActive(s);
     };
     const onScroll = () => {
@@ -361,7 +361,7 @@ function ResultsView({ a }: { a: AssessmentResult }) {
           </div>
         )}
         <p className="ts-caption at-method">
-          {t("fx.galaxy.method")} {t("results.approx")}
+          {t("results.approx")}
         </p>
       </section>
 

@@ -327,6 +327,8 @@ export function useCreateAssessment() {
   const [progress, setProgress] = useState(0);
   const timer = useRef(0);
   const abort = useRef<AbortController | null>(null);
+  // Set synchronously so rapid repeat clicks (before isPending re-renders) cannot start extra LLM calls.
+  const inFlight = useRef(false);
   const mutation = useMutation<S.AssessmentResult, ApiError, S.AssessmentCreateRequest>({
     mutationFn: (body) => {
       abort.current?.abort();
@@ -347,7 +349,10 @@ export function useCreateAssessment() {
       qc.setQueryData(qk.assessment(result.assessment_id), result);
       setProgress(1);
     },
-    onSettled: () => window.clearInterval(timer.current),
+    onSettled: () => {
+      inFlight.current = false;
+      window.clearInterval(timer.current);
+    },
   });
   useEffect(
     () => () => {
@@ -364,7 +369,17 @@ export function useCreateAssessment() {
   }, []);
   const phase: AssessPhase =
     progress >= 1 ? "act" : [...ASSESS_PHASES].reverse().find((p) => progress >= p.at)?.id ?? "describe";
-  return { ...mutation, progress, phase, cancel };
+  /** Start an assessment; ignored while one is already running. */
+  const start = mutation.mutate;
+  const mutate: typeof start = useCallback(
+    (vars, opts) => {
+      if (inFlight.current) return;
+      inFlight.current = true;
+      start(vars, opts);
+    },
+    [start],
+  );
+  return { ...mutation, mutate, progress, phase, cancel };
 }
 
 /** POST /chat/sessions (optionally tied to an assessment). */
