@@ -108,34 +108,33 @@
 .dir-atlas .results-check { padding-block: var(--s-1); }
 @media (max-width: 640px) { .dir-atlas .results .at-sec-head { flex-wrap: wrap; } }
 
-/* Docked sidebar (>= 1280px, past the hero): the rail folds out of the header and the action bar fades away while
-   one sidebar on the right slides in with section nav (scroll spy) and the actions stacked. The content column
-   narrows so nothing sits under the sidebar. */
+/* Floating action dock (>= 1280px, past the hero): one compact pill of icon buttons (tooltips) in the bottom-right
+   corner above the version badge. It and the sticky inline bar cross-fade (opacity + transform only); never both. */
 .results-dock { display: none; }
 @media (min-width: 1280px) {
-  .results-dock { position: fixed; z-index: 15; right: var(--s-4); top: calc(var(--lab-h, 0px) + var(--head-h) + var(--s-4)); width: 204px; display: grid; gap: var(--s-3); padding: var(--s-2); background: color-mix(in oklab, var(--c-surface) 82%, transparent); backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); border: var(--bw) solid var(--c-border); border-radius: var(--r-lg); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 12px 32px -18px var(--c-shadow); opacity: 0; visibility: hidden; transform: translate(12px, -28px) scale(0.97); transform-origin: top right; transition: opacity var(--m-panel) var(--e-out), transform var(--m-page) var(--e-out), visibility 0s linear var(--m-page); }
-  .results-dock.is-on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-  .results-dock-nav { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-  .results-dock.is-on .results-dock-nav li { animation: mo-enter var(--m-panel) var(--e-out) both; animation-delay: calc(var(--i, 0) * var(--enter-step)); }
-  .results-dock-step { position: relative; display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 32px; padding: 0 var(--s-2); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--c-text-muted); font: var(--w-medium) var(--t-sm) / 1.2 var(--f-ui); text-align: left; cursor: pointer; transition: background var(--m-fast) var(--e-ui), color var(--m-fast) var(--e-ui); }
-  .results-dock-step::before { content: ""; position: absolute; inset: 50% 0 auto; height: 40px; transform: translateY(-50%); }
-  .results-dock-step:hover { background: var(--c-surface-2); color: var(--c-text); }
-  .results-dock-step:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }
-  .results-dock-step.is-current { background: var(--c-accent-soft); color: var(--c-text); }
-  .results-dock-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--c-border-strong); transition: background var(--m-fast) var(--e-ui), box-shadow var(--m-fast) var(--e-ui); }
-  .results-dock-step.is-current .results-dock-dot { background: var(--c-accent); box-shadow: 0 0 6px var(--c-accent); }
-  .results-dock-num { font-family: var(--f-mono); font-size: var(--t-xs); color: var(--c-text-muted); }
-  .results-dock-actions { display: grid; gap: 4px; padding-top: var(--s-2); border-top: var(--bw) solid var(--c-border); }
-  .results-dock-actions .btn { width: 100%; justify-content: flex-start; }
-  .dir-atlas .results .at-actions { transition: opacity var(--m-panel) var(--e-out), transform var(--m-panel) var(--e-out); }
-  .dir-atlas .results.is-docked .at-actions { opacity: 0; transform: translateX(32px); pointer-events: none; visibility: hidden; transition: opacity var(--m-base) var(--e-in), transform var(--m-panel) var(--e-in), visibility 0s linear var(--m-panel); }
-  .dir-atlas .results.is-docked .at-wrap { width: min(1200px, 100% - 2 * var(--s-6) - 236px); margin-left: max(var(--s-6), calc((100% - 1200px) / 2 - 118px)); margin-right: auto; }
-  /* Rail folds away: the header keeps its layout height (no scroll jump); its rail band is clipped off and the
-     rail slides toward the sidebar. */
-  html.rail-docked .app { --head-h: calc(var(--top-h) - var(--head-shift)); }
-  html.rail-docked .at-head.rr-glass { clip-path: inset(0 0 var(--rail-h) 0); }
-  html.rail-docked .rr-glass .at-rail { opacity: 0; transform: translateX(48px); pointer-events: none; }
-  html.rail-docked .rr-glass .at-top { box-shadow: inset 0 -1px 0 var(--g-line); }
+  .results-dock { position: fixed; z-index: 24; right: var(--s-3); bottom: calc(var(--s-3) + 24px + var(--s-3)); display: block; padding: 4px; background: color-mix(in oklab, var(--c-surface) 86%, transparent); backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); border: var(--bw) solid var(--c-border); border-radius: var(--r-pill); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 12px 32px -18px var(--c-shadow); opacity: 0; visibility: hidden; transform: translateY(12px) scale(0.96); transform-origin: bottom right; transition: opacity var(--m-fast) var(--e-in), transform var(--m-fast) var(--e-in), visibility 0s linear var(--m-fast); will-change: transform, opacity; }
+  .results-dock.is-on { transition: opacity var(--m-panel) var(--e-out), transform var(--m-page) var(--e-out), visibility 0s; opacity: 1; visibility: visible; transform: none; transition-delay: var(--m-fast), var(--m-fast), 0s; }
+  .results-dock-actions { display: flex; gap: 4px; }
+  .results-dock-actions .btn { border-radius: var(--r-pill); }
+  /* Permanent layer hints on the two moving elements only, so no compositing flip re-renders page text. */
+  .dir-atlas .results .at-actions { will-change: opacity, transform; }
+  .dir-atlas .results .at-actions { transition: opacity var(--m-panel) var(--e-out) var(--m-base), transform var(--m-panel) var(--e-out) var(--m-base), visibility 0s linear var(--m-base); }
+  html.actions-docked .results .at-actions { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-8px); transition: opacity var(--m-fast) var(--e-in), transform var(--m-fast) var(--e-in), visibility 0s linear var(--m-fast); }
 }
-.dir-atlas .at-head.rr-glass { clip-path: inset(0 0 0 0); overflow-x: clip; } /* sliding rail never widens the page */
-.dir-atlas .rr-glass .at-rail { transition: opacity var(--m-panel) var(--e-out), transform var(--m-page) var(--e-out); }
+
+/* Left-gutter step index (wide screens, past the hero): a hollow nav, not a card: hairline, ring markers, muted
+   labels; the current step's ring fills with the accent. Fixed and layout-neutral; only opacity/transform move. */
+.results-index { display: none; }
+@media (min-width: 1580px) {
+  .results-index { position: fixed; z-index: 12; left: max(var(--s-4), calc((100vw - 1200px) / 2 - 196px)); top: calc(var(--lab-h, 0px) + var(--head-h) + var(--s-8)); width: 168px; display: block; opacity: 0; visibility: hidden; transform: translateX(-10px); transition: opacity var(--m-fast) var(--e-in), transform var(--m-fast) var(--e-in), visibility 0s linear var(--m-fast); will-change: opacity, transform; }
+  .results-index.is-on { opacity: 1; visibility: visible; transform: none; transition: opacity var(--m-panel) var(--e-out), transform var(--m-page) var(--e-out), visibility 0s; }
+  .results-index ol { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .results-index ol::before { content: ""; position: absolute; left: 5px; top: 14px; bottom: 14px; width: 1px; background: var(--c-border); }
+  .results-index-step { position: relative; display: flex; align-items: center; gap: var(--s-3); width: 100%; min-height: 28px; padding: 0; border: 0; background: none; color: var(--c-text-muted); font: var(--w-regular) var(--t-sm) / 1.2 var(--f-ui); text-align: left; cursor: pointer; transition: color var(--m-fast) var(--e-ui); }
+  .results-index-step::before { content: ""; position: absolute; inset: 50% 0 auto; height: 40px; transform: translateY(-50%); }
+  .results-index-step:hover { color: var(--c-text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--c-border-strong); }
+  .results-index-step:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: var(--r-sm); }
+  .results-index-ring { position: relative; width: 11px; height: 11px; flex: none; border-radius: 50%; border: 1.5px solid var(--c-border-strong); background: var(--c-bg); transition: background var(--m-base) var(--e-ui), border-color var(--m-base) var(--e-ui), box-shadow var(--m-base) var(--e-ui); }
+  .results-index-step.is-current { color: var(--c-text); font-weight: var(--w-medium); }
+  .results-index-step.is-current .results-index-ring { background: var(--c-accent); border-color: var(--c-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--c-accent) 18%, transparent); }
+}

@@ -12,7 +12,7 @@ import { useChat } from "../../app/chat";
 import { useRailControl } from "../../app/rail";
 import { transitionSettled } from "../../app/transition";
 import { notify, notifyError } from "../../app/toast";
-import { Button, EmptyState, Note, PhasedProgress, ProgressBar, safeHref, Skeleton } from "../../components";
+import { Button, EmptyState, IconButton, Note, PhasedProgress, ProgressBar, safeHref, Skeleton } from "../../components";
 import { MOTION, STAGES, type Stage } from "../../design/tokens";
 import { reduced, setIncidentMap, useEffectFx } from "../../fx";
 import { flowBurst } from "../../fx/burst";
@@ -84,8 +84,12 @@ export default function ResultsPage() {
 /** One check action (shared by the horizontal bar and the docked sidebar). */
 interface CheckAction { key: string; icon: LucideIcon; label: string; onClick: () => void; variant?: "primary" | "quiet"; busy?: boolean }
 
-/** The check actions as small buttons, in order. */
-function ActionButtons({ actions }: { actions: CheckAction[] }) {
+/** The check actions as small buttons, in order; `compact` renders icon-only buttons with tooltips (the dock). */
+function ActionButtons({ actions, compact = false }: { actions: CheckAction[]; compact?: boolean }) {
+  if (compact)
+    return actions.map((x) => (
+      <IconButton key={x.key} size="sm" variant={x.variant ?? "secondary"} icon={x.icon} label={x.label} onClick={x.onClick} disabled={x.busy} aria-busy={x.busy || undefined} />
+    ));
   return actions.map((x) => (
     <Button key={x.key} size="sm" variant={x.variant} icon={x.icon} onClick={x.onClick} disabled={x.busy} aria-busy={x.busy || undefined}>
       {x.label}
@@ -118,33 +122,33 @@ function ResultsView({ a }: { a: AssessmentResult }) {
   });
   const [now, setNow] = useState<NowStop | null>(null);
   const [active, setActive] = useState<Stage>("act");
-  // Past the hero on wide screens, the rail and the action bar fold into one right-side sidebar.
+  // Past the hero on wide screens, the action bar folds into a right-side sidebar (the rail stays in the header).
   const [docked, setDocked] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
   useEffect(() => {
+    const stage = root.current?.querySelector(".at-res-stage");
+    if (!stage) return;
     const wide = matchMedia("(min-width: 1280px)");
-    let raf = 0;
-    const check = () => {
-      raf = 0;
-      const stage = root.current?.querySelector(".at-res-stage")?.getBoundingClientRect();
-      const head = document.querySelector(".at-top")?.getBoundingClientRect().bottom ?? 0;
-      setDocked(wide.matches && !!stage && stage.bottom < head + 48);
+    let past = false;
+    const apply = () => {
+      const on = wide.matches && past;
+      setDocked(on);
+      document.documentElement.classList.toggle("actions-docked", on);
     };
-    const queue = () => {
-      if (!raf) raf = requestAnimationFrame(check);
-    };
-    window.addEventListener("scroll", queue, { passive: true });
-    wide.addEventListener("change", queue);
-    queue();
+    // Docks once the hero has scrolled under the header (no per-scroll work).
+    const io = new IntersectionObserver(([e]) => {
+      past = !e.isIntersecting && e.boundingClientRect.top < 0;
+      setPastHero(past);
+      apply();
+    }, { rootMargin: "-140px 0px 0px 0px" });
+    io.observe(stage);
+    wide.addEventListener("change", apply);
     return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", queue);
-      wide.removeEventListener("change", queue);
+      io.disconnect();
+      wide.removeEventListener("change", apply);
+      document.documentElement.classList.remove("actions-docked");
     };
   }, []);
-  useEffect(() => {
-    document.documentElement.classList.toggle("rail-docked", docked);
-    return () => document.documentElement.classList.remove("rail-docked");
-  }, [docked]);
   const [elapsed, setElapsed] = useState(0);
   const started = useRef(0);
 
@@ -419,27 +423,26 @@ function ResultsView({ a }: { a: AssessmentResult }) {
 
   return (
     <>
+    <nav className={`results-index${pastHero ? " is-on" : ""}`} aria-label={t("results.sections")} aria-hidden={!pastHero || undefined} inert={!pastHero}>
+      <ol>
+        {STAGES.map((s) => (
+          <li key={s}>
+            <button type="button" className={`results-index-step${s === active ? " is-current" : ""}`} aria-current={s === active ? "step" : undefined} onClick={() => jump(s)}>
+              <span className="results-index-ring" aria-hidden="true" />
+              {t(`atlas.stage.${s}`)}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </nav>
     <aside className={`results-dock${docked ? " is-on" : ""}`} aria-hidden={!docked || undefined} inert={!docked}>
-      <nav aria-label={t("results.sections")}>
-        <ol className="results-dock-nav">
-          {STAGES.map((s, j) => (
-            <li key={s} style={{ ["--i" as string]: j }}>
-              <button type="button" className={`results-dock-step${s === active ? " is-current" : ""}`} aria-current={s === active ? "step" : undefined} onClick={() => jump(s)}>
-                <span className="results-dock-dot" aria-hidden="true" />
-                <span className="tabular results-dock-num" aria-hidden="true">{j + 1}</span>
-                {t(`atlas.stage.${s}`)}
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
-      <div className="results-dock-actions" role="toolbar" aria-orientation="vertical" aria-label={t("results.actions")}>
-        {actionButtons}
+      <div className="results-dock-actions" role="toolbar" aria-label={t("results.actions")}>
+        <ActionButtons actions={actions} compact />
       </div>
     </aside>
     <div
       ref={root}
-      className={`results mo-sequence${docked ? " is-docked" : ""}`}
+      className="results mo-sequence"
       style={{ ["--seq-start" as string]: `${seqStart}ms` }}
       onPointerOver={(e) => linker().onPointerOver(e)} onPointerOut={(e) => linker().onPointerOut(e)}>
       <section className="fx-stage at-res-stage at-galaxy-stage" data-sec="embed" aria-label={t("fx.galaxy.ariaCheck", { count: mapQ.data?.rows.length ?? 0, ids: matchIds.slice(0, 5).map((i) => `#${i}`).join(", ") })}>
