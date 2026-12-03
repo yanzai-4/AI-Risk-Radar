@@ -12,6 +12,8 @@
   --m-page-out: 200ms; /* page: outgoing content leaves quickly */
   --m-beat: 450ms; /* finished-work pause before the next view */
   --m-shimmer: 1400ms; /* skeleton shimmer sweep */
+  --m-enter: 160ms; /* page enter: each block's quick fade-up */
+  --enter-step: 25ms; /* page enter: stagger between blocks */
   --m-reveal: 600ms; /* one result reveal per view */
   --m-count: 900ms; /* number roll */
   --m-toast: 4500ms; /* toast stays this long (errors stay until closed) */
@@ -91,6 +93,12 @@ html.vt-local::view-transition-old(root), html.vt-local::view-transition-new(roo
 .mo-sequence > :nth-child(2) { --i: 1; } .mo-sequence > :nth-child(3) { --i: 2; } .mo-sequence > :nth-child(4) { --i: 3; }
 .mo-sequence > :nth-child(5) { --i: 4; } .mo-sequence > :nth-child(6) { --i: 5; } .mo-sequence > :nth-child(n + 7) { --i: 6; }
 
+/* Page enter: every block of the shared Page frame fades up 4px, quickly and in order, once per mount. */
+@keyframes mo-enter { from { opacity: 0; transform: translateY(4px); } }
+.rr-page > * { animation: mo-enter var(--m-enter) var(--e-out) both; animation-delay: calc(var(--enter-i, 0) * var(--enter-step)); }
+.rr-page > :nth-child(2) { --enter-i: 1; } .rr-page > :nth-child(3) { --enter-i: 2; } .rr-page > :nth-child(4) { --enter-i: 3; }
+.rr-page > :nth-child(5) { --enter-i: 4; } .rr-page > :nth-child(n + 6) { --enter-i: 5; }
+
 /* Press feedback shared by every pressable control. */
 .mo-press { transition: transform var(--m-press) var(--e-ui), background-color var(--m-base) var(--e-ui), border-color var(--m-base) var(--e-ui), color var(--m-base) var(--e-ui); }
 .mo-press:active { transform: scale(0.96); }
@@ -100,6 +108,7 @@ html.vt-local::view-transition-old(root), html.vt-local::view-transition-new(roo
   .mo-rise-in, .mo-grow-x, .mo-grow-y, .mo-draw, .mo-pop-in { animation-name: mo-fade-in; animation-duration: 100ms; }
   .mo-press:active { transform: none; }
   .mo-sequence > *, .mo-page-in { animation-name: mo-fade-in; }
+  .rr-page > * { animation: none; }
   .mo-skeleton { animation: mo-fade-in var(--m-base) var(--e-ui) var(--m-fast) both; }
   ::view-transition-group(*) { animation-duration: 1ms !important; }
   html:not(.vt-local)::view-transition-old(root) { animation: mo-fade-out var(--m-page-out) linear both; }
@@ -112,3 +121,4 @@ html.vt-local::view-transition-old(root), html.vt-local::view-transition-new(roo
 [data-motion="reduced"] .mo-draw, [data-motion="reduced"] .mo-pop-in { animation-name: mo-fade-in; animation-duration: 100ms; }
 [data-motion="reduced"] .mo-press:active { transform: none; }
 [data-motion="reduced"] .mo-sequence > *, [data-motion="reduced"] .mo-page-in { animation-name: mo-fade-in; }
+[data-motion="reduced"] .rr-page > * { animation: none; }

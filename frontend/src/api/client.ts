@@ -1,6 +1,7 @@
 // HTTP client for the Risk Radar API: timeouts per call class, GET retry with backoff, typed errors, request ids.
 import type { z } from "zod";
 import { ErrorEnvelopeSchema } from "./schemas";
+import { deferred } from "../lib/idle";
 
 /** Base URL of the API origin (no trailing slash), from VITE_API_BASE_URL. */
 export const API_BASE_URL: string = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
@@ -124,7 +125,7 @@ export function backoffMs(attempt: number): number {
 
 /** Wait `ms`, rejecting early when `signal` aborts. */
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-  const { promise, resolve, reject } = Promise.withResolvers<void>();
+  const { promise, resolve, reject } = deferred<void>();
   const id = setTimeout(resolve, ms);
   signal?.addEventListener(
     "abort",

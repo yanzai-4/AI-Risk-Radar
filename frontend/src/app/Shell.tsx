@@ -18,10 +18,11 @@ import { RouteProgress } from "./RouteProgress";
 import { SearchPalette, useSearchShortcut } from "./SearchPalette";
 import { canViewTransition } from "./transition";
 import { VersionBadge } from "./VersionBadge";
+import { onIdle } from "../lib/idle";
 
 /** Main navigation entries; `match` marks extra path prefixes that keep a tab active. */
 export const NAV: { to: string; key: TextKey; match: string[] }[] = [
-  { to: "/", key: "nav.assess", match: ["/checks/"] },
+  { to: "/", key: "nav.assess", match: [] }, // a link back to the question page, not "current" on Results
   { to: "/trends", key: "nav.trends", match: [] },
   { to: "/companies", key: "nav.companies", match: [] },
   { to: "/library/incidents", key: "nav.library", match: ["/library"] },
@@ -90,10 +91,7 @@ const BACKDROP = {};
 function Backdrop() {
   const host = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const id = requestIdleCallback(() => setReady(true), { timeout: 1500 });
-    return () => cancelIdleCallback(id);
-  }, []);
+  useEffect(() => onIdle(() => setReady(true), 1500), []);
   useEffectFx("backdrop", host, ready ? BACKDROP : null);
   return <div ref={host} className="rr-backdrop" aria-hidden="true" />;
 }

@@ -64,6 +64,7 @@ export const assess = {
   "results.timeline.body": "Higher dots match your system more closely.",
   "results.timeline.summary": "{n} incidents from {from} to {to}. Closest: #{id}, {pct}% match.",
   "results.actions": "Check actions",
+  "results.sections": "Sections",
   "results.snapshotFrom": "Checked {date}",
   "results.reasoning": "How this check was made",
 } as const;

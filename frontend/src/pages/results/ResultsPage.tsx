@@ -2,7 +2,7 @@
 // a sticky action bar, then one light section per rail stage (similar incidents, top risks, summary and links,
 // flow and fixes). Check again re-runs the same description and marks the rows that changed.
 import { useQueryClient } from "@tanstack/react-query";
-import { Download, Link2, MessageSquareText, Pencil, RefreshCw, RotateCw, ScanSearch, SearchX } from "lucide-react";
+import { Download, Link2, MessageSquareText, Pencil, RefreshCw, RotateCw, ScanSearch, SearchX, SquarePlus, type LucideIcon } from "lucide-react";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
@@ -15,6 +15,7 @@ import { notify, notifyError } from "../../app/toast";
 import { Button, EmptyState, Note, PhasedProgress, ProgressBar, safeHref, Skeleton } from "../../components";
 import { MOTION, STAGES, type Stage } from "../../design/tokens";
 import { reduced, setIncidentMap, useEffectFx } from "../../fx";
+import { flowBurst } from "../../fx/burst";
 import { t } from "../../i18n";
 import { echarts } from "../../lib/echarts";
 import { date, rankedRisks, similar } from "../../lib/risk";
@@ -23,6 +24,7 @@ import { createLinker, fxCall, type Linker } from "../../features/assessment/lin
 import { changedDomains, copyText, downloadText, placeOnMap, prevIdFrom, reportFilename, strongLinks, type RelatedMap } from "../../features/assessment/logic";
 import { FIELD_WORKING, useInView, WorkingConsole } from "../../features/assessment/parts";
 import { Checklist, Evidence, Fixes, LinkList, RiskList, SimilarList, StagePanel, Timeline, type NowStop } from "../../features/assessment/sections";
+import { onIdle } from "../../lib/idle";
 import "./results.css";
 
 const PHASES = STAGES.slice(0, 5).map((id, k) => ({ id, label: t(`fx.reasoning.s${k + 1}`) }));
@@ -79,6 +81,18 @@ export default function ResultsPage() {
   );
 }
 
+/** One check action (shared by the horizontal bar and the docked sidebar). */
+interface CheckAction { key: string; icon: LucideIcon; label: string; onClick: () => void; variant?: "primary" | "quiet"; busy?: boolean }
+
+/** The check actions as small buttons, in order. */
+function ActionButtons({ actions }: { actions: CheckAction[] }) {
+  return actions.map((x) => (
+    <Button key={x.key} size="sm" variant={x.variant} icon={x.icon} onClick={x.onClick} disabled={x.busy} aria-busy={x.busy || undefined}>
+      {x.label}
+    </Button>
+  ));
+}
+
 /** Whether the router state says the check already landed (skip the fly-in). */
 function landedFrom(state: unknown): boolean {
   return !!state && typeof state === "object" && "landed" in state && state.landed === true;
@@ -101,6 +115,33 @@ function ResultsView({ a }: { a: AssessmentResult }) {
   });
   const [now, setNow] = useState<NowStop | null>(null);
   const [active, setActive] = useState<Stage>("act");
+  // Past the hero on wide screens, the rail and the action bar fold into one right-side sidebar.
+  const [docked, setDocked] = useState(false);
+  useEffect(() => {
+    const wide = matchMedia("(min-width: 1280px)");
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const stage = root.current?.querySelector(".at-res-stage")?.getBoundingClientRect();
+      const head = document.querySelector(".at-top")?.getBoundingClientRect().bottom ?? 0;
+      setDocked(wide.matches && !!stage && stage.bottom < head + 48);
+    };
+    const queue = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    window.addEventListener("scroll", queue, { passive: true });
+    wide.addEventListener("change", queue);
+    queue();
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", queue);
+      wide.removeEventListener("change", queue);
+    };
+  }, []);
+  useEffect(() => {
+    document.documentElement.classList.toggle("rail-docked", docked);
+    return () => document.documentElement.classList.remove("rail-docked");
+  }, [docked]);
   const [elapsed, setElapsed] = useState(0);
   const started = useRef(0);
 
@@ -128,17 +169,22 @@ function ResultsView({ a }: { a: AssessmentResult }) {
   const [settled, setSettled] = useState(false);
   useEffect(() => {
     let live = true;
-    void transitionSettled().then(() => live && setSettled(true));
+    void transitionSettled().then(() => {
+      if (!live) return;
+      setSettled(true);
+      // Arriving from a check: data streams down out of the stage into the sections as they expand in.
+      const r = root.current?.querySelector(".at-res-stage")?.getBoundingClientRect();
+      if (r && landed) flowBurst([new DOMRect(r.left + r.width * 0.1, r.bottom - 200, r.width * 0.8, 180)], [new DOMRect(r.left + r.width * 0.08, r.bottom + 24, r.width * 0.84, 360)]);
+    });
     return () => {
       live = false;
     };
-  }, []);
+  }, [landed]);
   // Deferred sections: count up one section per idle slot (as a transition) once the landing has settled.
   const [secs, setSecs] = useState(0);
   useEffect(() => {
     if (!settled || secs >= 7) return;
-    const id = requestIdleCallback(() => startTransition(() => setSecs((n) => n + 1)), { timeout: 400 });
-    return () => cancelIdleCallback(id);
+    return onIdle(() => startTransition(() => setSecs((n) => n + 1)), 400);
   }, [settled, secs]);
   const placed = useMemo(() => {
     if (!mapQ.data || (!settled && !landed)) return null;
@@ -353,15 +399,44 @@ function ResultsView({ a }: { a: AssessmentResult }) {
     else notify("caution", t("results.copyFailed"), { body: url });
   };
 
+  const actions: CheckAction[] = [
+    { key: "new", icon: SquarePlus, label: t("results.new"), onClick: () => navigate("/"), variant: "quiet" },
+    { key: "edit", icon: Pencil, label: t("results.edit"), onClick: () => navigate("/", { state: { describe: a.request.description, prevId: a.assessment_id } }), variant: "quiet" },
+    { key: "again", icon: RefreshCw, label: t("results.rerun"), onClick: again, busy: rerun.isPending },
+    { key: "ask", icon: MessageSquareText, label: t("results.ask"), onClick: () => chat.open({ assessmentId: a.assessment_id }) },
+    { key: "copy", icon: Link2, label: t("results.copy"), onClick: () => void copyLink() },
+    { key: "export", icon: Download, label: report.isFetching ? t("results.exporting") : t("results.export"), onClick: () => void exportReport(), variant: "primary", busy: report.isFetching },
+  ];
+  const actionButtons = <ActionButtons actions={actions} />;
+
   const animKey = a.assessment_id;
   const delay = prev ? 0 : 150;
   const seqStart = prev ? 0 : landed ? 200 : 500;
   const topName = risks[0] ? t(`domain.${risks[0].i}.short`) : "";
 
   return (
+    <>
+    <aside className={`results-dock${docked ? " is-on" : ""}`} aria-hidden={!docked || undefined} inert={!docked}>
+      <nav aria-label={t("results.sections")}>
+        <ol className="results-dock-nav">
+          {STAGES.map((s, j) => (
+            <li key={s} style={{ ["--i" as string]: j }}>
+              <button type="button" className={`results-dock-step${s === active ? " is-current" : ""}`} aria-current={s === active ? "step" : undefined} onClick={() => jump(s)}>
+                <span className="results-dock-dot" aria-hidden="true" />
+                <span className="tabular results-dock-num" aria-hidden="true">{j + 1}</span>
+                {t(`atlas.stage.${s}`)}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <div className="results-dock-actions" role="toolbar" aria-orientation="vertical" aria-label={t("results.actions")}>
+        {actionButtons}
+      </div>
+    </aside>
     <div
       ref={root}
-      className="results mo-sequence"
+      className={`results mo-sequence${docked ? " is-docked" : ""}`}
       style={{ ["--seq-start" as string]: `${seqStart}ms` }}
       onPointerOver={(e) => linker().onPointerOver(e)} onPointerOut={(e) => linker().onPointerOut(e)}>
       <section className="fx-stage at-res-stage at-galaxy-stage" data-sec="embed" aria-label={t("fx.galaxy.ariaCheck", { count: mapQ.data?.rows.length ?? 0, ids: matchIds.slice(0, 5).map((i) => `#${i}`).join(", ") })}>
@@ -394,13 +469,7 @@ function ResultsView({ a }: { a: AssessmentResult }) {
       <div className="at-actions" role="toolbar" aria-label={t("results.actions")}>
         <div className="at-wrap at-actions-in">
           <p className="ts-body-sm at-clamp at-desc" title={a.request.description}>{a.request.description}</p>
-          <Button size="sm" variant="quiet" icon={Pencil} onClick={() => navigate("/", { state: { describe: a.request.description, prevId: a.assessment_id } })}>{t("results.edit")}</Button>
-          <Button size="sm" icon={RefreshCw} onClick={again} disabled={rerun.isPending} aria-busy={rerun.isPending}>{t("results.rerun")}</Button>
-          <Button size="sm" icon={MessageSquareText} onClick={() => chat.open({ assessmentId: a.assessment_id })}>{t("results.ask")}</Button>
-          <Button size="sm" icon={Link2} onClick={() => void copyLink()}>{t("results.copy")}</Button>
-          <Button size="sm" variant="primary" icon={Download} onClick={() => void exportReport()} disabled={report.isFetching} aria-busy={report.isFetching}>
-            {report.isFetching ? t("results.exporting") : t("results.export")}
-          </Button>
+          {actionButtons}
         </div>
       </div>
 
@@ -510,5 +579,6 @@ function ResultsView({ a }: { a: AssessmentResult }) {
       </p>
       )}
     </div>
+    </>
   );
 }

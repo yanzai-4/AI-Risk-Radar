@@ -10,3 +10,6 @@
 /* Effects mounted on light surfaces (e.g. a ticker outside a stage) use the light roles for their pause control. */
 .fx-tip { position: absolute; z-index: 4; pointer-events: none; max-width: 260px; padding: 6px 8px; border-radius: var(--r-sm); background: var(--c-surface); color: var(--c-text); box-shadow: var(--shadow-pop); font: var(--w-regular) var(--t-xs) / 1.4 var(--f-ui); opacity: 0; transition: opacity var(--m-fast) var(--e-ui); }
 .fx-tip[data-show] { opacity: 1; }
+
+/* One-shot data-flow burst overlay (fx/burst.ts). */
+.fx-burst { position: fixed; inset: 0; z-index: 30; width: 100vw; height: 100vh; pointer-events: none; }

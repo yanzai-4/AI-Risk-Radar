@@ -27,6 +27,14 @@
 .dir-atlas .assess-working .btn-quiet:hover { color: var(--c-stage-text); background: var(--c-stage); }
 
 
+/* Lower half (recents, counts, ticker) collapses while a check runs and expands back (grid-rows 1fr <-> 0fr, so the
+   height animates without measuring); the content lifts and fades as it goes. */
+.dir-atlas .assess-lower { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--m-page) var(--e-move); }
+.dir-atlas .assess-lower-in { min-height: 0; overflow: clip; overflow-clip-margin: var(--s-2); }
+.dir-atlas .assess-lower-in > * { transition: opacity var(--m-panel) var(--e-out), transform var(--m-page) var(--e-out); }
+.dir-atlas .assess-lower.is-collapsed { grid-template-rows: 0fr; }
+.dir-atlas .assess-lower.is-collapsed .assess-lower-in > * { opacity: 0; transform: translateY(-16px); transition: opacity var(--m-panel) var(--e-in), transform var(--m-page) var(--e-in); }
+
 /* Polish: wrapping, keycaps, scroll containment */
 .dir-atlas .assess-hero .ts-title { text-wrap: balance; }
 .dir-atlas .assess .at-recent .ts-label, .dir-atlas .assess-hero .ts-caption { text-wrap: pretty; }

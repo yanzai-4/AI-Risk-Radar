@@ -13,6 +13,7 @@ import { notify, notifyError } from "../../app/toast";
 import { Button, Chip, Dialog, EmptyState, Kbd, Kpi, Note, PhasedProgress, ProgressBar } from "../../components";
 import { MOTION, prefersReducedMotion, STAGES } from "../../design/tokens";
 import { useEffectFx } from "../../fx";
+import { flowBurst } from "../../fx/burst";
 import { t } from "../../i18n";
 import { date, rankedRisks } from "../../lib/risk";
 import { useRecentChecks } from "../../lib/storage";
@@ -20,6 +21,7 @@ import { descriptionProblem, MAX_DESCRIPTION, newestIncidents, placeOnMap } from
 import { fxCall } from "../../features/assessment/linker";
 import { FIELD_REST, FIELD_WORKING, WorkingConsole } from "../../features/assessment/parts";
 import { prevIdFrom } from "../../features/assessment/logic";
+import { onIdle } from "../../lib/idle";
 import "./assess.css";
 
 const EXAMPLES = ["hr", "triage", "school"] as const;
@@ -36,6 +38,18 @@ function prefetchResults(qc: ReturnType<typeof useQueryClient>): void {
   void qc.prefetchQuery({ queryKey: qk.incidentMap(), queryFn: ({ signal }) => fetchers.incidentMap(signal), staleTime: Infinity });
   void import("../results/ResultsPage");
   void import("../../fx/galaxy.js");
+}
+
+/** Hero's lower band (where the stage hands data to and from the sections below). */
+function heroBand(hero: HTMLElement | null): DOMRect[] {
+  const r = hero?.getBoundingClientRect();
+  return r ? [new DOMRect(r.left + r.width * 0.05, r.bottom - Math.min(220, r.height * 0.35), r.width * 0.9, Math.min(200, r.height * 0.3))] : [];
+}
+
+/** Where the lower half lands when it expands again (the band right under the hero). */
+function belowHero(hero: HTMLElement | null): DOMRect[] {
+  const r = hero?.getBoundingClientRect();
+  return r ? [new DOMRect(r.left + r.width * 0.08, r.bottom + 24, r.width * 0.84, 360)] : [];
 }
 
 /** Starting text: router state (Edit description) or ?describe= (incident pages), capped at the limit. */
@@ -61,14 +75,13 @@ export default function AssessPage() {
   const started = useRef(0);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const lower = useRef<HTMLDivElement>(null);
+  const hero = useRef<HTMLElement>(null);
   const fieldHost = useRef<HTMLDivElement>(null);
   const tickerHost = useRef<HTMLDivElement>(null);
 
   const qc = useQueryClient();
-  useEffect(() => {
-    const id = window.requestIdleCallback ? window.requestIdleCallback(() => prefetchResults(qc), { timeout: 2000 }) : window.setTimeout(() => prefetchResults(qc), 600);
-    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(id) : window.clearTimeout(id));
-  }, [qc]);
+  useEffect(() => onIdle(() => prefetchResults(qc), 2000), [qc]);
   const overview = useOverview();
   const latestQ = useIncidents({ limit: 60 });
   const recent = useRecentChecks();
@@ -173,6 +186,8 @@ export default function AssessPage() {
     // eslint-disable-next-line react/purity -- submit runs from the form handler, not during render
     started.current = performance.now();
     step.current = { ...step.current, k: 0, since: started.current, answer: null, token };
+    // The lower half's cards dissolve into dashes that stream up into the stage while it collapses.
+    flowBurst([...(lower.current?.querySelectorAll(".assess-lower-in > section > *") ?? [])].map((n) => n.getBoundingClientRect()), heroBand(hero.current));
     morph(() => {
       setFailed(false);
       setElapsed(0);
@@ -194,6 +209,7 @@ export default function AssessPage() {
             setEngaged(false);
             setFailed(true);
           });
+          flowBurst(heroBand(hero.current), belowHero(hero.current));
           notifyError(err, submit);
         },
       },
@@ -207,6 +223,7 @@ export default function AssessPage() {
       setEngaged(false);
       setDone(null);
     });
+    flowBurst(heroBand(hero.current), belowHero(hero.current));
     notify("info", t("assess.canceled"));
     textarea.current?.focus();
   };
@@ -222,7 +239,7 @@ export default function AssessPage() {
 
   return (
     <div ref={root} className="assess">
-      <section className={`fx-stage at-hero assess-hero${working ? " is-working" : ""}`}>
+      <section ref={hero} className={`fx-stage at-hero assess-hero${working ? " is-working" : ""}`}>
         <div ref={fieldHost} className="at-layer assess-field" />
         <div ref={galaxyHost} className="at-layer assess-galaxy" aria-hidden="true" />
         <div className="at-working assess-working">
@@ -323,6 +340,9 @@ export default function AssessPage() {
         </div>
       </section>
 
+      {/* Lower half collapses while a check runs (its data streams up into the stage) and expands back after. */}
+      <div ref={lower} className={`assess-lower${working ? " is-collapsed" : ""}`} aria-hidden={working || undefined} inert={working}>
+        <div className="assess-lower-in">
       <section className="at-wrap at-recents" aria-labelledby="recent-head">
         <div className="at-sec-head">
           <h2 className="ts-heading" id="recent-head">{t("nav.recent")}</h2>
@@ -387,6 +407,8 @@ export default function AssessPage() {
           <EmptyState title={t("assess.latest.empty")} action={<Button size="sm" onClick={() => navigate("/library/incidents")}>{t("assess.latest.open")}</Button>} />
         )}
       </section>
+        </div>
+      </div>
 
       <Dialog
         open={confirmClear}

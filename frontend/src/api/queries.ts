@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { ApiError, apiRequest } from "./client";
 import * as S from "./schemas";
+import { deferred } from "../lib/idle";
 
 const MIN = 60_000;
 
@@ -146,7 +147,7 @@ export function createNameBatcher(request: typeof apiRequest = apiRequest) {
   return {
     /** Queue a slug; resolves to its display name or null when unknown. */
     load(slug: string): Promise<string | null> {
-      const { promise, resolve, reject } = Promise.withResolvers<string | null>();
+      const { promise, resolve, reject } = deferred<string | null>();
       if (!pending.size) setTimeout(() => void flush(), 0);
       pending.set(slug, [...(pending.get(slug) ?? []), { resolve, reject }]);
       return promise;
