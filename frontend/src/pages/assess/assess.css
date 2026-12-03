@@ -37,7 +37,7 @@
 
 /* Bigger input card over the moving contour field */
 .dir-atlas .assess-hero { min-height: var(--stage-hero-h); padding-block: var(--s-6); }
-.dir-atlas .assess-field { pointer-events: none; }
+.dir-atlas .assess-field, .dir-atlas .assess-galaxy { pointer-events: none; }
 .dir-atlas .assess-hero .at-hero-center { width: min(880px, 100%); }
 .dir-atlas .assess-hero .at-card { padding: var(--s-6); gap: var(--s-5); }
 .dir-atlas .assess-hero .at-card .ts-title { font-size: var(--t-3xl); }

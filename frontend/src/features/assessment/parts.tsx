@@ -74,6 +74,7 @@ export function WorkingConsole({
   phase,
   elapsedMs,
   result,
+  preview = null,
   incidents,
   titles,
 }: {
@@ -81,6 +82,8 @@ export function WorkingConsole({
   phase: AssessPhase;
   elapsedMs: number;
   result: AssessmentResult | null;
+  /** The answer when it is in but its phases are still playing (fills step details; `result` marks done). */
+  preview?: AssessmentResult | null;
   incidents: number;
   titles: string[];
 }) {
@@ -93,14 +96,16 @@ export function WorkingConsole({
     const id = window.setInterval(() => setTick((x) => x + 1), 110);
     return () => window.clearInterval(id);
   }, [still, result]);
-  const top = result ? rankedRisks(result)[0] : undefined;
-  const matches = result ? similar(result) : [];
+  const data = result ?? preview;
+  const top = data ? rankedRisks(data)[0] : undefined;
+  const matches = data ? similar(data) : [];
+  const typed = useTyped(k === 4 && data ? (data.summary?.headline ?? "") : "", 150, 80);
   const meta = [
     t("fx.reasoning.tokens", { count: tokens.length }),
     t("fx.reasoning.vectorDone"),
-    result ? t("fx.reasoning.matches", { count: matches.length }) : t("fx.reasoning.scanned", { total: num(incidents) }),
+    data ? t("fx.reasoning.matches", { count: matches.length }) : t("fx.reasoning.scanned", { total: num(incidents) }),
     top ? t("fx.reasoning.top", { name: t(`domain.${top.i}.short`), score: pct(top.score) }) : "",
-    result?.summary?.headline ?? "",
+    data?.summary?.headline ?? "",
   ];
   const seconds = (elapsedMs / 1000).toFixed(1);
 
@@ -150,6 +155,7 @@ export function WorkingConsole({
       );
     return (
       <p className="assess-con-txt">
+        {typed}
         <span className="assess-con-caret" aria-hidden="true" />
       </p>
     );

@@ -126,7 +126,7 @@ body { background: var(--c-bg); color: var(--c-text); font: var(--w-regular) var
 .rr-error-mark { width: 48px; height: 48px; }
 
 /* ---- Polish (web 0.1.1): rendering, scrolling, touch, hit areas, wrapping ---- */
-html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-padding-top: calc(var(--head-h) + var(--s-4)); scrollbar-color: var(--c-border-strong) transparent; scrollbar-width: thin; }
+html { scrollbar-gutter: stable; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; scroll-padding-top: calc(var(--head-h) + var(--s-4)); scrollbar-color: var(--c-border-strong) transparent; scrollbar-width: thin; }
 @media (pointer: fine) { html { overscroll-behavior: none; } }
 .app button, .app a, .app [role="button"], .app summary, .tab, .seg, .chip { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .rr-drawer-body, .rr-table-wrap, .rr-cmd [cmdk-list], .dialog { overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--c-border-strong) transparent; }

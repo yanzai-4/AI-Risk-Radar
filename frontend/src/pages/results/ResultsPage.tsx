@@ -3,7 +3,7 @@
 // flow and fixes). Check again re-runs the same description and marks the rows that changed.
 import { useQueryClient } from "@tanstack/react-query";
 import { Download, Link2, MessageSquareText, Pencil, RefreshCw, RotateCw, ScanSearch, SearchX } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { qk, useAssessment, useAssessmentReport, useCreateAssessment, useIncidentMap, useRelatedMany } from "../../api/queries";
@@ -123,7 +123,8 @@ function ResultsView({ a }: { a: AssessmentResult }) {
   useEffect(() => {
     if (mapQ.data) setIncidentMap(mapQ.data);
   }, [mapQ.data]);
-  // Mount the star map after the landing transition: its setup is heavy and would stall the morph.
+  // Mount the star map after the landing transition (its setup is heavy and would stall the morph), except when the
+  // check was just built on the Assess stage: then it must be there from the first frame, identical and landed.
   const [settled, setSettled] = useState(false);
   useEffect(() => {
     let live = true;
@@ -132,11 +133,18 @@ function ResultsView({ a }: { a: AssessmentResult }) {
       live = false;
     };
   }, []);
+  // Deferred sections: count up one section per idle slot (as a transition) once the landing has settled.
+  const [secs, setSecs] = useState(0);
+  useEffect(() => {
+    if (!settled || secs >= 7) return;
+    const id = requestIdleCallback(() => startTransition(() => setSecs((n) => n + 1)), { timeout: 400 });
+    return () => cancelIdleCallback(id);
+  }, [settled, secs]);
   const placed = useMemo(() => {
-    if (!mapQ.data || !settled) return null;
+    if (!mapQ.data || (!settled && !landed)) return null;
     const map: IncidentMap = { ...mapQ.data, checks: [] };
     return { map, k: placeOnMap(map, first) };
-  }, [mapQ.data, first, settled]);
+  }, [mapQ.data, first, settled, landed]);
   const galaxyOpts = useMemo(
     () =>
       placed && {
@@ -174,9 +182,9 @@ function ResultsView({ a }: { a: AssessmentResult }) {
   const linker = () => (linkerRef.current ??= createLinker({ root, galaxy, radar, graphHost, timelineHost, tourScope: ".at-sp" }));
 
   // Heavy stages mount when scrolled near.
-  const radarSeen = useInView(radarHost, undefined, settled);
-  const graphSeen = useInView(graphHost, undefined, settled);
-  const flowSeen = useInView(flowHost, undefined, settled);
+  const radarSeen = useInView(radarHost, undefined, secs > 1);
+  const graphSeen = useInView(graphHost, undefined, secs > 3);
+  const flowSeen = useInView(flowHost, undefined, secs > 4);
   const radar = useEffectFx(
     "radar",
     radarHost,
@@ -396,9 +404,8 @@ function ResultsView({ a }: { a: AssessmentResult }) {
         </div>
       </div>
 
-      {/* Sections render after the landing transition, so its first frame stays light (no frozen morph). */}
-      {settled && (
-      <>
+      {/* Sections mount one per idle slot after the landing transition, so no frame after landing runs long. */}
+      {secs > 0 && (
       <section className="at-wrap at-sec" data-sec="search">
         <div className="at-sec-head">
           <h2 className="ts-heading">{t("results.similar")}</h2>
@@ -418,7 +425,9 @@ function ResultsView({ a }: { a: AssessmentResult }) {
           />
         </div>
       </section>
+      )}
 
+      {secs > 1 && (
       <div className="at-wrap at-grid" data-sec="score">
         <section className="at-sec">
           <h2 className="ts-heading">{t("results.top")}</h2>
@@ -428,14 +437,18 @@ function ResultsView({ a }: { a: AssessmentResult }) {
         </section>
         <div ref={radarHost} className="fx-stage at-radar" role="img" aria-label={t("results.radar", { top: topName })} />
       </div>
+      )}
 
+      {secs > 2 && (
       <section className="at-wrap at-sec" data-sec="explain">
         <h2 className="ts-heading">{t("results.summary")}</h2>
         <div key={`ev-${animKey}`}>
           <Evidence a={a} onOpen={openIncident} />
         </div>
       </section>
+      )}
 
+      {secs > 3 && (
       <section className="at-wrap at-sec at-graph-sec" data-sec="explain">
         <div className="at-graph-head">
           <h2 className="ts-heading">{t("atlas.graph")}</h2>
@@ -461,7 +474,9 @@ function ResultsView({ a }: { a: AssessmentResult }) {
           </aside>
         </div>
       </section>
+      )}
 
+      {secs > 4 && (
       <section className="at-band" data-sec="act">
         <div className="at-wrap">
           <h2 className="ts-heading">{t("atlas.flow")}</h2>
@@ -471,7 +486,9 @@ function ResultsView({ a }: { a: AssessmentResult }) {
           <div ref={flowHost} className="fx-stage at-flow" />
         </div>
       </section>
+      )}
 
+      {secs > 5 && (
       <section className="at-wrap at-sec" data-sec="act">
         <h2 className="ts-heading">{t("results.todo")}</h2>
         <div key={`fix-${animKey}`}>
@@ -485,11 +502,12 @@ function ResultsView({ a }: { a: AssessmentResult }) {
         <Checklist key={`chk-${animKey}`} a={a} />
         <p className="ts-caption at-muted">{a.mitigation_attribution || t("results.attribution")}</p>
       </section>
+      )}
+      {secs > 6 && (
       <p className="at-wrap ts-caption at-disclaimer">
         <span>{t("results.disclaimer")}</span>
         <span className="results-id tabular">{t("results.id")}: {a.assessment_id}</span>
       </p>
-      </>
       )}
     </div>
   );

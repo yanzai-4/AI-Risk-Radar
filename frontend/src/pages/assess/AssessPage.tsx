@@ -5,7 +5,7 @@ import { CornerDownRight, History, RotateCw, ScanSearch, Trash2, X } from "lucid
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { fetchers, qk, useCreateAssessment, useIncidents, useOverview } from "../../api/queries";
+import { fetchers, qk, useCreateAssessment, useIncidentMap, useIncidents, useOverview } from "../../api/queries";
 import type { AssessmentResult } from "../../api/schemas";
 import { useRailControl } from "../../app/rail";
 import { morph } from "../../app/transition";
@@ -14,9 +14,9 @@ import { Button, Chip, Dialog, EmptyState, Kbd, Kpi, Note, PhasedProgress, Progr
 import { MOTION, prefersReducedMotion, STAGES } from "../../design/tokens";
 import { useEffectFx } from "../../fx";
 import { t } from "../../i18n";
-import { date } from "../../lib/risk";
+import { date, rankedRisks } from "../../lib/risk";
 import { useRecentChecks } from "../../lib/storage";
-import { descriptionProblem, MAX_DESCRIPTION, newestIncidents } from "../../features/assessment/logic";
+import { descriptionProblem, MAX_DESCRIPTION, newestIncidents, placeOnMap } from "../../features/assessment/logic";
 import { fxCall } from "../../features/assessment/linker";
 import { FIELD_REST, FIELD_WORKING, WorkingConsole } from "../../features/assessment/parts";
 import { prevIdFrom } from "../../features/assessment/logic";
@@ -27,7 +27,7 @@ const PHASES = STAGES.slice(0, 5).map((id, k) => ({ id, label: t(`fx.reasoning.s
 /** Waits longer than this show the calm "Still working" note. */
 const SLOW_MS = 15_000;
 /** Minimum time each reasoning phase stays on screen, so fast (cached) answers stay readable. */
-const PHASE_MIN_MS = 850;
+const PHASE_MIN_MS = 1800;
 const PHASE_MIN_REDUCED_MS = 250;
 
 /** Warm what Results needs on landing: the incident map, the Results chunk and the galaxy effect. */
@@ -85,16 +85,77 @@ export default function AssessPage() {
   useEffect(() => {
     fxCall(field.current, "update", { intensity: working ? FIELD_WORKING : FIELD_REST });
   }, [working, field]);
+  // Shown phase steps forward no faster than PHASE_MIN_MS per phase and never ahead of the real one; once the answer
+  // is in, the remaining phases play out at that pace (slow answers add only the current phase's remainder).
+  const phaseMs = prefersReducedMotion() ? PHASE_MIN_REDUCED_MS : PHASE_MIN_MS;
+  const LAST = PHASES.length - 1;
+  const [shownK, setShownK] = useState(0);
+  const [answer, setAnswer] = useState<AssessmentResult | null>(null);
+  const step = useRef({ k: 0, since: 0, real: 0, answer: null as AssessmentResult | null, token: 0 });
+  const realK = run.phase === "act" ? LAST : Math.max(0, PHASES.findIndex((p) => p.id === run.phase));
+  useEffect(() => {
+    step.current.real = realK;
+    step.current.answer = answer;
+  }, [realK, answer]);
   const pacing = engaged && !done;
   useEffect(() => {
     if (!pacing) return;
-    const id = window.setInterval(() => setElapsed(performance.now() - started.current), 100);
+    const id = window.setInterval(() => {
+      const now = performance.now();
+      const s = step.current;
+      setElapsed(now - started.current);
+      if (now - s.since < phaseMs) return;
+      if (s.k < (s.answer ? LAST : s.real)) {
+        s.k++;
+        s.since = now;
+        setShownK(s.k);
+      } else if (s.answer && s.k === LAST) {
+        const a = s.answer;
+        const token = s.token;
+        setDone(a);
+        window.setTimeout(() => {
+          if (token === runToken.current) navigate(`/checks/${a.assessment_id}`, { state: { prevId: prevIdFrom(location.state), landed: true } });
+        }, prefersReducedMotion() ? 150 : MOTION.beat);
+      }
+    }, 100);
     return () => window.clearInterval(id);
-  }, [pacing]);
-  // Shown phase: the real phase, but never faster than PHASE_MIN_MS per phase.
-  const phaseMs = prefersReducedMotion() ? PHASE_MIN_REDUCED_MS : PHASE_MIN_MS;
-  const realK = run.phase === "act" ? PHASES.length - 1 : Math.max(0, PHASES.findIndex((p) => p.id === run.phase));
-  const shown = PHASES[Math.min(realK, Math.floor(elapsed / phaseMs), PHASES.length - 1)].id;
+  }, [pacing, phaseMs, LAST, navigate, location.state]);
+  const shown = PHASES[shownK].id;
+
+  // Star map builds on the right in step with the phases, ending in the exact framing Results starts from.
+  const mapQ = useIncidentMap();
+  const galaxyHost = useRef<HTMLDivElement>(null);
+  const gMap = useMemo(() => (mapQ.data ? { ...mapQ.data, checks: [] } : null), [mapQ.data]);
+  const gCheck = useMemo(() => (gMap && answer ? placeOnMap(gMap, answer) : null), [gMap, answer]);
+  // Scoring phase: the top 3 risk territories light up in their bar colors, brighter for higher scores.
+  const glow = useMemo(() => {
+    const top = answer ? rankedRisks(answer).slice(0, 3) : [];
+    const max = top[0]?.score || 1;
+    return top.length ? Object.fromEntries(top.map((r) => [r.i, r.score / max])) : null;
+  }, [answer]);
+  useEffectFx(
+    "galaxy",
+    galaxyHost,
+    useMemo(
+      () =>
+        working && gMap
+          ? {
+              map: gMap,
+              check: shownK >= 2 ? gCheck : null,
+              build: done ? LAST : shownK,
+              glow: shownK === 3 && !done ? glow : null,
+              flyIn: false,
+              mode: "focus",
+              labels: true,
+              fit: "cover",
+              padding: matchMedia("(min-width: 901px)").matches ? { left: 452 } : undefined,
+              interactive: false,
+              autopilot: false,
+            }
+          : null,
+      [working, gMap, gCheck, shownK, done, glow, LAST],
+    ),
+  );
 
   useRailControl({ active: done ? "act" : working ? shown : null, playing: working });
 
@@ -110,9 +171,12 @@ export default function AssessPage() {
     const token = ++runToken.current;
     // eslint-disable-next-line react/purity -- submit runs from the form handler, not during render
     started.current = performance.now();
+    step.current = { ...step.current, k: 0, since: started.current, answer: null, token };
     morph(() => {
       setFailed(false);
       setElapsed(0);
+      setShownK(0);
+      setAnswer(null);
       setEngaged(true);
     });
     run.mutate(
@@ -121,15 +185,7 @@ export default function AssessPage() {
         onSuccess: (a) => {
           if (token !== runToken.current) return;
           recent.add({ id: a.assessment_id, headline: (a.summary?.headline || description).slice(0, 300), createdAt: a.created_at.slice(0, 40) });
-          // Fast answers wait until every phase had its minimum time; slow answers add no delay.
-          const hold = Math.max(0, PHASES.length * phaseMs - (performance.now() - started.current));
-          window.setTimeout(() => {
-            if (token !== runToken.current) return;
-            setDone(a);
-            window.setTimeout(() => {
-              if (token === runToken.current) navigate(`/checks/${a.assessment_id}`, { state: { prevId: prevIdFrom(location.state) } });
-            }, prefersReducedMotion() ? 150 : MOTION.beat);
-          }, hold);
+          setAnswer(a);
         },
         onError: (err) => {
           if (token !== runToken.current) return;
@@ -167,6 +223,7 @@ export default function AssessPage() {
     <div ref={root} className="assess">
       <section className={`fx-stage at-hero assess-hero${working ? " is-working" : ""}`}>
         <div ref={fieldHost} className="at-layer assess-field" />
+        <div ref={galaxyHost} className="at-layer assess-galaxy" aria-hidden="true" />
         <div className="at-working assess-working">
           {working && (
             <>
@@ -175,6 +232,7 @@ export default function AssessPage() {
                 phase={done ? "act" : shown}
                 elapsedMs={elapsed}
                 result={done}
+                preview={answer}
                 incidents={ov?.incidents ?? 0}
                 titles={[]}
               />

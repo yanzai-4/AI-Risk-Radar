@@ -64,5 +64,6 @@ export function notifyError(err: unknown, onRetry?: () => void): string | number
 
 /** The single toast area (top-right, unstyled sonner so the lab recipe applies). */
 export function Toaster() {
-  return <SonnerToaster position="top-right" offset={{ top: 64, right: 16 }} gap={8} visibleToasts={4} className="rr-toaster" toastOptions={{ unstyled: true }} />;
+  // Toasts start below the glass header + rail (its height lives in --head-h), so they never cover navigation.
+  return <SonnerToaster position="top-right" offset={{ top: "calc(var(--lab-h, 0px) + var(--head-h, 101px) + 12px)", right: 16 }} mobileOffset={{ top: "calc(var(--head-h, 101px) + 8px)", right: 8, left: 8 }} gap={8} visibleToasts={4} className="rr-toaster" toastOptions={{ unstyled: true }} />;
 }

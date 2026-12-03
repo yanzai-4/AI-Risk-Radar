@@ -8,6 +8,7 @@
 //   autopilot: false (default) | true: after landing the camera tours stops in a loop (each match, the whole check,
 //     the top-3 risk domains; without a check, the 7 domain territories), onStop(stop, index, total) fires per stop;
 //     stop = {type:'incident', id} | {type:'check'} | {type:'domain', domain} }.
+// opts.build (0-4, while a check runs on Assess): stars gather and settle in step with the phases (see "build-up").
 // Instance: update(opts), setDomain(i), focusIncident(id), tourTo(stop) (go now, hold 8 s, then continue),
 //   setAutopilot(on), stops (getter: current tour stop list, the same objects onStop reports), pause(), resume(),
 //   destroy(). All opts work in update(). Pausing also pauses the tour.
@@ -47,6 +48,9 @@ function sprite(rgba, size = 64, core = 0.18) {
 function findAssessment(map, k) {
   return map.checks?.[k]?.assessment ?? null;
 }
+
+/** Last built nebula (density canvases), reused by the next mount when rows and palette match. */
+let nebulaCache = null;
 
 /** Effect "galaxy" definition: mount(el, opts, kit) returns the live instance. */
 export const galaxy = {
@@ -131,7 +135,13 @@ export const galaxy = {
         critA: (a) => pal.crit.replace(/,[\d.]+\)$/, `,${a})`),
       };
       const key = series.join();
-      if (key !== nebulaKey) { nebulaKey = key; nebula = buildNebula(); }
+      if (key !== nebulaKey) {
+        nebulaKey = key;
+        // Shared across mounts for the same rows + palette, so Results reuses the map the Assess stage just built.
+        const hit = nebulaCache && nebulaCache.rows === rows && nebulaCache.key === key;
+        nebula = hit ? nebulaCache.nebula : buildNebula();
+        nebulaCache = { rows, key, nebula };
+      }
     }
     let nebulaKey = "";
 
@@ -226,7 +236,9 @@ export const galaxy = {
     let tourDomain = 0; // domain the autopilot is showing (overrides highlightDomain while there)
     function applyDim() {
       const d = tourDomain || o.highlightDomain;
-      for (let k = 0; k < 8; k++) dimT[k] = !d || k === d ? 1 : tourDomain ? 0.25 : 0.15;
+      // opts.glow {domain: 0..1}: light several territories by weight (Assess scoring phase); the rest stay calm.
+      const glow = !tourDomain && o.glow;
+      for (let k = 0; k < 8; k++) dimT[k] = glow ? (glow[k] != null ? 0.6 + 0.9 * glow[k] : 0.45) : !d || k === d ? 1 : tourDomain ? 0.25 : 0.15;
       if (kit.reduced()) dimA.set(dimT);
     }
     // ---- incident highlight (opts.highlightIds) ----
@@ -244,6 +256,12 @@ export const galaxy = {
 
     // ---- check state ----
     let chk = null; // {k, x, y, from:{x,y}|null, t0, neigh:[idx], crit:domain|0}
+    // ---- build-up while a check runs (opts.build: 0 reading, 1 numbers, 2 searching, 3 scoring, 4 summary) ----
+    // Stars start scattered and faint, drift into place at 1, a scan ripple runs at 2 until the check lands.
+    const scat = Array.from({ length: rows.length }, () => [rnd(), rnd(), rnd()]);
+    let buildAt = [];
+    /** Seconds since build level `n` started (-1 when not reached; Infinity when not building). */
+    const since = (n) => (o.build == null ? Infinity : buildAt[n] == null ? -1 : clock - buildAt[n]);
     let clock = 0;
     const stream = Array.from({ length: 46 }, () => ({ y: rnd(), d: rnd() * 0.5, c: rnd() * 2 - 1, s: 0.6 + rnd() * 1.4 }));
     let focusN = -1;
@@ -445,6 +463,7 @@ export const galaxy = {
       ctx.fillText(text, r.x + 6, r.y + h / 2 + 0.5);
     }
 
+    let labelA = 1; // build-up fade for the territory labels
     /** Faint domain names at each territory's density center; fade out when zoomed in, bright for the toured one. */
     function drawTerritories() {
       const fade = clamp((2.4 - cam.z) / 1, 0, 1);
@@ -466,7 +485,7 @@ export const galaxy = {
         const hw = ctx.measureText(text).width / 2 + 8;
         if (taken.some((q) => Math.abs(q.x - x) < q.hw + hw && Math.abs(q.y - y) < 18)) continue;
         taken.push({ x, y, hw });
-        ctx.globalAlpha = a;
+        ctx.globalAlpha = a * labelA;
         ctx.strokeStyle = pal.stage;
         ctx.lineWidth = 4;
         ctx.strokeText(text, x, y);
@@ -512,13 +531,15 @@ export const galaxy = {
 
       // intro (fly-in arrivals): haze fades in over ~0.7 s, stars fade/scale in staggered by distance from the check
       const intro = red || !introOn ? 1 : ease(t / 0.7);
+      const b0 = red ? Infinity : since(0), b1 = red ? Infinity : since(1);
+      const settle = b1 < 0 ? 0 : ease(b1 / 1.6); // labels + haze arrive with the stars
       const cx0 = chk ? chk.x : 0.5, cy0 = chk ? chk.y : 0.5;
       // nebula
       const ox = sx(0), oy = sy(0);
       for (let d = 1; d <= 7; d++) {
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
-        ctx.globalAlpha = 0.9 * dimA[d] * intro;
+        ctx.globalAlpha = Math.min(1, 0.9 * dimA[d] * intro * settle);
         ctx.drawImage(nebula[d - 1], ox, oy, B, B);
       }
 
@@ -526,7 +547,18 @@ export const galaxy = {
       const ctxFade = chk ? 1 - 0.35 * ease((age() - tLinks()) / 1.2) : 1;
       const zs = Math.sqrt(cam.z);
       for (let i = 0; i < N; i++) {
-        const x = ox + rows[i][1] * B, y = oy + rows[i][2] * B;
+        let x = ox + rows[i][1] * B, y = oy + rows[i][2] * B, grow = 1;
+        if (b0 !== Infinity) {
+          // building: scattered faint subset while reading, then every star drifts to its place (staggered)
+          const [rx, ry, rz] = scat[i];
+          const show = b1 < 0 ? (rz < 0.3 ? ease((b0 - rz * 2) / 0.8) * 0.45 : 0) : 1;
+          if (show <= 0) continue;
+          const q = b1 < 0 ? 0 : easeIO((b1 - rz * 0.6) / 1.2);
+          const fx = rx * W + 6 * Math.sin(t * 0.4 + rz * 9), fy = ry * H + 6 * Math.cos(t * 0.3 + rz * 7);
+          x = fx + (x - fx) * q;
+          y = fy + (y - fy) * q;
+          grow = show * (0.6 + 0.4 * q);
+        }
         if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
         const d = rows[i][3];
         const tw = red ? 0.85 : 0.72 + 0.28 * Math.sin(t * speed[i] + phase[i]);
@@ -535,13 +567,29 @@ export const galaxy = {
         const hlA = hl.size ? (lit ? 1.6 : 0.15) : 1;
         const born = intro >= 1 ? 1 : ease((t - 0.08 - Math.hypot(rows[i][1] - cx0, rows[i][2] - cy0) * 0.9) / 0.45);
         if (born <= 0) continue;
-        ctx.globalAlpha = Math.min(1, (d ? 0.55 + 0.45 * rec : 0.38) * tw * (lit ? 1 : dimA[d]) * ctxFade * hlA * born);
+        ctx.globalAlpha = Math.min(1, (d ? 0.55 + 0.45 * rec : 0.38) * tw * (lit ? 1 : dimA[d]) * ctxFade * hlA * born * grow);
         const s = (d ? 7 + 5 * rec : 6) * zs * (lit ? 1.7 : 1) * (0.5 + 0.5 * born);
         ctx.drawImage(pal.sprites[d], x - s / 2, y - s / 2, s, s);
       }
 
       ctx.globalCompositeOperation = "source-over";
-      drawTerritories();
+      labelA = settle;
+      if (settle > 0) drawTerritories();
+      const b2 = red ? -1 : since(2);
+      if (b2 >= 0 && !chk) {
+        // scanning ripple at the map center until the answer places "your system"
+        const cx = pcx(), cy = P().top + (H - P().top - P().bottom) / 2;
+        ctx.strokeStyle = pal.glow;
+        ctx.lineWidth = 1.2;
+        for (let r = 0; r < 3; r++) {
+          const ph = ((b2 * 0.6 + r / 3) % 1);
+          ctx.globalAlpha = 0.5 * (1 - ph);
+          ctx.beginPath();
+          ctx.arc(cx, cy, 8 + ph * 90, 0, TAU);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
       ctx.globalCompositeOperation = "lighter";
       placed = [];
       const cardAt = placeCard();
@@ -814,8 +862,9 @@ export const galaxy = {
         if ("autopilot" in next && !!next.autopilot !== tour.on) setAutopilot(next.autopilot);
         if ("interactive" in next) el.style.cursor = idle();
         readPalette();
-        if ("highlightDomain" in next) setDomain(o.highlightDomain);
+        if ("highlightDomain" in next || "glow" in next) setDomain(o.highlightDomain);
         if ("highlightIds" in next) setHighlight(o.highlightIds);
+        if ("build" in next && next.build != null) for (let n = 0; n <= next.build; n++) buildAt[n] ??= clock;
         if ("check" in next && next.check !== prev) setCheck(o.check, prev != null);
         else if (("fit" in next || "padding" in next || "mode" in next) && chk && !userCam) {
           const keep = chk; // re-aim the camera without replaying the fly-in
