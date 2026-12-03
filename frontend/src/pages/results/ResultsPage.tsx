@@ -19,7 +19,7 @@ import { flowBurst } from "../../fx/burst";
 import { t } from "../../i18n";
 import { echarts } from "../../lib/echarts";
 import { date, rankedRisks, similar } from "../../lib/risk";
-import { useRecentChecks } from "../../lib/storage";
+import { setLastCheck, useRecentChecks } from "../../lib/storage";
 import { createLinker, fxCall, type Linker } from "../../features/assessment/linker";
 import { changedDomains, copyText, downloadText, placeOnMap, prevIdFrom, reportFilename, strongLinks, type RelatedMap } from "../../features/assessment/logic";
 import { FIELD_WORKING, useInView, WorkingConsole } from "../../features/assessment/parts";
@@ -100,6 +100,9 @@ function landedFrom(state: unknown): boolean {
 
 /** The loaded check. Stays mounted across Check again (the id in the URL is replaced). */
 function ResultsView({ a }: { a: AssessmentResult }) {
+  useEffect(() => {
+    setLastCheck(a.assessment_id);
+  }, [a.assessment_id]);
   const navigate = useNavigate();
   const location = useLocation();
   const chat = useChat();

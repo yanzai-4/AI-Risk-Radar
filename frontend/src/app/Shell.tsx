@@ -10,6 +10,7 @@ import { Kbd } from "../components/Controls";
 import { Mark } from "../components/Mark";
 import { EASE, MOTION } from "../design/tokens";
 import { useEffectFx } from "../fx";
+import { useLastCheckPath } from "../lib/storage";
 import { t, type TextKey } from "../i18n";
 import { ChatDrawerHost, useChat } from "./chat";
 import { HealthMonitor, OfflineBanner } from "./health";
@@ -22,7 +23,7 @@ import { onIdle } from "../lib/idle";
 
 /** Main navigation entries; `match` marks extra path prefixes that keep a tab active. */
 export const NAV: { to: string; key: TextKey; match: string[] }[] = [
-  { to: "/", key: "nav.assess", match: [] }, // a link back to the question page, not "current" on Results
+  { to: "/", key: "nav.assess", match: ["/checks/"] }, // links to the last check (see navTo)
   { to: "/trends", key: "nav.trends", match: [] },
   { to: "/companies", key: "nav.companies", match: [] },
   { to: "/library/incidents", key: "nav.library", match: ["/library"] },
@@ -101,6 +102,7 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
   const { pathname } = useLocation();
   const chat = useChat();
   const still = useReducedMotion();
+  const assessTo = useLastCheckPath(); // Assess returns to the last check; "New check" opens the empty question
   return (
     <header className="at-top">
       <Menu.Root>
@@ -111,7 +113,7 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
           <Menu.Content className="rr-menu" sideOffset={6} align="start">
             {NAV.map((n) => (
               <Menu.Item key={n.to} asChild>
-                <Link className="rr-menu-item" to={n.to}>{t(n.key)}</Link>
+                <Link className="rr-menu-item" to={n.to === "/" ? assessTo : n.to}>{t(n.key)}</Link>
               </Menu.Item>
             ))}
           </Menu.Content>
@@ -125,7 +127,7 @@ function TopBar({ onSearch }: { onSearch: () => void }) {
         {NAV.map((n) => {
           const active = isActive(n, pathname);
           return (
-            <NavLink key={n.to} to={n.to} className={`at-tab${active ? " is-active" : ""}`} aria-current={active ? "page" : undefined}>
+            <NavLink key={n.to} to={n.to === "/" ? assessTo : n.to} end className={`at-tab${active ? " is-active" : ""}`} aria-current={active ? "page" : undefined}>
               {active && (
                 <motion.span
                   layoutId="nav-pill"
@@ -171,6 +173,11 @@ export function Shell() {
   const rail = useRailState();
   const { pathname } = useLocation();
   const errorish = pathname === "/offline";
+  // The pipeline rail belongs to the check flow only (Assess and Results); elsewhere the header is just the top bar.
+  const showRail = pathname === "/" || pathname.startsWith("/checks/");
+  useEffect(() => {
+    document.documentElement.classList.toggle("no-rail", !showRail);
+  }, [showRail]);
   const head = useRef<HTMLDivElement>(null);
   const { scrolled, dark } = useHeaderState(head);
   return (
@@ -182,7 +189,7 @@ export function Shell() {
         <OfflineBanner />
         <div ref={head} className={`at-head rr-glass${dark ? " is-dark" : ""}`}>
           <TopBar onSearch={() => setSearchOpen(true)} />
-          <PipelineRail {...rail} neutral={rail.neutral ?? errorish} />
+          {showRail && <PipelineRail {...rail} neutral={rail.neutral ?? errorish} />}
         </div>
         <main id="main" className="rr-main" tabIndex={-1}>
           <RoutedPage />

@@ -1,5 +1,8 @@
 /* App shell and shared React components: recipes built only from the libraries' tokens. Prefix: rr-. */
-:root { --lab-h: 0px; --head-h: 101px; }
+/* Header height: top bar + pipeline rail (check routes only; html.no-rail elsewhere). Root-level so scroll-padding,
+   toasts and sticky offsets outside .app follow too. */
+:root { --lab-h: 0px; --rail-h: 40px; --head-h: calc(56px + var(--rail-h)); }
+html.no-rail { --rail-h: 0px; }
 html, body, #root { margin: 0; min-height: 100%; }
 body { background: var(--c-bg); color: var(--c-text); font: var(--w-regular) var(--t-base) / var(--lh-body) var(--f-ui); }
 .app { min-height: 100vh; display: flex; flex-direction: column; }
@@ -180,7 +183,7 @@ html { scrollbar-gutter: stable; -webkit-font-smoothing: antialiased; -moz-osx-f
    faint inner highlight. Turns to dark glass over a full-width dark stage; shrinks a little once scrolled. ---- */
 /* The header box keeps one layout height (a height change would resize the document and jerk the scroll at the
    bottom); "shrinking" slides it up by --head-shift and re-centers the top-bar content in what stays visible. */
-.app { --top-h: 56px; --rail-h: 40px; --head-shift: 0px; --head-h: calc(var(--top-h) + var(--rail-h) - var(--head-shift)); }
+.app { --top-h: 56px; --head-shift: 0px; --head-h: calc(var(--top-h) + var(--rail-h) - var(--head-shift)); }
 .app.is-scrolled { --head-shift: 8px; }
 .dir-atlas .at-head.rr-glass { transform: translateY(calc(-1 * var(--head-shift))); }
 .dir-atlas .rr-glass .at-top > * { transform: translateY(calc(var(--head-shift) / 2)); transition: transform var(--m-panel) var(--e-out); }

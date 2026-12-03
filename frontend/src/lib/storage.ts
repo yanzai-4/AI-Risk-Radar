@@ -122,6 +122,28 @@ export const chatSession = {
   write: (id: string | null): boolean => writeValue("chat-session", z.string().max(100).nullable(), id, "session"),
 };
 
+const LAST_KEY = "lastCheck";
+const LastSchema = z.string().uuid().nullable();
+
+/** Remember the check last viewed or created in this tab (sessionStorage). */
+export function setLastCheck(id: string): boolean {
+  if (readValue(LAST_KEY, LastSchema, null, "session") === id) return true;
+  const ok = writeValue(LAST_KEY, LastSchema, id, "session");
+  emit();
+  return ok;
+}
+
+/** Where "Assess" leads: the last check this session, else the newest recent check, else the question page. */
+export function lastCheckPath(): string {
+  const id = readValue(LAST_KEY, LastSchema, null, "session") ?? readRecentChecks()[0]?.id;
+  return id ? `/checks/${id}` : "/";
+}
+
+/** React hook: the current lastCheckPath(), updating when either store changes. */
+export function useLastCheckPath(): string {
+  return useSyncExternalStore(subscribe, lastCheckPath, () => "/");
+}
+
 /** Subscribe to same-tab changes and cross-tab `storage` events. */
 function subscribe(fn: () => void): () => void {
   listeners.add(fn);

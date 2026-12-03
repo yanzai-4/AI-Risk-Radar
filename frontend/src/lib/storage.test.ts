@@ -1,7 +1,7 @@
 // Storage tests: validation on read, versioned keys, caps, dedupe, quota failures, clearAll.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { addRecentCheck, clearAll, MAX_RECENT, readRecentChecks, readValue, STORAGE_PREFIX, writeValue } from "./storage";
+import { addRecentCheck, clearAll, lastCheckPath, MAX_RECENT, readRecentChecks, readValue, setLastCheck, STORAGE_PREFIX, writeValue } from "./storage";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const check = (n: number) => ({ id: id(n), headline: `Check ${n}`, createdAt: "2026-12-01T10:00:00Z" });
@@ -52,5 +52,26 @@ describe("storage", () => {
     expect(readRecentChecks()).toEqual([]);
     expect(sessionStorage.getItem("rr:v1:chat-session")).toBeNull();
     expect(localStorage.getItem("other")).toBe("keep");
+  });
+});
+
+describe("lastCheckPath", () => {
+  it("falls back to the question page when nothing is known", () => {
+    expect(lastCheckPath()).toBe("/");
+  });
+  it("uses the newest recent check when this tab has no last check", () => {
+    addRecentCheck(check(1));
+    addRecentCheck(check(2));
+    expect(lastCheckPath()).toBe(`/checks/${id(2)}`);
+  });
+  it("prefers this tab's last check over the recent list", () => {
+    addRecentCheck(check(2));
+    setLastCheck(id(1));
+    expect(lastCheckPath()).toBe(`/checks/${id(1)}`);
+  });
+  it("ignores a tampered last-check value", () => {
+    sessionStorage.setItem(`${STORAGE_PREFIX}lastCheck`, JSON.stringify("../../admin"));
+    addRecentCheck(check(3));
+    expect(lastCheckPath()).toBe(`/checks/${id(3)}`);
   });
 });
