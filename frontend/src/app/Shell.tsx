@@ -47,7 +47,8 @@ function useHeaderState(head: RefObject<HTMLElement | null>): { scrolled: boolea
       let dark = false;
       for (const el of document.querySelectorAll<HTMLElement>("#main .fx-stage")) {
         const r = el.getBoundingClientRect();
-        if (r.width >= wide && r.top <= bottom + 2 && r.bottom > bottom + 24) {
+        // The stage starts at the rail's bottom edge, a few px below the top bar box, so allow a small gap.
+        if (r.width >= wide && r.top <= bottom + 16 && r.bottom > bottom + 24) {
           dark = true;
           break;
         }
@@ -64,13 +65,19 @@ function useHeaderState(head: RefObject<HTMLElement | null>): { scrolled: boolea
     };
     const main = document.getElementById("main");
     const ro = new ResizeObserver(queue);
-    if (main) ro.observe(main);
+    // Stages can mount after a view transition without changing #main's size, so also watch for added nodes.
+    const mo = new MutationObserver(queue);
+    if (main) {
+      ro.observe(main);
+      mo.observe(main, { childList: true, subtree: true });
+    }
     window.addEventListener("scroll", queue, { passive: true });
     window.addEventListener("resize", queue);
     queue();
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      mo.disconnect();
       window.removeEventListener("scroll", queue);
       window.removeEventListener("resize", queue);
     };
