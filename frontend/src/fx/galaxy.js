@@ -13,7 +13,7 @@
 //   setAutopilot(on), stops (getter: current tour stop list, the same objects onStop reports), pause(), resume(),
 //   destroy(). All opts work in update(). Pausing also pauses the tour.
 import * as C from "../lib/risk";
-import { getIncidentMap } from "./core";
+import { getIncidentMap, rgb01 } from "./core";
 
 
 const TAU = Math.PI * 2;
@@ -49,8 +49,145 @@ function findAssessment(map, k) {
   return map.checks?.[k]?.assessment ?? null;
 }
 
-/** Last built nebula (density canvases), reused by the next mount when rows and palette match. */
-let nebulaCache = null;
+// ---- heavy precompute, shared across mounts and warmable in idle slices (warmGalaxy) ----
+const NEB_S = 512;
+const NEB_R = 11;
+/** Cached work for one rows array: territories per domain, blurred density grids, canvases per palette key. */
+let prep = null;
+/** The precompute record for `rows` (a new map resets it). */
+function prepFor(rows) {
+  if (!prep || prep.rows !== rows) prep = { rows, terr: [null], grids: [], max: 0, canvases: null, key: "" };
+  return prep;
+}
+
+/** Territory of domain `d`: median and 10-90% extent of the densest 60% of its points (outliers ignored). */
+function territory(rows, d) {
+  const pts = [];
+  for (let i = 0; i < rows.length; i++) if (rows[i][3] === d) pts.push(i);
+  if (pts.length < 5) return null;
+  const dens = pts.map((i) => {
+    let n = 0;
+    for (const j of pts) { const dx = rows[i][1] - rows[j][1], dy = rows[i][2] - rows[j][2]; if (dx * dx + dy * dy < 0.0016) n++; }
+    return [n, i];
+  });
+  dens.sort((a, b) => b[0] - a[0]);
+  const core = dens.slice(0, Math.ceil(pts.length * 0.6)).map((p) => p[1]);
+  const xs = core.map((i) => rows[i][1]).sort((a, b) => a - b), ys = core.map((i) => rows[i][2]).sort((a, b) => a - b);
+  const q = (a, f) => a[Math.min(a.length - 1, Math.floor(a.length * f))];
+  return { x: q(xs, 0.5), y: q(ys, 0.5), w: q(xs, 0.9) - q(xs, 0.1), h: q(ys, 0.9) - q(ys, 0.1) };
+}
+
+/** All 7 territories (index 1..7), computing the missing ones. */
+function territories(rows) {
+  const p = prepFor(rows);
+  for (let d = 1; d <= 7; d++) if (p.terr[d] === undefined) p.terr[d] = territory(rows, d);
+  return p.terr;
+}
+
+/** Blurred density grid of domain `d` (binned counts, triple box blur ≈ Gaussian). */
+function densityGrid(rows, d) {
+  const S = NEB_S, R = NEB_R;
+  const a = new Float32Array(S * S);
+  const tmp = new Float32Array(S * S);
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i][3] !== d) continue;
+    a[Math.min(S - 1, (rows[i][2] * S) | 0) * S + Math.min(S - 1, (rows[i][1] * S) | 0)] += 1;
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    for (let y = 0; y < S; y++) {
+      let acc = 0;
+      for (let x = -R; x < S + R; x++) {
+        if (x + R < S) acc += a[y * S + x + R] || 0;
+        if (x - R - 1 >= 0) acc -= a[y * S + x - R - 1];
+        if (x >= 0 && x < S) tmp[y * S + x] = acc / (2 * R + 1);
+      }
+    }
+    for (let x = 0; x < S; x++) {
+      let acc = 0;
+      for (let y = -R; y < S + R; y++) {
+        if (y + R < S) acc += tmp[(y + R) * S + x];
+        if (y - R - 1 >= 0) acc -= tmp[(y - R - 1) * S + x];
+        if (y >= 0 && y < S) a[y * S + x] = acc / (2 * R + 1);
+      }
+    }
+  }
+  return a;
+}
+
+/** Grid of domain `d`, cached (and the running max for the tone curve). */
+function gridFor(rows, d) {
+  const p = prepFor(rows);
+  if (!p.grids[d]) {
+    p.grids[d] = densityGrid(rows, d);
+    for (const v of p.grids[d]) if (v > p.max) p.max = v;
+  }
+  return p.grids[d];
+}
+
+/** Paint domain `d`'s grid into a canvas in color [r, g, b] (soft tone curve, faded borders). */
+function nebulaCanvas(a, max, [r, g, b]) {
+  const S = NEB_S;
+  const c = document.createElement("canvas");
+  c.width = c.height = S;
+  const cx = c.getContext("2d");
+  const img = cx.createImageData(S, S);
+  for (let j = 0; j < a.length; j++) {
+    // Fade to zero toward the image border so the nebula never ends in a visible straight edge.
+    const px = j % S, py = (j / S) | 0;
+    const e = Math.min(px, S - 1 - px, py, S - 1 - py) / (S * 0.08);
+    const win = e >= 1 ? 1 : e * e * (3 - 2 * e);
+    const v = Math.pow(a[j] / max, 0.6) * 0.22 * win;
+    img.data[j * 4] = r * 255;
+    img.data[j * 4 + 1] = g * 255;
+    img.data[j * 4 + 2] = b * 255;
+    img.data[j * 4 + 3] = v * 255;
+  }
+  cx.putImageData(img, 0, 0);
+  return c;
+}
+
+/** The 7 nebula canvases for `rows` in the colors `rgb(name)` returns, cached per palette; `only` builds one domain. */
+function nebulaCanvases(rows, rgb, only) {
+  const p = prepFor(rows);
+  for (let d = 1; d <= 7; d++) gridFor(rows, d);
+  const cols = Array.from({ length: 7 }, (_, k) => rgb(`--c-stage-series-${k + 1}`));
+  const key = cols.join("|");
+  if (p.key !== key || !p.canvases) {
+    p.canvases = [];
+    p.key = key;
+  }
+  for (let d = 1; d <= 7; d++) if ((only == null || only === d) && !p.canvases[d - 1]) p.canvases[d - 1] = nebulaCanvas(p.grids[d], p.max, cols[d - 1]);
+  return p.canvases;
+}
+
+/**
+ * Do the galaxy's heavy setup for `map` ahead of time, one small step per idle slot (`schedule` runs a callback when
+ * the browser is idle and returns a cancel function), so a later mount is cheap. Returns a cancel function.
+ */
+export function warmGalaxy(map, schedule) {
+  const rows = map.rows;
+  const rgb = (name) => rgb01(document.documentElement, name);
+  const steps = [];
+  for (let d = 1; d <= 7; d++)
+    steps.push(
+      () => {
+        const p = prepFor(rows);
+        if (p.terr[d] === undefined) p.terr[d] = territory(rows, d);
+      },
+      () => gridFor(rows, d),
+    );
+  for (let d = 1; d <= 7; d++) steps.push(() => nebulaCanvases(rows, rgb, d));
+  let cancel = () => {};
+  const next = (k) => {
+    if (k >= steps.length) return;
+    cancel = schedule(() => {
+      steps[k]();
+      next(k + 1);
+    });
+  };
+  next(0);
+  return () => cancel();
+}
 
 /** Effect "galaxy" definition: mount(el, opts, kit) returns the live instance. */
 export const galaxy = {
@@ -72,23 +209,7 @@ export const galaxy = {
     const speed = new Float32Array(N).map(() => 0.6 + rnd() * 1.1);
     const recency = new Float32Array(N).map((_, i) => (rows[i][4] ? (rows[i][4] - yMin) / Math.max(1, yMax - yMin) : 0.3));
 
-    // Domain territories: median and 10-90% extent of the densest 60% of each domain's points (outliers ignored).
-    const terr = [null];
-    for (let d = 1; d <= 7; d++) {
-      const pts = [];
-      for (let i = 0; i < N; i++) if (rows[i][3] === d) pts.push(i);
-      if (pts.length < 5) { terr.push(null); continue; }
-      const dens = pts.map((i) => {
-        let n = 0;
-        for (const j of pts) { const dx = rows[i][1] - rows[j][1], dy = rows[i][2] - rows[j][2]; if (dx * dx + dy * dy < 0.0016) n++; }
-        return [n, i];
-      });
-      dens.sort((a, b) => b[0] - a[0]);
-      const core = dens.slice(0, Math.ceil(pts.length * 0.6)).map((p) => p[1]);
-      const xs = core.map((i) => rows[i][1]).sort((a, b) => a - b), ys = core.map((i) => rows[i][2]).sort((a, b) => a - b);
-      const q = (a, f) => a[Math.min(a.length - 1, Math.floor(a.length * f))];
-      terr.push({ x: q(xs, 0.5), y: q(ys, 0.5), w: q(xs, 0.9) - q(xs, 0.1), h: q(ys, 0.9) - q(ys, 0.1) });
-    }
+    const terr = territories(rows);
 
     const box = kit.canvas();
     const ctx = box.ctx;
@@ -138,71 +259,13 @@ export const galaxy = {
       if (key !== nebulaKey) {
         nebulaKey = key;
         // Shared across mounts for the same rows + palette, so Results reuses the map the Assess stage just built.
-        const hit = nebulaCache && nebulaCache.rows === rows && nebulaCache.key === key;
-        nebula = hit ? nebulaCache.nebula : buildNebula();
-        nebulaCache = { rows, key, nebula };
+        nebula = buildNebula();
       }
     }
     let nebulaKey = "";
 
-    /** Per-domain density field: binned counts, triple box blur (≈ Gaussian), soft tone curve; one canvas per domain. */
-    function buildNebula() {
-      const S = 512;
-      const R = 11;
-      const grids = [];
-      let max = 0;
-      const tmp = new Float32Array(S * S);
-      const blur = (a) => {
-        for (let pass = 0; pass < 3; pass++) {
-          for (let y = 0; y < S; y++) {
-            let acc = 0;
-            for (let x = -R; x < S + R; x++) {
-              if (x + R < S) acc += a[y * S + x + R] || 0;
-              if (x - R - 1 >= 0) acc -= a[y * S + x - R - 1];
-              if (x >= 0 && x < S) tmp[y * S + x] = acc / (2 * R + 1);
-            }
-          }
-          for (let x = 0; x < S; x++) {
-            let acc = 0;
-            for (let y = -R; y < S + R; y++) {
-              if (y + R < S) acc += tmp[(y + R) * S + x];
-              if (y - R - 1 >= 0) acc -= tmp[(y - R - 1) * S + x];
-              if (y >= 0 && y < S) a[y * S + x] = acc / (2 * R + 1);
-            }
-          }
-        }
-      };
-      for (let d = 1; d <= 7; d++) {
-        const a = new Float32Array(S * S);
-        for (let i = 0; i < N; i++) {
-          if (rows[i][3] !== d) continue;
-          a[Math.min(S - 1, (rows[i][2] * S) | 0) * S + Math.min(S - 1, (rows[i][1] * S) | 0)] += 1;
-        }
-        blur(a);
-        for (let j = 0; j < a.length; j++) if (a[j] > max) max = a[j];
-        grids.push(a);
-      }
-      return grids.map((a, k) => {
-        const [r, g, b] = kit.rgb01(`--c-stage-series-${k + 1}`);
-        const c = document.createElement("canvas");
-        c.width = c.height = S;
-        const cx = c.getContext("2d");
-        const img = cx.createImageData(S, S);
-        for (let j = 0; j < a.length; j++) {
-          // Fade to zero toward the image border so the nebula never ends in a visible straight edge.
-          const px = j % S, py = (j / S) | 0;
-          const e = Math.min(px, S - 1 - px, py, S - 1 - py) / (S * 0.08);
-          const win = e >= 1 ? 1 : e * e * (3 - 2 * e);
-          const v = Math.pow(a[j] / max, 0.6) * 0.22 * win;
-          img.data[j * 4] = r * 255;
-          img.data[j * 4 + 1] = g * 255;
-          img.data[j * 4 + 2] = b * 255;
-          img.data[j * 4 + 3] = v * 255;
-        }
-        cx.putImageData(img, 0, 0);
-        return c;
-      });
-    }
+    /** Nebula canvases for the current palette (shared precompute; see nebulaCanvases). */
+    const buildNebula = () => nebulaCanvases(rows, (name) => kit.rgb01(name));
     readPalette();
 
     // ---- camera: world (0..1) -> screen, uniform scale ----

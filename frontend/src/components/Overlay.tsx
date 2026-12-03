@@ -3,14 +3,54 @@ import * as RDialog from "@radix-ui/react-dialog";
 import * as RPopover from "@radix-ui/react-popover";
 import * as RTooltip from "@radix-ui/react-tooltip";
 import { X } from "lucide-react";
-import type { ReactElement, ReactNode } from "react";
+import { cloneElement, useId, useLayoutEffect, useState, type FocusEvent, type PointerEvent, type ReactElement, type ReactNode, type TouchEvent } from "react";
 import { t } from "../i18n";
 
-/** Hover/focus tooltip around one focusable child. Needs <TooltipProvider> (mounted by the app shell). */
+/** Props a tooltip child may carry that the lazy wrapper chains onto. */
+type TipChildProps = {
+  onPointerEnter?: (e: PointerEvent<HTMLElement>) => void;
+  onFocus?: (e: FocusEvent<HTMLElement>) => void;
+  onTouchStart?: (e: TouchEvent<HTMLElement>) => void;
+  "data-tip"?: string;
+};
+
+/**
+ * Hover/focus tooltip around one focusable child. Needs <TooltipProvider> (mounted by the app shell). The Radix
+ * tooltip mounts only on first pointer enter / focus / touch (pages carry many tooltips; most are never shown), then
+ * opens right away; a keyboard user keeps focus on the child.
+ */
 export function Tooltip({ content, children, side = "top" }: { content: ReactNode; children: ReactElement; side?: "top" | "bottom" | "left" | "right" }) {
+  const [active, setActive] = useState<null | "pointer" | "focus">(null);
+  const id = useId();
+  useLayoutEffect(() => {
+    // Mounting Radix re-creates the child: give keyboard focus back to it.
+    if (active === "focus") document.querySelector<HTMLElement>(`[data-tip="${CSS.escape(id)}"]`)?.focus();
+  }, [active, id]);
+  const child = children as ReactElement<TipChildProps>;
+  if (active) return <TooltipLive content={content} side={side} child={cloneElement(child, { "data-tip": id })} />;
+  const own = child.props;
+  return cloneElement(child, {
+    "data-tip": id,
+    onPointerEnter: (e) => {
+      own.onPointerEnter?.(e);
+      if (e.pointerType === "mouse") setActive("pointer");
+    },
+    onFocus: (e) => {
+      own.onFocus?.(e);
+      setActive("focus");
+    },
+    onTouchStart: (e) => {
+      own.onTouchStart?.(e);
+      setActive("pointer");
+    },
+  });
+}
+
+/** The mounted Radix tooltip; starts open, since the first hover or focus is what mounted it. */
+function TooltipLive({ content, side, child }: { content: ReactNode; side: "top" | "bottom" | "left" | "right"; child: ReactElement }) {
   return (
-    <RTooltip.Root>
-      <RTooltip.Trigger asChild>{children}</RTooltip.Trigger>
+    <RTooltip.Root defaultOpen>
+      <RTooltip.Trigger asChild>{child}</RTooltip.Trigger>
       <RTooltip.Portal>
         <RTooltip.Content className="rr-tip" side={side} sideOffset={6} collisionPadding={8}>
           {content}

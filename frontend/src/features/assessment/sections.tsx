@@ -213,10 +213,10 @@ export function SimilarList({ matches, onOpen, emptyAction }: { matches: Match[]
 /** Read a CSS custom property from `el`. */
 const cssVar = (cs: CSSStyleDeclaration, name: string) => cs.getPropertyValue(name).trim();
 
-/** Evidence timeline on a dark mini stage: year × match %, dots in domain color, top three labeled. */
-export function Timeline({ matches, hostRef, onHover, onOpen }: { matches: Match[]; hostRef: RefObject<HTMLDivElement | null>; onHover: (id: number | null) => void; onOpen: (id: number) => void }) {
+/** Evidence timeline on a dark mini stage: year × match %, dots in domain color, top three labeled; the chart starts once `ready`. */
+export function Timeline({ matches, hostRef, onHover, onOpen, ready = true }: { matches: Match[]; hostRef: RefObject<HTMLDivElement | null>; onHover: (id: number | null) => void; onOpen: (id: number) => void; ready?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
-  const visible = useInView(box);
+  const visible = useInView(box, undefined, ready);
   const [chart, setChart] = useState<echarts.ECharts | null>(null);
   const handlers = useRef({ onHover, onOpen });
   useEffect(() => {

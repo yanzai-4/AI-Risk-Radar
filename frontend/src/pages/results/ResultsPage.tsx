@@ -187,12 +187,13 @@ function ResultsView({ a }: { a: AssessmentResult }) {
       live = false;
     };
   }, [landed]);
-  // Deferred sections: count up one section per idle slot (as a transition) once the landing has settled.
-  const [secs, setSecs] = useState(0);
+  // Heavy stages (charts, effects) start after the landing transition and on idle; the text sections render at once,
+  // so the page has its final height from the first frame.
+  const [heavy, setHeavy] = useState(false);
   useEffect(() => {
-    if (!settled || secs >= 7) return;
-    return onIdle(() => startTransition(() => setSecs((n) => n + 1)), 400);
-  }, [settled, secs]);
+    if (!settled) return;
+    return onIdle(() => startTransition(() => setHeavy(true)), 400);
+  }, [settled]);
   const placed = useMemo(() => {
     if (!mapQ.data || (!settled && !landed)) return null;
     const map: IncidentMap = { ...mapQ.data, checks: [] };
@@ -235,9 +236,9 @@ function ResultsView({ a }: { a: AssessmentResult }) {
   const linker = () => (linkerRef.current ??= createLinker({ root, galaxy, radar, graphHost, timelineHost, tourScope: ".at-sp" }));
 
   // Heavy stages mount when scrolled near.
-  const radarSeen = useInView(radarHost, undefined, secs > 1);
-  const graphSeen = useInView(graphHost, undefined, secs > 3);
-  const flowSeen = useInView(flowHost, undefined, secs > 4);
+  const radarSeen = useInView(radarHost, undefined, heavy);
+  const graphSeen = useInView(graphHost, undefined, heavy);
+  const flowSeen = useInView(flowHost, undefined, heavy);
   const radar = useEffectFx(
     "radar",
     radarHost,
@@ -479,8 +480,6 @@ function ResultsView({ a }: { a: AssessmentResult }) {
         </div>
       </div>
 
-      {/* Sections mount one per idle slot after the landing transition, so no frame after landing runs long. */}
-      {secs > 0 && (
       <section className="at-wrap at-sec" data-sec="search">
         <div className="at-sec-head">
           <h2 className="ts-heading">{t("results.similar")}</h2>
@@ -495,14 +494,13 @@ function ResultsView({ a }: { a: AssessmentResult }) {
           <Timeline
             matches={matches}
             hostRef={timelineHost}
+            ready={heavy}
             onHover={(id) => (id == null ? linkerRef.current?.graphName(null) : linkerRef.current?.lightIncident(id, true, false))}
             onOpen={openIncident}
           />
         </div>
       </section>
-      )}
 
-      {secs > 1 && (
       <div className="at-wrap at-grid" data-sec="score">
         <section className="at-sec">
           <h2 className="ts-heading">{t("results.top")}</h2>
@@ -512,18 +510,14 @@ function ResultsView({ a }: { a: AssessmentResult }) {
         </section>
         <div ref={radarHost} className="fx-stage at-radar" role="img" aria-label={t("results.radar", { top: topName })} />
       </div>
-      )}
 
-      {secs > 2 && (
       <section className="at-wrap at-sec" data-sec="explain">
         <h2 className="ts-heading">{t("results.summary")}</h2>
         <div key={`ev-${animKey}`}>
           <Evidence a={a} onOpen={openIncident} />
         </div>
       </section>
-      )}
 
-      {secs > 3 && (
       <section className="at-wrap at-sec at-graph-sec" data-sec="explain">
         <div className="at-graph-head">
           <h2 className="ts-heading">{t("atlas.graph")}</h2>
@@ -534,8 +528,17 @@ function ResultsView({ a }: { a: AssessmentResult }) {
           <aside className="at-links">
             <p className="ts-subheading">{t("atlas.links")}</p>
             <p className="ts-caption at-muted">{t("atlas.links.body")}</p>
-            {rel.pending && !hubs.length ? (
-              <ProgressBar label={t("results.links.loading")} />
+            {rel.pending ? (
+              // Same rows as the loaded list (5 hubs), so the section keeps its height when the links arrive.
+              <ol aria-busy="true" aria-label={t("results.links.loading")}>
+                {Array.from({ length: 5 }, (_, k) => (
+                  <li key={k} className="at-link">
+                    <p className="ts-label"><Skeleton width="70%" height="2lh" /></p>
+                    <p className="ts-caption"><Skeleton width="40%" height="1lh" /></p>
+                    <span className="at-cites"><Skeleton width="10rem" height="22px" /></span>
+                  </li>
+                ))}
+              </ol>
             ) : rel.error && !hubs.length ? (
               <div className="results-inline-error">
                 <Note tone="critical">{t("common.loadFailed")}</Note>
@@ -549,9 +552,7 @@ function ResultsView({ a }: { a: AssessmentResult }) {
           </aside>
         </div>
       </section>
-      )}
 
-      {secs > 4 && (
       <section className="at-band" data-sec="act">
         <div className="at-wrap">
           <h2 className="ts-heading">{t("atlas.flow")}</h2>
@@ -561,9 +562,7 @@ function ResultsView({ a }: { a: AssessmentResult }) {
           <div ref={flowHost} className="fx-stage at-flow" />
         </div>
       </section>
-      )}
 
-      {secs > 5 && (
       <section className="at-wrap at-sec" data-sec="act">
         <h2 className="ts-heading">{t("results.todo")}</h2>
         <div key={`fix-${animKey}`}>
@@ -577,13 +576,10 @@ function ResultsView({ a }: { a: AssessmentResult }) {
         <Checklist key={`chk-${animKey}`} a={a} />
         <p className="ts-caption at-muted">{a.mitigation_attribution || t("results.attribution")}</p>
       </section>
-      )}
-      {secs > 6 && (
       <p className="at-wrap ts-caption at-disclaimer">
         <span>{t("results.disclaimer")}</span>
         <span className="results-id tabular">{t("results.id")}: {a.assessment_id}</span>
       </p>
-      )}
     </div>
     </>
   );

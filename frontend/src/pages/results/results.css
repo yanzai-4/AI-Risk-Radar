@@ -53,8 +53,6 @@
 .dir-atlas .results .at-sp > [data-part="panel"] > :nth-child(6) { --i: 5; }
 .dir-atlas .results .at-sp > .at-now { --i: 6; }
 .dir-atlas .results .at-sp-score { min-width: 3ch; font-variant-numeric: tabular-nums; }
-/* Below-the-fold sections skip layout/paint until near, keeping the landing frame (and its view transition) light. */
-.dir-atlas .results > .at-sec, .dir-atlas .results > .at-grid, .dir-atlas .results > .at-band { content-visibility: auto; contain-intrinsic-size: auto 640px; }
 .dir-atlas .results .at-sp-list li { padding: 6px var(--s-2); border-radius: var(--r-sm); } /* inset highlight: dot and score get room */
 .dir-atlas .results .at-now { grid-template-columns: 1fr; padding-top: var(--s-2); }
 @media (prefers-reduced-motion: reduce) {
@@ -138,3 +136,7 @@
   .results-index-step.is-current { color: var(--c-text); font-weight: var(--w-medium); }
   .results-index-step.is-current .results-index-ring { background: var(--c-accent); border-color: var(--c-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--c-accent) 18%, transparent); }
 }
+
+/* Link rows have one fixed height (label reserves 2 lines), so the loading rows and the loaded list match exactly. */
+.dir-atlas .results .at-link > .ts-label { min-height: 2lh; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.dir-atlas .results .at-link > .at-cites { flex-wrap: nowrap; overflow: hidden; }

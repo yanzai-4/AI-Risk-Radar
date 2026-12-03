@@ -140,6 +140,19 @@ export default function AssessPage() {
   const mapQ = useIncidentMap();
   const galaxyHost = useRef<HTMLDivElement>(null);
   const gMap = useMemo(() => (mapQ.data ? { ...mapQ.data, checks: [] } : null), [mapQ.data]);
+  // Pre-build the star map's heavy parts in idle slices while the user types, so mounting it on submit is cheap.
+  useEffect(() => {
+    if (!mapQ.data) return;
+    let cancel = () => {};
+    let live = true;
+    void import("../../fx/galaxy.js").then((m) => {
+      if (live) cancel = m.warmGalaxy(mapQ.data, (cb: () => void) => onIdle(cb, 2000));
+    });
+    return () => {
+      live = false;
+      cancel();
+    };
+  }, [mapQ.data]);
   const gCheck = useMemo(() => (gMap && answer ? placeOnMap(gMap, answer) : null), [gMap, answer]);
   // Scoring phase: the top 3 risk territories light up in their bar colors, brighter for higher scores.
   const glow = useMemo(() => {
