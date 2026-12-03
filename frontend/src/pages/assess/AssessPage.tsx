@@ -26,8 +26,9 @@ const EXAMPLES = ["hr", "triage", "school"] as const;
 const PHASES = STAGES.slice(0, 5).map((id, k) => ({ id, label: t(`fx.reasoning.s${k + 1}`) }));
 /** Waits longer than this show the calm "Still working" note. */
 const SLOW_MS = 15_000;
-/** Minimum time each reasoning phase stays on screen, so fast (cached) answers stay readable. */
-const PHASE_MIN_MS = 1800;
+/** Minimum time each reasoning phase stays on screen (reading, numbers, search, scoring, summary), so fast (cached)
+ * answers stay readable; each is long enough for that step's inner animation and the map build to finish. */
+const PHASE_MIN_MS = [900, 1100, 1600, 1600, 1400];
 const PHASE_MIN_REDUCED_MS = 250;
 
 /** Warm what Results needs on landing: the incident map, the Results chunk and the galaxy effect. */
@@ -87,7 +88,7 @@ export default function AssessPage() {
   }, [working, field]);
   // Shown phase steps forward no faster than PHASE_MIN_MS per phase and never ahead of the real one; once the answer
   // is in, the remaining phases play out at that pace (slow answers add only the current phase's remainder).
-  const phaseMs = prefersReducedMotion() ? PHASE_MIN_REDUCED_MS : PHASE_MIN_MS;
+  const still = prefersReducedMotion();
   const LAST = PHASES.length - 1;
   const [shownK, setShownK] = useState(0);
   const [answer, setAnswer] = useState<AssessmentResult | null>(null);
@@ -104,7 +105,7 @@ export default function AssessPage() {
       const now = performance.now();
       const s = step.current;
       setElapsed(now - started.current);
-      if (now - s.since < phaseMs) return;
+      if (now - s.since < (still ? PHASE_MIN_REDUCED_MS : PHASE_MIN_MS[s.k])) return;
       if (s.k < (s.answer ? LAST : s.real)) {
         s.k++;
         s.since = now;
@@ -119,7 +120,7 @@ export default function AssessPage() {
       }
     }, 100);
     return () => window.clearInterval(id);
-  }, [pacing, phaseMs, LAST, navigate, location.state]);
+  }, [pacing, still, LAST, navigate, location.state]);
   const shown = PHASES[shownK].id;
 
   // Star map builds on the right in step with the phases, ending in the exact framing Results starts from.

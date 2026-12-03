@@ -158,8 +158,10 @@ export function RiskList({ risks, changed, onOpen }: { risks: Risk[]; changed: S
   return (
     <ol className="at-risks">
       <li className="at-split-legend ts-caption" aria-hidden="true">
-        <span><i className="at-seg at-seg-m" />{t("atlas.split.model")}</span>
-        <span><i className="at-seg at-seg-n" />{t("atlas.split.similar")}</span>
+        <span className="at-split-legend-in">
+          <span><i className="at-seg at-seg-m" />{t("atlas.split.model")}</span>
+          <span><i className="at-seg at-seg-n" />{t("atlas.split.similar")}</span>
+        </span>
       </li>
       {risks.map((r, k) => (
         <li key={r.domain} className={`at-risk${changed.has(r.i) ? " results-changed" : ""}`} data-dom={r.i}>
@@ -177,6 +179,7 @@ export function RiskList({ risks, changed, onOpen }: { risks: Risk[]; changed: S
             {(r.supporting_incident_ids ?? []).slice(0, 3).map((id) => (
               <span key={id} data-star={id}><Cite id={id} onOpen={onOpen} /></span>
             ))}
+            {(r.supporting_incident_ids?.length ?? 0) > 3 && <span className="ts-caption at-cites-more tabular">+{(r.supporting_incident_ids?.length ?? 0) - 3}</span>}
           </span>
         </li>
       ))}

@@ -62,6 +62,37 @@
   .dir-atlas .results .at-sp > [data-part="panel"] > *, .dir-atlas .results .at-sp > .at-now { animation-name: mo-fade-in; animation-delay: 0ms; }
 }
 
+/* Top risks: one column grid shared by every row (subgrid), so badge, meter, score and chips start at the same x
+   whatever the chip count; labels never wrap. Container query on the list's card:
+   wide (>= 720px): rank | name | level | meter + score | chips on one line;
+   narrow: chips move to a reserved second line under the name, so every row has the same height;
+   very narrow (phones): rows stack. */
+.dir-atlas .results .at-grid > .at-sec { container: risks / inline-size; }
+.dir-atlas .results .at-risks { display: grid; grid-template-columns: 2ch max-content 6.5rem minmax(80px, 1fr); column-gap: var(--s-3); }
+.dir-atlas .results .at-risks > li { grid-column: 1 / -1; }
+.dir-atlas .results .at-risk { grid-template-columns: subgrid; row-gap: 2px; }
+.dir-atlas .results .at-risk-name, .dir-atlas .results .at-risk-name * { white-space: nowrap; }
+.dir-atlas .results .at-risk > :nth-child(3) { justify-self: start; }
+.dir-atlas .results .at-risk .at-score { min-width: 0; }
+.dir-atlas .results .at-risk .at-score .tabular { flex: none; font-variant-numeric: tabular-nums; }
+.dir-atlas .results .at-cites { grid-column: 2 / -1; grid-row: 2; display: flex; flex-wrap: nowrap; align-items: center; gap: var(--s-1); min-width: 0; min-height: 22px; padding-left: calc(8px + var(--s-2)); overflow: hidden; }
+.dir-atlas .results .at-cites .cite { font-size: var(--t-2xs); }
+.dir-atlas .results .at-cites:empty { display: none; } /* no chips: compact one-line row */
+.dir-atlas .results .at-cites-more { color: var(--c-text-muted); white-space: nowrap; }
+.dir-atlas .results .at-split-legend { display: grid; grid-template-columns: subgrid; padding-inline: var(--s-2); }
+.dir-atlas .results .at-split-legend-in { grid-column: 4 / -1; display: flex; flex-wrap: nowrap; gap: var(--s-3); white-space: nowrap; }
+@container risks (width >= 720px) {
+  .dir-atlas .results .at-risks { grid-template-columns: 2ch max-content 6.5rem minmax(80px, 1fr) max-content; }
+  .dir-atlas .results .at-cites { grid-column: 5; grid-row: 1; min-height: 0; padding-left: 0; }
+  .dir-atlas .results .at-split-legend-in { grid-column: 4; }
+}
+@container risks (width < 440px) {
+  .dir-atlas .results .at-risks { display: block; }
+  .dir-atlas .results .at-risk { grid-template-columns: 2ch 1fr auto; }
+  .dir-atlas .results .at-risk .at-score, .dir-atlas .results .at-cites { grid-column: 2 / -1; grid-row: auto; }
+  .dir-atlas .results .at-split-legend { display: flex; }
+}
+
 /* Polish: wrapping, scroll targets, hit areas, scroll containment */
 .dir-atlas .results .at-headline, .dir-atlas .results h2 { text-wrap: balance; }
 .dir-atlas .results .ts-body-sm, .dir-atlas .results .at-keyrisks p { text-wrap: pretty; }

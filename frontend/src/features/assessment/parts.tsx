@@ -135,7 +135,7 @@ export function WorkingConsole({
         </>
       );
     if (j === 2) {
-      const scanned = Math.round(Math.min(1, Math.max(0, (elapsedMs - 2600) / 2400)) * incidents);
+      const scanned = Math.round(Math.min(1, Math.max(0, (elapsedMs - 2000) / 1300)) * incidents);
       return (
         <>
           <p className="assess-con-big tabular">
