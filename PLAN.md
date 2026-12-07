@@ -439,7 +439,7 @@ flowchart LR
 - 范围：
   - P0：补全引用，新增 /sources 页面；展示 MIT 因果三维、GMF、CSETv1；加 OECD AIM 交叉链接。
   - P1：法院 AI 幻觉案例、FMTI、FLI、Epoch、MITRE ATLAS、MIT Tracker 严重度。
-  - P2：OpenAI、Anthropic、Google、Microsoft、Meta 的五类公开数据：使用 / 经济、威胁报告、自报事故、安全评测目录、透明度统计。
+  - P2：OpenAI、Anthropic、Google、Microsoft、Meta 的四类公开数据：使用 / 经济、威胁报告、自报事故、安全评测目录（透明度统计在审阅时去掉）。
 - 架构（用户选定方案 C）：凡是要和事故、评估、检索、聊天、公司实体关联的数据走后端（MySQL + Qdrant）；只用来展示的汇总数据在构建时生成静态 JSON，随前端发布。两条路径共用 `external/` 的 reader；署名只有一份登记表 `knowledge/sources.yaml`。
 - 风险评分不变：厂商披露和外部数据都不参与评分，也不进 LLM 摘要。
 - 交付：在分支 `m8-vendor-data` 上逐步提交和推送，全部验收后合并 `main`，一次上线；线上数据由本地导出后导入 apps-1。

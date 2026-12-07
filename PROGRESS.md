@@ -6,7 +6,7 @@
 ## 当前状态
 - **当前版本**：后端 v0.2.3（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
 - **当前阶段**：M8 AI 厂商数据与外部数据源（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
-- **下一步**：等用户审阅 M8 设计文档，通过后写实现计划，从 S8.1（契约）开始；旧服务器的快照和临时 AMI 照原计划一周后删除
+- **下一步**：M8 实现计划已写好（总计划 `design/M8-IMPLEMENTATION-PLAN.md` + 7 份分计划 `design/m8-plans/`），等用户选择执行方式后从 S8.1（契约，v0.2.4）开始；旧服务器的快照和临时 AMI 照原计划一周后删除
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -36,12 +36,12 @@
 | S6.2 | React 前端（`frontend/`，前端版本号单独维护）：所有页面、聊天侧栏、首次加载进度、健康检测（后端断开时跳到离线页，恢复后自动回到原页面）、错误页；后端 v0.2.0 补齐所需接口 | web 0.1.0 / v0.2.0 | ✅ | 主线 + 子代理 |
 | S6.3 | 打磨（unslop、make-interfaces-feel-better、web-design-guidelines）、安全审查（security-guidance）、模拟攻击测试、四种屏幕宽度的整体检查 | web 0.2.0–1.0.0 / v0.2.1 | ✅ | 主线 + 子代理 |
 | S7.1 | 上线：三个项目合并到一台新服务器 apps-1（m7i-flex.large，8 GB）；后端用 GitHub Actions 自动部署，前端用 Amplify 自动构建；域名放在 Cloudflare | v0.2.2 / web 1.0.2 | ✅ | 主线 + 子代理 |
-| S8.0 | M8 设计：数据源清单、方案 C 分工、表结构、导入阶段、接口、页面、整理规则、步骤 | v0.2.3 | 🟡 等用户审阅 | 主线 |
+| S8.0 | M8 设计（方案 C、数据源清单、表结构、导入阶段、接口、页面、整理规则）和实现计划（总计划 + S8.2–S8.7 分计划） | v0.2.3 | ✅ | 主线 + 7 个子代理 |
 | S8.1 | 契约：外部数据源配置、新表、DTO、`PinnedDownloader`、引用登记表、通用导入 / 索引阶段 | — | ⬜ | 主线 |
 | S8.2 | 事故附加数据：OECD 链接、MIT Tracker 严重度、因果三维 / GMF / CSET 展示、`/analytics/causal` | — | ⬜ | 子代理 |
 | S8.3 | P1：FMTI、Epoch、FLI、机构对应表；MITRE ATLAS；Charlotin | — | ⬜ | 子代理 |
 | S8.4 | 使用数据：O\*NET 参考表和索引；四家厂商的 reader；工作活动匹配阈值校准 | — | ⬜ | 子代理 |
-| S8.5 | 人工整理：5 家厂商披露、安全评测目录、透明度统计；核对子代理抽样 | — | ⬜ | 子代理 |
+| S8.5 | 人工整理：5 家厂商披露、安全评测目录；核对子代理抽样 | — | ⬜ | 子代理 |
 | S8.6 | 服务、评估集成、接口、报告、聊天工具 | — | ⬜ | 子代理 |
 | S8.7 | 静态 JSON 构建 + 前端（/sources、/labs/usage、/labs/disclosures 和现有页面改动） | — | ⬜ | 子代理 |
 | S8.8 | 集成验证、浏览器检查、独立审查、导出导入脚本适配 | — | ⬜ | 主线 + reviewer |
@@ -77,7 +77,7 @@
 | v0.2.0 | 2026-12-02 | 为前端补齐后端接口：新增 `GET /stats/overview`（事故数、报道数、已标注数、缓解措施数、快照和版本）；新增 `GET /analytics/incident-map`（用 Qdrant 里的事故向量做 t-SNE 星图，坐标 0 到 1，按数据版本缓存，多个请求同时来只算一次，实测第一次约 5 秒、之后约 4 毫秒；向量库不可用时返回 503 `map_unavailable` 并提示稍后重试）；风险排名带 `level`（分数 ≥ 0.25 为 high，≥ 0.12 为 elevated，其余 low，报告和 LLM 摘要也用同一套阈值）；`GET /incidents` 返回符合筛选条件的总数 `total`；公司显示名改用 AIID 原始实体名（从快照里的 `entities.bson` 读取，例如 OpenAI、IBM），已重新导入；聊天会话可以带 `assessment_id`，回答会参考这次检查的结论、主要风险和相似事故；CORS 默认允许 Vite 开发和预览地址，接口统一加 nosniff、no-referrer，JSON 不缓存。`init-db` 会自动补上新增的可空列。 |
 | v0.2.1 | 2026-12-02 | 聊天回答里不再出现缓解措施的原始编号（比如 "A0056_Eisenberg2025"），只写措施名称和出处；提示词和模板回答都改了。前端同时交付 web 1.0.0：所有页面做完三轮打磨；安全审查修了 4 个问题（图表提示框里的标题没有转义、`/offline?from=` 的开放重定向、被篡改的会话 id 能拼进 API 路径、重复提交）；修了舞台左侧的黑边、换页后滚动位置不对、手机上版本标签挡住内容等问题。后端单元测试和 ruff 通过；前端类型检查、代码检查、70 个测试、构建通过 |
 | v0.2.2 | 2026-12-02 | 上线。后端新增 AI 用量限制：每个 IP 每小时最多 10 次检查、30 条聊天，全站每天最多 500 次 AI 调用；超出后改用基础模板回答，并告诉用户"AI 现在很忙"。新增 `deploy/` 部署工具：服务器初始化、发布脚本（发布后检查健康，失败自动回滚）、数据导出和导入；新增 GitHub Actions 自动部署和 `amplify.yml`。三个项目（gamecut、misescene、Risk Radar）合并到新服务器 apps-1，旧的两台已关机并留了快照。修了一个只在 Linux 上失败的浮点数比较测试 |
-| v0.2.3 | 2026-12-07 | M8 设计文档 `design/M8-VENDOR-DATA-PLAN.md`：调研并核实了外部数据源和 5 家 AI 厂商（OpenAI、Anthropic、Google、Microsoft、Meta）公开数据的格式和许可；用户选定方案 C（关联用的数据走后端，只展示的汇总数据用静态 JSON）、案例级整理、MIT Tracker 一次性快照、导航只加一项、一次上线。PLAN 新增 M8 一节和两条风险对策。只改了文档，没有改代码 |
+| v0.2.3 | 2026-12-07 | M8 设计文档 `design/M8-VENDOR-DATA-PLAN.md`：调研并核实了外部数据源和 5 家 AI 厂商（OpenAI、Anthropic、Google、Microsoft、Meta）公开数据的格式和许可；用户选定方案 C（关联用的数据走后端，只展示的汇总数据用静态 JSON）、案例级整理、MIT Tracker 一次性快照、导航只加一项、一次上线；审阅时去掉了透明度统计。实现计划：总计划 `design/M8-IMPLEMENTATION-PLAN.md`（全局约束、任务图、跨任务契约、S8.1 契约任务的完整代码、J1 接线、S8.8 验证、S8.9 上线；23 个外部文件的 URL 和 sha256 都在 2026-12-07 实测）和 7 份分计划 `design/m8-plans/`（S8.2 事故附加数据 9 个任务、S8.3 评级 / ATLAS / 法院案例 9 个、S8.4 使用数据 12 个、S8.5 人工整理 10 个、S8.6 服务 / 接口 / 聊天 11 个、S8.7a 静态构建 6 个、S8.7b 前端 14 个）。分计划提出的契约修改已并入总计划：`cache_version()`、`Page.next_cursor` 支持字符串、`AI_ROLES` 加 `agent`、匹配阈值 0.65、职业 JSON 的形状、OpenAI 活动数据只有美国。PLAN 新增 M8 一节和两条风险对策。只改了文档，没有改代码 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -115,6 +115,10 @@
 - Ruling（用户决定）：MIT AI Incident Tracker 的最高严重度通过它网页背后的公开列表接口取得，只请求一次，存成本地快照并固定 sha256；不请求单个事故的明细接口 — 接口没有官方文档 — 代价：严重度停在快照日期，页面注明是 LLM 分类结果。
 - Ruling：厂商披露（威胁案例、自报事故）和其他外部数据都不参与风险评分，也不进 LLM 摘要的 prompt — 评分保持只基于 AIID，以前的结果可以复现 — 代价：结果页上它们只作为参考，单独列出。
 - Ruling（用户决定）：导航只加一项 "AI labs"，下面是 `/labs/usage` 和 `/labs/disclosures` 两个标签页；`/sources` 不进导航 — 手机底栏从 5 项变 6 项 — 代价：两个页面要多点一次才能到。
+- Ruling（用户决定）：M8 不做透明度统计（政府数据请求、NCMEC 举报、封号和申诉数）— 它统计的是平台内容审核，不是 AI 风险事故，回答不了"同类系统出过什么事" — 代价：无。
+- Ruling：OpenAI 的工作活动（IWA）使用占比只用美国数据（`dataset="signals_iwa_us"`）— Signals v3.0 的 IWA 表没有全球行，也没有可以用来加权合成全球值的消息量 — 代价：OpenAI 的活动指标只代表美国 ChatGPT 用户，界面要写明。
+- Ruling：服务缓存改用 `cache_version()`（`data_version()` 加上外部导入阶段最新运行的哈希），`data_version()` 本身不变 — 导入在单独进程里跑，API 进程只能靠版本号发现外部数据变了；`data_version()` 又是 `index_vectors`、`sync_graph`、`predict_risks` 的阶段指纹，改它会让每次外部导入都触发这三个阶段重跑 — 代价：外部数据一变，事故星图要重算一次（约 5 秒）。
+- Ruling：厂商披露的 `ai_role` 增加 `agent`（厂商自己的模型做出的行为），自报事故必须用它，威胁案例不能用 — 原来的 `misused` / `target` / `both` 都假定有外部攻击者，套在模型自己越权的事故上会误导筛选和统计 — 代价：无。
 
 ## 已知问题 / 待办
 - ~~待补测：S5.3 的 LLM 模式~~：已在 v0.1.1 完成。

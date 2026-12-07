@@ -11,7 +11,7 @@
 |---|---|
 | P0 | 补全引用（新增 /sources 页面）；展示快照里已有但没用上的数据：MIT 因果三维（Entity / Intent / Timing）、GMF 技术失败类型、CSETv1 危害等级；事故页加 OECD AIM 交叉链接 |
 | P1 | 法院 AI 幻觉案例（不依赖媒体报道的趋势）；公司页加 FMTI、FLI AI Safety Index、Epoch AI 模型数据；MITRE ATLAS 攻击技术和缓解措施；MIT AI Incident Tracker 的最高严重度 |
-| P2 | 5 家主流厂商（OpenAI、Anthropic、Google、Microsoft、Meta）的五类数据：使用 / 经济数据、滥用 / 威胁报告、厂商自报的模型事故、模型安全评测目录、透明度统计 |
+| P2 | 5 家主流厂商（OpenAI、Anthropic、Google、Microsoft、Meta）的四类数据：使用 / 经济数据、滥用 / 威胁报告、厂商自报的模型事故、模型安全评测目录 |
 
 **不做**：Meta 社区准则执法 CSV（不是 AI 专项，用户已排除）；OECD AIM 整库导入（没有官方批量渠道）；AIAAIC（和 AIID 重复度高）；AVID、DAIL（只作引用）；从 AIID 网站抓取任何数据（使用条款禁止大批量抓取）。
 
@@ -19,7 +19,7 @@
 
 | 问题 | 决定 |
 |---|---|
-| 纳入哪些类别 | 使用 / 经济、威胁报告、自报事故、安全评测目录、透明度统计；不含 Meta 执法 CSV |
+| 纳入哪些类别 | 使用 / 经济、威胁报告、自报事故、安全评测目录；不含 Meta 执法 CSV。透明度统计（政府数据请求、NCMEC 举报、封号）在审阅时去掉了：它统计的是平台内容审核，不是 AI 风险事故 |
 | 威胁报告和自报事故的粒度 | 逐个案例 |
 | MIT Tracker 严重度 | 请求一次它网页背后的公开接口，存成本地快照并记 sha256，注明 CC BY 4.0 |
 | 界面位置 | 新页面 + 结果页 + 公司页（见 §6） |
@@ -42,7 +42,7 @@
 | 引用登记表 | 后端 + 静态 | 同一个 YAML 生成两份，见 §5.3 |
 | /labs/usage 的图表、各国表、职业表 | 静态 JSON | 只展示，数据量大，不和其他数据关联 |
 | 法院幻觉案例趋势 | 静态 JSON | 只在趋势页展示 |
-| 安全评测目录、透明度统计 | 静态 JSON | 只在披露页和公司页展示 |
+| 安全评测目录 | 静态 JSON | 只在披露页和公司页展示 |
 
 ```mermaid
 flowchart LR
@@ -86,7 +86,6 @@ sha256 和版本在 S8.1 下载后固定进配置（`ExternalSourcesSettings`）
 | `google_atlas` | ai.google/economy/atlas/embed-report-2026/atlas2026/data/atlas_v1_public_data.zip | 固定 sha256 | v1.0（2026-04 两周的样本） | CC BY 4.0（包内 README） | 754 行职业、269 个地区、2,697 行家庭活动 | 职业 → 后端（SOC 关联）+ 静态；其余 → 静态 |
 | `disclosures` | 5 家厂商的威胁报告和自报事故（§7） | 人工整理 YAML | — | 只存事实、厂商的标题、我们自己写的摘要和链接 | 预计 150–250 条 | `vendor_disclosures` + Qdrant |
 | `safety_cards` | OpenAI Deployment Safety Hub、Anthropic 系统卡、Google 模型卡和 FSF 报告 | 人工整理 YAML | — | 同上 | 2024–2026 | 静态 |
-| `transparency` | OpenAI Trust & Transparency PDF、Anthropic Transparency Hub | 人工整理 YAML，每个数字都带出处 | 半年一期 | 事实 | OpenAI 2023H1–2026H1 | 静态 |
 
 ## 4. 后端设计
 
@@ -108,7 +107,7 @@ src/risk_radar/
     legal/                  charlotin.py（只给静态构建用）
   knowledge/
     sources.yaml            引用登记表（§8）
-    disclosures/<vendor>.yaml、safety_cards.yaml、transparency.yaml、fli_index.yaml、org_map.yaml
+    disclosures/<vendor>.yaml、safety_cards.yaml、fli_index.yaml、org_map.yaml、geo_aliases.yaml
     curated.py              对应的 pydantic 模型和加载器（读取一次，加锁懒加载，和 checklists.py 一样）
 tools/build_vendor_static.py  静态 JSON 构建脚本（§5）
 ```
@@ -230,14 +229,13 @@ tools/build_vendor_static.py  静态 JSON 构建脚本（§5）
 | 文件 | 内容 |
 |---|---|
 | `sources.json` | 引用清单（§5.3） |
-| `usage-activities.json` | GWA 级的使用占比：OpenAI（IWA 汇总到 GWA，GLOBAL，按季度）、Microsoft（`share_user` 汇总到 GWA）、Anthropic（O\*NET 第 3 层 GWA 的 pct，v6） |
+| `usage-activities.json` | GWA 级的使用占比：OpenAI（IWA 汇总到 GWA，**美国**，按季度；Signals 的 IWA 表没有全球行）、Microsoft（`share_user` 汇总到 GWA）、Anthropic（O\*NET 第 3 层 GWA 的 pct，v6） |
 | `usage-automation.json` | Anthropic 自动化 / 辅助比例（v4–v6，能取到几版就取几版）；Google 各职业大类的完全自动化比例；OpenAI Ask / Do / Express 的月度变化；Microsoft 各 GWA 的完成率和影响范围 |
 | `usage-work-share.json` | OpenAI 每月工作相关消息的占比；Anthropic `use_case_work_pct`；Google 的工作占比 |
 | `usage-geography.json` | 按 ISO 3166-1 alpha-2 汇总：Microsoft 4 期使用率、Google 工作占比 / 强度五分位 / 前 3 语言 / 前 3 职业、Anthropic 人均使用指数、OpenAI 季度排名 |
 | `usage-occupations.json` | 以 SOC 大类为共同轴，四家并排：Google `percentage_of_total`（只用 broad 级，不跨层级相加）和任务覆盖率分层、Anthropic `soc_occupation` 大类占比、Microsoft 适用分（大类汇总 + 前 20 个职业）、OpenAI 转型原型（按就业人数加权的占比） |
 | `legal-ai-cases.json` | 每月判决数，按当事方、幻觉类别、处理结果拆分 |
 | `safety-cards.json` | 安全评测目录 |
-| `transparency.json` | 半年一期的透明度数字 |
 
 国家代码统一用 alpha-2。Microsoft 用的是经济体名称，AEI 用的是 alpha-3。对应关系写成一份显式的小表 `knowledge/geo_aliases.yaml`（经济体名称和 alpha-3 → alpha-2，约一两百行，不新增依赖）；另有一份显式的忽略清单，只放 "World"、地区合计这类汇总行。构建时遇到既不在对应表也不在忽略清单里的名称，直接报 `DataQualityError` 并停止，不会让对不上的国家悄悄从图表里消失。
 
@@ -272,14 +270,13 @@ tools/build_vendor_static.py  静态 JSON 构建脚本（§5）
 
 每个图下面注明口径、局限和来源。
 
-**/labs/disclosures**（列表和统计来自后端，安全评测和透明度来自静态 JSON），共六部分：
+**/labs/disclosures**（列表和统计来自后端，安全评测来自静态 JSON），共五部分：
 
 1. 时间线：横轴是发布日期，颜色区分厂商，形状区分类型（威胁案例、自报事故）。
 2. 厂商 × 类别热力图。
 3. 自报事故的披露延迟：每条一个点，纵轴是天数。
-4. 透明度统计：半年一期的折线（政府数据请求、NCMEC 举报、封号、申诉）。
-5. 安全评测目录：按厂商、日期排列，写明达到的安全等级。
-6. 可筛选的案例表：厂商、类型、MIT 领域、关键词，链接到原文。
+4. 安全评测目录：按厂商、日期排列，写明达到的安全等级。
+5. 可筛选的案例表：厂商、类型、MIT 领域、关键词，链接到原文。
 
 ### 6.3 现有页面
 
@@ -288,7 +285,7 @@ tools/build_vendor_static.py  静态 JSON 构建脚本（§5）
 | 事故页 | 严重度徽章（MIT Tracker，注明是 LLM 分类）；"OECD AIM 也收录了"链接；GMF 失败类型；CSET 危害等级；因果三维 |
 | 结果页 | 相似事故带严重度；新增"相似事故的成因"（AI 还是人、故意还是无意、部署前还是部署后）；新增"这类工作的 AI 使用情况"；新增"ATLAS 攻击技术"（条件见 §4.5）；新增"厂商披露的相似案例"（标注"厂商自报"，并说明不参与评分） |
 | 趋势页 | 因果三维按年份的变化；法院 AI 幻觉判决按月的数量，和 AIID 第 3 领域（错误信息）的事故数并排，作为不依赖媒体的对照 |
-| 公司页 | 有数据就显示"评级"区：FMTI、FLI、Epoch。5 家厂商另有"厂商披露"区：使用数据的要点（链接到 /labs/usage）、披露数量（链接到 /labs/disclosures 并带上厂商筛选）、最近的安全评测、透明度数字 |
+| 公司页 | 有数据就显示"评级"区：FMTI、FLI、Epoch。5 家厂商另有"厂商披露"区：使用数据的要点（链接到 /labs/usage）、披露数量（链接到 /labs/disclosures 并带上厂商筛选）、最近的安全评测 |
 | 模型页 | "数据来源"区改为从登记表生成，链接到 /sources |
 | /sources | 按类别列出所有来源：名称、提供方、版本、许可、用途、引用；可以复制 BibTeX |
 
@@ -307,13 +304,13 @@ tools/build_vendor_static.py  静态 JSON 构建脚本（§5）
 
 ### 7.1 资料范围（2024-01 到 2026-12）
 
-| 厂商 | 威胁案例 | 自报事故 | 安全评测目录 | 透明度 |
-|---|---|---|---|---|
-| OpenAI | "Disrupting malicious uses of AI" 共 8 份（2024-02、2024-05、2024-10、2025-02、2025-06、2025-10、2026-02、2026-06），以及之后单独发布的案例页 | Misalignment reports（26 份报告 + 3 条通告） | Deployment Safety Hub | 政府数据请求、NCMEC 举报（2023H1–2026H1） |
-| Anthropic | 威胁情报报告（截至 2026-09 版） | 对齐评估：越权访问第三方系统的 4 起事故（2026-09）、意外行为调查（2026-10）、UK AISI 测试事件（2026-08） | 系统卡 / 模型报告 | Transparency Hub |
-| Google | GTIG：2025-01 的 Adversarial Misuse 报告，以及 AI Threat Tracker 各期 | — | 模型卡 + FSF 报告 | — |
-| Microsoft | 2024-02 "Staying ahead of threat actors in the age of AI"，以及 Digital Defense Report 里的 AI 章节（由整理子代理核实是否有可用内容；没有就在 PROGRESS 里记一笔） | — | — | — |
-| Meta | Adversarial Threat Report 里明确写到用了 AI 的部分和网络；每个网络的索引用 `meta/threat-research` 仓库 README 的表格（日期、来源国、目标）和对应的 `indicators/*.md` 页面。仓库里的 `index.json` 只有 11 条 IOC 文件记录，没有 AI 标记，不使用。Meta 和其他厂商一样人工整理，不是自动导入 | — | — | — |
+| 厂商 | 威胁案例 | 自报事故 | 安全评测目录 |
+|---|---|---|---|
+| OpenAI | "Disrupting malicious uses of AI" 共 8 份（2024-02、2024-05、2024-10、2025-02、2025-06、2025-10、2026-02、2026-06），以及之后单独发布的案例页 | Misalignment reports（26 份报告 + 3 条通告） | Deployment Safety Hub |
+| Anthropic | 威胁情报报告（截至 2026-09 版） | 对齐评估：越权访问第三方系统的 4 起事故（2026-09）、意外行为调查（2026-10）、UK AISI 测试事件（2026-08） | 系统卡 / 模型报告 |
+| Google | GTIG：2025-01 的 Adversarial Misuse 报告，以及 AI Threat Tracker 各期 | — | 模型卡 + FSF 报告 |
+| Microsoft | 2024-02 "Staying ahead of threat actors in the age of AI"，以及 Digital Defense Report 里的 AI 章节（由整理子代理核实是否有可用内容；没有就在 PROGRESS 里记一笔） | — | — |
+| Meta | Adversarial Threat Report 里明确写到用了 AI 的部分和网络；每个网络的索引用 `meta/threat-research` 仓库 README 的表格（日期、来源国、目标）和对应的 `indicators/*.md` 页面。仓库里的 `index.json` 只有 11 条 IOC 文件记录，没有 AI 标记，不使用。Meta 和其他厂商一样人工整理，不是自动导入 | — | — |
 
 ### 7.2 收录规则
 
@@ -327,7 +324,7 @@ tools/build_vendor_static.py  静态 JSON 构建脚本（§5）
 
 ### 7.3 流程和质量控制
 
-1. 每家厂商的资料交给一个整理子代理，每个子代理只写 `knowledge/disclosures/<vendor>.yaml`，先整理有单独案例页的，再整理 PDF。安全评测和透明度另交一个子代理。
+1. 每家厂商的资料交给一个整理子代理，每个子代理只写 `knowledge/disclosures/<vendor>.yaml`，先整理有单独案例页的，再整理 PDF。安全评测目录另交一个子代理。
 2. 另派一个核对子代理，逐条检查链接能否打开，并按 10% 抽样回原文核对日期、类别和摘要是否属实；不合格率超过 5% 的厂商整份返工。
 3. 导入时用 pydantic 严格校验：枚举值、日期顺序（发现日期不早于事故日期，发布日期不早于发现日期）、URL 格式，`disclosure_id` 不能重复（格式 `<vendor>-<yyyy>-<slug>`）。不合格时整个阶段失败，不会部分写入。
 
@@ -357,7 +354,7 @@ tools/build_vendor_static.py  静态 JSON 构建脚本（§5）
 | S8.2 | 事故附加数据：OECD、MIT Tracker 的 reader 和导入阶段（含来源记录）；详情接口扩展（因果、GMF、CSET）；`/analytics/causal`；起草一封发给 airisk@mit.edu 的邮件（说明用途、署名方式，询问有没有正式导出），由用户发送，以后有正式导出就换过去 | 子代理 | 重复导入 0 写入；未知 `incident_id` 计入质量报告；接口测试 |
 | S8.3 | P1：FMTI、Epoch、FLI YAML、`org_map`；ATLAS 的 reader、导入和索引；Charlotin 的 reader | 子代理 ×2 | 同上；ATLAS 的数量和 2026.09 版本一致 |
 | S8.4 | 使用数据：O\*NET 参考表和索引；四家厂商的 reader（活动级和展示两种输出）；`WorkActivityMatcher` 阈值校准 | 子代理 ×2 | 每个 reader 都有真实格式的小样本测试；阈值用 20 条样例描述校准，结果记进 PROGRESS |
-| S8.5 | 人工整理：5 份 disclosures YAML、安全评测、透明度；核对子代理抽样 | 子代理 ×6 + 核对 | §7.3 的质量门槛 |
+| S8.5 | 人工整理：5 份 disclosures YAML、安全评测目录；核对子代理抽样 | 子代理 ×6 + 核对 | §7.3 的质量门槛 |
 | S8.6 | 服务、评估集成、接口、报告、聊天工具；OpenAPI 导出 | 子代理 | 各服务的正常、边界、错误三类测试；以前存下的评估结果仍能读出；评分结果不变（回归测试） |
 | S8.7 | 静态构建脚本 + 生成的 JSON；前端各页面和区块（按页面分给多个子代理） | 子代理 ×4 | `--check` 通过；zod 测试通过；前端类型检查、代码检查、测试、构建全部通过 |
 | S8.8 | 集成验证：本地完整导入；`pytest -m integration`；浏览器检查（新页面看 1440 和 390，改过的旧页面看 1440）；独立审查子代理审查，修复问题；导出、导入脚本适配 | 主线 + reviewer | 重复导入除 acquire 外全部跳过；审查发现的问题都已修复 |
