@@ -3,7 +3,7 @@
 The AI Risk Radar web app: React 19 + Vite 8 + TypeScript (strict). Deployed separately from the API; it talks to
 `VITE_API_BASE_URL` over CORS. No login, no cookies, no secrets in the browser.
 
-Last updated: web 1.0.0
+Last updated: web 1.5.0
 
 ## Scripts
 

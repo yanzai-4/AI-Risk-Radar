@@ -4,7 +4,7 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.2.28（分支 `m8-vendor-data`），前端 web 1.4.1（M8 前端已在分支上，上线时改为 1.5.0）；线上仍是 v0.2.2 / web 1.4.1
+- **当前版本**：后端 v0.3.0，前端 web 1.5.0（M8 里程碑，合并 `main` 上线中）；上线前线上是 v0.2.2 / web 1.4.1
 - **当前阶段**：M8 AI 厂商数据与外部数据源（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
 - **下一步**：S8.9 上线（版本 0.3.0 / web 1.5.0、合并 `main`、线上数据导入、冒烟检查）；旧服务器的快照和临时 AMI 照原计划一周后删除
 
@@ -104,6 +104,7 @@
 | v0.2.26 | 2026-12-07 | S8.6、S8.7b 审查通过后的小修：聊天里很小的使用占比原来按 4 位小数四舍五入成 0（本地数据里 Microsoft 59 个、OpenAI 42 个），现在保留 3 位有效数字；使用数据页 Anthropic 自动化表格按 "Apr 2026 · Claude.ai" 标注，手机上横轴分三行（来源 / 月 / 年），不再挤在一起；结果页测试改用接口真实的单位（Microsoft 是 0–1 的 share），去掉用不到的职业指标名。本步聊天、接口、容器测试 188 个，前端 typecheck、lint、test（157 个）、build 通过；390 宽度浏览器检查过新横轴 |
 | v0.2.27 | 2026-12-07 | S8.8 整体审查后修复（数据、服务、前端三个 reviewer 共 13 个 Important）：厂商披露和 ATLAS 的相似度阈值原来 0.55，低于嵌入模型的噪声，无关描述（天气预报、配送机器人）也会配上 5 条"相似"案例，用真实集合校准后改为 0.66 / 0.65；AI 写的聊天回答漏掉的署名行现在由程序补上；Markdown 报告的使用数据改用和聊天同一个选取规则（每家最新一期的使用占比，按月份和数据集标注）；评估里三个外部查询并行、共用 30 秒期限，超时算查询失败、不缓存；保存的评估只留最新一期使用指标；事故详情、相似检索、因果分析三个接口补上署名文字。Anthropic v4/v5 的自动化比例改成和 v6 相同的口径（不含无法分类的对话，两者和为 100）；Microsoft Working with AI 标明只含美国 Bing Copilot 用户；OpenAI 工作占比是全球数据、国家排名是人均排名，文案改正；FMTI 的 "Stability" 和 "Stability AI" 合并成一个被评实体。署名：改动过的 CC BY 数据在署名里写明 "adapted by AI Risk Radar"，网站页脚和 /sources 加统一说明，/sources 每张卡片显示完整署名（含 O*NET 商标声明），Anthropic 经济指数的许可链接指向发布说明；AIID–OECD 对应表注明 Apache 2.0。前端：法院判决图的 AIID 线在人工标注截止后停止（原来补 0），原因随时间的图把 2026 标为 "(so far)"，只有 MIT 严重度的事故页也显示来源，Microsoft 公司页显示 AI Diffusion 使用数据，FLI / FMTI 评级链接到报告，静态 JSON 去掉从不显示的字段（189 KB → 149 KB），`/data/**` 加 `Cache-Control: no-cache`。导入阶段有修复或丢弃数据时记一条 WARNING；导出脚本缺任何一组向量集合就报错。本步单元测试 1,049 个、ruff、`build_vendor_static.py --check`、前端 typecheck、lint、test（166 个）、build 通过；本地重新导入（usage、benchmarks 两个阶段重跑）；浏览器检查了 /sources、事故页、两个公司页、趋势页、使用数据页、结果页（1440）和三个新页面（390） |
 | v0.2.28 | 2026-12-07 | S8.8 复审（3 个 reviewer 都通过）后的小修：报告里很小的使用占比原来显示 0.0%，改为 3 位有效数字；评估的外部查询期限必须大于 0；公司页 FMTI 各版本的报告链接相同时只显示一个，只有 Microsoft 的公司页才下载国家使用数据；使用数据页 Microsoft 卡片两行分别写明 "US Bing Copilot users (Working with AI)" 和 "Countries (AI Diffusion)"；法院判决图最后一个月的 "(so far)" 标注加底色、画在柱子和折线上面（手机上原来被挡住一位数字）；ATLAS README 说明导入阶段的统一 WARNING。本地导出 `riskradar-data-20261207T233030Z.tar`（107 MB）里有 onet__ / atlas__ / disclosures__ 三组快照和 11 张新表。本步聊天、服务、接口、容器测试 368 个，ruff，前端 typecheck、lint、test（168 个）、build 通过；浏览器 1440 / 390 检查了趋势页法院判决图，1440 检查了公司页和使用数据页 |
+| v0.3.0 | 2026-12-07 | M8 里程碑：AI 厂商数据与外部数据源（P0 + P1 + P2）。版本号改为 0.3.0、前端 1.5.0；`design/openapi-v0.3.0.json` 用同一命令重新导出（`info.version` 为 0.3.0），前端 schema 重新生成（无变化）。本步接口和容器测试 95 个，前端 typecheck、test（168 个）、build 通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
