@@ -71,7 +71,7 @@ sha256 和版本在 S8.1 下载后固定进配置（`ExternalSourcesSettings`）
 | id | 来源 | 获取方式 | 版本 | 许可 | 规模 | 去向 |
 |---|---|---|---|---|---|---|
 | `aiid_oecd` | AIID 仓库 `site/gatsby-site/migrations/data/oecd_relationships_2026_07_30.json` | 按 commit SHA 固定的 raw URL | 2026-07-30 | AIID（事实映射） | 1,166 条，覆盖我们 725 个事故（39.5%） | `incident_links` |
-| `mit_tracker` | `airi-echarts-visualizations.vercel.app/api/data/incidents?src=incidents-arcola&chartType=incident-list` | 只请求一次，存快照并记 sha256；**不请求单个事故的明细接口** | 快照日期 | CC BY 4.0（airisk.mit.edu 页脚） | 1,857 个事故；严重度 1:353、2:1039、3:348、4:113、5:4 | `incident_ratings` |
+| `mit_tracker` | `airi-echarts-visualizations.vercel.app/api/data/incidents?src=incidents-arcola&chartType=incident-list` | 只请求一次，存快照并记 sha256；另写一份来源记录 `<快照>.provenance.json`（接口 URL、请求时间、sha256、条数）；**不请求单个事故的明细接口**，运行时也从不访问它 | 快照日期 | CC BY 4.0（airisk.mit.edu 页脚） | 1,857 个事故；严重度 1:353、2:1039、3:348、4:113、5:4 | `incident_ratings` |
 | `charlotin` | damiencharlotin.com/hallucinations/hallucinations/download.csv | 固定 sha256 | 下载日期 | CC BY 4.0 | 2,451 条判决 | 静态 JSON（不存 `Details` 长文本） |
 | `fmti` | github.com/stanford-crfm/fmti：`Dec2025_scores.csv`，以及 May2024、Oct2023 两版 | 按 commit 固定 | 3 版 | CC BY 4.0 | 100 项指标 × 13 家公司 | `org_ratings` |
 | `fli_index` | futureoflife.org AI Safety Index（Summer 2026 及之前各版） | 人工整理 YAML，只记分数和链接 | 各版 | 没有声明许可，只引用事实 | 9 家公司 | `org_ratings` |
@@ -134,6 +134,8 @@ tools/build_vendor_static.py  静态 JSON 构建脚本（§5）
 | `vendor_disclosures` | `disclosure_id` | `vendor`、`kind`（threat_case / self_incident / notice）、`title`、`summary`、`category_vendor`、`mit_subdomain`、`mit_risk_domain`、`ai_role`、`setting`、`actor_origin`、`incident_date`、`discovered_date`、`published_date`、`report_title`、`report_url`、`case_url`、`page_ref`、`models`、`organization_slug`、`point_id` | (`vendor`, `published_date`)、`mit_risk_domain`、FULLTEXT(`title`, `summary`) |
 
 - `usage_*_metrics` 只放评估时要用的活动级和职业级子集。按 GLOBAL 统计，规模约几千行；其余汇总走静态 JSON。
+- **跨厂商的对齐轴**：SOC 职业大类（2 位码）是四家共同的轴（Google ATLAS 只有 SOC 大类和 broad 码，没有 IWA）；IWA / GWA 是更细的一层，只有 OpenAI、Microsoft、Anthropic 三家有。Google 的 `percentage_of_total` 在不同层级之间不能相加（broad 级不含 "All Other"），任何地方都不对它跨层级求和。
+- 厂商披露的向量放在**自己的** collection `disclosures__<model>__<dim>` 里，point id 用 `disclosure_point_id(disclosure_id)`（稳定的 63 位哈希，和 `mitigation_point_id` 同样做法），绝不放进 `incidents__…`（那里的 point id 就是 AIID 事故编号，会冲突）。和 AIID 事故的合并只在服务层进行，每条结果带 `source` 字段；AIID 仍是事故的唯一数据源，分类器的训练数据不受影响。
 - 厂商名、外部机构名 → AIID 公司 slug 的对应关系写在 `knowledge/org_map.yaml`，只收确定的对应（和现有别名规则一样，例如不把 alphabet 和 google 合并）。对不上的保留原名，`organization_slug` 为空。
 
 ### 4.3 导入阶段
@@ -232,12 +234,12 @@ tools/build_vendor_static.py  静态 JSON 构建脚本（§5）
 | `usage-automation.json` | Anthropic 自动化 / 辅助比例（v4–v6，能取到几版就取几版）；Google 各职业大类的完全自动化比例；OpenAI Ask / Do / Express 的月度变化；Microsoft 各 GWA 的完成率和影响范围 |
 | `usage-work-share.json` | OpenAI 每月工作相关消息的占比；Anthropic `use_case_work_pct`；Google 的工作占比 |
 | `usage-geography.json` | 按 ISO 3166-1 alpha-2 汇总：Microsoft 4 期使用率、Google 工作占比 / 强度五分位 / 前 3 语言 / 前 3 职业、Anthropic 人均使用指数、OpenAI 季度排名 |
-| `usage-occupations.json` | OpenAI 转型原型（按就业人数加权的占比）；Microsoft 适用分（大类汇总 + 前 20 个职业）；Google 任务覆盖率分层 |
+| `usage-occupations.json` | 以 SOC 大类为共同轴，四家并排：Google `percentage_of_total`（只用 broad 级，不跨层级相加）和任务覆盖率分层、Anthropic `soc_occupation` 大类占比、Microsoft 适用分（大类汇总 + 前 20 个职业）、OpenAI 转型原型（按就业人数加权的占比） |
 | `legal-ai-cases.json` | 每月判决数，按当事方、幻觉类别、处理结果拆分 |
 | `safety-cards.json` | 安全评测目录 |
 | `transparency.json` | 半年一期的透明度数字 |
 
-国家代码统一用 alpha-2。Microsoft 用的是经济体名称，AEI 用的是 alpha-3，换算表作为数据随仓库发布（`external/usage/countries.csv`，来源 ISO 3166，不新增依赖）；对不上的名称记进质量报告。
+国家代码统一用 alpha-2。Microsoft 用的是经济体名称，AEI 用的是 alpha-3。对应关系写成一份显式的小表 `knowledge/geo_aliases.yaml`（经济体名称和 alpha-3 → alpha-2，约一两百行，不新增依赖）；另有一份显式的忽略清单，只放 "World"、地区合计这类汇总行。构建时遇到既不在对应表也不在忽略清单里的名称，直接报 `DataQualityError` 并停止，不会让对不上的国家悄悄从图表里消失。
 
 前端用手写的 zod schema（`frontend/src/data/labsSchemas.ts`）校验。vitest 会用这些 schema 解析已提交的 JSON，所以构建脚本的输出和前端 schema 不一致时测试会失败。数据用 react-query 按页面懒加载，URL 带 `?v=<sources.json 里的 registry_sha256>`，内容变了就不会命中旧缓存。
 
@@ -262,11 +264,11 @@ tools/build_vendor_static.py  静态 JSON 构建脚本（§5）
 **/labs/usage**（数据来自静态 JSON），共六部分：
 
 1. 开头说明和关键数字：几家厂商、各自的时间范围、样本口径。
-2. "AI 被用来做什么"：按 GWA 大类并排比较 3 家厂商的占比，可切换用占比还是排名。
+2. "AI 被用来做什么"：按 GWA 大类并排比较 3 家有 IWA 数据的厂商（OpenAI、Microsoft、Anthropic）的占比，可切换用占比还是排名；Google 没有 IWA，出现在第 6 部分的职业对比里。
 3. 自动化和辅助：Anthropic 分版本对比、OpenAI 的 Do 占比月度变化、Google 各职业大类的完全自动化比例。
 4. 工作与非工作用途的占比随时间的变化。
 5. 各国：可搜索的排行表 + 前 20 个国家的柱状图。不画地图，免得新增地图库。
-6. 职业：OpenAI 转型原型的就业占比、Microsoft 适用分最高的职业。
+6. 职业：以 SOC 大类为共同轴，四家厂商并排比较；另列 OpenAI 转型原型的就业占比、Microsoft 适用分最高的职业。
 
 每个图下面注明口径、局限和来源。
 
@@ -311,20 +313,21 @@ tools/build_vendor_static.py  静态 JSON 构建脚本（§5）
 | Anthropic | 威胁情报报告（截至 2026-09 版） | 对齐评估：越权访问第三方系统的 4 起事故（2026-09）、意外行为调查（2026-10）、UK AISI 测试事件（2026-08） | 系统卡 / 模型报告 | Transparency Hub |
 | Google | GTIG：2025-01 的 Adversarial Misuse 报告，以及 AI Threat Tracker 各期 | — | 模型卡 + FSF 报告 | — |
 | Microsoft | 2024-02 "Staying ahead of threat actors in the age of AI"，以及 Digital Defense Report 里的 AI 章节（由整理子代理核实是否有可用内容；没有就在 PROGRESS 里记一笔） | — | — | — |
-| Meta | Adversarial Threat Report 里明确写到用了 AI 的部分和网络 | — | — | — |
+| Meta | Adversarial Threat Report 里明确写到用了 AI 的部分和网络；每个网络的索引用 `meta/threat-research` 仓库 README 的表格（日期、来源国、目标）和对应的 `indicators/*.md` 页面。仓库里的 `index.json` 只有 11 条 IOC 文件记录，没有 AI 标记，不使用。Meta 和其他厂商一样人工整理，不是自动导入 | — | — | — |
 
 ### 7.2 收录规则
 
 - 只收原文**明确写了用到 AI**（滥用 AI、借 AI 实施，或者 AI 本身就是攻击目标）的案例。`ai_role` 取 `misused`、`target`、`both` 之一。
 - 自报事故按 `setting` 分类：`training`、`evaluation`、`internal_deployment`、`external_deployment`。**实验性模拟（例如 agentic misalignment 的模拟场景）不收**。
 - 每条必须有 `report_url`、`page_ref`（页码或小节名）、`published_date`。自报事故还要尽量写 `incident_date` 和 `discovered_date`。
+- **优先用每个案例单独的页面**：OpenAI 的滥用案例页和 misalignment 报告都是一个案例一个 URL，填进 `case_url`（必填），核对时直接对照这个页面。只有厂商没有单独案例页时（例如 Anthropic、Google、Meta 的部分报告）才从 PDF 整理，这时 `page_ref` 必须写到页码。
 - `title` 用厂商原来的案例名（短标题）；`summary` 是我们自己写的，不超过 2 句，不照抄、不改写原文句子。
 - `mit_subdomain` 只能从 MIT 的 24 个子领域里选；`category_vendor` 保留厂商自己的分类标签。
 - 拿不准的条目不收，记进 PROGRESS 待办。
 
 ### 7.3 流程和质量控制
 
-1. 每家厂商的资料交给一个整理子代理，每个子代理只写 `knowledge/disclosures/<vendor>.yaml`。安全评测和透明度另交一个子代理。
+1. 每家厂商的资料交给一个整理子代理，每个子代理只写 `knowledge/disclosures/<vendor>.yaml`，先整理有单独案例页的，再整理 PDF。安全评测和透明度另交一个子代理。
 2. 另派一个核对子代理，逐条检查链接能否打开，并按 10% 抽样回原文核对日期、类别和摘要是否属实；不合格率超过 5% 的厂商整份返工。
 3. 导入时用 pydantic 严格校验：枚举值、日期顺序（发现日期不早于事故日期，发布日期不早于发现日期）、URL 格式，`disclosure_id` 不能重复（格式 `<vendor>-<yyyy>-<slug>`）。不合格时整个阶段失败，不会部分写入。
 
@@ -342,7 +345,7 @@ tools/build_vendor_static.py  静态 JSON 构建脚本（§5）
 ### 9.1 分支和上线
 
 - 用户选择全部做完一次上线，而推送到 `main` 会自动部署后端（GitHub Actions）并构建前端（Amplify）。所以 M8 的每一步都在分支 `m8-vendor-data` 上提交并推送（推送分支不触发部署），全部验收后再合并到 `main`，一次上线。这一条记为 Ruling。
-- 线上数据：在本地完整导入后，用 `deploy/export-data.sh` 导出，再用管理员 SSH 在 apps-1 上运行 `import-data.sh`。`export-data.sh` 和 `import-data.sh` 要检查是否需要支持新增的 Qdrant collection（onet、atlas、disclosures），需要的话在 S8.8 里一起改。
+- 线上数据：在本地完整导入后，用 `deploy/export-data.sh` 导出，再用管理员 SSH 在 apps-1 上运行 `import-data.sh`。已核对脚本：MySQL 用 `mysqldump --databases risk_radar` 整库导出，新表会自动带上；Qdrant 只导出 `PREFIXES` 里列出的 collection（现在是 `incidents__`、`mitigations__`），所以 **S8.1 定义新 collection 前缀时，同一步就把 `onet__`、`atlas__`、`disclosures__` 加进 `PREFIXES`**；`import-data.sh` 会恢复归档里的所有快照，不用改。
 - 工作区里 `frontend/src/features/trends/options.ts` 有一处不是 M8 的未提交改动。M8 的提交不包含它，也不覆盖它。
 
 ### 9.2 步骤（在分支上，每步提交时升补丁版本号；合并时为 v0.3.0 / web 1.5.0）
@@ -350,8 +353,8 @@ tools/build_vendor_static.py  静态 JSON 构建脚本（§5）
 | 步骤 | 内容 | 负责 | 验收 |
 |---|---|---|---|
 | S8.0 | 本设计文档、PLAN / PROGRESS 更新 | 主线 | 用户审阅通过 |
-| S8.1 | 契约：`ExternalSourcesSettings`（固定 url / sha256 / 版本）、新表、domain DTO、`external/base.py` 和 `schema.py`、`PinnedDownloader`（mitigations 改用它）、`knowledge/sources.yaml` 和 `curated.py` 的模型、`ExternalTableStage` 和 `IndexCollectionStage` 骨架 | 主线 | `create_all` 在 SQLite 上成功；mitigations 的现有测试通过；ruff 通过 |
-| S8.2 | 事故附加数据：OECD、MIT Tracker 的 reader 和导入阶段；详情接口扩展（因果、GMF、CSET）；`/analytics/causal` | 子代理 | 重复导入 0 写入；未知 `incident_id` 计入质量报告；接口测试 |
+| S8.1 | 契约：`ExternalSourcesSettings`（固定 url / sha256 / 版本）、新表、domain DTO、`external/base.py` 和 `schema.py`、`PinnedDownloader`（mitigations 改用它）、`knowledge/sources.yaml` 和 `curated.py` 的模型、`ExternalTableStage` 和 `IndexCollectionStage` 骨架；`deploy/export-data.sh` 的 `PREFIXES` 加上新 collection 前缀 | 主线 | `create_all` 在 SQLite 上成功；mitigations 的现有测试通过；ruff 通过 |
+| S8.2 | 事故附加数据：OECD、MIT Tracker 的 reader 和导入阶段（含来源记录）；详情接口扩展（因果、GMF、CSET）；`/analytics/causal`；起草一封发给 airisk@mit.edu 的邮件（说明用途、署名方式，询问有没有正式导出），由用户发送，以后有正式导出就换过去 | 子代理 | 重复导入 0 写入；未知 `incident_id` 计入质量报告；接口测试 |
 | S8.3 | P1：FMTI、Epoch、FLI YAML、`org_map`；ATLAS 的 reader、导入和索引；Charlotin 的 reader | 子代理 ×2 | 同上；ATLAS 的数量和 2026.09 版本一致 |
 | S8.4 | 使用数据：O\*NET 参考表和索引；四家厂商的 reader（活动级和展示两种输出）；`WorkActivityMatcher` 阈值校准 | 子代理 ×2 | 每个 reader 都有真实格式的小样本测试；阈值用 20 条样例描述校准，结果记进 PROGRESS |
 | S8.5 | 人工整理：5 份 disclosures YAML、安全评测、透明度；核对子代理抽样 | 子代理 ×6 + 核对 | §7.3 的质量门槛 |
