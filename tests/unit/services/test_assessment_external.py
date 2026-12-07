@@ -331,3 +331,66 @@ def test_result_with_failed_lookup_is_stored_but_not_reused(
     assert fresh.usage_context is not None
     other = make_service(usage=usage_service).assess(request)
     assert other.assessment_id == fresh.assessment_id
+
+
+class _Waiting:
+    """Lookup stand-in that waits on a barrier, so it only finishes when run concurrently."""
+
+    def __init__(self, barrier: Any, value: Any) -> None:
+        """Remember the barrier and the value to return."""
+        self._barrier = barrier
+        self._value = value
+
+    def context(self, text: str) -> Any:
+        """Wait for the other lookup, then return the value."""
+        self._barrier.wait(timeout=5)
+        return self._value
+
+    def similar(self, text: str, k: int | None = None) -> Any:
+        """Wait for the other lookup, then return the value."""
+        self._barrier.wait(timeout=5)
+        return self._value
+
+
+def test_external_lookups_run_concurrently(
+    make_service: Factory, usage_service: UsageService, disclosure_service: DisclosureService
+) -> None:
+    """Usage and disclosure lookups overlap in time (sequential calls would break the barrier)."""
+    import threading
+
+    barrier = threading.Barrier(2)
+    usage = _Waiting(barrier, usage_service.context(TEXT))
+    disclosures = _Waiting(barrier, disclosure_service.similar(TEXT))
+    result = make_service(usage=usage, disclosures=disclosures).assess(
+        AssessmentRequest(description=TEXT, k=5)
+    )
+    assert result.usage_context is not None
+    assert result.vendor_disclosures
+
+
+def test_lookup_deadline_turns_into_failed_lookup(
+    make_service: Factory, usage_service: UsageService
+) -> None:
+    """A lookup still running at the shared deadline is a failed lookup: warned, not reused."""
+    import threading
+
+    release = threading.Event()
+
+    class Hanging:
+        """Usage stand-in that blocks until released."""
+
+        def context(self, text: str) -> Any:
+            """Block, then fail if ever released."""
+            release.wait(timeout=5)
+            raise OperationTimeoutError("late")
+
+    service = make_service(usage=Hanging(), lookup_timeout_seconds=0.2)
+    request = AssessmentRequest(description=TEXT, k=5)
+    try:
+        first = service.assess(request)
+    finally:
+        release.set()
+    assert first.usage_context is None
+    assert any(w.startswith("AI usage context unavailable") for w in first.warnings)
+    assert first.ranked_risks
+    assert service.assess(request).assessment_id != first.assessment_id

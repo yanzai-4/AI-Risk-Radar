@@ -17,7 +17,8 @@ through the database, never through memory.
 - `external_stages.py` (M8): `ExternalTableStage(name, source, synchronizer, *, on_data_changed)` validates every
   frame of an `ExternalTableSource` first, then syncs each table with `BulkSynchronizer` (fingerprint = input file
   hashes + cleaning version; stats `inputs`, per-table `SyncStats`, `writes`, `quality`; notifies when anything was
-  written). `IndexCollectionStage(name, db, rows, embedder, store, *, embed_batch_size=64)` embeds the changed active
+  written; logs one WARNING "external data repaired or dropped" when the load's quality report has repaired or
+  dropped rows). `IndexCollectionStage(name, db, rows, embedder, store, *, embed_batch_size=64)` embeds the changed active
   rows of a `VectorRowSource` into its collection and hides inactive ones (fingerprint = latest run of the row
   source's `load_stage` + collection + model + dimension; payload = row payload + `content_hash`).
 
@@ -82,4 +83,4 @@ Stage errors propagate unchanged (domain errors from the injected collaborators)
 acquired CSV paths raises `DataQualityError`; invalid batch sizes or duplicate stage names raise
 `InputValidationError`; a held lock raises `IngestionLockedError`.
 
-Last updated: v0.2.9
+Last updated: v0.2.27

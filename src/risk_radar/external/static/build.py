@@ -29,13 +29,7 @@ DEFAULT_OUT = Path("frontend/public/data/labs")
 FILE_SOURCES: dict[str, tuple[str, ...]] = {
     "sources": (),
     "usage-activities": ("onet", "openai_signals", "ms_working_with_ai", "anthropic_aei"),
-    "usage-automation": (
-        "onet",
-        "anthropic_aei",
-        "openai_signals",
-        "google_atlas",
-        "ms_working_with_ai",
-    ),
+    "usage-automation": ("anthropic_aei", "openai_signals", "google_atlas"),
     "usage-work-share": ("openai_signals", "anthropic_aei", "google_atlas"),
     "usage-geography": ("ms_ai_diffusion", "google_atlas", "anthropic_aei", "openai_signals"),
     "usage-occupations": ("google_atlas", "anthropic_aei", "ms_working_with_ai", "openai_jobs"),
@@ -110,9 +104,7 @@ def build_files(inputs: StaticInputs) -> dict[str, bytes]:
             openai_release=_version(inputs, "oai_signals"),
             microsoft_release=_version(inputs, "ms_wwai_iwa"),
         ),
-        "usage-automation": lambda: usage.automation_data(
-            inputs.gwas, u["anthropic"], u["openai"], u["google"], u["microsoft"]
-        ),
+        "usage-automation": lambda: usage.automation_data(u["anthropic"], u["openai"], u["google"]),
         "usage-work-share": lambda: usage.work_share_data(u["openai"], u["anthropic"], u["google"]),
         "usage-geography": lambda: usage.geography_data(
             u["microsoft"], u["google"], u["anthropic"], u["openai"]

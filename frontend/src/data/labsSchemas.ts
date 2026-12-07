@@ -75,7 +75,6 @@ export const UsageAutomationFileSchema = labsFile(
     google_full_automation: z.array(
       z.object({ soc_major: z.string(), title: z.string(), full_automation_pct: pct, non_routine_cognitive_pct: pct.nullable() }),
     ),
-    microsoft_gwa: z.array(z.object({ gwa_code: z.string(), completion_user: share, impact_scope_user: share })),
   }),
 );
 export type UsageAutomationFile = z.infer<typeof UsageAutomationFileSchema>;
@@ -110,9 +109,7 @@ export const UsageGeographyFileSchema = labsFile(
         google: z
           .object({
             work_share_pct: pct.nullable(),
-            intensity_quintile: z.number().int().min(1).max(5).nullable(),
             top_languages: z.array(namePct),
-            top_occupations: z.array(namePct),
           })
           .nullable(),
         anthropic_usage_index: z.number().min(0).nullable(),
@@ -143,12 +140,9 @@ export const UsageOccupationsFileSchema = labsFile(
 );
 export type UsageOccupationsFile = z.infer<typeof UsageOccupationsFileSchema>;
 
-const counts = z.record(z.string(), z.number().int().min(0));
-
 export const LegalAiCasesFileSchema = labsFile(
   z.object({
-    months: z.array(z.object({ month, total: z.number().int().min(0), by_party: counts, by_category: counts })),
-    outcomes: counts,
+    months: z.array(z.object({ month, total: z.number().int().min(0) })),
     last_decision_date: isoDate,
   }),
 );
@@ -185,7 +179,7 @@ export const LABS_FILES = {
 export type LabsFileName = keyof typeof LABS_FILES;
 export type LabsFile<N extends LabsFileName> = z.infer<(typeof LABS_FILES)[N]>;
 
-/** URL of a labs file; `version` (the registry_sha256) busts stale caches. */
+/** URL of a labs file; `version` (registry_sha256) keys it to the registry, freshness comes from `no-cache`. */
 export function labsFileUrl(name: LabsFileName, version?: string): string {
   const base = `${import.meta.env.BASE_URL}data/labs/${name}.json`;
   return version ? `${base}?v=${encodeURIComponent(version)}` : base;

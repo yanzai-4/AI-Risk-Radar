@@ -18,7 +18,8 @@ stage into `org_ratings` and `ai_models`.
   reloads the stage. Snapshot id `benchmarks-<16 hex>`.
 
 ## Invariants
-- `organization_key` is the company name exactly as in the source file; `organization_slug` comes only
+- FMTI company headers renamed between editions are merged via `fmti.COMPANY_ALIASES`
+  (`Stability` -> `Stability AI`); otherwise `organization_key` is the name exactly as in the source file; `organization_slug` comes only
   from `OrgMap.resolve` (unmapped names keep a null slug).
 - FMTI cells other than 0/1 count as 0 (`fmti_invalid_score`); file Total rows are only checked
   (`fmti_total_row_mismatch`). May 2024 domains come from October 2023 first (same indicator set),
@@ -29,4 +30,4 @@ stage into `org_ratings` and `ai_models`.
   `duplicate_model_key` (dropped); `multi_organization` (kept, 295 rows in the 2026-12 snapshot).
 - `BenchmarkSource.load` logs every quality issue once at WARNING (table, rule, count, action).
 
-Last updated: v0.2.11
+Last updated: v0.2.27

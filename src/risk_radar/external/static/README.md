@@ -37,9 +37,8 @@ curated YAML path to its hash).
 - `usage-occupations`: SOC major rows carry Google's own major metric (`non_negligible_ai_use`), never a sum of
   broad shares; Google broad shares are a separate top-20 list; `ms_applicability` is the unweighted mean
   within the major group; Anthropic uses the newest claude_ai month only (no fill from older months).
-- `legal-ai-cases`: monthly totals; each party / category counted once per case. Outcomes are split on `;`,
-  whitespace collapsed, merged case-insensitively (most common spelling kept); the top `TOP_OUTCOMES` (12)
-  labels are kept, the rest count as `Other`, missing outcomes as `Not stated`.
+- `legal-ai-cases`: monthly decision totals and `last_decision_date` only (party, category and outcome breakdowns
+  are not emitted because no page shows them).
 - `safety-cards`: sorted by vendor, newest first, then model.
 
 ## Build, check and budget
@@ -47,4 +46,4 @@ curated YAML path to its hash).
 `check_files` lists files that are missing or differ plus stray `.json` files in the output directory;
 `tools/build_vendor_static.py --check` exits 1 when that list is not empty.
 
-Last updated: v0.2.17
+Last updated: v0.2.27

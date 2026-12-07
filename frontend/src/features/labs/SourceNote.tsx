@@ -19,9 +19,11 @@ export function SourceNote({ ids, caveat }: { ids: readonly string[]; caveat?: s
             {picked.map((s, i) => (
               <Fragment key={s.id}>
                 {i > 0 && "; "}
-                <Link to={`/sources#${s.id}`} title={s.attribution}>{s.name}</Link>
+                <Link to={`/sources#${s.id}`}>{s.name}</Link>
               </Fragment>
             ))}
+            {" · "}
+            <Link to="/sources">{t("footer.sources")}</Link>
           </>
         ) : sources.isError ? (
           t("labs.sourceMissing")

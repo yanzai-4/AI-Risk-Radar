@@ -75,3 +75,38 @@ def test_invalid_occupation_limit(
     """The occupation limit must be positive."""
     with pytest.raises(InputValidationError):
         UsageService(fake_matcher, m8_db, cache, versions, occupation_limit=0)
+
+
+def test_context_keeps_only_latest_period_per_metric(
+    m8_db: Database,
+    cache: CacheService,
+    versions: DataVersionProvider,
+    fakes: SimpleNamespace,
+    m8: Any,
+) -> None:
+    """Older periods of the same vendor/dataset/metric are dropped from the context."""
+    from datetime import date
+
+    from risk_radar.db.bulk import BulkSynchronizer
+    from risk_radar.db.models import UsageActivityMetric
+    from risk_radar.domain.external import WorkActivityMatch
+
+    old = {
+        "vendor": "anthropic",
+        "dataset": "claude_ai",
+        "release": "2025-09-15",
+        "period_start": date(2025, 8, 1),
+        "period_end": date(2025, 8, 31),
+        "iwa_code": m8.IWA_CODE,
+        "metric": "pct",
+        "value": 1.0,
+        "unit": "pct",
+        "content_hash": "old",
+    }
+    BulkSynchronizer(m8_db).sync(
+        UsageActivityMetric, [old], snapshot_id="x", soft_delete_missing=False
+    )
+    match = WorkActivityMatch(m8.IWA_CODE, m8.IWA_TITLE, m8.GWA_CODE, m8.GWA_TITLE, 0.8)
+    ctx = UsageService(fakes.FakeMatcher((match,)), m8_db, cache, versions).context("code")
+    anthropic = [m for m in ctx.activities[0].metrics if m.vendor == "anthropic"]
+    assert [(m.release, m.value) for m in anthropic] == [("2026-06-26", 2.5)]

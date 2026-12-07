@@ -53,4 +53,4 @@ Curated, versioned knowledge shipped with the package.
 - `for_domains` with a label that is not an MIT domain -> `InputValidationError`.
 - `SourceCatalog.get` of an unknown id -> `NotFoundError`; `attribution` with an unknown id -> `ConfigurationError`.
 
-Last updated: v0.2.16
+Last updated: v0.2.27

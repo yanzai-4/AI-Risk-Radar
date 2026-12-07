@@ -77,7 +77,9 @@ def build_router(api: ApiSettings) -> APIRouter:
         """Return the full view of one incident with external extras and their source ids."""
         detail = container.incidents.get_detail(incident_id)
         out = IncidentDetailOut.of(detail)
-        return out.model_copy(update={"source_ids": list(incident_source_ids(detail))})
+        ids = list(incident_source_ids(detail))
+        attribution = list(container.source_catalog.attribution(ids))
+        return out.model_copy(update={"source_ids": ids, "attribution": attribution})
 
     @router.get("/{incident_id}/history", response_model=AuditHistoryOut)
     @annotate(limit=page_limit)

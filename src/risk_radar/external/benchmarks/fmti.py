@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 import pandas as pd
@@ -37,6 +38,8 @@ MAY2024_ALIASES: dict[str, str] = {
     "release decision-making": "release decision-making protocol",
     "license": "model asset license",
 }
+#: Company headers renamed between editions, mapped to one stable organization_key (read-only).
+COMPANY_ALIASES: Mapping[str, str] = MappingProxyType({"Stability": "Stability AI"})
 #: Edition labels keyed by pinned file id.
 EDITIONS: dict[str, str] = {
     "fmti_2023_10": "2023-10",
@@ -244,12 +247,13 @@ def rating_records(editions: Sequence[FmtiEdition], org_map: OrgMap) -> list[dic
         points = edition.points
         for company in sorted(points["company"].unique()):
             mine = points.loc[points["company"] == company]
-            slug = org_map.resolve(company)
+            key = COMPANY_ALIASES.get(company, company)
+            slug = org_map.resolve(key)
             records.append(
                 rating_record(
                     SOURCE,
                     edition.edition,
-                    company,
+                    key,
                     "total",
                     slug,
                     value_num=float(mine["points"].sum()),
@@ -263,7 +267,7 @@ def rating_records(editions: Sequence[FmtiEdition], org_map: OrgMap) -> list[dic
                         rating_record(
                             SOURCE,
                             edition.edition,
-                            company,
+                            key,
                             f"domain:{domain}",
                             slug,
                             value_num=float(part.sum()),

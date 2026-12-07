@@ -1,14 +1,14 @@
 // Company page helpers: shape external ratings (FMTI, FLI) and pick a vendor's latest usage numbers.
 import type { OrgBenchmarks } from "../../api/schemas";
-import type { UsageAutomationFile, UsageWorkShareFile } from "../../data/labsSchemas";
+import type { UsageAutomationFile, UsageGeographyFile, UsageWorkShareFile } from "../../data/labsSchemas";
 import type { Vendor } from "../labs/vendors";
 
 /** Ratings ready for display: FMTI totals per edition and rated entity, latest FMTI domains, latest FLI edition. */
 export interface BenchmarkView {
-  fmti: { edition: string; rated: string | null; total: number }[];
+  fmti: { edition: string; rated: string | null; total: number; url: string | null }[];
   fmtiDomains: { name: string; value: number }[];
   fmtiRated: string | null;
-  fli: { edition: string; grade: string; score: number | null; rated: string | null; domains: [string, string][] } | null;
+  fli: { edition: string; grade: string; score: number | null; rated: string | null; domains: [string, string][]; url: string | null } | null;
   hasAny: boolean;
 }
 
@@ -28,7 +28,7 @@ export function shapeBenchmarks(b: OrgBenchmarks): BenchmarkView {
   const fmtiRows = b.ratings.filter((r) => r.source === "fmti");
   const fmti = fmtiRows
     .filter((r) => r.metric === "total" && r.value_num != null)
-    .map((r) => ({ edition: r.edition, rated: r.organization_key ?? null, total: r.value_num as number }))
+    .map((r) => ({ edition: r.edition, rated: r.organization_key ?? null, total: r.value_num as number, url: r.url ?? null }))
     .sort((a, b2) => a.edition.localeCompare(b2.edition) || (a.rated ?? "").localeCompare(b2.rated ?? ""));
   const last = fmti.at(-1);
   const fmtiDomains = fmtiRows
@@ -50,6 +50,7 @@ export function shapeBenchmarks(b: OrgBenchmarks): BenchmarkView {
         domains: fliRows
           .filter((r) => of(r) && r.metric.startsWith("domain:") && r.value_text)
           .map((r): [string, string] => [r.metric.slice("domain:".length), r.value_text as string]),
+        url: gradeRow.url ?? null,
       }
     : null;
   return { fmti, fmtiDomains, fmtiRated, fli, hasAny: fmti.length > 0 || fli != null || b.models != null };
@@ -62,15 +63,20 @@ export function formatFlop(x: number): string {
   return `${m} × 10^${e}`;
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "YYYY-MM-DD" -> "Mon YYYY". */
+const monthLabel = (iso: string): string => `${MONTHS[Number(iso.slice(5, 7)) - 1] ?? iso.slice(5, 7)} ${iso.slice(0, 4)}`;
+
 /** One usage number for the company page. */
 export interface UsageHighlight {
-  key: "workShare" | "automation" | "medianWork";
+  key: "workShare" | "automation" | "medianWork" | "diffusion";
   pct: number;
   period: string;
 }
 
 /** A vendor's latest published usage numbers from the static files (empty when none). */
-export function usageHighlights(vendor: Vendor, work: UsageWorkShareFile["data"] | undefined, auto: UsageAutomationFile["data"] | undefined): UsageHighlight[] {
+export function usageHighlights(vendor: Vendor, work: UsageWorkShareFile["data"] | undefined, auto: UsageAutomationFile["data"] | undefined, geo?: UsageGeographyFile["data"]): UsageHighlight[] {
   const out: UsageHighlight[] = [];
   if (vendor === "openai") {
     const last = [...(work?.openai ?? [])].sort((a, b) => a.month.localeCompare(b.month)).at(-1);
@@ -78,17 +84,25 @@ export function usageHighlights(vendor: Vendor, work: UsageWorkShareFile["data"]
   }
   if (vendor === "anthropic") {
     const w = [...(work?.anthropic ?? [])].sort((a, b) => a.period_end.localeCompare(b.period_end)).at(-1);
-    if (w) out.push({ key: "workShare", pct: w.work_pct, period: w.release });
+    if (w) out.push({ key: "workShare", pct: w.work_pct, period: monthLabel(w.period_end) });
     const a = [...(auto?.anthropic ?? [])].filter((r) => r.source === "claude_ai").sort((x, y) => x.period_end.localeCompare(y.period_end)).at(-1);
-    if (a) out.push({ key: "automation", pct: a.automation_pct, period: a.release });
+    if (a) out.push({ key: "automation", pct: a.automation_pct, period: monthLabel(a.period_end) });
   }
   if (vendor === "google" && work?.google.median_work_share_pct != null) {
     out.push({ key: "medianWork", pct: work.google.median_work_share_pct, period: "" });
   }
+  if (vendor === "microsoft" && geo) {
+    const period = geo.ms_periods.at(-1);
+    const xs = period ? geo.countries.map((c) => c.ms_diffusion?.[period]).filter((x): x is number => x != null).sort((a, b) => a - b) : [];
+    if (period && xs.length) {
+      const mid = Math.floor(xs.length / 2);
+      out.push({ key: "diffusion", pct: xs.length % 2 ? xs[mid] : (xs[mid - 1] + xs[mid]) / 2, period });
+    }
+  }
   return out;
 }
 
-const USAGE_SOURCE: Partial<Record<Vendor, string>> = { openai: "openai_signals", anthropic: "anthropic_aei", google: "google_atlas" };
+const USAGE_SOURCE: Partial<Record<Vendor, string>> = { openai: "openai_signals", anthropic: "anthropic_aei", google: "google_atlas", microsoft: "ms_ai_diffusion" };
 
 /** Source ids behind the vendor block: the vendor's own usage source, the safety catalog, its disclosures. */
 export function vendorSourceIds(vendor: Vendor, hasUsage: boolean, hasCard: boolean, hasCases: boolean): string[] {

@@ -15,7 +15,7 @@ Business layer used by the API and the chat agent. Services depend on Protocols 
 | `incident_map.py` | `IncidentMapService(store, cache, versions, executor, *, wait_seconds).get()` -> `IncidentMap`: t-SNE (2 components, perplexity 30 (capped at n-1), cosine, PCA init, seed 7) of `VectorStore.active_points()`, x/y normalised to 0..1, domain = leading digit of the MIT label (0 = unlabeled). |
 | `summary.py` | `AssessmentSummary` / `KeyRisk` (LLM schema), `SummaryCitationValidator`, `build_summary_messages`, `TemplateSummaryBuilder`. |
 | `assessment.py` | `RiskAssessmentService.assess(request)` / `get(assessment_id)`, `AssessmentResult`, ranking helpers, `causal_mix(similar, labels)`. |
-| `report.py` | `ReportExporter(sources).to_markdown(result)`: includes the AI usage, vendor-disclosure and MITRE ATLAS sections with their attribution lines when the result carries that data. |
+| `report.py` | `ReportExporter(sources).to_markdown(result)`: includes the AI usage (headline metric per vendor, labelled by period month and dataset; only shown vendors credited), vendor-disclosure and MITRE ATLAS sections with their attribution lines when the result carries that data. |
 | `usage.py` | `UsageService(matcher, db, cache, versions, *, occupation_limit=5)`: `context(text)` -> `UsageContext` (namespace `usage`). |
 | `disclosures.py` | `DisclosureService(db, embedder, store, cache, versions, *, top_k, min_score)`: `filters(...)` -> `DisclosureFilters`, `search(filters, *, cursor, limit)` -> `Page[DisclosureRef]`, `count(filters)`, `similar(text, k=None)`, `stats()` (namespace `disclosures`); `disclosure_source_ids(vendors)`. |
 | `atlas.py` | `AtlasService(db, embedder, store, cache, versions, *, top_k, min_score)`: `techniques_for(text, k=None)` -> `AtlasTechniqueRef`s (namespace `atlas`). |
@@ -94,7 +94,8 @@ full-text query).
      `mit_tracker` (a similar incident has a severity), `mit_risk_repository` (causal mix present), the usage
      context's `source_ids`, `mitre_atlas` (techniques present), `disclosures_<vendor>` in canonical vendor order.
 
-   The usage, ATLAS and disclosure services are optional constructor arguments; an `ExternalServiceError` /
+   The usage, ATLAS and disclosure lookups run concurrently with one shared deadline
+   (`lookup_timeout_seconds`, default 30 s); a lookup still running then counts as failed. The services are optional constructor arguments; an `ExternalServiceError` /
    `OperationTimeoutError` from any of them only adds a warning ("AI usage context unavailable (<code>)",
    "MITRE ATLAS techniques unavailable (<code>)", "vendor disclosures unavailable (<code>)"). Such a degraded
    result (`lookup_failed(warnings)`) is stored and fetchable by id, but is neither cached nor reused for a later
@@ -110,19 +111,24 @@ stored one was offline).
 with no metrics), and the SOC major groups ranked by summed IWA weight that have occupation metrics. It never
 synthesises a score. No match -> empty activities, `source_ids=("onet",)` and the warning `WARN_NO_ACTIVITY`.
 `source_ids` = `onet` followed by the usage source of every vendor present (`VENDOR_USAGE_SOURCE_IDS`, canonical
-vendor order). Cached per normalised text.
+vendor order). Only the newest (period_end, release) of each vendor+dataset+metric is kept (`latest_metrics`).
+`headline_metrics(metrics, per_vendor)` is the one display rule shared by the chat tool and the report: per
+vendor its usage-share metric (`USAGE_SHARE_METRICS`) first, Claude.ai before other datasets. Datasets in
+`US_ONLY_DATASETS` are labelled "(US users)". Cached per normalised text.
 
 ## Vendor disclosures
 `DisclosureService` serves display and similar-case lookups only; disclosures never enter the risk score or the
 LLM summary prompt. Filters are validated (vendors, kinds, MIT domains); the listing is keyset-paginated newest
 first with an opaque cursor `"<YYYY-MM-DD>:<id>"`; `count` and `stats` are cached. `similar` uses the disclosure
-collection with the `disclosure_min_score` threshold and `1..MAX_SIMILAR` (20) hits; vector hits missing in MySQL
-are dropped with a WARNING ("disclosure index is stale").
+collection with the `disclosure_min_score` threshold (0.66) and `1..MAX_SIMILAR` (20) hits; vector hits missing in
+MySQL are dropped with a WARNING ("disclosure index is stale"). The disclosure and ATLAS thresholds were calibrated
+with `tools/calibrate_vendor_matches.py` (10 related and 10 unrelated system descriptions against the real
+collections; smallest threshold with no unrelated hit, plus 0.01).
 
 ## MITRE ATLAS techniques
 The ATLAS collection also holds mitigations, so `AtlasService` fetches `k * 3` hits, keeps `kind == "technique"`
-payloads (mitigation hits are skipped silently), applies the `atlas_min_score` threshold and hydrates tactics and
-mitigations from MySQL; technique hits missing in MySQL are dropped with a WARNING ("atlas index is stale").
+payloads (mitigation hits are skipped silently), applies the `atlas_min_score` threshold (0.65) and hydrates tactics
+and mitigations from MySQL; technique hits missing in MySQL are dropped with a WARNING ("atlas index is stale").
 
 ## Organization benchmarks
 `BenchmarkService.for_organization(slug)` resolves the slug (aliases allowed; unknown -> `NotFoundError`, i.e. 404),
@@ -159,4 +165,4 @@ in the Markdown report's risk table and passed to the LLM summary prompt.
 The Markdown report adds a "Recommended mitigations (MIT AI Risk Mitigation Repository)" section per domain (name,
 id, actor, lifecycle stage, linked source reference) followed by the attribution line.
 
-Last updated: v0.2.19
+Last updated: v0.2.27

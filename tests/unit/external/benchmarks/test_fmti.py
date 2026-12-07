@@ -29,13 +29,16 @@ def test_three_editions_produce_totals_and_domains(
     assert len(rows) == 28
     assert got[("2023-10", "OpenAI", "total")] == 2.0
     assert got[("2023-10", "Stability AI", "domain:Model")] == 2.0
-    assert got[("2024-05", "Stability", "total")] == 5.0
+    assert got[("2024-05", "Stability AI", "total")] == 5.0
     assert got[("2024-05", "OpenAI", "domain:Downstream")] == 1.0
     assert got[("2025-12", "Anthropic", "domain:Model")] == 1.0
     assert got[("2025-12", "xAI", "total")] == 0.0
     assert all(r["source"] == "fmti" and r["url"] == URL and r["value_text"] is None for r in rows)
     slugs = {r["organization_key"]: r["organization_slug"] for r in rows}
-    assert slugs["Stability"] == slugs["Stability AI"] == "stability-ai"
+    assert "Stability" not in slugs
+    assert slugs["Stability AI"] == "stability-ai"
+    stability = {r["edition"] for r in rows if r["organization_key"] == "Stability AI"}
+    assert stability == {"2023-10", "2024-05"}
     assert quality.issues == []
 
 

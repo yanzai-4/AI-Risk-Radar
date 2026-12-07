@@ -234,3 +234,14 @@ def test_openapi_lists_new_paths(m8_client: TestClient) -> None:
         "/api/v1/organizations/{slug}/benchmarks",
     ):
         assert path in paths
+
+
+def test_source_ids_come_with_attribution(m8_client: TestClient) -> None:
+    """Incident detail, similar search and causal analytics carry attribution for their ids."""
+    detail = m8_client.get(f"{API}/incidents/1").json()
+    assert detail["attribution"] == _attribution(*detail["source_ids"])
+    search = m8_client.post(f"{API}/search/similar", json={"text": "bus", "k": 3}).json()
+    assert search["attribution"] == _attribution(*search["source_ids"])
+    causal = m8_client.get(f"{API}/analytics/causal", params={"dimension": "entity"}).json()
+    assert causal["source_ids"]
+    assert causal["attribution"] == _attribution(*causal["source_ids"])

@@ -92,8 +92,8 @@ const geography: UsageGeographyFile["data"] = {
   ms_periods: ["H1 2025", "H2 2025"],
   countries: [
     { iso2: "CI", name: "Côte d'Ivoire", ms_diffusion: { "H1 2025": 5, "H2 2025": 7.5 }, google: null, anthropic_usage_index: 0.2, openai_rank: null },
-    { iso2: "US", name: "United States", ms_diffusion: { "H2 2025": 28 }, google: { work_share_pct: 12, intensity_quintile: 5, top_languages: [["English", 90]], top_occupations: [] }, anthropic_usage_index: 3.6, openai_rank: { quarter: "2026-04-01", rank: 1 } },
-    { iso2: "FR", name: "France", ms_diffusion: null, google: { work_share_pct: null, intensity_quintile: null, top_languages: [["French", 80], ["English", 15]], top_occupations: [] }, anthropic_usage_index: null, openai_rank: null },
+    { iso2: "US", name: "United States", ms_diffusion: { "H2 2025": 28 }, google: { work_share_pct: 12, top_languages: [["English", 90]] }, anthropic_usage_index: 3.6, openai_rank: { quarter: "2026-04-01", rank: 1 } },
+    { iso2: "FR", name: "France", ms_diffusion: null, google: { work_share_pct: null, top_languages: [["French", 80], ["English", 15]] }, anthropic_usage_index: null, openai_rank: null },
   ],
 };
 
@@ -164,7 +164,7 @@ describe("review fixes", () => {
       openai_archetypes: [],
     };
     const cov = vendorCoverage(activities, undefined, undefined, geography, occ);
-    expect(cov.find((c) => c.vendor === "google")).toEqual({ vendor: "google", start: null, end: null, hasData: true });
+    expect(cov.find((c) => c.vendor === "google")).toEqual({ vendor: "google", start: null, end: null, extra: null, hasData: true });
     expect(cov.find((c) => c.vendor === "meta")?.hasData).toBe(false);
     expect(cov.find((c) => c.vendor === "openai")?.hasData).toBe(true);
   });
@@ -211,5 +211,30 @@ describe("review round 2", () => {
     const { rows } = countryRows(geography);
     expect(rows.find((r) => r.iso2 === "US")?.openaiQuarter).toBe("Q2 2026");
     expect(rows.find((r) => r.iso2 === "FR")?.openaiQuarter).toBeNull();
+  });
+});
+
+describe("review round 4", () => {
+  it("sorts OpenAI ranks from older quarters after the latest quarter's ranks", () => {
+    const g: UsageGeographyFile["data"] = {
+      ms_periods: [],
+      countries: [
+        { iso2: "SC", name: "Seychelles", ms_diffusion: null, google: null, anthropic_usage_index: null, openai_rank: { quarter: "2025-04-01", rank: 1 } },
+        { iso2: "AZ", name: "Azerbaijan", ms_diffusion: null, google: null, anthropic_usage_index: null, openai_rank: { quarter: "2026-07-01", rank: 1 } },
+        { iso2: "FR", name: "France", ms_diffusion: null, google: null, anthropic_usage_index: null, openai_rank: { quarter: "2026-07-01", rank: 5 } },
+        { iso2: "XX", name: "Nowhere", ms_diffusion: null, google: null, anthropic_usage_index: null, openai_rank: null },
+      ],
+    };
+    const rows = countryRows(g).rows;
+    expect([...rows].sort((a, b) => a.openaiSort - b.openaiSort).map((r) => r.iso2)).toEqual(["AZ", "FR", "SC", "XX"]);
+  });
+
+  it("uses real month ends, Microsoft diffusion periods and Google's registry version", () => {
+    const w: UsageWorkShareFile["data"] = { openai: [{ month: "2026-02", work_share: 0.3 }], anthropic: [], google: { countries_reporting: 0, median_work_share_pct: null } };
+    const cov = vendorCoverage(undefined, w, undefined, geography, undefined, { google_atlas: "v1.0 (April 2026)" });
+    expect(cov.find((c) => c.vendor === "openai")).toMatchObject({ start: "2026-02-01", end: "2026-02-28" });
+    expect(cov.find((c) => c.vendor === "microsoft")).toMatchObject({ hasData: true, extra: "H1 2025 to H2 2025" });
+    expect(cov.find((c) => c.vendor === "google")).toMatchObject({ hasData: true, extra: "v1.0 (April 2026)" });
+    expect(cov.find((c) => c.vendor === "meta")).toMatchObject({ hasData: false, extra: null });
   });
 });

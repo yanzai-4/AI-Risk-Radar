@@ -50,6 +50,15 @@ class ExternalTableStage:
     def run(self, ctx: PipelineContext) -> dict[str, Any]:
         """Validate every frame first, then sync each table; notify when anything was written."""
         load = self._source.load()
+        repairs = {
+            f"{i.table}.{i.rule}": f"{i.action} {i.count}"
+            for i in load.quality.issues
+            if i.action != "kept"
+        }
+        if repairs:
+            _logger.warning(
+                "external data repaired or dropped", extra=kv(stage=self.name, issues=repairs)
+            )
         for table in load.tables:
             table.spec.validate(table.frame)
         tables: dict[str, Any] = {}

@@ -347,13 +347,21 @@ class AnthropicUsageReader:
         )
         start = parse_date(rows["date_start"].iloc[0]) if len(rows) else None
         end = parse_date(rows["date_end"].iloc[0]) if len(rows) else None
+        automation = _bucket(pct, AUTOMATION_PATTERNS)
+        augmentation = _bucket(pct, AUGMENTATION_PATTERNS)
+        total = (
+            automation + augmentation
+            if automation is not None and augmentation is not None
+            else None
+        )
+        # v6 defines the buckets as shares of automation + augmentation ('none' excluded)
         out: dict[str, Any] = {
             "release": pin.version,
             "dataset": "claude_ai",
             "period_start": start,
             "period_end": end,
-            "automation_pct": _bucket(pct, AUTOMATION_PATTERNS),
-            "augmentation_pct": _bucket(pct, AUGMENTATION_PATTERNS),
+            "automation_pct": automation / total * 100 if total else None,
+            "augmentation_pct": augmentation / total * 100 if total else None,
         }
         for cluster, column in USE_CASES.items():
             value = pct.get(("use_case", cluster))

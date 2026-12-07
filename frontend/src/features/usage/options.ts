@@ -6,9 +6,10 @@ import { LABS_GRID, lastLabel, pct1, simpleTip } from "../labs/chart";
 import { vendorColor, vendorName, type Vendor } from "../labs/vendors";
 import type { ActivityView, CountryMetric, CountryRow, anthropicAutomation, googleAutomation, openaiDoing, workShareSeries } from "./data";
 
-/** Legend/series label of a vendor in the activity chart: OpenAI is US-only; Anthropic names its dataset (Claude.ai or API). */
+/** Legend/series label of a vendor in the activity chart: OpenAI and Microsoft are US-only; Anthropic names its dataset (Claude.ai or API). */
 export function activityVendorLabel(v: Vendor, dataset?: string): string {
   if (v === "openai") return t("usage.activities.openaiLabel");
+  if (v === "microsoft") return t("usage.activities.microsoftLabel");
   if (v === "anthropic" && (dataset === "claude_ai" || dataset === "1p_api"))
     return t("usage.activities.datasetLabel", { vendor: vendorName(v), dataset: t(`usage.automation.source.${dataset}`) });
   return vendorName(v);
@@ -28,8 +29,9 @@ const catAxis = (labels: string[], narrow: boolean) => ({
 /** Activity groups: grouped bars of share (%) or a dot plot of rank (1 at the left), one color per vendor. */
 export function activityOption(v: ActivityView, mode: "share" | "rank", narrow: boolean): ChartInput {
   return (k: VizTokens) => ({
-    grid: { ...LABS_GRID, top: 32 },
-    legend: { top: 0, left: 0, itemWidth: 10, itemHeight: 10, icon: "roundRect", textStyle: { color: k.muted } },
+    // Phones: one legend item per line (long scoped labels would wrap into the plot), with the grid starting below them.
+    grid: { ...LABS_GRID, top: narrow ? 12 + 20 * v.vendors.length : 32 },
+    legend: { top: 0, left: 0, orient: narrow ? "vertical" : "horizontal", itemGap: narrow ? 6 : 10, itemWidth: 10, itemHeight: 10, icon: "roundRect", textStyle: { color: k.muted } },
     tooltip: {
       trigger: "axis",
       confine: true,
@@ -55,7 +57,7 @@ export function activityOption(v: ActivityView, mode: "share" | "rank", narrow: 
   });
 }
 
-/** Anthropic automation vs. augmentation per release: 100%-scale stacked bars, the rest unclassified. Short axis labels on phones. */
+/** Anthropic automation vs. augmentation per release: 100%-scale stacked bars of classified conversations. Short axis labels on phones. */
 export function anthropicAutomationOption(rows: ReturnType<typeof anthropicAutomation>, narrow: boolean): ChartInput {
   return (k) => {
     const src = (r: (typeof rows)[number]) => t(`usage.automation.source.${r.source}`);
@@ -131,7 +133,8 @@ export function openaiDoingOption(d: ReturnType<typeof openaiDoing>): ChartInput
 function hbar(k: VizTokens, labels: string[], values: number[], color: string, fmt: (x: number) => string, narrow: boolean) {
   const max = Math.max(0, ...values);
   return {
-    grid: { ...LABS_GRID, top: 8 },
+    // Phones: a fixed right margin for the value labels (the 18% headroom is too few pixels on a ~166px plot).
+    grid: { ...LABS_GRID, top: 8, right: narrow ? 44 : LABS_GRID.right },
     tooltip: { trigger: "axis", confine: true, axisPointer: { type: "shadow" }, valueFormatter: (x: number) => fmt(x) },
     yAxis: catAxis(labels, narrow),
     xAxis: { type: "value", max: max > 0 ? max * 1.18 : 1, axisLabel: { show: false }, splitLine: { show: false } },

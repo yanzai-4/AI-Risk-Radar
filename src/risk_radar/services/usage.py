@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from dataclasses import replace
 from types import MappingProxyType
 
 from risk_radar.cache.service import CacheService
@@ -10,7 +12,7 @@ from risk_radar.core.logging import get_logger, log_duration
 from risk_radar.db.repositories.usage import UsageRepository
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
-from risk_radar.domain.external import VENDORS, ActivityUsage, UsageContext
+from risk_radar.domain.external import VENDORS, ActivityUsage, UsageContext, VendorMetric
 from risk_radar.services.search import normalize_text
 from risk_radar.services.versions import DataVersionProvider
 from risk_radar.services.work_activities import WorkActivityMatcher
@@ -28,9 +30,61 @@ VENDOR_USAGE_SOURCE_IDS = MappingProxyType(
         "microsoft": "ms_working_with_ai",
     }
 )
+#: Each vendor's usage-share metric, shown in preference to scores and rates (read-only).
+USAGE_SHARE_METRICS = MappingProxyType(
+    {"openai": "share_of_work_messages", "anthropic": "pct", "microsoft": "share_user"}
+)
+#: Datasets shown first when a vendor publishes several (Claude.ai before the 1P API).
+PREFERRED_USAGE_DATASETS = frozenset({"claude_ai"})
+#: Datasets that cover US users only (labelled "(US users)" wherever shown).
+US_ONLY_DATASETS = frozenset({"signals_iwa_us", "copilot_conversations"})
 WARN_NO_ACTIVITY = (
     "no O*NET work activity is close enough to the description; AI usage data omitted"
 )
+
+
+def latest_metrics(metrics: Iterable[VendorMetric]) -> tuple[VendorMetric, ...]:
+    """Return the newest (period_end, release) of each vendor+dataset+metric, input order kept."""
+    latest: dict[tuple[str, str, str], VendorMetric] = {}
+    for m in metrics:
+        key = (m.vendor, m.dataset, m.metric)
+        seen = latest.get(key)
+        if seen is None or (m.period_end, m.release) > (seen.period_end, seen.release):
+            latest[key] = m
+    return tuple(latest.values())
+
+
+def headline_metrics(metrics: Iterable[VendorMetric], *, per_vendor: int) -> list[VendorMetric]:
+    """Return up to `per_vendor` newest metrics per vendor in canonical vendor order.
+
+    Within a vendor its usage-share metric comes first, then preferred datasets; vendors without
+    a share metric keep their first metrics.
+    """
+    newest = latest_metrics(metrics)
+    picked: list[VendorMetric] = []
+    for vendor in VENDORS:
+        own = [m for m in newest if m.vendor == vendor]
+        own.sort(
+            key=lambda m: (
+                m.metric != USAGE_SHARE_METRICS.get(vendor),
+                m.dataset not in PREFERRED_USAGE_DATASETS,
+            )
+        )
+        picked += own[:per_vendor]
+    return picked
+
+
+def usage_source_ids(vendors: Iterable[str]) -> tuple[str, ...]:
+    """Return 'onet' plus the usage source id of each given vendor in canonical order."""
+    present = set(vendors)
+    return (
+        ONET_SOURCE_ID,
+        *(
+            VENDOR_USAGE_SOURCE_IDS[v]
+            for v in VENDORS
+            if v in present and v in VENDOR_USAGE_SOURCE_IDS
+        ),
+    )
 
 
 class UsageService:
@@ -84,22 +138,32 @@ class UsageService:
                 top = repo.top_occupations(codes, limit=self._occupation_limit)
                 found = repo.occupation_metrics([code for code, _ in top]) if top else {}
             activities = tuple(
-                ActivityUsage(match=m, metrics=tuple(metrics.get(m.iwa_code, ()))) for m in matches
+                ActivityUsage(match=m, metrics=latest_metrics(metrics.get(m.iwa_code, ())))
+                for m in matches
             )
-            occupations = tuple(found[code] for code, _ in top if code in found)
+            occupations = tuple(
+                replace(found[code], metrics=latest_metrics(found[code].metrics))
+                for code, _ in top
+                if code in found
+            )
             vendors = {x.vendor for a in activities for x in a.metrics}
             vendors |= {x.vendor for o in occupations for x in o.metrics}
-            sources = tuple(
-                VENDOR_USAGE_SOURCE_IDS[v]
-                for v in VENDORS
-                if v in vendors and v in VENDOR_USAGE_SOURCE_IDS
-            )
             out["occupations"] = len(occupations)
         return UsageContext(
             activities=activities,
             occupations=occupations,
-            source_ids=(ONET_SOURCE_ID, *sources),
+            source_ids=usage_source_ids(vendors),
         )
 
 
-__all__ = ["USAGE_NAMESPACE", "VENDOR_USAGE_SOURCE_IDS", "WARN_NO_ACTIVITY", "UsageService"]
+__all__ = [
+    "USAGE_NAMESPACE",
+    "USAGE_SHARE_METRICS",
+    "US_ONLY_DATASETS",
+    "VENDOR_USAGE_SOURCE_IDS",
+    "WARN_NO_ACTIVITY",
+    "UsageService",
+    "headline_metrics",
+    "latest_metrics",
+    "usage_source_ids",
+]

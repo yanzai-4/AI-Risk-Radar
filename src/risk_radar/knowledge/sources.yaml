@@ -66,8 +66,8 @@ sources:
     provider: Responsible AI Collaborative
     version: "2026-07-30 (commit a4ab271)"
     retrieved: 2026-12-07
-    license: CC BY-SA 4.0 (AIID data)
-    license_url: https://creativecommons.org/licenses/by-sa/4.0/
+    license: Apache License 2.0 (AIID code repository); AIID data is CC BY-SA 4.0
+    license_url: https://github.com/responsible-ai-collaborative/aiid/blob/main/LICENSE.txt
     url: https://github.com/responsible-ai-collaborative/aiid
     citation: "Responsible AI Collaborative. AI Incident Database repository, oecd_relationships_2026_07_30.json."
     attribution: "Cross-references from the AI Incident Database repository to the OECD AI Incidents and Hazards Monitor."
@@ -105,7 +105,7 @@ sources:
     license_url: https://creativecommons.org/licenses/by/4.0/
     url: https://www.damiencharlotin.com/hallucinations/
     citation: "AI Hallucination Cases Database, Damien Charlotin, damiencharlotin.com/hallucinations/."
-    attribution: "Court decisions from the AI Hallucination Cases Database (Damien Charlotin), licensed CC BY 4.0."
+    attribution: "Court decisions from the AI Hallucination Cases Database (Damien Charlotin), licensed CC BY 4.0; counted by month by AI Risk Radar."
     used_for: [court-decision trend on the Trends page]
   - id: fmti
     category: benchmarks
@@ -117,7 +117,7 @@ sources:
     license_url: https://creativecommons.org/licenses/by/4.0/
     url: https://crfm.stanford.edu/fmti/
     citation: "Bommasani, R., et al. (2023). The Foundation Model Transparency Index. arXiv:2310.12941. Stanford CRFM (2025). The 2025 Foundation Model Transparency Index. arXiv:2512.10169."
-    attribution: "Transparency scores from the Stanford Foundation Model Transparency Index (CRFM), licensed CC BY 4.0."
+    attribution: "Transparency scores from the Stanford Foundation Model Transparency Index (CRFM), licensed CC BY 4.0; adapted by AI Risk Radar."
     used_for: [company ratings]
   - id: fli_index
     category: benchmarks
@@ -140,7 +140,7 @@ sources:
     license_url: https://creativecommons.org/licenses/by/4.0/
     url: https://epoch.ai/data/ai-models
     citation: "Epoch AI, 'Data on AI models'. Published online at epoch.ai. Retrieved from 'https://epoch.ai/data/ai-models' [online resource]."
-    attribution: "Model statistics from Epoch AI, 'Data on AI models', licensed CC BY 4.0."
+    attribution: "Model statistics from Epoch AI, 'Data on AI models', licensed CC BY 4.0; aggregated per company by AI Risk Radar."
     used_for: [company model statistics]
   - id: mitre_atlas
     category: security
@@ -172,11 +172,12 @@ sources:
     provider: Anthropic
     version: releases 2026-01-15 (v4), 2026-03-24 (v5), 2026-06-26 (v6)
     retrieved: 2026-12-07
-    license: CC BY (per the release data documentation)
+    license: CC BY (per the release data documentation; the dataset card states MIT)
+    license_url: https://huggingface.co/datasets/Anthropic/EconomicIndex/blob/4e5f69fab13a9c3f7d0dcc31a6f893a9818738f6/release_2026_06_26/data_documentation.md
     url: https://huggingface.co/datasets/Anthropic/EconomicIndex
     citation: "Massenkoff, M., Lyubich, E., Sacher, S., Hitzig, Z., Zhang, S., Heller, R., & McCrory, P. (2026). Anthropic Economic Index report: Cadences. Handa, K., Tamkin, A., McCain, M., Huang, S., Durmus, E., et al. (2025). Which Economic Tasks are Performed with AI? Evidence from Millions of Claude Conversations. arXiv:2503.04761."
     bibtex: "@online{anthropic2026aeiv6, author = {Maxim Massenkoff and Eva Lyubich and Szymon Sacher and Zoe Hitzig and Shaoyi Zhang and Ryan Heller and Peter McCrory}, title = {Anthropic Economic Index report: Cadences}, date = {2026-06-26}, year = {2026}, url = {https://www.anthropic.com/research/economic-index-june-2026-report}}"
-    attribution: "Claude usage data from the Anthropic Economic Index, licensed CC BY."
+    attribution: "Claude usage data from the Anthropic Economic Index, licensed CC BY; adapted by AI Risk Radar."
     used_for: [AI usage by work activity, automation share]
   - id: openai_signals
     category: usage
@@ -189,7 +190,7 @@ sources:
     url: https://openai.com/signals/data-download/
     citation: "Chatterji, A., Cunningham, T., Deming, D. J., Hitzig, Z., Johnston, D., Richmond, A. M., Ong, C., Shan, C. Y., & Wadman, K. (2026). OpenAI Signals v3.0. Chatterji, A., Cunningham, T., Deming, D., Hitzig, Z., Ong, C., Shan, C. Y., & Wadman, K. (2025). How People Use ChatGPT. NBER Working Paper 34255."
     bibtex: "@online{openaiecon2026signalsdata, author = {Aaron Chatterji and Thomas Cunningham and David J. Deming and Zoe Hitzig and Drew Johnston and Alex Martin Richmond and Christopher Ong and Carl Yan Shan and Kevin Wadman}, title = {{OpenAI} Signals v3.0}, year = {2026}, organization = {OpenAI}, url = {https://openai.com/signals/data-download/}, urldate = {2026-10-26}, note = {Data download and methodology}}"
-    attribution: "ChatGPT usage data from OpenAI Signals v3.0, licensed CC BY 4.0."
+    attribution: "ChatGPT usage data from OpenAI Signals v3.0, licensed CC BY 4.0; adapted by AI Risk Radar."
     used_for: [AI usage by work activity, topics, work share, country ranks]
   - id: openai_jobs
     category: usage
@@ -201,7 +202,7 @@ sources:
     license_url: https://creativecommons.org/licenses/by/4.0/
     url: https://openai.com/signals/data-download/
     citation: "Richmond, A. M. (2026). The AI jobs transition framework: Mapping AI's near-term impact on jobs. OpenAI."
-    attribution: "Occupation archetypes from OpenAI's AI Jobs Transition Framework, licensed CC BY 4.0."
+    attribution: "Occupation archetypes from OpenAI's AI Jobs Transition Framework, licensed CC BY 4.0; adapted by AI Risk Radar."
     used_for: [occupation archetypes]
   - id: google_atlas
     category: usage
@@ -213,19 +214,19 @@ sources:
     license_url: https://creativecommons.org/licenses/by/4.0/
     url: https://ai.google/economy/atlas/
     citation: "Iscenko, Z., Strand, S., Chen, Y., et al. (2026). Google's AI & Economy ATLAS v1.0: Mapping Gemini Usage in the Economy. Google Research Technical Report. arXiv:2608.00038."
-    attribution: "Gemini usage data from Google's AI & Economy ATLAS v1.0, licensed CC BY 4.0."
+    attribution: "Gemini usage data from Google's AI & Economy ATLAS v1.0, licensed CC BY 4.0; adapted by AI Risk Radar."
     used_for: [AI usage by occupation, automation share, countries]
   - id: ms_working_with_ai
     category: usage
     name: Working with AI results
     provider: Microsoft Research
-    version: v1.1 (Bing Copilot, January to September 2024)
+    version: v1.1 (US Bing Copilot users, January to September 2024)
     retrieved: 2026-12-07
     license: CC BY 4.0
     license_url: https://creativecommons.org/licenses/by/4.0/
     url: https://github.com/microsoft/working-with-ai
     citation: "Tomlinson, K., Jaffe, S., Wang, W., Counts, S., & Suri, S. (2026). Working with AI: Measuring the Applicability of Generative AI to Occupations. Advances in Neural Information Processing Systems 39. arXiv:2507.07935."
-    attribution: "Copilot usage metrics from Microsoft Research's Working with AI results, licensed CC BY 4.0."
+    attribution: "Copilot usage metrics (US Bing Copilot users) from Microsoft Research's Working with AI results, licensed CC BY 4.0; adapted by AI Risk Radar."
     used_for: [AI usage by work activity, occupation applicability]
   - id: ms_ai_diffusion
     category: usage

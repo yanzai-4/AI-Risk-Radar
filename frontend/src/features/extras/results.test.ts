@@ -68,6 +68,6 @@ describe("metrics", () => {
 
   it("keeps the API when it is Anthropic's only dataset, and groups vendors in vendor order", () => {
     const g = metricsByVendor([metric({ vendor: "microsoft", dataset: "copilot_conversations" }), metric({ vendor: "anthropic", dataset: "1p_api" })]);
-    expect(g.map((x) => [x.vendor, x.label])).toEqual([["anthropic", "API"], ["microsoft", "Copilot conversations"]]);
+    expect(g.map((x) => [x.vendor, x.label])).toEqual([["anthropic", "API"], ["microsoft", "US Bing Copilot users"]]);
   });
 });

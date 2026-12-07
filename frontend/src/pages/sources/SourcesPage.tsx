@@ -37,6 +37,8 @@ function SourceCard({ s }: { s: SourceEntry }) {
         </dd>
         <dt className="ts-label">{t("sources.cite")}</dt>
         <dd className="ts-body-sm sources-cite">{s.citation}</dd>
+        <dt className="ts-label">{t("sources.attribution")}</dt>
+        <dd className="ts-body-sm">{s.attribution}</dd>
       </dl>
       <div className="sources-actions">
         <ExternalLink href={s.url}>{t("sources.open")}</ExternalLink>
@@ -61,6 +63,7 @@ export default function SourcesPage() {
 
   return (
     <Page title={t("sources.title")} lead={q.data ? `${t("sources.lead")} ${t("sources.count", { n: num(entries.length) })}` : t("sources.lead")}>
+      <p className="ts-body-sm sources-modified">{t("labs.modified")}</p>
       {q.isError ? (
         <InlineError onRetry={() => void q.refetch()} />
       ) : q.isPending ? (

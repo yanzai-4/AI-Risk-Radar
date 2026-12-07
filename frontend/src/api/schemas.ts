@@ -15,20 +15,8 @@ export const RankedRiskSchema = G.RankedRiskSchema.extend({ level: RiskLevelSche
 /** Why AI was skipped for this response (`ai_limit`: usage limit reached); absent on stored results. */
 export const NoticeSchema = z.string().nullable().optional();
 
-/** Similar incident with the optional v0.3.0 MIT Tracker `severity` (1-5). */
-export const SimilarIncidentSchema = G.SimilarIncidentSchema.extend({ severity: z.number().int().nullable().optional() });
-
-/** Assessment result using the extended ranked risk, the optional `notice` and the optional v0.3.0 external context. */
-export const AssessmentResultSchema = G.AssessmentResultSchema.extend({
-  ranked_risks: z.array(RankedRiskSchema),
-  notice: NoticeSchema,
-  similar_incidents: z.array(SimilarIncidentSchema),
-  causal_mix: G.CausalMixSchema.nullable().optional(),
-  usage_context: G.UsageContextSchema.nullable().optional(),
-  atlas_techniques: z.array(G.AtlasTechniqueRefSchema).optional(),
-  vendor_disclosures: z.array(G.DisclosureHitSchema).optional(),
-  external_attribution: z.array(z.string()).optional(),
-});
+/** Assessment result using the extended ranked risk and the optional `notice`. */
+export const AssessmentResultSchema = G.AssessmentResultSchema.extend({ ranked_risks: z.array(RankedRiskSchema), notice: NoticeSchema });
 export type AssessmentResult = z.infer<typeof AssessmentResultSchema>;
 
 /** Incident list page with the optional v0.2.0 `total`. */

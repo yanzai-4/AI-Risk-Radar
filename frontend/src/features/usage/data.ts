@@ -135,6 +135,8 @@ export interface CountryRow {
   google: number | null;
   openai: number | null;
   openaiQuarter: string | null;
+  /** Sort key for the OpenAI rank: latest-quarter ranks first, older quarters after them, missing last. */
+  openaiSort: number;
   languages: string;
 }
 
@@ -144,6 +146,7 @@ export type CountryMetric = "ms" | "anthropic" | "google";
 /** Flatten countries; Microsoft uses the latest period listed in `ms_periods` that the country has. */
 export function countryRows(g: UsageGeographyFile["data"]): { rows: CountryRow[]; msPeriod: string | null } {
   const periods = [...g.ms_periods].reverse();
+  const latestQuarter = g.countries.reduce((q, c) => (c.openai_rank && c.openai_rank.quarter > q ? c.openai_rank.quarter : q), "");
   const rows = g.countries
     .map((c) => {
       const period = c.ms_diffusion ? periods.find((p) => c.ms_diffusion?.[p] != null) : undefined;
@@ -155,6 +158,7 @@ export function countryRows(g: UsageGeographyFile["data"]): { rows: CountryRow[]
         google: c.google?.work_share_pct ?? null,
         openai: c.openai_rank?.rank ?? null,
         openaiQuarter: c.openai_rank ? `Q${Math.floor((Number(c.openai_rank.quarter.slice(5, 7)) - 1) / 3) + 1} ${c.openai_rank.quarter.slice(0, 4)}` : null,
+        openaiSort: !c.openai_rank ? Number.MAX_SAFE_INTEGER : c.openai_rank.quarter === latestQuarter ? c.openai_rank.rank : 1e6 + c.openai_rank.rank,
         languages: (c.google?.top_languages ?? []).map(([name]) => name).join(", "),
       };
     })
@@ -214,25 +218,31 @@ export function occupationRows(o: UsageOccupationsFile["data"]) {
 /** Shading intensity 0..1 of `value` within its column (0 when missing or the column is empty). */
 export const shade = (value: number | null, max: number): number => (value == null || max <= 0 ? 0 : value / max);
 
-/** Earliest start and latest end of each vendor's dated periods (null when none), and whether it has any usage data. */
+/** Each vendor's dated period span (null when none), an extra undated coverage note, and whether it has any usage data. */
 export interface VendorCoverage {
   vendor: Vendor;
   start: string | null;
   end: string | null;
+  /** Coverage the ISO span cannot express: Microsoft diffusion periods, Google's registry version. */
+  extra: string | null;
   hasData: boolean;
 }
 
-/** Coverage per vendor: dated periods from activity, work-share and automation; undated Google data from geography and occupations. */
+/** Last day of a "YYYY-MM" month as an ISO date. */
+const monthEnd = (month: string): string => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+
+/** Coverage per vendor: dated periods from activity, work-share and automation; Microsoft diffusion periods; Google's registry version. */
 export function vendorCoverage(
   a: Activities | undefined,
   w: UsageWorkShareFile["data"] | undefined,
   auto: UsageAutomationFile["data"] | undefined,
   geo?: UsageGeographyFile["data"],
   occ?: UsageOccupationsFile["data"],
+  versions?: Readonly<Record<string, string | null | undefined>>,
 ): VendorCoverage[] {
   const spans: { vendor: Vendor; start: string; end: string }[] = [
     ...(a?.series ?? []).map((s) => ({ vendor: s.vendor, start: s.period_start, end: s.period_end })),
-    ...(w?.openai ?? []).map((r) => ({ vendor: "openai" as const, start: `${r.month}-01`, end: `${r.month}-28` })),
+    ...(w?.openai ?? []).map((r) => ({ vendor: "openai" as const, start: `${r.month}-01`, end: monthEnd(r.month) })),
     ...(w?.anthropic ?? []).map((r) => ({ vendor: "anthropic" as const, start: r.period_start, end: r.period_end })),
     ...(auto?.anthropic ?? []).map((r) => ({ vendor: "anthropic" as const, start: r.period_start, end: r.period_end })),
   ];
@@ -241,9 +251,16 @@ export function vendorCoverage(
     !!geo?.countries.some((c) => c.google) ||
     !!occ?.google_broad_top.length ||
     !!occ?.soc_major.some((m) => m.google_non_negligible_pct != null);
+  const msPeriods = geo?.countries.some((c) => c.ms_diffusion) ? geo.ms_periods : [];
+  const extras: Partial<Record<Vendor, string | null>> = {
+    microsoft: msPeriods.length ? (msPeriods.length > 1 ? `${msPeriods[0]} to ${msPeriods.at(-1)}` : msPeriods[0]) : null,
+    google: google ? (versions?.google_atlas ?? null) : null,
+  };
   return VENDORS.map((vendor) => {
     const mine = spans.filter((s) => s.vendor === vendor);
-    if (!mine.length) return { vendor, start: null, end: null, hasData: vendor === "google" && google };
-    return { vendor, start: mine.map((s) => s.start).sort()[0], end: mine.map((s) => s.end).sort().at(-1) ?? null, hasData: true };
+    const extra = extras[vendor] ?? null;
+    const undated = (vendor === "google" && google) || extra != null;
+    if (!mine.length) return { vendor, start: null, end: null, extra, hasData: undated };
+    return { vendor, start: mine.map((s) => s.start).sort()[0], end: mine.map((s) => s.end).sort().at(-1) ?? null, extra, hasData: true };
   });
 }

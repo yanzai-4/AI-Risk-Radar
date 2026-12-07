@@ -4,7 +4,7 @@ import type { IncidentDetail } from "../../api/schemas";
 import { ExternalLink, Tooltip } from "../../components";
 import { t } from "../../i18n";
 import { SourceNote } from "../labs/SourceNote";
-import { causalLabel, causalRows, csetRows, gmfFailures, oecdLink } from "./incident";
+import { causalLabel, causalRows, csetRows, gmfFailures, mitSeverity, oecdLink } from "./incident";
 import "./extras.css";
 
 /** Neutral severity badge (1-5) with a note that an LLM assigned it. */
@@ -25,7 +25,7 @@ export function IncidentExtras({ d }: { d: IncidentDetail }) {
   const causal = causalRows(d.causal);
   const gmf = gmfFailures(d.gmf);
   const cset = csetRows(d.cset);
-  if (!oecd && !causal.length && !gmf && !cset.length) return null;
+  if (!oecd && !causal.length && !gmf && !cset.length) return mitSeverity(d.ratings) != null ? <SourceNote ids={d.source_ids ?? []} /> : null;
   return (
     <section className="explore-stack-sm extras-incident panel panel-pad" aria-labelledby="extras-more-h">
       <h2 id="extras-more-h" className="ts-subheading">{t("extras.more")}</h2>

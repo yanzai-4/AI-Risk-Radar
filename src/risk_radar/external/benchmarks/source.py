@@ -24,7 +24,7 @@ from risk_radar.knowledge.curated import CuratedData
 
 _logger = get_logger(__name__)
 
-CLEANING_VERSION = "1"
+CLEANING_VERSION = "2"
 FMTI_FILES: tuple[str, ...] = (
     "fmti_2023_10",
     "fmti_2024_05",

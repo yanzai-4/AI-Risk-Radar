@@ -29,7 +29,7 @@ from risk_radar.knowledge.curated import CuratedData
 _logger = get_logger(__name__)
 
 #: Bump to force `load_usage` to re-read unchanged inputs after a cleaning-rule change.
-CLEANING_VERSION = "1"
+CLEANING_VERSION = "2"
 
 
 def default_usage_readers(

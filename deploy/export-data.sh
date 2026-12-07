@@ -54,9 +54,12 @@ log "qdrant snapshots"
 collections="$(curl -fsS "$QDRANT/collections" |
   py -c 'import json,sys; print("\n".join(c["name"] for c in json.load(sys.stdin)["result"]["collections"]))' | tr -d '\r')"
 exported=0
+declare -A matched=()
 while IFS= read -r name; do
   keep=0
-  for prefix in "${PREFIXES[@]}"; do [[ "$name" == "$prefix"* ]] && keep=1; done
+  for prefix in "${PREFIXES[@]}"; do
+    if [[ "$name" == "$prefix"* ]]; then keep=1; matched[$prefix]=1; fi
+  done
   ((keep)) || continue
   snap="$(curl -fsS -X POST "$QDRANT/collections/$name/snapshots?wait=true" |
     py -c 'import json,sys; print(json.load(sys.stdin)["result"]["name"])' | tr -d '\r')"
@@ -66,6 +69,9 @@ while IFS= read -r name; do
   exported=$((exported + 1))
 done <<<"$collections"
 ((exported > 0)) || die "no application collections found in Qdrant"
+for prefix in "${PREFIXES[@]}"; do
+  [[ -n "${matched[$prefix]:-}" ]] || die "no Qdrant collection with prefix $prefix (run the ingestion pipeline first)"
+done
 
 log "neo4j dump (stopping neo4j briefly)"
 docker compose stop neo4j >/dev/null

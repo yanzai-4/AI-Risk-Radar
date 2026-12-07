@@ -109,8 +109,8 @@ def test_sections_render_with_attribution() -> None:
     atlas_at = md.index("## MITRE ATLAS techniques")
     assert usage_at < vendor_at < atlas_at < md.index("## Versions")
     assert "| Program computer systems. | Working with Computers | 0.810 |" in md
-    assert "anthropic claude_ai pct: 2.5% (2026-06-26)" in md
-    assert "microsoft copilot_conversations share_user: 1.2% (v1.1)" in md
+    assert "anthropic claude_ai pct: 2.5% (Apr 2026)" in md
+    assert "microsoft copilot_conversations (US users) share_user: 1.2% (Jan 2024-Sep 2024)" in md
     assert "Computer and Mathematical Occupations (15-0000)" in md
     assert "Scam centre \\| phishing scripts" in md
     assert "[Disrupting malicious uses of AI: June 2026](https://openai.com/report)" in md
@@ -136,3 +136,42 @@ def test_sections_absent_without_data() -> None:
     assert "## AI usage" not in md
     assert "## Vendor-disclosed" not in md
     assert "## MITRE ATLAS" not in md
+
+
+def _m(vendor: str, dataset: str, metric: str, month: int, value: float, unit: str = "pct"):
+    """Return one 2026 monthly metric."""
+    return VendorMetric(
+        vendor,
+        dataset,
+        "2026-06-26",
+        date(2026, month, 1),
+        date(2026, month, 28),
+        metric,
+        value,
+        unit,
+    )
+
+
+def test_usage_section_shows_latest_share_metric_per_vendor() -> None:
+    """Each vendor's newest share metric is shown, by month; only shown vendors credited."""
+    api = [_m("anthropic", "1p_api", "ai_autonomy_mean", m, 3.0 + m, "score") for m in (4, 5)]
+    claude = [_m("anthropic", "claude_ai", "pct", m, float(m), "pct") for m in (4, 5)]
+    microsoft = [_m("microsoft", "copilot_conversations", "share_user", 5, 0.02, "share")]
+    metrics = (*api, *claude, *microsoft)
+    usage = UsageContext(
+        activities=(
+            ActivityUsage(WorkActivityMatch("4.A", "Program.", "4", "Computers", 0.8), metrics),
+        ),
+        occupations=(OccupationUsage("15-0000", "Computer Occupations", metrics),),
+        source_ids=("onet", "anthropic_aei", "openai_signals", "ms_working_with_ai"),
+    )
+    catalog = SourceCatalog()
+    md = ReportExporter(catalog).to_markdown(_result(usage_context=usage))
+    assert "anthropic claude_ai pct: 5.0% (May 2026)" in md
+    assert "microsoft copilot_conversations (US users) share_user: 2.0% (May 2026)" in md
+    assert "Apr 2026" not in md
+    assert "ai_autonomy_mean" not in md
+    occupation = next(line for line in md.splitlines() if "(15-0000)" in line)
+    assert occupation.count(";") == 1
+    assert catalog.get("openai_signals").attribution not in md
+    assert catalog.get("ms_working_with_ai").attribution in md

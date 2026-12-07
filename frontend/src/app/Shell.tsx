@@ -175,6 +175,7 @@ function Footer() {
       <div className="rr-footer-in">
         <span>{t("footer.data")}</span>
         <Link to="/sources">{t("footer.sources")}</Link>
+        <span>{t("labs.modified")}</span>
       </div>
     </footer>
   );

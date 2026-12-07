@@ -35,6 +35,7 @@ export const AnalyticsOutSchema = z.looseObject({
   "total": z.number().int(),
   "partial_period_end": z.string().nullable().optional(),
   "source_ids": z.array(z.string()).optional(),
+  "attribution": z.array(z.string()).optional(),
 });
 
 /** Whether an answer was produced by the LLM or by the offline fallback. */
@@ -470,6 +471,7 @@ export const IncidentDetailOutSchema = z.looseObject({
   "gmf": GmfLabelsOutSchema.nullable().optional(),
   "cset": CsetLabelsOutSchema.nullable().optional(),
   "source_ids": z.array(z.string()).optional(),
+  "attribution": z.array(z.string()).optional(),
 });
 
 /** 2D incident map: rows `[id, x, y, domain, year, title]`, x/y in 0..1, domain 0..7. */
@@ -619,6 +621,7 @@ export const SimilarIncidentOutSchema = z.looseObject({
 export const SimilarSearchOutSchema = z.looseObject({
   "items": z.array(SimilarIncidentOutSchema),
   "source_ids": z.array(z.string()).optional(),
+  "attribution": z.array(z.string()).optional(),
 });
 
 export const SimilarSearchRequestSchema = z.looseObject({

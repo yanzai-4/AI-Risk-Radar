@@ -62,18 +62,20 @@ def test_occupation_rows(reader: AnthropicUsageReader, usage_paths: dict[str, Pa
 def test_headline_from_raw_releases(
     reader: AnthropicUsageReader, usage_paths: dict[str, Path]
 ) -> None:
-    """v5 buckets are summed from patterns; v4 lacks 'validation'; v6 reads GLOBAL overall rows."""
+    """Raw buckets use v6's definition (shares of automation + augmentation, 'none' excluded)."""
     head = reader.display_frames(usage_paths)["headline"]
     raw = head[head["release"] != "2026-06-26"].set_index("release")
     v5, v4 = raw.loc["2026-03-24"], raw.loc["2026-01-15"]
-    assert v5["automation_pct"] == pytest.approx(32.636199999999995 + 11.5207)
-    assert v5["augmentation_pct"] == pytest.approx(22.3525 + 25.585 + 4.8566)
+    auto, aug = 32.636199999999995 + 11.5207, 22.3525 + 25.585 + 4.8566
+    assert v5["automation_pct"] == pytest.approx(auto / (auto + aug) * 100)
+    assert v5["augmentation_pct"] == pytest.approx(aug / (auto + aug) * 100)
     assert (v5["work_pct"], v5["personal_pct"], v5["coursework_pct"]) == pytest.approx(
         (45.2343, 42.2911, 12.4448)
     )
     assert v5["period_start"] == date(2026, 2, 5)
     assert v5["period_end"] == date(2026, 2, 12)
-    assert v4["automation_pct"] == pytest.approx(31.726665833229156 + 13.628703587948493)
+    # v4 lacks 'validation': the denominator is unknown, so both buckets are unknown
+    assert pd.isna(v4["automation_pct"])
     assert pd.isna(v4["augmentation_pct"])
     v6 = {
         (r.dataset, r.period_start): r

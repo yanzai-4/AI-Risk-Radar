@@ -435,7 +435,7 @@ export const useDeleteChatSession = () =>
 export const useLabsSources = () =>
   useQuery({ queryKey: qk.labsSources(), queryFn: ({ signal }) => fetchLabsFile("sources", { signal }), staleTime: Infinity });
 
-/** One static labs file, fetched with ?v=<registry_sha256> once sources.json is known. */
+/** One static labs file, fetched with ?v=<registry_sha256> once sources.json is known (served `no-cache`). */
 export function useLabsFile<N extends Exclude<LabsFileName, "sources">>(name: N) {
   const sources = useLabsSources();
   const version = sources.data?.registry_sha256;

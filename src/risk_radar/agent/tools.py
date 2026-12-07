@@ -14,7 +14,7 @@ from risk_radar.core.errors import InputValidationError, NotFoundError
 from risk_radar.core.logging import get_logger, kv
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
-from risk_radar.domain.external import VENDORS, OrgRating, VendorMetric
+from risk_radar.domain.external import OrgRating, VendorMetric
 from risk_radar.domain.models import IncidentSummary, SearchFilters
 from risk_radar.graph.base import GraphStore
 from risk_radar.knowledge.sources import SourceCatalog
@@ -27,7 +27,7 @@ from risk_radar.services.incidents import IncidentService
 from risk_radar.services.mitigations import MitigationService
 from risk_radar.services.organizations import OrganizationService
 from risk_radar.services.search import SimilarIncidentSearch
-from risk_radar.services.usage import VENDOR_USAGE_SOURCE_IDS, UsageService
+from risk_radar.services.usage import UsageService, headline_metrics, usage_source_ids
 
 _logger = get_logger(__name__)
 
@@ -397,40 +397,14 @@ class MitigationSearchTool(Tool):
 METRICS_PER_VENDOR = 1
 #: Best-matching work activities kept in tool data (prompt budget).
 MAX_USAGE_ACTIVITIES = 4
-#: Datasets shown first when a vendor publishes several (e.g. Claude.ai before the 1P API).
-PREFERRED_USAGE_DATASETS = frozenset({"claude_ai"})
 #: Characters of a disclosure summary kept in tool data.
 DISCLOSURE_SUMMARY_CHARS = 200
 #: Headline metric of each rating source shown in chat (other metrics stay on the API).
 HEADLINE_RATING_METRICS = MappingProxyType({"fmti": "total", "fli_index": "overall_grade"})
-#: Each vendor's usage-share metric, shown in chat in preference to scores and rates.
-USAGE_SHARE_METRICS = MappingProxyType(
-    {"openai": "share_of_work_messages", "anthropic": "pct", "microsoft": "share_user"}
-)
 
 
-def _latest_metrics(metrics: Sequence[VendorMetric]) -> list[dict[str, Any]]:
-    """Return the newest release per vendor+dataset+metric, METRICS_PER_VENDOR per vendor.
-
-    Vendors come in canonical order; within a vendor its usage-share metric comes first (then
-    preferred datasets), else the first metric is kept. The unit stays with the value.
-    """
-    latest: dict[tuple[str, str, str], VendorMetric] = {}
-    for m in metrics:
-        key = (m.vendor, m.dataset, m.metric)
-        seen = latest.get(key)
-        if seen is None or (m.period_end, m.release) > (seen.period_end, seen.release):
-            latest[key] = m
-    picked: list[VendorMetric] = []
-    for vendor in VENDORS:
-        own = [m for m in latest.values() if m.vendor == vendor]
-        own.sort(
-            key=lambda m: (
-                m.metric != USAGE_SHARE_METRICS.get(vendor),
-                m.dataset not in PREFERRED_USAGE_DATASETS,
-            )
-        )
-        picked += own[:METRICS_PER_VENDOR]
+def _metrics_data(metrics: Sequence[VendorMetric]) -> list[dict[str, Any]]:
+    """Return the headline metrics (METRICS_PER_VENDOR per vendor) as compact tool data."""
     return [
         {
             "vendor": m.vendor,
@@ -439,7 +413,7 @@ def _latest_metrics(metrics: Sequence[VendorMetric]) -> list[dict[str, Any]]:
             "value": float(f"{m.value:.3g}"),
             "unit": m.unit,
         }
-        for m in picked
+        for m in headline_metrics(metrics, per_vendor=METRICS_PER_VENDOR)
     ]
 
 
@@ -467,13 +441,11 @@ class AiUsageTool(Tool):
                 "title": a.match.title,
                 "work_area": a.match.gwa_title,
                 "score": a.match.score,
-                "metrics": _latest_metrics(a.metrics),
+                "metrics": _metrics_data(a.metrics),
             }
             for a in found.activities[:MAX_USAGE_ACTIVITIES]
         ]
-        shown = {VENDOR_USAGE_SOURCE_IDS.get(m["vendor"]) for a in activities for m in a["metrics"]}
-        vendor_ids = set(VENDOR_USAGE_SOURCE_IDS.values())
-        source_ids = [s for s in found.source_ids if s not in vendor_ids or s in shown]
+        source_ids = usage_source_ids(m["vendor"] for a in activities for m in a["metrics"])
         data: dict[str, Any] = {
             "activities": activities,
             "occupations": [{"soc_code": o.soc_code, "title": o.title} for o in found.occupations],

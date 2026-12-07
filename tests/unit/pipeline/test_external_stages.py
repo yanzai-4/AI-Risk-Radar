@@ -58,17 +58,21 @@ class FakeTableSource:
     names: list[str] = field(default_factory=lambda: ["Alpha", "Beta"])
     sha: str = "a" * 64
     cleaning_version: str = "1"
+    dropped: int = 0
 
     def inputs(self) -> Mapping[str, str]:
         """Return the single input hash."""
         return {"demo": self.sha}
 
     def load(self) -> ExternalLoad:
-        """Return one table frame."""
+        """Return one table frame (plus a dropped-rows issue when `dropped` > 0)."""
+        quality = DataQualityReport()
+        quality.add("ai_models", "demo_drop", self.dropped, "dropped")
+        quality.add("ai_models", "demo_keep", 3, "kept")
         return ExternalLoad(
             snapshot_id="demo-1",
             tables=(TableFrame(AiModel, AI_MODELS, _models(self.names)),),
-            quality=DataQualityReport(),
+            quality=quality,
             inputs=self.inputs(),
         )
 
@@ -192,3 +196,17 @@ def test_invalid_frame_fails_the_stage(harness: Harness) -> None:
         harness.run()
     with harness.db.session() as s:
         assert s.execute(select(AiModel)).first() is None
+
+
+def test_dropped_rows_are_logged_as_warning(
+    harness: Harness, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Dropped or repaired rows give one WARNING; rows only flagged as kept do not."""
+    with caplog.at_level("WARNING", logger="risk_radar.pipeline.external_stages"):
+        harness.run()
+    assert not [r for r in caplog.records if r.levelname == "WARNING"]
+    harness.source.dropped, harness.source.sha = 2, "b" * 64
+    with caplog.at_level("WARNING", logger="risk_radar.pipeline.external_stages"):
+        harness.run()
+    warnings = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert [r.getMessage() for r in warnings] == ["external data repaired or dropped"]

@@ -443,6 +443,7 @@ flowchart LR
 - 架构（用户选定方案 C）：凡是要和事故、评估、检索、聊天、公司实体关联的数据走后端（MySQL + Qdrant）；只用来展示的汇总数据在构建时生成静态 JSON，随前端发布。两条路径共用 `external/` 的 reader；署名只有一份登记表 `knowledge/sources.yaml`。
 - 风险评分不变：厂商披露和外部数据都不参与评分，也不进 LLM 摘要。
 - 交付：在分支 `m8-vendor-data` 上逐步提交和推送，全部验收后合并 `main`，一次上线；线上数据由本地导出后导入 apps-1。
+- 实际交付（分支 v0.2.4–v0.2.26，详见 `PROGRESS.md` 版本日志和 Ruling）：新增 11 张表（事故交叉链接 1,166、事故严重度 1,832、O*NET 活动 2,460 和职业-活动 13,538、厂商使用指标 5,390 + 职业指标 519、公司评级 388、模型 1,103、ATLAS 337 个对象 / 1,302 条关系、厂商披露 285），3 组新向量集合（O*NET、ATLAS 248、披露 285），8 个静态 labs JSON；7 个新接口（`/sources`、`/disclosures`、`/disclosures/stats`、`/atlas/techniques`、`/organizations/{slug}/benchmarks`、`/usage/match`、`/analytics/causal`）和 4 个聊天工具；3 个新页面（`/labs/usage`、`/labs/disclosures`、`/sources`），结果页、事故页、公司页、趋势页、模型页补充了对应区块。整理数据 285 条披露、113 份安全评测文档，抽查报告见 `design/m8-curation-report.md`。回归：银行客服示例 M8 前后 `ranked_risks` 完全一致。
 
 ## 7. 协作约定（摘要，细节见 `CLAUDE.md`）
 - 每个类、每个函数都要有一句英文 docstring。每个包都要有英文的 `README.md`，写明用途、主要类和 `Last updated: vX.Y.Z`。改了代码就要同步更新这些说明。

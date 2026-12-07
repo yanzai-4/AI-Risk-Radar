@@ -53,7 +53,8 @@ M8 external-data endpoints (all under `/api/v1`; attribution lines always come f
 | `GET /atlas/techniques?query=&limit=` | `query` 1..`max_text_chars` required, `limit` 1..`min(max_k, 20)` | `mitre_atlas` |
 | `GET /organizations/{slug}/benchmarks` | unknown slug 404; no data -> empty `ratings`, `models: null` | the result's `source_ids` |
 
-`AssessmentResult` (POST / GET `/assessments`) also carries `causal_mix`, `usage_context`, `atlas_techniques`,
+`GET /incidents/{id}`, `POST /search/similar` and `GET /analytics/causal` return `attribution` lines next to their
+`source_ids`. `AssessmentResult` (POST / GET `/assessments`) also carries `causal_mix`, `usage_context`, `atlas_techniques`,
 `vendor_disclosures` and `external_attribution` (defaults null / `[]`), and `similar_incidents[].severity`.
 - Builds a container from `get_settings()` when none is given (and closes it in the lifespan); title
   "AI Risk Radar API", version `risk_radar.__version__`. Routes under `/api/v1`, all sync endpoints.
@@ -107,4 +108,4 @@ M8 external-data endpoints (all under `/api/v1`; attribution lines always come f
 [--reload]` (uvicorn with the `create_app` factory), `doctor` (same checks as `/ready`). Exit codes: 0 success,
 1 domain error (message on stderr, details logged), 2 usage error. The container is always closed.
 
-Last updated: v0.2.18
+Last updated: v0.2.27

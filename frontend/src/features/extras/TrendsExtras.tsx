@@ -7,18 +7,18 @@ import { date, num } from "../../lib/risk";
 import { useErrorToast } from "../explore/hooks";
 import { SourceNote } from "../labs/SourceNote";
 import { ChartCard } from "../trends/ChartCard";
-import { trendRows } from "../trends/data";
+import { partialYear, trendRows } from "../trends/data";
 import { causalLabel } from "./incident";
-import { causalMatrix, causalOption, legalOption, legalVsAiid } from "./trends";
+import { causalMatrix, causalOption, leadingLabel, legalOption, legalVsAiid } from "./trends";
 import "../labs/labs.css";
 
 /** Causal labels per year with a dimension switch. */
 export function CausalTrendCard({ from, to }: { from: number; to: number }) {
   const [dim, setDim] = useState<CausalDimension>("entity");
   const q = useCausalTrend(dim, "year");
+  const partial = partialYear(q.data?.partial_period_end);
   const m = useMemo(() => causalMatrix(q.data?.rows, dim, { from, to }), [q.data, dim, from, to]);
-  const lastCol = m.periods.length - 1;
-  const top = lastCol >= 0 ? m.values.reduce((best, _v, i) => (m.counts[i][lastCol] > m.counts[best][lastCol] ? i : best), 0) : -1;
+  const lead = useMemo(() => leadingLabel(m, partial), [m, partial]);
   return (
     <ChartCard
       wide
@@ -35,9 +35,9 @@ export function CausalTrendCard({ from, to }: { from: number; to: number }) {
           ]}
         />
       }
-      option={m.periods.length ? causalOption(m) : null}
+      option={m.periods.length ? causalOption(m, partial) : null}
       label={t("extras.trends.causal")}
-      summary={top >= 0 ? t("extras.trends.causal.summary", { n: num(m.total), top: causalLabel(m.values[top]) }) : undefined}
+      summary={m.periods.length ? `${t("extras.trends.causal.total", { n: num(m.total) })}${lead ? ` ${t("extras.trends.causal.lead", { year: lead.year, top: causalLabel(lead.value) })}` : ""}` : undefined}
       height={300}
       loading={q.isPending}
       error={q.isError && !q.data}
@@ -62,7 +62,10 @@ export function LegalTrendCard() {
   const refetchAiid = aiid.refetch;
   const retryAiid = useCallback(() => void refetchAiid(), [refetchAiid]);
   useErrorToast(aiid.isError ? aiid.error : null, retryAiid);
-  const s = useMemo(() => legalVsAiid(legal.data?.data.months ?? [], trendRows(aiid.data?.rows), legal.data?.data.last_decision_date), [legal.data, aiid.data]);
+  const s = useMemo(
+    () => legalVsAiid(legal.data?.data.months ?? [], trendRows(aiid.data?.rows), legal.data?.data.last_decision_date, aiid.data?.partial_period_end),
+    [legal.data, aiid.data],
+  );
   const total = s.court.reduce((a, b) => a + b, 0);
   return (
     <ChartCard
@@ -82,11 +85,11 @@ export function LegalTrendCard() {
       columns={[
         { id: "m", header: t("extras.col.month"), cell: (r) => r.m },
         { id: "c", header: t("extras.trends.legal.court"), numeric: true, cell: (r) => num(r.c) },
-        { id: "a", header: t("extras.trends.legal.aiid"), numeric: true, cell: (r) => num(r.a) },
+        { id: "a", header: t("extras.trends.legal.aiid"), numeric: true, cell: (r) => (r.a == null ? "—" : num(r.a)) },
       ]}
       rows={s.months.map((m, i) => ({ m, c: s.court[i], a: s.aiid[i] }))}
       rowKey={(r) => r.m}
-      footer={<SourceNote ids={legal.data?.source_ids ?? []} caveat={t("extras.trends.legal.caveat")} />}
+      footer={<SourceNote ids={[...(legal.data?.source_ids ?? []), "aiid", "mit_risk_repository"]} caveat={t("extras.trends.legal.caveat")} />}
     />
   );
 }

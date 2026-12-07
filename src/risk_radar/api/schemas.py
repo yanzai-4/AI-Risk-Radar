@@ -167,6 +167,7 @@ class IncidentDetailOut(OutModel):
     gmf: GmfLabelsOut | None = None
     cset: CsetLabelsOut | None = None
     source_ids: list[str] = []
+    attribution: list[str] = []
 
 
 class AuditEntryOut(OutModel):
@@ -221,6 +222,7 @@ class SimilarSearchOut(OutModel):
 
     items: list[SimilarIncidentOut]
     source_ids: list[str] = []
+    attribution: list[str] = []
 
 
 # -------------------------------------------------------------- mitigations
@@ -384,6 +386,7 @@ class AnalyticsOut(OutModel):
     total: int
     partial_period_end: date | None = None
     source_ids: list[str] = []
+    attribution: list[str] = []
 
 
 class ModelReportOut(OutModel):

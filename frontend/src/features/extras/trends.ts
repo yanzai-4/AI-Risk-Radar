@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { ChartInput } from "../../components";
 import type { LegalAiCasesFile } from "../../data/labsSchemas";
 import { t } from "../../i18n";
-import { barFill, stagger } from "../../lib/viz/theme";
+import { alpha, barFill, stagger, type VizTokens } from "../../lib/viz/theme";
 import { LABS_GRID, lastLabel } from "../labs/chart";
 import type { TrendRow } from "../trends/data";
 import { causalLabel } from "./incident";
@@ -25,11 +25,11 @@ export interface CausalMatrix {
   total: number;
 }
 
-/** Court decisions and AIID incidents per month, with whether the last month is still running. */
+/** Court decisions and AIID incidents per month (AIID null after its last labelled month), with whether the last month is still running. */
 export interface LegalSeries {
   months: string[];
   court: number[];
-  aiid: number[];
+  aiid: (number | null)[];
   partial: boolean;
 }
 
@@ -70,32 +70,58 @@ function monthRange(first: string, last: string): string[] {
   return out;
 }
 
-/** Court decisions and AIID misinformation incidents (people labels) per month over the court data's range; `partial` when the last decision date falls before the end of the last month. */
-export function legalVsAiid(months: LegalAiCasesFile["data"]["months"], aiid: TrendRow[], lastDecisionDate?: string | null): LegalSeries {
+/** Court decisions and AIID misinformation incidents (people labels) per month over the court data's range; the AIID
+ * series is null after its last month with people labels and after `aiidEnd`'s month; `partial` when the last decision
+ * date falls before the end of the last month. */
+export function legalVsAiid(months: LegalAiCasesFile["data"]["months"], aiid: TrendRow[], lastDecisionDate?: string | null, aiidEnd?: string | null): LegalSeries {
   if (!months.length) return { months: [], court: [], aiid: [], partial: false };
   const sorted = [...months].sort((a, b) => a.month.localeCompare(b.month));
   const lastMonth = sorted[sorted.length - 1].month;
   const range = monthRange(sorted[0].month, lastMonth);
   const court = new Map(sorted.map((m) => [m.month, m.total]));
+  const endMonth = aiidEnd ? aiidEnd.slice(0, 7) : null;
   const inc = new Map<string, number>();
   for (const r of aiid) if (r.label_source === "human") inc.set(r.period, (inc.get(r.period) ?? 0) + r.count);
+  const lastHuman = [...inc.keys()].sort().at(-1) ?? "";
+  const lastLabelled = endMonth && endMonth < lastHuman ? endMonth : lastHuman;
   const [y, mo] = lastMonth.split("-").map(Number);
   const monthEnd = `${lastMonth}-${String(new Date(Date.UTC(y, mo, 0)).getUTCDate()).padStart(2, "0")}`;
   const partial = !!lastDecisionDate && lastDecisionDate.startsWith(lastMonth) && lastDecisionDate.slice(0, 10) < monthEnd;
-  return { months: range, court: range.map((m) => court.get(m) ?? 0), aiid: range.map((m) => inc.get(m) ?? 0), partial };
+  return {
+    months: range,
+    court: range.map((m) => court.get(m) ?? 0),
+    aiid: range.map((m) => (m > lastLabelled ? null : (inc.get(m) ?? 0))),
+    partial,
+  };
 }
 
-/** Causal labels per year: stacked bars, one series color per label (no red or purple). */
-export function causalOption(m: CausalMatrix): ChartInput {
+/** Top causal label of the last full year (skipping `partial`), or null when that year has no labelled incidents. */
+export function leadingLabel(m: CausalMatrix, partial: number | null): { year: string; value: string } | null {
+  const col = m.periods.findLastIndex((p) => Number(p) !== partial);
+  if (col < 0) return null;
+  let best = -1;
+  m.values.forEach((_v, i) => {
+    if (m.counts[i][col] > 0 && (best < 0 || m.counts[i][col] > m.counts[best][col])) best = i;
+  });
+  return best < 0 ? null : { year: m.periods[col], value: m.values[best] };
+}
+
+/** Diagonal stripes marking the partial year (same look as the other trends charts). */
+const hatch = (k: VizTokens) => ({ symbol: "rect", symbolSize: 1, dashArrayX: [1, 0], dashArrayY: [2, 3], rotation: -Math.PI / 4, color: alpha(k.hatch, 0.6) });
+
+/** Causal labels per year: stacked bars, one series color per label (no red or purple); the partial year is striped and marked "(so far)". */
+export function causalOption(m: CausalMatrix, partial: number | null): ChartInput {
   return (k) => ({
     grid: { ...LABS_GRID, top: 32 },
     legend: { top: 0, left: 0, itemWidth: 10, itemHeight: 10, icon: "roundRect", textStyle: { color: k.muted } },
     tooltip: { trigger: "axis", confine: true, axisPointer: { type: "shadow" } },
-    xAxis: { type: "category", data: m.periods },
+    // The partial year's label wraps to "2026\n(so far)"; containLabel in the grid leaves room for the second line.
+    xAxis: { type: "category", data: m.periods.map((p) => (Number(p) === partial ? t("extras.trends.partialYear", { year: p }) : p)), axisLabel: { formatter: (v: string) => (v.length > 4 ? `${v.slice(0, 4)}\n${v.slice(5)}` : v), lineHeight: 14 } },
     yAxis: { type: "value", minInterval: 1, splitNumber: 4 },
     series: m.values.map((v, i) => {
       const color = k.series[SERIES[Math.min(i, SERIES.length - 1)]];
-      return { type: "bar", stack: "c", name: causalLabel(v), data: m.counts[i], barWidth: "62%", itemStyle: { color: barFill(k, color), borderColor: k.gap, borderWidth: 0.5 }, emphasis: { focus: "series" }, ...stagger(24, 700) };
+      const data = m.counts[i].map((n, j) => (Number(m.periods[j]) === partial ? { value: n, itemStyle: { decal: hatch(k) } } : n));
+      return { type: "bar", stack: "c", name: causalLabel(v), data, barWidth: "62%", itemStyle: { color: barFill(k, color), borderColor: k.gap, borderWidth: 0.5 }, emphasis: { focus: "series" }, ...stagger(24, 700) };
     }),
   });
 }

@@ -98,8 +98,16 @@ export default function UsagePage() {
 
   // 1. Intro
   const coverage = useMemo(
-    () => vendorCoverage(act.data?.data, work.data?.data, auto.data?.data, geo.data?.data, occ.data?.data),
-    [act.data, work.data, auto.data, geo.data, occ.data],
+    () =>
+      vendorCoverage(
+        act.data?.data,
+        work.data?.data,
+        auto.data?.data,
+        geo.data?.data,
+        occ.data?.data,
+        Object.fromEntries((sources.data?.data.sources ?? []).map((s) => [s.id, s.version])),
+      ),
+    [act.data, work.data, auto.data, geo.data, occ.data, sources.data],
   );
   const withData = coverage.filter((c) => c.hasData);
 
@@ -139,7 +147,7 @@ export default function UsagePage() {
     { id: "ms", header: t("usage.col.ms"), numeric: true, cell: (r) => (r.ms == null ? "—" : pct1(r.ms)), sortValue: (r) => r.ms ?? -1 },
     { id: "anthropic", header: t("usage.col.anthropic"), numeric: true, cell: (r) => (r.anthropic == null ? "—" : countryValue("anthropic", r.anthropic)), sortValue: (r) => r.anthropic ?? -1 },
     { id: "google", header: t("usage.col.google"), numeric: true, cell: (r) => (r.google == null ? "—" : pct1(r.google)), sortValue: (r) => r.google ?? -1 },
-    { id: "openai", header: t("usage.col.openai"), numeric: true, cell: (r) => (r.openai == null ? "—" : `#${r.openai} (${r.openaiQuarter})`), sortValue: (r) => r.openai ?? 9999 },
+    { id: "openai", header: t("usage.col.openai"), numeric: true, cell: (r) => (r.openai == null ? "—" : `#${r.openai} (${r.openaiQuarter})`), sortValue: (r) => r.openaiSort },
     { id: "languages", header: t("usage.col.languages"), cell: (r) => r.languages || "—" },
   ];
 
@@ -168,8 +176,9 @@ export default function UsagePage() {
               <li key={c.vendor} className="panel panel-pad">
                 <VendorTag v={c.vendor} />
                 <p className="ts-caption tabular">
-                  {c.start && c.end ? t("usage.intro.range", { from: date(c.start), to: date(c.end) }) : c.hasData ? t("usage.intro.undated") : t("usage.intro.none")}
+                  {c.start && c.end ? t("usage.intro.range", { from: date(c.start), to: date(c.end) }) : c.extra ?? (c.hasData ? t("usage.intro.undated") : t("usage.intro.none"))}
                 </p>
+                {c.start && c.extra && <p className="ts-caption tabular">{c.extra}</p>}
                 {c.vendor !== "meta" && <p className="ts-caption ts-muted">{t(`usage.sample.${c.vendor}`)}</p>}
               </li>
             ))}
@@ -345,7 +354,7 @@ export default function UsagePage() {
                 empty={!geo.isPending && !top20.length}
                 columns={[
                   { id: "name", header: t("usage.col.country"), cell: (r) => r.name },
-                  { id: "v", header: t("usage.col.share"), numeric: true, cell: (r) => countryValue(metric, r[metric] ?? 0) },
+                  { id: "v", header: t(`usage.countries.col.${metric}`), numeric: true, cell: (r) => countryValue(metric, r[metric] ?? 0) },
                 ]}
                 rows={top20}
                 rowKey={(r) => r.iso2}

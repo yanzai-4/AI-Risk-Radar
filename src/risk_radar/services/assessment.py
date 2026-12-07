@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any
@@ -14,6 +15,7 @@ from sqlalchemy import select
 
 from risk_radar.cache.service import CacheService
 from risk_radar.core.clock import Clock
+from risk_radar.core.context import with_current_context
 from risk_radar.core.errors import (
     CircuitOpenError,
     ExternalServiceError,
@@ -259,6 +261,7 @@ class RiskAssessmentService:
         clock: Clock,
         template: TemplateSummaryBuilder | None = None,
         lock_timeout_seconds: float = 120.0,
+        lookup_timeout_seconds: float = 30.0,
         mitigations: MitigationService | None = None,
         usage: UsageService | None = None,
         atlas: AtlasService | None = None,
@@ -276,6 +279,7 @@ class RiskAssessmentService:
         self._clock = clock
         self._template = template or TemplateSummaryBuilder()
         self._lock_timeout = lock_timeout_seconds
+        self._lookup_timeout = lookup_timeout_seconds
         self._locks = KeyedLock()
         self._mitigations = mitigations
         self._usage = usage
@@ -396,9 +400,9 @@ class RiskAssessmentService:
             checklist = self._checklists.for_domains(top_domains)
             mitigations = self._recommend(request.description, top_domains, warnings)
             causal = self._causal_mix(similar)
-            usage = self._usage_context(request.description, warnings)
-            atlas = self._atlas_techniques(request.description, top_domains, warnings)
-            disclosures = self._vendor_disclosures(request.description, warnings)
+            usage, atlas, disclosures = self._external_lookups(
+                request.description, top_domains, warnings
+            )
             summary, mode = self._summarize(ctx, similar, ranked, checklist, mitigations, warnings)
             subdomains = sorted(sub_shares.items(), key=lambda kv_: (-kv_[1], kv_[0]))
             out.update(similar=len(similar), ranked=len(ranked), mode=mode.value)
@@ -446,6 +450,43 @@ class RiskAssessmentService:
         if not found:
             warnings.append(WARN_NO_MITIGATIONS)
         return found
+
+    def _external_lookups(
+        self, description: str, top_domains: Sequence[str], warnings: list[str]
+    ) -> tuple[UsageContext | None, tuple[AtlasTechniqueRef, ...], tuple[DisclosureHit, ...]]:
+        """Run the optional usage / ATLAS / disclosure lookups concurrently with one deadline.
+
+        A lookup still running at the deadline counts as failed (warning, result not reused);
+        warnings are appended in a fixed order (usage, ATLAS, disclosures).
+        """
+        steps = (
+            (WARN_USAGE_FAILED, None, lambda w: self._usage_context(description, w)),
+            (WARN_ATLAS_FAILED, (), lambda w: self._atlas_techniques(description, top_domains, w)),
+            (WARN_DISCLOSURES_FAILED, (), lambda w: self._vendor_disclosures(description, w)),
+        )
+        pool = ThreadPoolExecutor(max_workers=len(steps), thread_name_prefix="assess-lookup")
+        try:
+            jobs: list[tuple[list[str], Future[Any]]] = []
+            for _, _, step in steps:
+                own: list[str] = []
+                jobs.append((own, pool.submit(with_current_context(step), own)))
+            wait([f for _, f in jobs], timeout=self._lookup_timeout)
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+        values: list[Any] = []
+        timeout_code = OperationTimeoutError("lookup deadline").code.value
+        for (template, empty, _), (own, future) in zip(steps, jobs, strict=True):
+            if future.done():
+                values.append(future.result())
+                warnings.extend(own)
+            else:
+                _logger.warning(
+                    "external lookup timed out; assessment continues without it",
+                    extra=kv(timeout=self._lookup_timeout, warning=template),
+                )
+                values.append(empty)
+                warnings.append(template.format(code=timeout_code))
+        return values[0], values[1], values[2]
 
     def _causal_mix(self, similar: Sequence[SimilarIncident]) -> CausalMix | None:
         """Return the causal mix of the similar incidents from their human labels."""

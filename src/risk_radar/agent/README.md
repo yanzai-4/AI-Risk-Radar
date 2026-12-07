@@ -63,7 +63,8 @@ disclosures are cited by title and report (self-reported). Their data is compact
 budget: `ai_usage` keeps the 4 best-matching IWAs and one metric per vendor per IWA: the vendor's usage-share metric (`USAGE_SHARE_METRICS`: OpenAI `share_of_work_messages`, Anthropic `pct` from Claude.ai first, Microsoft `share_user`; else the first metric) at its newest release, as vendor, dataset, metric, value and unit, attributes only the vendors shown, and keeps only SOC group codes/titles;
 `vendor_disclosures` keeps a 200-char summary; `company_benchmarks` keeps each source's latest edition and headline
 metric (FMTI `total`, FLI `overall_grade`) per rated entity. The attribution lines of every tool result go into a
-separate, never-truncated `attribution` prompt field. The template answer lists each kind with its attribution
+separate, never-truncated `attribution` prompt field, and `LLMAnswerComposer` appends any of those lines the model
+left out of its answer (`results_attribution`), so stored answers always carry them. The template answer lists each kind with its attribution
 lines and prints nothing for an organization without ratings or models.
 
 The answer schema is per request (`answer_schema_for(shown_ids)`): `cited_incident_ids` is an integer enum of the
@@ -98,4 +99,4 @@ agent raises, nothing is persisted and the error propagates, so no orphan user t
 - `delete_session` soft-deletes the session and its messages; nothing is physically deleted.
 - Database errors propagate unchanged.
 
-Last updated: v0.2.26
+Last updated: v0.2.27

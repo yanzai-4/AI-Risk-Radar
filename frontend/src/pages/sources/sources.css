@@ -13,3 +13,4 @@
   .sources-grid { grid-template-columns: minmax(0, 1fr); }
   .sources-facts { grid-template-columns: minmax(0, 1fr); }
 }
+.sources-modified { margin: 0 0 var(--s-5); color: var(--c-text-muted); max-width: 72ch; }

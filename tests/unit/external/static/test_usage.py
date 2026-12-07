@@ -41,16 +41,12 @@ def test_activities_series_sum_to_one(frames) -> None:
 
 
 def test_automation_keeps_complete_rows_only(frames) -> None:
-    """Anthropic rows need both buckets; Microsoft GWA means are share-weighted."""
-    data = automation_data(
-        frames.gwas, frames.anthropic, frames.openai, frames.google, frames.microsoft
-    )
+    """Anthropic rows need both buckets; Google full automation keeps the major title."""
+    data = automation_data(frames.anthropic, frames.openai, frames.google)
     assert [r["release"] for r in data["anthropic"]] == ["2026-03-24"]
     assert data["anthropic"][0]["source"] == "claude_ai"
     assert data["google_full_automation"][0]["title"] == "Computer and Mathematical Occupations"
-    gwa = {r["gwa_code"]: r for r in data["microsoft_gwa"]}
-    assert gwa["4.A.1.a.1"]["completion_user"] == pytest.approx(0.8)
-    assert "4.A.3.b.1" not in gwa
+    assert set(data) == {"anthropic", "openai_ask_do_express", "google_full_automation"}
 
 
 def test_work_share(frames) -> None:
@@ -74,7 +70,10 @@ def test_geography_joins_by_alpha2(frames) -> None:
     assert rows["US"]["ms_diffusion"] == {"H1 2025": 26.3, "H2 2025": 28.3}
     assert rows["MT"]["name"] == "MT"
     assert rows["MT"]["google"] is None
-    assert rows["AD"]["google"]["intensity_quintile"] == 1
+    assert rows["AD"]["google"] == {
+        "work_share_pct": 9.76,
+        "top_languages": [],
+    }
 
 
 def test_occupations_never_sum_google_levels(frames) -> None:

@@ -46,7 +46,7 @@ def test_load_returns_both_valid_tables(downloader: object, curated: CuratedData
     assert load.inputs["curated/fli_index.yaml"] == curated.hashes["fli_index.yaml"]
     assert load.snapshot_id.startswith("benchmarks-")
     assert len(load.snapshot_id) <= 32
-    assert source.cleaning_version == "1"
+    assert source.cleaning_version == "2"
     assert load.quality.clean_rows == {"org_ratings": 32, "ai_models": 6}
 
 

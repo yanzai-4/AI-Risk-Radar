@@ -14,10 +14,18 @@ import { formatFlop, shapeBenchmarks, usageHighlights, vendorSourceIds } from ".
 import { latestCards } from "./data";
 import "../labs/labs.css";
 
-/** External ratings of a company; renders nothing when no source rates it. */
+/** External ratings of a company; renders nothing when no source rates it, an inline error with retry on failure. */
 export function RatingsBlock({ slug, enabled }: { slug: string; enabled: boolean }) {
   const q = useOrgBenchmarks(slug, enabled);
-  if (!enabled || q.isError) return null;
+  if (!enabled) return null;
+  if (q.isError) {
+    return (
+      <section className="companies-section" aria-labelledby="companies-ratings-h">
+        <h2 id="companies-ratings-h" className="ts-heading">{t("company.ratings.title")}</h2>
+        <InlineError onRetry={() => void q.refetch()} />
+      </section>
+    );
+  }
   if (q.isPending) return <Skeleton height="8rem" />;
   const v = shapeBenchmarks(q.data);
   if (!v.hasAny) return null;
@@ -32,6 +40,17 @@ export function RatingsBlock({ slug, enabled }: { slug: string; enabled: boolean
             <h3 className="ts-subheading">{t("company.fmti.title")}</h3>
             <p className="ts-caption ts-muted">{v.fmtiRated ? `${t("company.ratings.ratedAs", { name: v.fmtiRated })} · ${t("company.fmti.scale")}` : t("company.fmti.scale")}</p>
             <RankRows label={t("company.fmti.title")} items={v.fmti.map((r) => ({ key: `${r.edition}:${r.rated ?? ""}`, label: v.fmtiRated !== null || !r.rated ? r.edition : `${r.edition} · ${r.rated}`, value: r.total, display: num(r.total) }))} />
+            {v.fmti.some((r) => r.url) && (
+              <p className="ts-caption">
+                {t("company.ratings.reports")}{" "}
+                {v.fmti.filter((r) => r.url).map((r, i) => (
+                  <span key={`${r.edition}:${r.rated ?? ""}`}>
+                    {i > 0 && " · "}
+                    <ExternalLink href={r.url as string}>{v.fmtiRated !== null || !r.rated ? r.edition : `${r.edition} · ${r.rated}`}</ExternalLink>
+                  </span>
+                ))}
+              </p>
+            )}
             {v.fmtiDomains.length > 0 && (
               <>
                 <p className="ts-label">{v.fmtiRated === null && v.fmti.at(-1)?.rated ? `${t("company.fmti.domains")} · ${v.fmti.at(-1)?.rated}` : t("company.fmti.domains")}</p>
@@ -44,7 +63,10 @@ export function RatingsBlock({ slug, enabled }: { slug: string; enabled: boolean
           <div className="panel panel-pad explore-stack-sm">
             <h3 className="ts-subheading">{t("company.fli.title")}</h3>
             <p className="companies-grade">{t("company.fli.grade", { grade: v.fli.grade })}</p>
-            <p className="ts-caption ts-muted">{v.fli.edition}{v.fli.score != null ? ` · ${t("company.fli.score", { score: v.fli.score })}` : ""}</p>
+            <p className="ts-caption ts-muted">
+              {v.fli.url ? <ExternalLink href={v.fli.url}>{v.fli.edition}</ExternalLink> : v.fli.edition}
+              {v.fli.score != null ? ` · ${t("company.fli.score", { score: v.fli.score })}` : ""}
+            </p>
             {v.fli.rated && <p className="ts-caption ts-muted">{t("company.ratings.ratedAs", { name: v.fli.rated })}</p>}
             <dl className="companies-dl">
               {v.fli.domains.map(([name, grade]) => (
@@ -77,9 +99,10 @@ export function RatingsBlock({ slug, enabled }: { slug: string; enabled: boolean
 export function VendorBlock({ vendor }: { vendor: Vendor }) {
   const work = useLabsFile("usage-work-share");
   const auto = useLabsFile("usage-automation");
+  const geo = useLabsFile("usage-geography");
   const cards = useLabsFile("safety-cards");
   const stats = useDisclosureStats();
-  const highlights = usageHighlights(vendor, work.data?.data, auto.data?.data);
+  const highlights = usageHighlights(vendor, work.data?.data, auto.data?.data, geo.data?.data);
   const card = latestCards(cards.data?.data.cards ?? []).find((c) => c.vendor === vendor);
   const cases = stats.data ? (stats.data.totals[vendor] ?? 0) : null;
   return (
@@ -91,7 +114,7 @@ export function VendorBlock({ vendor }: { vendor: Vendor }) {
       <div className="companies-ratings">
         <div className="panel panel-pad explore-stack-sm">
           <h3 className="ts-subheading">{t("company.vendor.usage")}</h3>
-          {work.isPending || auto.isPending ? (
+          {work.isPending || auto.isPending || (vendor === "microsoft" && geo.isPending) ? (
             <Skeleton height="3rem" />
           ) : highlights.length ? (
             <ul className="companies-list">

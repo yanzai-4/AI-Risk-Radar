@@ -509,3 +509,12 @@ def test_session_assessment_id_validated(chat: ChatService) -> None:
         chat.create_session(assessment_id="not-a-uuid")
     with pytest.raises(NotFoundError):
         chat.create_session(assessment_id="00000000-0000-0000-0000-000000000000")
+
+
+def test_llm_answer_gets_missing_attribution_lines(fakes) -> None:
+    """Attribution lines of the tool results are appended to an LLM answer that lacks them."""
+    port = fakes.ScriptedPort({"chat_answer": [_answer("Incident 1 shows bias.\nLine A", [1])]})
+    results = [ToolResult(tool="ai_usage", data={"attribution": ["Line A", "Line B"]})]
+    composed = LLMAnswerComposer(port).compose("q", [], [fakes.ev(1, 0.9)], results)
+    assert composed.mode is AnswerMode.LLM
+    assert composed.answer.answer == "Incident 1 shows bias.\nLine A\n\nLine B"

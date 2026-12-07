@@ -27,10 +27,11 @@ def build_router(api: ApiSettings, models: RequestModels) -> APIRouter:
             year_from=body.year_from, year_to=body.year_to, risk_domains=tuple(body.risk_domains)
         )
         hits = container.search.search(body.text, k=body.k, filters=filters)
-        rated = any(h.severity is not None for h in hits)
+        ids = [MIT_TRACKER_SOURCE_ID] if any(h.severity is not None for h in hits) else []
         return SimilarSearchOut(
             items=[SimilarIncidentOut.of(h) for h in hits],
-            source_ids=[MIT_TRACKER_SOURCE_ID] if rated else [],
+            source_ids=ids,
+            attribution=list(container.source_catalog.attribution(ids)),
         )
 
     return router

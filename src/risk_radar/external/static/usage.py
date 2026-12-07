@@ -107,10 +107,8 @@ def activities_data(
     }
 
 
-def automation_data(
-    gwas: pd.DataFrame, anthropic: Frames, openai: Frames, google: Frames, microsoft: Frames
-) -> dict[str, Any]:
-    """Return automation / augmentation shares, ask-do-express, full automation and GWA quality."""
+def automation_data(anthropic: Frames, openai: Frames, google: Frames) -> dict[str, Any]:
+    """Return automation / augmentation shares, ask-do-express and full automation."""
     head = anthropic["headline"]
     head = head[head["automation_pct"].notna() & head["augmentation_pct"].notna()]
     anthropic_rows = [
@@ -148,28 +146,7 @@ def automation_data(
         "anthropic": anthropic_rows,
         "openai_ask_do_express": ade,
         "google_full_automation": google_rows,
-        "microsoft_gwa": _microsoft_gwa(microsoft["iwa_metrics"], set(gwas["code"])),
     }
-
-
-def _microsoft_gwa(metrics: pd.DataFrame, known: set[str]) -> list[dict[str, Any]]:
-    """Return share_user-weighted means of completion and impact scope per GWA."""
-    frame = metrics.assign(gwa=metrics["iwa_code"].map(gwa_of))
-    frame = frame[frame["gwa"].isin(known) & (frame["share_user"] > 0)]
-    rows: list[dict[str, Any]] = []
-    for gwa, block in frame.groupby("gwa", sort=True):
-        row: dict[str, Any] = {"gwa_code": gwa}
-        for column in ("completion_user", "impact_scope_user"):
-            usable = block[block[column].notna()]
-            weight = float(usable["share_user"].sum())
-            row[column] = (
-                float((usable[column] * usable["share_user"]).sum()) / weight
-                if weight > 0
-                else None
-            )
-        if row["completion_user"] is not None and row["impact_scope_user"] is not None:
-            rows.append(row)
-    return rows
 
 
 def work_share_data(openai: Frames, anthropic: Frames, google: Frames) -> dict[str, Any]:
@@ -223,9 +200,7 @@ def geography_data(
         names[r.iso2] = r.name
         google_rows[r.iso2] = {
             "work_share_pct": r.work_share_pct,
-            "intensity_quintile": r.intensity_quintile,
             "top_languages": r.top_languages,
-            "top_occupations": r.top_occupations,
         }
     index = _newest(anthropic["country_index"], "period_start")
     latest_index = {r.iso2: r.index for r in index.itertuples(index=False)}

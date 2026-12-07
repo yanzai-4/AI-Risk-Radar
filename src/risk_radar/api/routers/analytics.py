@@ -110,7 +110,9 @@ def build_router(api: ApiSettings) -> APIRouter:
     ) -> AnalyticsOut:
         """Return human MIT causal label counts per period for entity, intent or timing."""
         out = to_out(container.analytics.causal(dimension, granularity=granularity))
-        return out.model_copy(update={"source_ids": list(CAUSAL_SOURCE_IDS)})
+        ids = list(CAUSAL_SOURCE_IDS)
+        attribution = list(container.source_catalog.attribution(ids))
+        return out.model_copy(update={"source_ids": ids, "attribution": attribution})
 
     @router.get(
         "/incident-map",

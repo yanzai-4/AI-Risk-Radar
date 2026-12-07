@@ -583,3 +583,39 @@ def test_usage_keeps_several_vendors_and_attributes_only_them(catalog: SourceCat
     assert only_anthropic.data["attribution"] == list(
         catalog.attribution(["onet", "anthropic_aei"])
     )
+
+
+def test_template_marks_us_only_datasets() -> None:
+    """Metrics from US-only datasets are labelled in the offline answer."""
+    data = {
+        "activities": [
+            {
+                "title": "T",
+                "work_area": "W",
+                "metrics": [
+                    {"vendor": "openai", "dataset": "signals_iwa_us", "metric": "m", "value": 1},
+                    {
+                        "vendor": "microsoft",
+                        "dataset": "copilot_conversations",
+                        "metric": "s",
+                        "value": 2,
+                    },
+                    {"vendor": "anthropic", "dataset": "claude_ai", "metric": "pct", "value": 3},
+                ],
+            }
+        ]
+    }
+    text = TemplateAnswerComposer().compose("q", [], [], [ToolResult(tool="ai_usage", data=data)])
+    line = text.answer.answer
+    assert "openai (US users) m 1" in line
+    assert "microsoft (US users) s 2" in line
+    assert "anthropic pct 3" in line
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [("ratings for xAI", "xAI"), ("transparency index of iFlytek Co", "iFlytek Co")],
+)
+def test_organization_name_allows_inner_capitals(question: str, expected: str) -> None:
+    """Names that start lower-case but contain a capital (xAI, iFlytek) are recognised."""
+    assert organization_name(question) == expected

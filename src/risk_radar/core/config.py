@@ -212,13 +212,15 @@ class ExternalSourcesSettings(BaseSettings):
     onet_collection_prefix: str = "onet"
     atlas_collection_prefix: str = "atlas"
     disclosure_collection_prefix: str = "disclosures"
-    #: Match thresholds; work_activity_min_score was calibrated with bge-small in S8.4 planning.
+    #: Match thresholds, calibrated with bge-small: work activities via
+    #: tools/calibrate_work_activities.py, disclosures / ATLAS via tools/calibrate_vendor_matches.py
+    #: (smallest threshold with no unrelated-text hit, plus 0.01).
     work_activity_top_k: int = Field(default=5, ge=1, le=20)
     work_activity_min_score: float = Field(default=0.65, ge=0.0, le=1.0)
     disclosure_top_k: int = Field(default=5, ge=1, le=20)
-    disclosure_min_score: float = Field(default=0.55, ge=0.0, le=1.0)
+    disclosure_min_score: float = Field(default=0.66, ge=0.0, le=1.0)
     atlas_top_k: int = Field(default=5, ge=1, le=20)
-    atlas_min_score: float = Field(default=0.55, ge=0.0, le=1.0)
+    atlas_min_score: float = Field(default=0.65, ge=0.0, le=1.0)
 
     aiid_oecd: PinnedFileSettings = _pin(
         "aiid_oecd",

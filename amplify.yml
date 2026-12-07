@@ -48,3 +48,8 @@ applications:
         headers:
           - key: Cache-Control
             value: no-cache
+      # Static labs JSON keeps its file name across data rebuilds, so browsers must revalidate it.
+      - pattern: "/data/**"
+        headers:
+          - key: Cache-Control
+            value: no-cache

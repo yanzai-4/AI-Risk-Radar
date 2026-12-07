@@ -4,16 +4,23 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any, Protocol
 
 from risk_radar.agent.context import ASSESSMENT_CONTEXT_TOOL
-from risk_radar.agent.prompts import EVIDENCE_LIMIT, attribution_lines, build_answer_messages
+from risk_radar.agent.prompts import (
+    EVIDENCE_LIMIT,
+    attribution_lines,
+    build_answer_messages,
+    results_attribution,
+)
 from risk_radar.agent.schemas import ChatAnswer, answer_schema_for
 from risk_radar.agent.tools import Evidence, ToolResult
 from risk_radar.core.errors import ExternalServiceError, LLMOutputError, OperationTimeoutError
 from risk_radar.core.logging import get_logger, kv
 from risk_radar.domain.enums import AnswerMode
 from risk_radar.llm.base import StructuredOutputPort
+from risk_radar.services.usage import US_ONLY_DATASETS
 
 _logger = get_logger(__name__)
 
@@ -99,6 +106,11 @@ def _attribution_lines(data: Mapping[str, Any]) -> list[str]:
     return attribution_lines(data.get("attribution"))
 
 
+def _us(metric: Mapping[str, Any]) -> str:
+    """Return ' (US users)' for datasets that cover US users only."""
+    return " (US users)" if metric.get("dataset") in US_ONLY_DATASETS else ""
+
+
 def _usage_lines(data: Mapping[str, Any]) -> list[str]:
     """List matched work activities with their vendor metrics."""
     activities = list(data.get("activities", []))[:TEMPLATE_EXTERNAL]
@@ -108,7 +120,7 @@ def _usage_lines(data: Mapping[str, Any]) -> list[str]:
     for a in activities:
         metrics = (
             "; ".join(
-                f"{m['vendor']} {m['metric']} {m['value']} {m.get('unit', '')}".rstrip()
+                f"{m['vendor']}{_us(m)} {m['metric']} {m['value']} {m.get('unit', '')}".rstrip()
                 for m in a.get("metrics", [])[:4]
             )
             or "no vendor data"
@@ -162,12 +174,14 @@ def _benchmark_lines(data: Mapping[str, Any]) -> list[str]:
     return lines + _attribution_lines(data)
 
 
-_EXTERNAL_FORMATTERS = {
-    "ai_usage": _usage_lines,
-    "vendor_disclosures": _disclosure_lines,
-    "atlas_techniques": _atlas_lines,
-    "company_benchmarks": _benchmark_lines,
-}
+_EXTERNAL_FORMATTERS = MappingProxyType(
+    {
+        "ai_usage": _usage_lines,
+        "vendor_disclosures": _disclosure_lines,
+        "atlas_techniques": _atlas_lines,
+        "company_benchmarks": _benchmark_lines,
+    }
+)
 
 
 class TemplateAnswerComposer:
@@ -263,8 +277,14 @@ class LLMAnswerComposer:
                 mode=composed.mode,
                 warnings=("answer LLM unavailable; returned offline answer",),
             )
+        answer = ChatAnswer.model_validate(result.value.model_dump())
+        missing = [line for line in results_attribution(results) if line not in answer.answer]
+        if missing:
+            answer = answer.model_copy(
+                update={"answer": "\n\n".join([answer.answer, "\n".join(missing)])}
+            )
         return ComposedAnswer(
-            answer=ChatAnswer.model_validate(result.value.model_dump()),
+            answer=answer,
             mode=AnswerMode.LLM,
             llm_call_ids=tuple(result.call_ids),
         )

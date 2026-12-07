@@ -76,6 +76,15 @@ def attribution_lines(value: Any) -> list[str]:
     return [str(line) for line in value]
 
 
+def results_attribution(results: Sequence[ToolResult]) -> list[str]:
+    """Return the attribution lines of all tool results, de-duplicated in order."""
+    return list(
+        dict.fromkeys(
+            line for r in results for line in attribution_lines(r.data.get("attribution"))
+        )
+    )
+
+
 def _tool_data(entries: Sequence[Mapping[str, Any]]) -> str:
     """Serialise tool results one per line, each truncated to its share of DATA_CHARS.
 
@@ -117,11 +126,7 @@ def build_answer_messages(
         ],
         ensure_ascii=False,
     )[:MITIGATION_CHARS]
-    attribution = list(
-        dict.fromkeys(
-            line for r in results for line in attribution_lines(r.data.get("attribution"))
-        )
-    )
+    attribution = results_attribution(results)
     data = _tool_data(
         [
             {"tool": r.tool, "data": {k: v for k, v in r.data.items() if k != "attribution"}}

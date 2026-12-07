@@ -40,7 +40,9 @@ _BENCHMARK_INTENT = re.compile(r"\b(?:ratings?|transparency\s+index|safety\s+ind
 _VENDOR_NAME = re.compile(r"\b(openai|anthropic|google|microsoft|meta)\b", re.I)
 #: Capitalised words that are not organization names on their own.
 _GENERIC_WORDS = frozenset({"ai", "ml", "llm", "llms", "the", "a", "an", "it", "us", "eu", "uk"})
-_ORG_AFTER = re.compile(r"\b(?:of|for|from|by)\s+([A-Z][\w.&-]*(?:\s+[A-Z][\w.&-]*)*)")
+#: A name word: starts with a capital, or contains one after lower-case letters (xAI, iFlytek).
+_NAME_WORD = r"(?:[A-Z][\w.&-]*|[a-z][a-z0-9]*[A-Z][\w.&-]*)"
+_ORG_AFTER = re.compile(rf"\b(?:of|for|from|by)\s+({_NAME_WORD}(?:\s+{_NAME_WORD})*)")
 
 
 def organization_name(question: str) -> str | None:

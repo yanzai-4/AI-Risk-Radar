@@ -25,6 +25,8 @@ export const labs = {
   "sources.license": "License",
   "sources.usedFor": "Used for",
   "sources.cite": "How to cite",
+  "sources.attribution": "Attribution",
+  "labs.modified": "Third-party figures are selected, aggregated, normalised and rounded by AI Risk Radar.",
   "sources.open": "Open source",
   "sources.copyBibtex": "Copy BibTeX",
   "sources.copyCitation": "Copy citation",
