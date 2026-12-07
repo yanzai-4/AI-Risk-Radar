@@ -51,6 +51,14 @@ each source into frames, and the frame/table contract the generic pipeline stage
     - `_records.py`: JSON helpers shared by both readers.
     - Invariants: both sources keep only rows of `known_incident_ids()` (active incidents; AIID duplicates are
       dropped as `unknown_incident`); re-importing the same input writes 0 rows.
+  - `benchmarks/`: FMTI (three editions), FLI (curated `knowledge/fli_index.yaml`) and Epoch notable-model readers
+    and `BenchmarkSource` (`load_benchmarks` -> `org_ratings`, `ai_models`); see `benchmarks/README.md`.
+  - `atlas/`: MITRE ATLAS reader, `AtlasSource` (`load_atlas` -> `atlas_objects`, `atlas_relations`) and
+    `AtlasVectorRows` (`index_atlas`); see `atlas/README.md`.
+  - `legal/`: `read_cases` for the Charlotin AI hallucination cases (static builder only, never a backend table);
+    see `legal/README.md`.
+  - `disclosures/`: `DisclosureSource` (`load_disclosures` -> `vendor_disclosures` from the curated YAML) and
+    `DisclosureVectorRows` (`index_disclosures`); see `disclosures/README.md`.
 
 ## Invariants
 - Pinned URLs and hashes live only in `core.config.ExternalSourcesSettings` (23 files: 20 pinned by sha256, three
@@ -68,4 +76,4 @@ each source into frames, and the frame/table contract the generic pipeline stage
   (not retried).
 - `ValueError` from `stable_point_id` for a blank key (a programming error).
 
-Last updated: v0.2.8
+Last updated: v0.2.11

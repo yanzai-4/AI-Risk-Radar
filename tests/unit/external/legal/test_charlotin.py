@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import date
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import pandas as pd
 import pytest
 
 from risk_radar.core.errors import DataQualityError
+from risk_radar.core.logging import FIELDS_ATTR
 from risk_radar.external.legal.charlotin import COLUMNS, read_cases
 
 MINI = (
@@ -98,3 +100,13 @@ def test_missing_file_raises(tmp_path: Path) -> None:
     """An unreadable file becomes DataQualityError."""
     with pytest.raises(DataQualityError):
         read_cases(tmp_path / "nope.csv")
+
+
+def test_repairs_are_logged_as_warning(caplog: pytest.LogCaptureFixture) -> None:
+    """The fixture's party typo and lowercase tool are logged once at WARNING."""
+    with caplog.at_level(logging.WARNING, logger="risk_radar"):
+        read_cases(MINI)
+    records = [r for r in caplog.records if r.getMessage() == "charlotin rows repaired or dropped"]
+    assert len(records) == 1
+    rules = {issue[1] for issue in getattr(records[0], FIELDS_ATTR)["issues"]}
+    assert {"party_typo", "ai_tool_case"} <= rules

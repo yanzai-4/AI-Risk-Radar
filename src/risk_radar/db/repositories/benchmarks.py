@@ -28,7 +28,7 @@ class BenchmarkRepository:
         self._s = session
 
     def ratings_for(self, slugs: Sequence[str]) -> tuple[OrgRating, ...]:
-        """Return the active ratings of the organizations, ordered by source, edition and metric."""
+        """Return active ratings of the organizations, sorted by source, edition, key, metric."""
         stmt = (
             select(
                 OrgRatingRow.source,

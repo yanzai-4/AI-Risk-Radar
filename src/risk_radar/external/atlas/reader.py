@@ -39,6 +39,8 @@ KEPT_RELATIONS: dict[str, tuple[str, str]] = {
 }
 #: Relation types deliberately not stored (matrix column order, source is not an object).
 SKIPPED_RELATIONS = frozenset({"sequences"})
+#: Quality rules recorded for deliberate skips (not logged as repairs).
+SKIPPED_RULES = frozenset({"relation_type_skipped"})
 #: Kinds embedded into the ATLAS vector collection.
 VECTOR_KINDS: tuple[str, ...] = ("technique", "mitigation")
 VECTOR_TEXT_MAX = 1200
@@ -269,6 +271,12 @@ class AtlasSource:
             _logger.warning(
                 "atlas release version differs from pin",
                 extra=kv(file=frames.version, pinned=self._pinned.version),
+            )
+        logged = [i for i in quality.issues if i.rule not in SKIPPED_RULES]
+        if logged:
+            _logger.warning(
+                "atlas rows repaired or dropped",
+                extra=kv(issues=[(i.table, i.rule, i.count, i.action) for i in logged]),
             )
         return ExternalLoad(
             snapshot_id=f"atlas-{self._pinned.version}"[:32],

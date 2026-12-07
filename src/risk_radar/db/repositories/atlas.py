@@ -8,6 +8,7 @@ from collections.abc import Collection, Sequence
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from risk_radar.core.hashing import fingerprint
 from risk_radar.db.models import AtlasObject, AtlasRelation
 from risk_radar.db.repositories._common import chunked, unique_ints
 from risk_radar.domain.external import AtlasMitigationRef, AtlasTechniqueRef
@@ -51,7 +52,7 @@ class AtlasRepository:
             out.append(
                 VectorRow(
                     point_id=int(r.point_id),
-                    content_hash=r.content_hash,
+                    content_hash=fingerprint({"row": r.content_hash, "name": name}),
                     text=vector_text(name, r.description),
                     payload={"atlas_id": r.atlas_id, "kind": r.kind, "name": name},
                 )

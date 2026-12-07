@@ -81,6 +81,11 @@ class BenchmarkSource:
         models = with_content_hash(read_epoch(paths[EPOCH_FILE], org_map, quality), AI_MODELS)
         quality.clean_rows[ORG_RATINGS.name] = len(ratings)
         quality.clean_rows[AI_MODELS.name] = len(models)
+        if quality.issues:
+            _logger.warning(
+                "benchmark rows repaired or dropped",
+                extra=kv(issues=[(i.table, i.rule, i.count, i.action) for i in quality.issues]),
+            )
         snapshot_id = SNAPSHOT_PREFIX + fingerprint(inputs)[:16]
         _logger.info(
             "benchmarks loaded",

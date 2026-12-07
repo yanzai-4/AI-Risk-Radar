@@ -194,5 +194,10 @@ def read_cases(path: Path) -> tuple[pd.DataFrame, DataQualityReport]:
         quality.add(TABLE, rule, len(examples), ACTIONS[rule], examples)
     frame = _frame(records)
     quality.clean_rows[TABLE] = len(frame)
+    if quality.issues:
+        _logger.warning(
+            "charlotin rows repaired or dropped",
+            extra=kv(issues=[(i.table, i.rule, i.count, i.action) for i in quality.issues]),
+        )
     _logger.info("charlotin cases read", extra=kv(rows=len(frame), raw=len(raw)))
     return frame, quality

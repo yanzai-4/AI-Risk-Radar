@@ -115,8 +115,9 @@ def test_model_stats_aggregates_per_family(db: Database) -> None:
     assert missing is None
 
 
+@pytest.mark.parametrize("method", ["ratings_for", "model_stats"])
 @pytest.mark.parametrize("slugs", [(), ("",), ("anthropic", "   ")])
-def test_blank_slugs_are_rejected(db: Database, slugs: tuple[str, ...]) -> None:
-    """An empty slug list or a blank slug is invalid input."""
+def test_blank_slugs_are_rejected(db: Database, method: str, slugs: tuple[str, ...]) -> None:
+    """An empty slug list or a blank slug is invalid input for both queries."""
     with UnitOfWork(db) as uow, pytest.raises(InputValidationError):
-        uow.repo(BenchmarkRepository).ratings_for(slugs)
+        getattr(uow.repo(BenchmarkRepository), method)(slugs)

@@ -27,5 +27,6 @@ stage into `org_ratings` and `ai_models`.
 - Epoch repairs are counted, never silent: `invalid_publication_date`, `invalid_number`, `invalid_frontier`,
   `organization_truncated`, `text_truncated` (repaired); `missing_model_name`, `model_name_too_long`,
   `duplicate_model_key` (dropped); `multi_organization` (kept, 295 rows in the 2026-12 snapshot).
+- `BenchmarkSource.load` logs every quality issue once at WARNING (table, rule, count, action).
 
-Last updated: v0.2.5
+Last updated: v0.2.11

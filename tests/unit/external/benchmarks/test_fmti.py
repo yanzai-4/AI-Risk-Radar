@@ -146,3 +146,25 @@ def test_empty_ratings_frame_is_valid() -> None:
     frame = ratings_frame([])
     ORG_RATINGS.validate(frame)
     assert frame.empty
+
+
+def test_unknown_blank_and_duplicate_indicators_are_reported(
+    tmp_path: Path, fmti_paths: dict[str, Path], org_map: OrgMap
+) -> None:
+    """Unknown domains count in the total only; blank and duplicate indicators are dropped."""
+    oct_ = tmp_path / "oct.csv"
+    oct_.write_text(
+        "Domain,Subdomain,Indicator,OpenAI\n"
+        "Upstream,Data,Data size,1\n"
+        "Elsewhere,Misc,Odd indicator,1\n"
+        "Upstream,Data,,1\n"
+        "Upstream,Data,DATA  size,1\n",
+        encoding="utf-8",
+    )
+    quality = DataQualityReport()
+    got = _values(read_fmti({**fmti_paths, "fmti_2023_10": oct_}, org_map, quality))
+    assert got[("2023-10", "OpenAI", "total")] == 2.0
+    assert got[("2023-10", "OpenAI", "domain:Upstream")] == 1.0
+    assert quality.count("org_ratings", "fmti_unknown_domain") == 1
+    assert quality.count("org_ratings", "fmti_unnamed_indicator") == 1
+    assert quality.count("org_ratings", "fmti_duplicate_indicator") == 1

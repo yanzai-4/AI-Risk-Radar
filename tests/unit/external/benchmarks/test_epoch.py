@@ -108,3 +108,21 @@ def test_missing_file_raises(tmp_path: Path, org_map: OrgMap) -> None:
     """An unreadable file becomes DataQualityError."""
     with pytest.raises(DataQualityError):
         read_epoch(tmp_path / "nope.csv", org_map, DataQualityReport())
+
+
+def test_long_text_is_truncated_and_long_names_dropped(tmp_path: Path, org_map: OrgMap) -> None:
+    """Over-long domain/notability are cut to column size; over-long names are dropped."""
+    path = tmp_path / "epoch.csv"
+    path.write_text(
+        HEADER
+        + f"Gamma,OpenAI,2024-01-01,{'D' * 300},,,{'N' * 600},\n"
+        + f"{'M' * 300},OpenAI,2024-01-01,Language,,,Highly cited,\n",
+        encoding="utf-8",
+    )
+    quality = DataQualityReport()
+    rows = _by_key(read_epoch(path, org_map, quality))
+    assert set(rows) == {"gamma"}
+    assert len(rows["gamma"]["domain"]) == 255
+    assert len(rows["gamma"]["notability"]) == 512
+    assert quality.count("ai_models", "text_truncated") == 2
+    assert quality.count("ai_models", "model_name_too_long") == 1

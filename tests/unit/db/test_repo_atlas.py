@@ -21,10 +21,16 @@ GUARDRAILS = AtlasMitigationRef("AML.M0020", "Generative AI Guardrails", ("Techn
 TELEMETRY = AtlasMitigationRef("AML.M0024", "AI Telemetry Logging", ("Technical - Cyber",))
 
 
-def _load(db: Database, *, without: str | None = None) -> None:
+def _load(
+    db: Database, *, without: str | None = None, rename: tuple[str, str] | None = None
+) -> None:
     """Sync the mini release, optionally leaving one object out (soft delete on re-sync)."""
     frames = read_atlas(MINI, DataQualityReport())
-    objects = with_content_hash(frames.objects, ATLAS_OBJECTS)
+    raw = frames.objects
+    if rename is not None:
+        raw = raw.copy()
+        raw.loc[raw["atlas_id"] == rename[0], "name"] = rename[1]
+    objects = with_content_hash(raw, ATLAS_OBJECTS)
     if without is not None:
         objects = objects.loc[objects["atlas_id"] != without]
     sync = BulkSynchronizer(db)
@@ -111,3 +117,19 @@ def test_empty_lookup(db: Database) -> None:
     """No ids -> empty result."""
     with UnitOfWork(db) as uow:
         assert uow.repo(AtlasRepository).techniques_by_point_ids([]) == {}
+
+
+def test_parent_rename_changes_sub_technique_hash(sqlite_db: Database) -> None:
+    """Renaming a parent re-hashes its sub-techniques' vector rows, not unrelated ones."""
+    _load(sqlite_db)
+    with UnitOfWork(sqlite_db) as uow:
+        before = {
+            r.payload["atlas_id"]: r.content_hash for r in uow.repo(AtlasRepository).vector_rows()
+        }
+    _load(sqlite_db, rename=("AML.T0051", "Prompt Injection"))
+    with UnitOfWork(sqlite_db) as uow:
+        after = {
+            r.payload["atlas_id"]: r.content_hash for r in uow.repo(AtlasRepository).vector_rows()
+        }
+    assert after["AML.T0051.000"] != before["AML.T0051.000"]
+    assert after["AML.T0052"] == before["AML.T0052"]

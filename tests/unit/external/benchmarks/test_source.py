@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import logging
+
+import pytest
+
 from risk_radar.core.config import ExternalSourcesSettings
+from risk_radar.core.logging import FIELDS_ATTR
 from risk_radar.db.bulk import BulkSynchronizer
 from risk_radar.db.session import Database
 from risk_radar.external.benchmarks.source import BenchmarkSource
@@ -64,3 +69,16 @@ def test_second_sync_writes_nothing(
         )
     assert writes[0] == 38
     assert writes[1] == 0
+
+
+def test_quality_issues_are_logged_at_warning(
+    downloader: object, curated: CuratedData, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Repairs and drops of a load produce one WARNING listing every rule."""
+    with caplog.at_level(logging.WARNING, logger="risk_radar.external.benchmarks.source"):
+        _source(downloader, curated).load()
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(warnings) == 1
+    assert ("ai_models", "multi_organization", 2, "kept") in getattr(warnings[0], FIELDS_ATTR)[
+        "issues"
+    ]

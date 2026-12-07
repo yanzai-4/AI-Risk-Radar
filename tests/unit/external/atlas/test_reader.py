@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,7 @@ from typing import Any
 import pytest
 
 from risk_radar.core.errors import DataQualityError
+from risk_radar.core.logging import FIELDS_ATTR
 from risk_radar.db.bulk import BulkSynchronizer
 from risk_radar.db.session import Database
 from risk_radar.external.atlas.reader import AtlasSource, plain_text, read_atlas, vector_text
@@ -161,3 +163,29 @@ def test_version_mismatch_is_reported(make_source: Callable[..., AtlasSource]) -
     load = make_source(MINI, "2026.10").load()
     assert load.quality.count("atlas_objects", "version_mismatch") == 1
     assert load.snapshot_id == "atlas-2026.10"
+
+
+def test_too_long_and_duplicate_ids_are_dropped(
+    mini_doc: dict[str, Any], write_doc: Callable[[Any], Path]
+) -> None:
+    """Over-long ids are dropped; an id repeated in a later section keeps the first one."""
+    mini_doc["tactics"]["AML.TA" + "9" * 40] = dict(mini_doc["tactics"]["AML.TA0004"], id=None)
+    mini_doc["mitigations"]["AML.T0052"] = dict(mini_doc["mitigations"]["AML.M0024"], id=None)
+    quality = DataQualityReport()
+    objects = read_atlas(write_doc(mini_doc), quality).objects
+    assert quality.count("atlas_objects", "too_long") == 1
+    assert quality.count("atlas_objects", "duplicate_id") == 1
+    assert objects.loc[objects["atlas_id"] == "AML.T0052", "kind"].tolist() == ["technique"]
+
+
+def test_repairs_are_logged_as_warning(
+    make_source: Callable[..., AtlasSource], caplog: pytest.LogCaptureFixture
+) -> None:
+    """Dropped relations are logged once at WARNING; deliberate skips are not listed."""
+    with caplog.at_level(logging.WARNING, logger="risk_radar"):
+        make_source().load()
+    records = [r for r in caplog.records if r.getMessage() == "atlas rows repaired or dropped"]
+    assert len(records) == 1
+    rules = {issue[1] for issue in getattr(records[0], FIELDS_ATTR)["issues"]}
+    assert "duplicate_relation" in rules
+    assert "relation_type_skipped" not in rules
