@@ -168,7 +168,7 @@ def test_ai_usage_tool(catalog: SourceCatalog) -> None:
     assert result.evidence == ()
     activity = result.data["activities"][0]
     assert (activity["title"], activity["work_area"]) == ("Program computers.", "Computers")
-    assert activity["metrics"][0]["value"] == "2.5%"
+    assert (activity["metrics"][0]["value"], activity["metrics"][0]["unit"]) == (2.5, "pct")
     assert result.data["attribution"] == list(catalog.attribution(["onet", "anthropic_aei"]))
 
 
@@ -356,6 +356,14 @@ def test_plan_keeps_a_base_action(registry: ToolRegistry, fakes: Any) -> None:
 # ------------------------------------------------------------------- prompt budget
 
 
+#: The usage-share metric each vendor publishes (Google has none: the first metric is kept).
+SHARE_METRICS = {
+    "openai": "share_of_work_messages",
+    "anthropic": "pct",
+    "microsoft": "share_user",
+}
+
+
 class BigUsage:
     """Usage stand-in at production size: 5 IWAs, 4 vendors x 6 metrics x 3 releases each."""
 
@@ -368,12 +376,17 @@ class BigUsage:
                 f"release-{r}",
                 date(2024 + r, 1, 1),
                 date(2024 + r, 6, 30),
-                f"metric_{n}",
+                metric,
                 10.0 + r,
-                "pct",
+                "score" if metric.startswith("a") else "pct",
             )
             for vendor in ("openai", "anthropic", "google", "microsoft")
-            for n in range(6)
+            for metric in (
+                "ai_autonomy_mean",
+                "completion_user",
+                *([SHARE_METRICS[vendor]] if vendor in SHARE_METRICS else []),
+                *(f"x_metric_{n}" for n in range(3)),
+            )
             for r in range(3)
         )
         activities = tuple(
@@ -534,7 +547,11 @@ def test_usage_keeps_several_vendors_and_attributes_only_them(catalog: SourceCat
         vendors = {m["vendor"] for m in activity["metrics"]}
         assert vendors == {"openai", "anthropic", "google", "microsoft"}
         assert all("dataset" in m for m in activity["metrics"])
-        assert all(m["value"] == "12%" for m in activity["metrics"])
+        kept = {m["vendor"]: m for m in activity["metrics"]}
+        for vendor, metric in SHARE_METRICS.items():
+            assert (kept[vendor]["metric"], kept[vendor]["unit"]) == (metric, "pct")
+            assert kept[vendor]["value"] == 12.0
+        assert (kept["google"]["metric"], kept["google"]["unit"]) == ("ai_autonomy_mean", "score")
     only_anthropic = AiUsageTool(FakeUsage(), catalog).run(make_action("ai_usage", query="x"), CTX)
     assert only_anthropic.data["attribution"] == list(
         catalog.attribution(["onet", "anthropic_aei"])

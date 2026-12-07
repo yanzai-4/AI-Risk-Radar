@@ -107,7 +107,10 @@ def _usage_lines(data: Mapping[str, Any]) -> list[str]:
     lines = ["AI usage for this kind of work (vendor data, descriptive only):"]
     for a in activities:
         metrics = (
-            "; ".join(f"{m['vendor']} {m['metric']} {m['value']}" for m in a.get("metrics", [])[:4])
+            "; ".join(
+                f"{m['vendor']} {m['metric']} {m['value']} {m.get('unit', '')}".rstrip()
+                for m in a.get("metrics", [])[:4]
+            )
             or "no vendor data"
         )
         lines.append(f"- {a.get('title', '?')} ({a.get('work_area', '?')}): {metrics}")

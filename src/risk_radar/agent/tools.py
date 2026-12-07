@@ -395,27 +395,25 @@ class MitigationSearchTool(Tool):
 
 #: Vendor metrics kept per vendor and matched work activity in tool data (prompt budget).
 METRICS_PER_VENDOR = 1
+#: Best-matching work activities kept in tool data (prompt budget).
+MAX_USAGE_ACTIVITIES = 4
 #: Datasets shown first when a vendor publishes several (e.g. Claude.ai before the 1P API).
 PREFERRED_USAGE_DATASETS = frozenset({"claude_ai"})
 #: Characters of a disclosure summary kept in tool data.
 DISCLOSURE_SUMMARY_CHARS = 200
 #: Headline metric of each rating source shown in chat (other metrics stay on the API).
 HEADLINE_RATING_METRICS = MappingProxyType({"fmti": "total", "fli_index": "overall_grade"})
-
-
-def _value_text(m: VendorMetric) -> str:
-    """Return the metric value with its unit (pct and share as percent) in 3 significant digits."""
-    if m.unit == "pct":
-        return f"{m.value:.3g}%"
-    if m.unit == "share":
-        return f"{m.value * 100:.3g}%"
-    return f"{m.value:.3g}"
+#: Each vendor's usage-share metric, shown in chat in preference to scores and rates.
+USAGE_SHARE_METRICS = MappingProxyType(
+    {"openai": "share_of_work_messages", "anthropic": "pct", "microsoft": "share_user"}
+)
 
 
 def _latest_metrics(metrics: Sequence[VendorMetric]) -> list[dict[str, Any]]:
     """Return the newest release per vendor+dataset+metric, METRICS_PER_VENDOR per vendor.
 
-    Vendors come in canonical order; within a vendor, preferred datasets come first.
+    Vendors come in canonical order; within a vendor its usage-share metric comes first (then
+    preferred datasets), else the first metric is kept. The unit stays with the value.
     """
     latest: dict[tuple[str, str, str], VendorMetric] = {}
     for m in metrics:
@@ -426,10 +424,21 @@ def _latest_metrics(metrics: Sequence[VendorMetric]) -> list[dict[str, Any]]:
     picked: list[VendorMetric] = []
     for vendor in VENDORS:
         own = [m for m in latest.values() if m.vendor == vendor]
-        own.sort(key=lambda m: m.dataset not in PREFERRED_USAGE_DATASETS)
+        own.sort(
+            key=lambda m: (
+                m.metric != USAGE_SHARE_METRICS.get(vendor),
+                m.dataset not in PREFERRED_USAGE_DATASETS,
+            )
+        )
         picked += own[:METRICS_PER_VENDOR]
     return [
-        {"vendor": m.vendor, "dataset": m.dataset, "metric": m.metric, "value": _value_text(m)}
+        {
+            "vendor": m.vendor,
+            "dataset": m.dataset,
+            "metric": m.metric,
+            "value": round(m.value, 4),
+            "unit": m.unit,
+        }
         for m in picked
     ]
 
@@ -460,7 +469,7 @@ class AiUsageTool(Tool):
                 "score": a.match.score,
                 "metrics": _latest_metrics(a.metrics),
             }
-            for a in found.activities
+            for a in found.activities[:MAX_USAGE_ACTIVITIES]
         ]
         shown = {VENDOR_USAGE_SOURCE_IDS.get(m["vendor"]) for a in activities for m in a["metrics"]}
         vendor_ids = set(VENDOR_USAGE_SOURCE_IDS.values())

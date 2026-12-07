@@ -60,7 +60,7 @@ single-turn structured LLM calls, each with a deterministic offline fallback, pl
 
 The four M8 tools return data only: they are not incidents, never go into `cited_incident_ids`, and vendor
 disclosures are cited by title and report (self-reported). Their data is compact for the 3,000-char `tool_data`
-budget: `ai_usage` keeps one metric per vendor per IWA (newest release per vendor+dataset+metric, Claude.ai first; vendor, dataset, metric, value with unit), attributes only the vendors shown, and keeps only SOC group codes/titles;
+budget: `ai_usage` keeps the 4 best-matching IWAs and one metric per vendor per IWA: the vendor's usage-share metric (`USAGE_SHARE_METRICS`: OpenAI `share_of_work_messages`, Anthropic `pct` from Claude.ai first, Microsoft `share_user`; else the first metric) at its newest release, as vendor, dataset, metric, value and unit, attributes only the vendors shown, and keeps only SOC group codes/titles;
 `vendor_disclosures` keeps a 200-char summary; `company_benchmarks` keeps each source's latest edition and headline
 metric (FMTI `total`, FLI `overall_grade`) per rated entity. The attribution lines of every tool result go into a
 separate, never-truncated `attribution` prompt field. The template answer lists each kind with its attribution
@@ -98,4 +98,4 @@ agent raises, nothing is persisted and the error propagates, so no orphan user t
 - `delete_session` soft-deletes the session and its messages; nothing is physically deleted.
 - Database errors propagate unchanged.
 
-Last updated: v0.2.23
+Last updated: v0.2.24
