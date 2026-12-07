@@ -19,6 +19,12 @@ Curated, versioned knowledge shipped with the package.
     `OrgMap.family(slug)` returns the slug followed by related slugs (`families`, e.g. google + google-deepmind).
   - `GeoAliases.resolve / ignored / require` map country names and ISO alpha-3 codes to alpha-2; `require` raises
     `DataQualityError` for names that are neither mapped nor ignored.
+- `disclosures/<vendor>.yaml`: curated vendor disclosures (threat cases, self-reported model incidents, notices),
+  285 entries in total as of 2026-12-07; curation rules in `design/m8-plans/S8.5-curation.md`, counts, skipped items
+  and QA sample results in `design/m8-curation-report.md`. Summaries are our own wording; only facts, vendor case
+  titles and links are stored.
+- `safety_cards.yaml`: 113 model safety documents (OpenAI, Anthropic, Google DeepMind, 2024-2026) with the framework
+  levels each vendor states.
 - `geo_aliases.yaml`: Microsoft AI Diffusion economy names plus every ISO 3166-1 alpha-3 code (and `XKX`) ->
   alpha-2, and an ignore list of aggregates (`GLOBAL`, `World`). Alpha-2 values must be quoted (YAML 1.1 reads `NO`
   as false); an unmapped name stops the build.
@@ -47,4 +53,4 @@ Curated, versioned knowledge shipped with the package.
 - `for_domains` with a label that is not an MIT domain -> `InputValidationError`.
 - `SourceCatalog.get` of an unknown id -> `NotFoundError`; `attribution` with an unknown id -> `ConfigurationError`.
 
-Last updated: v0.2.7
+Last updated: v0.2.16

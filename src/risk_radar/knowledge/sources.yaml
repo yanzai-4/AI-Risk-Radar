@@ -243,7 +243,7 @@ sources:
     category: disclosures
     name: OpenAI threat reports and misalignment reports
     provider: OpenAI
-    version: threat reports February 2024 to June 2026, case pages to October 2026, 26 misalignment reports and 3 notices to November 2026
+    version: threat reports February 2024 to June 2026, case pages to October 2026, 25 misalignment reports and 3 notices to November 2026
     retrieved: 2026-12-07
     license: "Copyright OpenAI; only facts, case titles and links are stored; summaries are written by AI Risk Radar"
     url: https://openai.com/index/disrupting-malicious-uses-of-ai/
@@ -276,7 +276,7 @@ sources:
     category: disclosures
     name: Microsoft Threat Intelligence AI threat reports
     provider: Microsoft Threat Intelligence
-    version: reports from February 2024 to November 2026
+    version: reports from February 2024 to December 2026
     retrieved: 2026-12-07
     license: "Copyright Microsoft; only facts, case titles and links are stored; summaries are written by AI Risk Radar"
     url: https://www.microsoft.com/en-us/security/blog/
@@ -287,7 +287,7 @@ sources:
     category: disclosures
     name: Meta Adversarial Threat Reports
     provider: Meta
-    version: Adversarial Threat Reports Q1 2024 to H2 2026 (August 2026)
+    version: Adversarial Threat Reports Q4 2023 to H2 2026 (August 2026)
     retrieved: 2026-12-07
     license: "Copyright Meta; only facts, case titles and links are stored; summaries are written by AI Risk Radar"
     url: https://transparency.meta.com/metasecurity/threat-reporting/
@@ -298,7 +298,7 @@ sources:
     category: disclosures
     name: Model safety documentation catalog
     provider: OpenAI, Anthropic, Google DeepMind
-    version: documents from 2024 to November 2026
+    version: documents from February 2024 to December 2026
     retrieved: 2026-12-07
     license: "Links and facts only"
     url: https://deploymentsafety.openai.com/

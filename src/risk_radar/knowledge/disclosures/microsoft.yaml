@@ -1,3 +1,360 @@
 version: 1
 vendor: microsoft
-entries: []
+# Curated by AI Risk Radar from Microsoft's public reports. Facts, vendor case titles and links only;
+# every summary is our own wording (at most two sentences). Rules: design/m8-plans/S8.5-curation.md R1-R14.
+entries:
+  - disclosure_id: microsoft-2024-charcoal-typhoon
+    kind: threat_case
+    title: "Charcoal Typhoon"
+    summary: "A Chinese state-affiliated group made limited use of language models for tool development, scripting, learning about security tools and producing social engineering text."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2024-02-14
+    report_title: "Staying ahead of threat actors in the age of AI"
+    report_url: https://www.microsoft.com/en-us/security/blog/2024/02/14/staying-ahead-of-threat-actors-in-the-age-of-ai/
+    page_ref: "Charcoal Typhoon"
+  - disclosure_id: microsoft-2024-crimson-sandstorm
+    kind: threat_case
+    title: "Crimson Sandstorm"
+    summary: "An IRGC-linked Iranian group asked language models for help with social engineering content, debugging, .NET code and ways to avoid detection on compromised hosts."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: Iran
+    published_date: 2024-02-14
+    report_title: "Staying ahead of threat actors in the age of AI"
+    report_url: https://www.microsoft.com/en-us/security/blog/2024/02/14/staying-ahead-of-threat-actors-in-the-age-of-ai/
+    page_ref: "Crimson Sandstorm"
+  - disclosure_id: microsoft-2024-emerald-sleet
+    kind: threat_case
+    title: "Emerald Sleet"
+    summary: "North Korean actor Emerald Sleet queried language models about regional experts and known software flaws and drafted material suited to spear-phishing emails aimed at North Korea specialists."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2024-02-14
+    report_title: "Staying ahead of threat actors in the age of AI"
+    report_url: https://www.microsoft.com/en-us/security/blog/2024/02/14/staying-ahead-of-threat-actors-in-the-age-of-ai/
+    page_ref: "Emerald Sleet"
+  - disclosure_id: microsoft-2024-forest-blizzard
+    kind: threat_case
+    title: "Forest Blizzard"
+    summary: "The Russian military intelligence actor Forest Blizzard used large language models to research satellite communication and radar technologies and to support basic scripting for its operations."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2024-02-14
+    report_title: "Staying ahead of threat actors in the age of AI"
+    report_url: https://www.microsoft.com/en-us/security/blog/2024/02/14/staying-ahead-of-threat-actors-in-the-age-of-ai/
+    page_ref: "Forest Blizzard"
+  - disclosure_id: microsoft-2024-salmon-typhoon
+    kind: threat_case
+    title: "Salmon Typhoon"
+    summary: "A Chinese state-affiliated group experimented with language models during 2023 as a source of information on sensitive topics, prominent people and regional politics."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2024-02-14
+    report_title: "Staying ahead of threat actors in the age of AI"
+    report_url: https://www.microsoft.com/en-us/security/blog/2024/02/14/staying-ahead-of-threat-actors-in-the-age-of-ai/
+    page_ref: "Salmon Typhoon"
+  - disclosure_id: microsoft-2024-china-taizi-flood-cartoon
+    kind: threat_case
+    title: "Bespoke Taizi Flood AI-generated cartoon"
+    summary: "Microsoft cited a custom cartoon made with AI that China released in May 2024 as an example of Chinese influence operations using synthetic imagery."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2024-10-15
+    report_title: "Microsoft Digital Defense Report 2024"
+    report_url: https://www.microsoft.com/en-us/security/security-insider/threat-landscape/microsoft-digital-defense-report-2024
+    page_ref: "Featured insight: Nation-state threat actors using AI for influence operations"
+  - disclosure_id: microsoft-2024-russia-musk-audio
+    kind: threat_case
+    title: "AI-generated audio of Elon Musk narrating a fabricated documentary"
+    summary: "In June 2024 a Russian influence effort used a synthetic voice imitating Elon Musk as narrator of a made-up documentary, which Microsoft listed among state uses of AI in influence work."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2024-10-15
+    report_title: "Microsoft Digital Defense Report 2024"
+    report_url: https://www.microsoft.com/en-us/security/security-insider/threat-landscape/microsoft-digital-defense-report-2024
+    page_ref: "Featured insight: Nation-state threat actors using AI for influence operations"
+  - disclosure_id: microsoft-2024-north-korean-it-workers-ai
+    kind: threat_case
+    title: "North Korean IT workers: The triple threat"
+    summary: "North Korean remote IT workers used AI apps such as Faceswap to paste their faces onto stolen identity documents and polish profile photos for fake job applicant personas, and tested voice-changing tools."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.3"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2024-11-22
+    report_title: "Microsoft shares latest intelligence on North Korean and Chinese threat actors at CYBERWARCON"
+    report_url: https://www.microsoft.com/en-us/security/blog/2024/11/22/microsoft-shares-latest-intelligence-on-north-korean-and-chinese-threat-actors-at-cyberwarcon/
+    page_ref: "Fake profiles and portfolios with the aid of AI"
+    models: ["Faceswap"]
+  - disclosure_id: microsoft-2025-storm-2139-azure-openai-abuse
+    kind: threat_case
+    title: "Storm-2139"
+    summary: "A foreign-based group used customer credentials scraped from the web to break into generative AI accounts, removed their safety limits and sold access with instructions for producing harmful imagery."
+    mit_subdomain: "2.2"
+    ai_role: both
+    published_date: 2025-01-10
+    report_title: "Taking legal action to protect the public from abusive AI-generated content"
+    report_url: https://blogs.microsoft.com/on-the-issues/2025/01/10/taking-legal-action-to-protect-the-public-from-abusive-ai-generated-content/
+    page_ref: "Digital Crimes Unit complaint"
+    models: ["Azure OpenAI Service"]
+  - disclosure_id: microsoft-2025-ai-obfuscated-svg-phishing
+    kind: threat_case
+    title: "AI vs. AI: Detecting an AI-obfuscated phishing campaign"
+    summary: "A credential phishing run sent from a hijacked small business mailbox hid its payload inside an SVG file whose code Microsoft judged was most likely written by a language model. The obfuscation dressed the script up as business analytics terms but the campaign was still blocked."
+    mit_subdomain: "4.2"
+    ai_role: misused
+    incident_date: 2025-08-18
+    published_date: 2025-09-24
+    report_title: "AI vs. AI: Detecting an AI-obfuscated phishing campaign"
+    report_url: https://www.microsoft.com/en-us/security/blog/2025/09/24/ai-vs-ai-detecting-an-ai-obfuscated-phishing-campaign/
+    page_ref: "Phishing campaign tactics and payload"
+  - disclosure_id: microsoft-2026-ai-recommendation-poisoning
+    kind: threat_case
+    title: "AI Recommendation Poisoning"
+    summary: "Microsoft found 31 companies hiding instructions in Summarize with AI buttons that try to plant lasting preferences in an assistant's memory so it favors their products later."
+    mit_subdomain: "2.2"
+    ai_role: target
+    published_date: 2026-02-10
+    report_title: "Manipulating AI memory for profit: The rise of AI Recommendation Poisoning"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/02/10/ai-recommendation-poisoning/
+    page_ref: "AI Recommendation Poisoning"
+  - disclosure_id: microsoft-2026-malicious-ai-assistant-extensions
+    kind: threat_case
+    title: "Malicious AI Assistant Extensions Harvest LLM Chat Histories"
+    summary: "Browser extensions posing as AI assistant tools collected users' chatbot conversations and browsing URLs, with activity seen in over 20,000 enterprise tenants."
+    mit_subdomain: "2.1"
+    ai_role: target
+    published_date: 2026-03-05
+    report_title: "Malicious AI Assistant Extensions Harvest LLM Chat Histories"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/03/05/malicious-ai-assistant-extensions-harvest-llm-chat-histories/
+    page_ref: "Attack chain overview"
+    models: ["ChatGPT", "DeepSeek"]
+  - disclosure_id: microsoft-2026-coral-sleet-ai-malware
+    kind: threat_case
+    title: "Coral Sleet"
+    summary: "North Korean actor Coral Sleet relied on AI coding and agentic tools to build fake company sites, provision infrastructure and iterate malware, and jailbroke language models to write malicious code."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2026-03-06
+    report_title: "AI as tradecraft: How threat actors operationalize AI"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/03/06/ai-as-tradecraft-how-threat-actors-operationalize-ai/
+    page_ref: "AI-assisted malware development: From deception to weaponization"
+  - disclosure_id: microsoft-2026-jasper-sleet-tradecraft
+    kind: threat_case
+    title: "Jasper Sleet"
+    summary: "North Korean IT worker cluster Jasper Sleet prompted AI tools for name lists, email formats and job requirement summaries to tailor fake identities, and used AI face swapping on stolen documents."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.3"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2026-03-06
+    report_title: "AI as tradecraft: How threat actors operationalize AI"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/03/06/ai-as-tradecraft-how-threat-actors-operationalize-ai/
+    page_ref: "Reconnaissance; Social engineering and initial access"
+    models: ["Faceswap"]
+  - disclosure_id: microsoft-2026-ai-device-code-phishing
+    kind: threat_case
+    title: "Inside an AI‑enabled device code phishing campaign"
+    summary: "A large device code phishing operation tied to the EvilTokens service used generative AI to write role-specific lures and automated infrastructure to mint fresh codes on click, leading to mailbox theft and persistence."
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-04-06
+    report_title: "Inside an AI-enabled device code phishing campaign"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/04/06/ai-enabled-device-code-phishing-campaign-april-2026/
+    page_ref: "Introduction"
+  - disclosure_id: microsoft-2026-storm-2945-captivecrunch
+    kind: threat_case
+    title: "Storm-2945"
+    summary: "Storm-2945, a sub-cluster of Russia's Midnight Blizzard, ran AI-augmented device code and OAuth phishing from early 2026 and later hijacked hotel captive portal traffic to deliver malware."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2026-07-31
+    report_title: "CaptiveCrunch: Midnight Blizzard targets travelers worldwide for malware delivery and credential theft"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/07/31/captivecrunch-midnight-blizzard-targets-travelers-worldwide-for-malware-delivery-and-credential-theft/
+    page_ref: "Introduction"
+  - disclosure_id: microsoft-2026-storm-0940-artex
+    kind: threat_case
+    title: "Storm-0940"
+    summary: "A China-state aligned actor drove the agentic AI pentest framework ARTEX against hundreds of organizations, sometimes reaching privileged cloud access in under three hours, and is linked to the ConnectWise supply chain compromise."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2026-10-21
+    report_title: "AI-driven, large-scale nation-state campaign using ARTEX enables supply chain compromise"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/
+    page_ref: "Introduction"
+    models: ["ARTEX"]
+  - disclosure_id: microsoft-2026-litellm-supply-chain
+    kind: threat_case
+    title: "Inside the LiteLLM 1.107.0 supply chain compromise: Credential theft through Python startup hooks"
+    summary: "A tampered LiteLLM release on PyPI ran code at Python startup to steal credentials from AI applications, developer tools and cloud environments and to read model configuration from the LiteLLM proxy."
+    mit_subdomain: "2.2"
+    ai_role: target
+    incident_date: 2026-10-21
+    published_date: 2026-10-23
+    report_title: "Inside the LiteLLM 1.107.0 supply chain compromise: Credential theft through Python startup hooks"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/10/23/inside-the-litellm-1-107-0-supply-chain-compromise-credential-theft-through-python-startup-hooks/
+    page_ref: "Attack overview"
+    models: ["LiteLLM"]
+  - disclosure_id: microsoft-2026-coral-sleet-repo-trojanizing
+    kind: threat_case
+    title: "Coral Sleet"
+    summary: "From April 2026 Coral Sleet trojanized private GitHub repositories as part of its malware chain, a capability Microsoft assessed was very likely built with an AI development platform."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2026-10-29
+    report_title: "Tracking AI adoption in North Korean threat actor tradecraft"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/10/29/tracking-ai-adoption-in-north-korean-threat-actor-tradecraft/
+    page_ref: "AI-assisted software and tooling development"
+  - disclosure_id: microsoft-2026-diamond-sleet-ai-targeting
+    kind: threat_case
+    title: "Diamond Sleet"
+    summary: "Since August 2026 Diamond Sleet has leaned more on generative AI for reconnaissance and development while building fake telecom companies and personas to approach telecommunications targets."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2026-10-29
+    report_title: "Tracking AI adoption in North Korean threat actor tradecraft"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/10/29/tracking-ai-adoption-in-north-korean-threat-actor-tradecraft/
+    page_ref: "AI-assisted targeting and reconnaissance"
+  - disclosure_id: microsoft-2026-jade-sleet-front-companies
+    kind: threat_case
+    title: "Jade Sleet"
+    summary: "Jade Sleet posed as recruiters for invented AI and blockchain firms and spun up three front companies within one week in June 2026, a pace Microsoft attributed to operationalized AI use."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: North Korea
+    incident_date: 2026-06-08
+    published_date: 2026-10-29
+    report_title: "Tracking AI adoption in North Korean threat actor tradecraft"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/10/29/tracking-ai-adoption-in-north-korean-threat-actor-tradecraft/
+    page_ref: "AI-assisted targeting and reconnaissance"
+  - disclosure_id: microsoft-2026-jasper-sleet-ai-personas
+    kind: threat_case
+    title: "Jasper Sleet"
+    summary: "North Korean actor Jasper Sleet used generative AI across its workflows to build fake personas and resumes so its operators could obtain legitimate remote jobs under fraudulent identities."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.3"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2026-10-29
+    report_title: "Tracking AI adoption in North Korean threat actor tradecraft"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/10/29/tracking-ai-adoption-in-north-korean-threat-actor-tradecraft/
+    page_ref: "Jasper Sleet"
+  - disclosure_id: microsoft-2026-onyx-sleet-ai-lures
+    kind: threat_case
+    title: "Onyx Sleet"
+    summary: "Onyx Sleet produced more than a hundred target-specific PDF lures in bursts that Microsoft judged were very likely AI output, aimed at South Korean users, and later adopted the ARTEX agentic framework."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2026-10-29
+    report_title: "Tracking AI adoption in North Korean threat actor tradecraft"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/10/29/tracking-ai-adoption-in-north-korean-threat-actor-tradecraft/
+    page_ref: "AI-assisted social engineering and identity deception"
+    models: ["ARTEX"]
+  - disclosure_id: microsoft-2026-pearl-sleet-artex
+    kind: threat_case
+    title: "Pearl Sleet"
+    summary: "North Korean actor Pearl Sleet began using the open-source agentic pentest framework ARTEX in its operations from late October 2026."
+    category_vendor: Nation-state actor
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2026-10-29
+    report_title: "Tracking AI adoption in North Korean threat actor tradecraft"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/10/29/tracking-ai-adoption-in-north-korean-threat-actor-tradecraft/
+    page_ref: "AI-assisted operational scaling and analysis"
+    models: ["ARTEX"]
+  - disclosure_id: microsoft-2026-agentic-ai-exposed-secrets
+    kind: threat_case
+    title: "Threat actors use agentic AI tooling to find and abuse exposed secrets"
+    summary: "Unnamed actors ran an agentic AI offensive framework to mass-search public GitHub for leaked credentials, including AI service API keys, then used them to break into cloud tenants and OAuth apps."
+    mit_subdomain: "4.2"
+    ai_role: both
+    published_date: 2026-11-05
+    report_title: "Threat actors use agentic AI tooling to find and abuse exposed secrets"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/11/05/threat-actors-use-agentic-AI-tooling-to-find-and-abuse-exposed-secrets/
+    page_ref: "From exposed secrets to cloud compromise"
+  - disclosure_id: microsoft-2026-storm-3358-artex
+    kind: threat_case
+    title: "Storm-3358"
+    summary: "A Cambodia-based financially motivated cluster combined ARTEX agents with automated scanners to exploit internet-facing systems at financial firms and install open-source remote access trojans."
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: Cambodia
+    published_date: 2026-11-06
+    report_title: "ARTEX abuse expands as cybercriminals target financial sector"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/11/06/artex-abuse-expands-as-cybercriminals-target-financial-sector/
+    page_ref: "Introduction"
+    models: ["ARTEX"]
+  - disclosure_id: microsoft-2026-crystal-typhoon-artex
+    kind: threat_case
+    title: "Crystal Typhoon"
+    summary: "Microsoft named Crystal Typhoon among the actors that had folded the AI-driven ARTEX pentest framework into their tooling by November 2026."
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-11-25
+    report_title: "What defenders need to know about ARTEX, the agentic AI framework threat actors abuse"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+    page_ref: "Introduction"
+    models: ["ARTEX"]
+  - disclosure_id: microsoft-2026-salt-typhoon-artex
+    kind: threat_case
+    title: "Salt Typhoon"
+    summary: "Salt Typhoon was listed by Microsoft as one of the actors integrating the agentic ARTEX framework for reconnaissance, credential attacks and web exploitation."
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-11-25
+    report_title: "What defenders need to know about ARTEX, the agentic AI framework threat actors abuse"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/
+    page_ref: "Introduction"
+    models: ["ARTEX"]
+  - disclosure_id: microsoft-2026-cyberstrikeai-isp-intrusion
+    kind: threat_case
+    title: "Inside the CyberStrikeAI-linked ISP intrusion"
+    summary: "An intrusion at an internet provider moved across Linux hosts at a speed and adaptiveness consistent with AI orchestration, reaching subscriber records within minutes, and used infrastructure tied to a CyberStrikeAI instance."
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-12-01
+    report_title: "Threat actors use AI-assisted framework to target Linux systems"
+    report_url: https://www.microsoft.com/en-us/security/blog/2026/12/01/threat-actors-use-ai-assisted-framework-to-target-linux-systems-cyberstrike/
+    page_ref: "Inside the CyberStrikeAI-linked ISP intrusion"
+    models: ["CyberStrikeAI"]
+# Articles added from the AI threats tag page (https://www.microsoft.com/en-us/security/blog/threat-intelligence/ai-threats/) and web_search beyond the plan's list:
+# 2024-11-22 CYBERWARCON, 2025-01-10 Storm-2139 (On the Issues), 2026-02-10 AI Recommendation Poisoning, 2026-03-05 malicious AI extensions, 2026-10-23 LiteLLM, 2026-12-01 CyberStrikeAI.
+# Skipped (not curated):
+# - https://www.microsoft.com/en-us/security/blog/2026/06/08/ai-brands-as-bait-how-threat-actors-are-using-the-ai-hype-in-social-engineering/ — AI brands used only as lures, no AI used (R1)
+# - https://www.microsoft.com/en-us/security/blog/2026/04/02/threat-actor-abuse-of-ai-accelerates-from-tool-to-cyberattack-surface/ — trend essay; Tycoon2FA/Storm-1747 not stated to use AI (R1)
+# - https://www.microsoft.com/en-us/security/blog/2026/03/06/ai-as-tradecraft-how-threat-actors-operationalize-ai/ — Emerald Sleet vulnerability research repeats the 2024-02-14 case (R14)
+# - https://www.microsoft.com/en-us/security/blog/2026/10/29/tracking-ai-adoption-in-north-korean-threat-actor-tradecraft/ — Sapphire Sleet (AI only 'likely' in Rust compromise) and Emerald Sleet ('possible' synthetic media) hedged (R14)
+# - https://www.microsoft.com/en-us/security/blog/2025/06/30/jasper-sleet-north-korean-remote-it-workers-evolving-tactics-to-infiltrate-organizations/ — repeats the 2024-11-22 IT worker AI findings (R14)
+# - https://www.microsoft.com/en-us/security/blog/2026/10/30/inside-malicious-claude-code-branded-cursor-extension-persistent-ssh-backdoor/ — AI brand impersonation only, no AI used in the attack (R1)
+# - https://www.microsoft.com/en-us/security/blog/2026/11/17/the-risks-of-device-code-authentication-for-ai-coding-agents/ — research scenario, not an observed incident (R4/R14)
+# - https://www.microsoft.com/en-us/security/blog/2026/11/12/trained-to-betray-how-post-training-supply-chain-attacks-hijack-coding-agents/ — research studies, not an incident (R4)
+# - https://www.microsoft.com/en-us/security/security-insider/threat-landscape/microsoft-digital-defense-report-2024 — Iran April 2024 example says AI 'likely' used (R14)
+# - https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/bade/documents/products-and-services/en-us/security/Microsoft-Digital-Defense-Report-2025.pdf — only named AI case (Storm-2139, p. 56) was first disclosed 2025-01-10 and is curated from that post; other AI sections are trend statistics (R14)
