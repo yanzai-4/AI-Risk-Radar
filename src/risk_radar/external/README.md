@@ -62,6 +62,8 @@ each source into frames, and the frame/table contract the generic pipeline stage
     see `legal/README.md`.
   - `disclosures/`: `DisclosureSource` (`load_disclosures` -> `vendor_disclosures` from the curated YAML) and
     `DisclosureVectorRows` (`index_disclosures`); see `disclosures/README.md`.
+  - `static/`: pure aggregations of the shared readers' frames into the eight deterministic labs JSON files
+    (`frontend/public/data/labs/`, built by `tools/build_vendor_static.py`); see `static/README.md`.
 
 ## Invariants
 - Pinned URLs and hashes live only in `core.config.ExternalSourcesSettings` (23 files: 20 pinned by sha256, three
@@ -79,4 +81,4 @@ each source into frames, and the frame/table contract the generic pipeline stage
   (not retried).
 - `ValueError` from `stable_point_id` for a blank key (a programming error).
 
-Last updated: v0.2.13
+Last updated: v0.2.14

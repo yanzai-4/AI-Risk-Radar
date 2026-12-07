@@ -80,4 +80,4 @@ MySQL system of record (SQLite in unit tests): schema, audit trail, bulk snapsho
 - `IngestionLockedError` when an advisory lock is held; `ConfigurationError` for unsupported dialects or models;
   `DataQualityError` for records that do not fit the table; `DatabaseError` wraps SQLAlchemy failures.
 
-Last updated: v0.2.12
+Last updated: v0.2.14
