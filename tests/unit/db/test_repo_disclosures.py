@@ -15,7 +15,7 @@ from risk_radar.db.models import VendorDisclosure
 from risk_radar.db.repositories.disclosures import DisclosureRepository
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
-from risk_radar.domain.external import DisclosureCount, DisclosureLag
+from risk_radar.domain.external import VENDORS, DisclosureCount, DisclosureLag
 from risk_radar.external.disclosures.source import DisclosureSource
 from risk_radar.external.schema import VENDOR_DISCLOSURES, disclosure_point_id
 from risk_radar.ingestion.schema import frame_to_records
@@ -158,6 +158,35 @@ def test_stats(db: Database) -> None:
             121,
         ),
     )
+
+
+def test_cursor_inside_a_date_tie(db: Database) -> None:
+    """A cursor on the higher-id row of a date tie continues with the lower-id row of that date."""
+    with db.session() as s:
+        tie = s.execute(
+            select(VendorDisclosure.id, VendorDisclosure.disclosure_id)
+            .where(VendorDisclosure.published_date == date(2026, 2, 1))
+            .order_by(VendorDisclosure.id.desc())
+        ).all()
+    (high_id, _), (low_id, low_disclosure) = tie
+    with UnitOfWork(db) as uow:
+        repo = uow.repo(DisclosureRepository)
+        page = repo.search(limit=1, cursor=f"2026-02-01:{high_id}")
+        assert [d.disclosure_id for d in page.items] == [low_disclosure]
+        assert page.next_cursor == f"2026-02-01:{low_id}"
+        after = repo.search(limit=1, cursor=page.next_cursor)
+    assert [d.disclosure_id for d in after.items] == ["google-2025-promptflux"]
+    assert after.next_cursor is None
+
+
+def test_stats_on_empty_table(sqlite_db: Database) -> None:
+    """With no rows every statistic is empty and every vendor total is zero."""
+    with UnitOfWork(sqlite_db) as uow:
+        stats = uow.repo(DisclosureRepository).stats()
+    assert stats.by_category == ()
+    assert stats.by_domain == ()
+    assert stats.lags == ()
+    assert stats.totals == dict.fromkeys(VENDORS, 0)
 
 
 def test_soft_deleted_rows_disappear(db: Database) -> None:

@@ -4,7 +4,7 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.2.9（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
+- **当前版本**：后端 v0.2.10（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
 - **当前阶段**：M8 AI 厂商数据与外部数据源（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
 - **下一步**：S8.2–S8.4 和 S8.5 的代码已完成，J1 接线完成并在本地完整导入过；Meta 披露和安全评测目录的人工整理进行中，完成后抽样核对（S8.5 任务 10），再做 S8.6；旧服务器的快照和临时 AMI 照原计划一周后删除
 
@@ -85,6 +85,7 @@
 | v0.2.7 | 2026-12-07 | S8.4 使用数据：O\*NET 参考表（GWA / IWA / DWA）和每个职业归一化的 IWA 权重（`OnetSource`，导入阶段 `load_onet`）、IWA 向量（`OnetVectorRows`，`index_onet`）；四家厂商的使用数据 reader（OpenAI Signals 和职业转型表、Microsoft 工作活动和 AI Diffusion、Anthropic Economic Index v4–v6、Google 职业和地区表）和 `UsageSource`（`load_usage`）；`UsageRepository`；`WorkActivityMatcher`（任务文本匹配 IWA，阈值 0.65）；`geo_aliases.yaml` 补全国家别名；校准脚本 `tools/calibrate_work_activities.py`（用本地 bge-small 实测：无关文本零命中的最小阈值 0.64，加 0.01 得 0.65，和默认值一致）。用真实 O\*NET 和 Microsoft 文件核对：GWA 41、IWA 332、DWA 2,087，职业-活动 13,538 行，丢弃权重为 0 的 160 对。本步单元测试和 ruff 通过 |
 | v0.2.8 | 2026-12-07 | S8.2 事故附加数据：`OecdLinksSource`（导入阶段 `load_incident_links`，AIID 官方的 OECD 对应表，只存链接）、`MitTrackerSource`（`load_incident_ratings`，MIT AI Incident Tracker 列表快照里的最高严重度、LLM 子领域、AI 系统名）；因果三维 / GMF / CSET 标签的整理（只用已发布的分类）；`IncidentExtrasRepository`；事故详情带上链接、评级和标签，相似事故带严重度（只作参考，不进评分）；新接口 `/analytics/causal`（因果三维的交叉统计）；给 MIT 的说明邮件草稿 `design/m8-mit-tracker-email.md`。用真实文件核对：OECD 链接 1,166 条、MIT 评级 1,857 条，无质量问题。本步单元测试和 ruff 通过 |
 | v0.2.9 | 2026-12-07 | J1 导入阶段接线：`Container.pipeline` 在原有 8 个阶段后按顺序接上 10 个 M8 阶段（`load_incident_links`、`load_incident_ratings`、`load_onet`、`index_onet`、`load_usage`、`load_benchmarks`、`load_atlas`、`index_atlas`、`load_disclosures`、`index_disclosures`）；事故附加数据只保留现存事故（新私有方法 `_active_incident_ids`）。本地完整导入（Docker 卡死后重启了 Docker Desktop）：第一次 87 秒，新阶段写入 OECD 链接 1,166、MIT 评级 1,832（重复和不存在的事故已丢弃）、O\*NET 活动 2,460、职业-活动 13,538、使用指标 5,390（Anthropic 3,250、OpenAI 1,148、Microsoft 992）、职业大类指标 519、评级 388（FLI 240、FMTI 148）、Epoch 模型 1,103、ATLAS 对象 337 / 关系 1,302、披露 251；向量 ATLAS 248、披露 251。耗时最长的是 `load_usage` 26.9 秒、`index_atlas` 17.4 秒、`index_disclosures` 13.7 秒。第二次 23 秒：除 `acquire` 外全部跳过，只有 `load_disclosures` / `index_disclosures` 因为两次之间 Meta 的整理文件写入了 34 条而重跑（只写了这 34 条）。全部单元测试和 ruff 通过 |
+| v0.2.10 | 2026-12-07 | S8.5 代码审查后补测试：披露列表在同一发布日期内部翻页（去掉 cursor 的同日比较条件时这个测试会失败）；空表时的统计结果。本步测试和 ruff 通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
