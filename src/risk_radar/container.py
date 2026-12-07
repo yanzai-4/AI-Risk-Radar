@@ -28,6 +28,7 @@ from risk_radar.db.audit import install_audit_hooks
 from risk_radar.db.bulk import BulkSynchronizer, SnapshotLoader
 from risk_radar.db.dialect import AdvisoryLocks
 from risk_radar.db.session import Database
+from risk_radar.external.base import PinnedDownloader
 from risk_radar.graph.base import (
     GraphSnapshot,
     GraphStore,
@@ -46,6 +47,8 @@ from risk_radar.ingestion.snapshot import (
     SnapshotSource,
 )
 from risk_radar.knowledge.checklists import ChecklistProvider
+from risk_radar.knowledge.curated import CuratedData, CuratedLoader
+from risk_radar.knowledge.sources import SourceCatalog
 from risk_radar.llm.base import StructuredOutputPort
 from risk_radar.llm.factory import build_structured_output
 from risk_radar.llm.usage import AiUsageGuard, GuardedStructuredOutput
@@ -417,27 +420,75 @@ class Container:
 
         return self._lazy("vector_store", build)
 
-    @property
-    def mitigation_vector_store(self) -> VectorStore:
-        """Return the vector store over the mitigation collection of the embedding model."""
+    def _collection_store(self, name: str, prefix: str) -> VectorStore:
+        """Return the lazily created vector store over `<prefix>__<model>__<dim>`."""
 
         def build() -> VectorStore:
-            """Create the store bound to the model-specific mitigation collection."""
+            """Create the store bound to the model-specific collection."""
             embedder = self.embedder
-            name = collection_name_for(
-                self._settings.mitigation.collection_prefix,
-                embedder.model_name,
-                embedder.dimension,
-            )
             return QdrantVectorStore(
                 self.qdrant_client,
-                collection_name=name,
+                collection_name=collection_name_for(
+                    prefix, embedder.model_name, embedder.dimension
+                ),
                 dimension=embedder.dimension,
                 retry=RetryPolicy(),
                 upsert_batch_size=self._settings.qdrant.upsert_batch_size,
             )
 
-        return self._lazy("mitigation_vector_store", build)
+        return self._lazy(name, build)
+
+    @property
+    def mitigation_vector_store(self) -> VectorStore:
+        """Return the vector store over the mitigation collection of the embedding model."""
+        return self._collection_store(
+            "mitigation_vector_store", self._settings.mitigation.collection_prefix
+        )
+
+    @property
+    def onet_vector_store(self) -> VectorStore:
+        """Return the vector store over the O*NET work activity collection."""
+        return self._collection_store(
+            "onet_vector_store", self._settings.external.onet_collection_prefix
+        )
+
+    @property
+    def atlas_vector_store(self) -> VectorStore:
+        """Return the vector store over the MITRE ATLAS collection."""
+        return self._collection_store(
+            "atlas_vector_store", self._settings.external.atlas_collection_prefix
+        )
+
+    @property
+    def disclosure_vector_store(self) -> VectorStore:
+        """Return the vector store over the vendor disclosure collection."""
+        return self._collection_store(
+            "disclosure_vector_store", self._settings.external.disclosure_collection_prefix
+        )
+
+    @property
+    def external_downloader(self) -> PinnedDownloader:
+        """Return the downloader for pinned external files (raw dir `external/`)."""
+        ext = self._settings.external
+        return self._lazy(
+            "external_downloader",
+            lambda: PinnedDownloader(
+                self.http_client,
+                RetryPolicy(max_attempts=1 + ext.download_retries),
+                self._settings.paths.raw_dir / "external",
+                timeout_seconds=ext.download_timeout_seconds,
+            ),
+        )
+
+    @property
+    def curated(self) -> CuratedData:
+        """Return the validated curated M8 data."""
+        return self._lazy("curated", lambda: CuratedLoader().load())
+
+    @property
+    def source_catalog(self) -> SourceCatalog:
+        """Return the source registry."""
+        return self._lazy("source_catalog", SourceCatalog)
 
     @property
     def neo4j_driver(self) -> Any:

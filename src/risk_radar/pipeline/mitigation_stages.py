@@ -6,25 +6,20 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, Protocol
 
-from risk_radar.core.errors import InputValidationError
 from risk_radar.core.hashing import fingerprint
-from risk_radar.core.logging import get_logger, kv
+from risk_radar.core.logging import get_logger
 from risk_radar.db.bulk import BulkSynchronizer
 from risk_radar.db.models import Mitigation
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
+from risk_radar.external.base import VectorRow
 from risk_radar.ingestion.schema import frame_to_records
 from risk_radar.mitigations.reader import MitigationFrame
 from risk_radar.mitigations.schema import MITIGATIONS
 from risk_radar.mitigations.source import AcquiredWorkbook
 from risk_radar.pipeline.base import PipelineContext
-from risk_radar.vector.base import (
-    PAYLOAD_CONTENT_HASH,
-    PAYLOAD_RISK_DOMAIN,
-    Embedder,
-    VectorPoint,
-    VectorStore,
-)
+from risk_radar.pipeline.external_stages import IndexCollectionStage
+from risk_radar.vector.base import PAYLOAD_RISK_DOMAIN, Embedder, VectorStore
 
 _logger = get_logger(__name__)
 
@@ -114,74 +109,50 @@ class LoadMitigationsStage:
         }
 
 
-class IndexMitigationsStage:
-    """Embeds changed active mitigations into the vector store and hides deleted ones."""
+class MitigationVectorRows:
+    """Vector rows of active mitigations (text = name + definition)."""
 
-    name = INDEX_MITIGATIONS_STAGE
-    always_run = False
+    load_stage = LOAD_MITIGATIONS_STAGE
 
-    def __init__(
-        self,
-        db: Database,
-        embedder: Embedder,
-        store: VectorStore,
-        *,
-        embed_batch_size: int = 64,
-    ) -> None:
-        """Wire the database, the embedder and the mitigation vector store."""
-        if embed_batch_size < 1:
-            raise InputValidationError(
-                "embed_batch_size must be >= 1", details={"embed_batch_size": embed_batch_size}
-            )
+    def __init__(self, db: Database) -> None:
+        """Bind to the database."""
         self._db = db
-        self._embedder = embedder
-        self._store = store
-        self._batch = embed_batch_size
 
-    def fingerprint(self, ctx: PipelineContext) -> str:
-        """Return the hash of the latest load run, collection, embedding model and dimension."""
-        with UnitOfWork(self._db) as uow:
-            run = uow.runs.latest_success(LOAD_MITIGATIONS_STAGE)
-            load_run = None if run is None else run.run_id
-        return fingerprint(
-            {
-                "load_run": load_run,
-                "collection": self._store.collection_name,
-                "model": self._embedder.model_name,
-                "dimension": self._embedder.dimension,
-            }
-        )
-
-    def run(self, ctx: PipelineContext) -> dict[str, Any]:
-        """Embed rows whose stored hash differs, upsert them and hide inactive mitigations."""
-        self._store.ensure_collection()
+    def vector_rows(self) -> list[VectorRow]:
+        """Return one row per active mitigation."""
         with UnitOfWork(self._db) as uow:
             rows = uow.mitigations.vector_rows()
-            inactive = uow.mitigations.inactive_point_ids()
-        stored = self._store.content_hashes([r["point_id"] for r in rows])
-        todo = [row for row in rows if stored.get(row["point_id"]) != row["content_hash"]]
-        upserted = 0
-        for start in range(0, len(todo), self._batch):
-            batch = todo[start : start + self._batch]
-            vectors = self._embedder.embed_documents(
-                [f"{row['name']}. {row['definition']}" for row in batch]
+        return [
+            VectorRow(
+                point_id=int(row["point_id"]),
+                content_hash=row["content_hash"],
+                text=f"{row['name']}. {row['definition']}",
+                payload=_payload(row),
             )
-            upserted += self._store.upsert(
-                [
-                    VectorPoint(point_id=int(row["point_id"]), vector=vector, payload=_payload(row))
-                    for row, vector in zip(batch, vectors, strict=True)
-                ]
-            )
-            _logger.debug("mitigation vector batch indexed", extra=kv(size=len(batch)))
-        present = self._store.content_hashes(inactive)
-        deleted = self._store.mark_deleted([i for i in inactive if i in present])
-        return {
-            "active": len(rows),
-            "unchanged": len(rows) - len(todo),
-            "embedded": len(todo),
-            "upserted": upserted,
-            "soft_deleted": deleted,
-        }
+            for row in rows
+        ]
+
+    def inactive_point_ids(self) -> list[int]:
+        """Return point ids of soft-deleted mitigations."""
+        with UnitOfWork(self._db) as uow:
+            return uow.mitigations.inactive_point_ids()
+
+
+class IndexMitigationsStage(IndexCollectionStage):
+    """Embeds changed active mitigations into the vector store and hides deleted ones."""
+
+    def __init__(
+        self, db: Database, embedder: Embedder, store: VectorStore, *, embed_batch_size: int = 64
+    ) -> None:
+        """Wire the database, the embedder and the mitigation vector store."""
+        super().__init__(
+            INDEX_MITIGATIONS_STAGE,
+            db,
+            MitigationVectorRows(db),
+            embedder,
+            store,
+            embed_batch_size=embed_batch_size,
+        )
 
 
 def _payload(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -190,7 +161,6 @@ def _payload(row: Mapping[str, Any]) -> dict[str, Any]:
         "mitigation_id": row["mitigation_id"],
         "name": row["name"],
         "actor": row["actor"],
-        PAYLOAD_CONTENT_HASH: row["content_hash"],
     }
     if row["risk_domain"]:
         payload[PAYLOAD_RISK_DOMAIN] = row["risk_domain"]

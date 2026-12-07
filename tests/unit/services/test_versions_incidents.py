@@ -9,6 +9,7 @@ import pytest
 from risk_radar.cache.service import CacheService
 from risk_radar.core.errors import InputValidationError, NotFoundError
 from risk_radar.db.session import Database
+from risk_radar.db.unit_of_work import UnitOfWork
 from risk_radar.domain.enums import AuditAction
 from risk_radar.domain.models import SearchFilters
 from risk_radar.services.incidents import IncidentService
@@ -116,3 +117,17 @@ def test_history_returns_insert_entry(incidents: IncidentService) -> None:
     assert history
     assert history[0].action is AuditAction.INSERT
     assert incidents.history(424242) == []
+
+
+def test_provider_returns_cache_version(sqlite_db: Database) -> None:
+    """The provider exposes the cache version, so external loads invalidate cached results."""
+    with UnitOfWork(sqlite_db) as uow:
+        for stage, value in (("load_relational", "f1"), ("load_usage", "f2")):
+            run_id = uow.runs.start(
+                pipeline_run_id="p", stage=stage, snapshot_id="s1", input_fingerprint=value
+            )
+            uow.runs.succeed(run_id, {})
+    with UnitOfWork(sqlite_db) as uow:
+        expected = uow.runs.cache_version()
+    assert DataVersionProvider(sqlite_db).current() == expected
+    assert "+" in expected

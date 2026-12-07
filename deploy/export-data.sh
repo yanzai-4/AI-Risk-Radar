@@ -4,7 +4,8 @@
 # (git-ignored):
 #
 #   mysql/risk_radar.sql.gz          mysqldump of the risk_radar database
-#   qdrant/<collection>.snapshot     one snapshot per application collection (incidents__*, mitigations__*)
+#   qdrant/<collection>.snapshot     one snapshot per application collection (incidents__*,
+#                                    mitigations__*, onet__*, atlas__*, disclosures__*)
 #   neo4j/neo4j.dump                 neo4j-admin dump of the graph (Neo4j is stopped briefly)
 #   artifacts/models/                trained classifier artifacts (<version>.joblib), read by the API
 #   data/models/fastembed/           cached embedding model, so the host never downloads it
@@ -21,7 +22,7 @@ readonly OUT_ROOT=artifacts/deploy-export
 readonly OUT="$OUT_ROOT/riskradar-data-$STAMP"
 readonly QDRANT=http://127.0.0.1:6333
 readonly NEO4J_IMAGE=neo4j:2026.10.2-community
-readonly PREFIXES=("incidents__" "mitigations__")
+readonly PREFIXES=("incidents__" "mitigations__" "onet__" "atlas__" "disclosures__")
 
 log() { printf '[export-data] %s\n' "$*"; }
 die() { log "ERROR: $*" >&2; exit 1; }

@@ -15,6 +15,7 @@ from risk_radar.cache.backend import NullCacheBackend
 from risk_radar.container import Container, LazyGraphStore, snapshot_date_of
 from risk_radar.core.config import Settings
 from risk_radar.core.errors import ConfigurationError, GraphStoreError
+from risk_radar.external.base import pinned_files
 from risk_radar.services.organizations import OrganizationService
 
 
@@ -349,3 +350,26 @@ def test_mitigations_wiring(settings: Settings) -> None:
     container.notify_data_changed()
     assert container.cache.get("mitigations", {"q": 1}) == (None, False)
     container.close()
+
+
+def test_external_components_are_wired(settings: Settings) -> None:
+    """M8 shared components exist and use their own collections and raw directory."""
+    container = Container(settings)
+    try:
+        downloader = container.external_downloader
+        assert downloader.path_of(pinned_files(settings.external)["onet"]).parent == (
+            settings.paths.raw_dir / "external"
+        )
+        assert container.source_catalog.get("onet").category == "usage"
+        vendors = {"openai", "anthropic", "google", "microsoft", "meta"}
+        assert set(container.curated.disclosures) == vendors
+        names = {
+            container.onet_vector_store.collection_name,
+            container.atlas_vector_store.collection_name,
+            container.disclosure_vector_store.collection_name,
+            container.mitigation_vector_store.collection_name,
+        }
+        assert len(names) == 4
+        assert container.disclosure_vector_store.collection_name.startswith("disclosures__")
+    finally:
+        container.close()

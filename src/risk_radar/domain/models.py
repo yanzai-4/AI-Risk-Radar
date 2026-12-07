@@ -9,6 +9,13 @@ from typing import Any, Generic, TypeVar
 
 from risk_radar.core.errors import InputValidationError
 from risk_radar.domain.enums import AuditAction, RiskLabelSource
+from risk_radar.domain.external import (
+    CausalLabels,
+    CsetLabels,
+    GmfLabels,
+    IncidentLink,
+    IncidentRating,
+)
 from risk_radar.domain.risk import MIT_RISK_DOMAINS
 
 T = TypeVar("T")
@@ -101,6 +108,11 @@ class IncidentDetail:
     reports: tuple[ReportRef, ...]
     classifications: Mapping[str, Mapping[str, Any]]
     canonical_incident_id: int | None = None
+    links: tuple[IncidentLink, ...] = ()
+    ratings: tuple[IncidentRating, ...] = ()
+    causal: CausalLabels | None = None
+    gmf: GmfLabels | None = None
+    cset: CsetLabels | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +121,7 @@ class SimilarIncident:
 
     incident: IncidentSummary
     score: float
+    severity: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,5 +169,5 @@ class Page(Generic[T]):
     """A keyset-paginated slice of results."""
 
     items: Sequence[T]
-    next_cursor: int | None = None
+    next_cursor: int | str | None = None
     extra: Mapping[str, Any] = field(default_factory=dict)

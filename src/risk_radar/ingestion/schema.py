@@ -17,7 +17,7 @@ import pandas as pd
 from risk_radar.core.errors import DataQualityError
 from risk_radar.core.hashing import fingerprint
 
-ColumnKind = Literal["int", "str", "date", "datetime", "bool", "json"]
+ColumnKind = Literal["int", "str", "date", "datetime", "bool", "json", "float"]
 
 #: pandas dtype expected for each column kind inside a CleanSnapshot frame.
 PANDAS_DTYPES: dict[ColumnKind, str] = {
@@ -27,6 +27,7 @@ PANDAS_DTYPES: dict[ColumnKind, str] = {
     "datetime": "datetime64[s]",
     "bool": "boolean",
     "json": "object",
+    "float": "Float64",
 }
 
 
@@ -287,6 +288,8 @@ def _to_python(value: Any, kind: ColumnKind) -> Any:
                 return None
         except (TypeError, ValueError):
             pass
+    if kind == "float":
+        return float(value)
     if kind == "int":
         return int(value)
     if kind == "str":

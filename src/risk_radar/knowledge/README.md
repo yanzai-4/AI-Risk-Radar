@@ -10,16 +10,35 @@ Curated, versioned knowledge shipped with the package.
   - `all()` returns every section in file order;
   - `for_domains(domains)` returns the sections in the requested order (duplicates collapsed, known domains without
     a section skipped).
+- `curated.py` (contract, owned by the main thread): pydantic models for the hand-curated M8 files and
+  `CuratedLoader(root=None).load() -> CuratedData(disclosures, safety_cards, fli, org_map, geo, hashes)`.
+  - `disclosures/<vendor>.yaml` (`DisclosureFile`, entries `DisclosureEntry`), `safety_cards.yaml`,
+    `fli_index.yaml`, `org_map.yaml`, `geo_aliases.yaml`; `hashes` maps each relative file name to its sha256 (stage
+    input fingerprints).
+  - `OrgMap.resolve(name)` maps external organization names to AIID slugs (case-insensitive);
+    `OrgMap.family(slug)` returns the slug followed by related slugs (`families`, e.g. google + google-deepmind).
+  - `GeoAliases.resolve / ignored / require` map country names and ISO alpha-3 codes to alpha-2; `require` raises
+    `DataQualityError` for names that are neither mapped nor ignored.
+- `sources.yaml` + `sources.py` (contract): the single citation and licence registry. `SourceCatalog(path=None)`:
+  `all()`, `get(id)`, `attribution(ids)` (requested order, duplicates collapsed), `registry_sha256` (sha256 of the
+  YAML bytes, copied into the static JSON manifests).
 
 ## Invariants
 - The file is read and validated once per provider, lazily, under a lock (double-checked); later file changes are
   not picked up until a new provider is created.
 - Domains must be canonical labels from `risk_radar.domain.risk.MIT_RISK_DOMAINS`; domains and item ids are unique;
   every section has at least one item.
+- Disclosure entries: id `<vendor>-<yyyy>-<slug>` with yyyy = published year and the file's vendor as prefix; ids
+  unique across files; `mit_subdomain` normalised to one of the 24 `MIT_RISK_SUBDOMAINS`; `self_incident` needs a
+  `setting` and `ai_role: agent`, `threat_case` never uses `agent`; dates ordered incident <= discovered <=
+  published; https URLs; OpenAI entries need `case_url`; summaries are our own words, <= 400 chars, at most two
+  sentences ('.?!' before whitespace and a capital, or at the end).
+- Curated files are read once per loader / catalog under a lock; edits need a new process.
 
 ## Errors
 - Unreadable file, invalid YAML, unknown domain, duplicate domain or item id, empty items -> `ConfigurationError`
-  (with the validation errors in `details`).
+  (with the validation errors in `details`); the same for invalid curated files or registry entries.
 - `for_domains` with a label that is not an MIT domain -> `InputValidationError`.
+- `SourceCatalog.get` of an unknown id -> `NotFoundError`; `attribution` with an unknown id -> `ConfigurationError`.
 
-Last updated: v0.0.8
+Last updated: v0.2.4

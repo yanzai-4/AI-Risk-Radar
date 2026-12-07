@@ -7,3 +7,5 @@ aliases:
   x-(twitter): twitter
   # Same entity as `amazon-web-services`; the acronym was appended in parentheses.
   amazon-web-services-(aws): amazon-web-services
+  # DeepSeek's lab appears both as `deepseek` and `deepseek-ai`; external ratings name one company.
+  deepseek-ai: deepseek

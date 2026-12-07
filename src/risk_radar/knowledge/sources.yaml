@@ -1,0 +1,373 @@
+version: 1
+sources:
+  - id: aiid
+    category: incidents
+    name: AI Incident Database
+    provider: Responsible AI Collaborative
+    version: snapshot backup-20261123100712
+    retrieved: 2026-11-23
+    license: CC BY-SA 4.0 (report contents keep their own rights)
+    license_url: https://creativecommons.org/licenses/by-sa/4.0/
+    url: https://incidentdatabase.ai/
+    citation: "McGregor, S. (2021). Preventing Repeated Real World AI Failures by Cataloging Incidents: The AI Incident Database. Proceedings of the AAAI Conference on Artificial Intelligence (IAAI-21)."
+    attribution: "Incidents from the AI Incident Database (Responsible AI Collaborative), licensed CC BY-SA 4.0."
+    used_for: [incidents and report links, similar-incident search, risk model training, trends]
+  - id: mit_risk_repository
+    category: taxonomy
+    name: MIT AI Risk Repository (domain and causal taxonomies)
+    provider: MIT AI Risk Initiative
+    version: labels as published in the AIID snapshot
+    retrieved: 2026-11-23
+    license: CC BY 4.0
+    license_url: https://creativecommons.org/licenses/by/4.0/
+    url: https://airisk.mit.edu/
+    citation: "Slattery, P., Saeri, A. K., Grundy, E. A. C., Graham, J., Noetel, M., Uuk, R., Dao, J., Pour, S., Casper, S., & Thompson, N. (2026). The AI risk repository: A meta-review, database, and taxonomy of risks from artificial intelligence. Patterns, 7(5), 101517. https://doi.org/10.1016/j.patter.2026.101517"
+    attribution: "Risk domains and causal labels follow the MIT AI Risk Repository taxonomies (Slattery et al.), licensed CC BY 4.0."
+    used_for: ["risk domains and subdomains", "causal labels (entity, intent, timing)"]
+  - id: mit_mitigations
+    category: mitigations
+    name: MIT AI Risk Mitigation Repository
+    provider: MIT AI Risk Initiative
+    version: "2026-10-08"
+    retrieved: 2026-10-08
+    license: CC BY 4.0
+    license_url: https://creativecommons.org/licenses/by/4.0/
+    url: https://airisk.mit.edu/ai-risk-mitigations
+    citation: "Saeri, Zhao, Slattery et al. MIT AI Risk Mitigation Repository (snapshot 2026-10-08). https://airisk.mit.edu/ai-risk-mitigations"
+    attribution: "Mitigations from the MIT AI Risk Mitigation Repository (Saeri, Zhao, Slattery et al.), https://airisk.mit.edu/ai-risk-mitigations, licensed CC BY 4.0."
+    used_for: [recommended mitigations]
+  - id: gmf
+    category: taxonomy
+    name: GMF (Goals, Methods, Failures) taxonomy
+    provider: Responsible AI Collaborative
+    version: labels as published in the AIID snapshot
+    retrieved: 2026-11-23
+    license: CC BY-SA 4.0 (AIID classifications)
+    license_url: https://creativecommons.org/licenses/by-sa/4.0/
+    url: https://incidentdatabase.ai/taxonomy/gmf/
+    citation: "Pittaras, N., & McGregor, S. (2022). A taxonomic system for failure cause analysis of open source AI incidents. arXiv:2211.07280."
+    attribution: "GMF failure labels from the AI Incident Database (Pittaras & McGregor), licensed CC BY-SA 4.0."
+    used_for: [technical failure types on incident pages]
+  - id: cset_harm
+    category: taxonomy
+    name: CSET AI Harm Taxonomy (CSETv1)
+    provider: Center for Security and Emerging Technology
+    version: labels as published in the AIID snapshot
+    retrieved: 2026-11-23
+    license: CC BY-SA 4.0 (AIID classifications)
+    license_url: https://creativecommons.org/licenses/by-sa/4.0/
+    url: https://cset.georgetown.edu/publication/adding-structure-to-ai-harm/
+    citation: "Hoffmann, M., & Frase, H. (2023). Adding Structure to AI Harm: An Introduction to CSET's AI Harm Framework. Center for Security and Emerging Technology."
+    attribution: "CSETv1 harm labels from the AI Incident Database (CSET AI Harm Taxonomy), licensed CC BY-SA 4.0."
+    used_for: [harm levels on incident pages]
+  - id: aiid_oecd
+    category: incident_extras
+    name: AIID to OECD AIM incident cross-references
+    provider: Responsible AI Collaborative
+    version: "2026-07-30 (commit a4ab271)"
+    retrieved: 2026-12-07
+    license: CC BY-SA 4.0 (AIID data)
+    license_url: https://creativecommons.org/licenses/by-sa/4.0/
+    url: https://github.com/responsible-ai-collaborative/aiid
+    citation: "Responsible AI Collaborative. AI Incident Database repository, oecd_relationships_2026_07_30.json."
+    attribution: "Cross-references from the AI Incident Database repository to the OECD AI Incidents and Hazards Monitor."
+    used_for: [links to OECD AIM on incident pages]
+  - id: oecd_aim
+    category: incident_extras
+    name: OECD AI Incidents and Hazards Monitor (AIM)
+    provider: OECD.AI
+    version: linked pages only
+    retrieved: 2026-12-07
+    license: OECD terms and conditions (pages are linked, not copied)
+    url: https://oecd.ai/en/incidents
+    citation: "OECD (2024). Defining AI incidents and related terms. OECD Publishing, Paris."
+    attribution: "Links to the OECD AI Incidents and Hazards Monitor (OECD.AI)."
+    used_for: [link targets]
+  - id: mit_tracker
+    category: incident_extras
+    name: MIT AI Incident Tracker
+    provider: MIT AI Risk Initiative (LLM classification by Arcola AI)
+    version: snapshot of the incident list (date in its provenance record)
+    retrieved: 2026-12-07
+    license: CC BY 4.0
+    license_url: https://creativecommons.org/licenses/by/4.0/
+    url: https://airisk.mit.edu/ai-incident-tracker
+    citation: "MIT AI Risk Initiative. AI Incident Tracker. https://airisk.mit.edu/ai-incident-tracker"
+    attribution: "Harm severity from the MIT AI Incident Tracker (MIT AI Risk Initiative; LLM classification by Arcola AI), licensed CC BY 4.0."
+    used_for: [severity of similar incidents, incident pages]
+  - id: charlotin
+    category: legal
+    name: AI Hallucination Cases Database
+    provider: Damien Charlotin
+    version: snapshot (date in its provenance record)
+    retrieved: 2026-12-07
+    license: CC BY 4.0
+    license_url: https://creativecommons.org/licenses/by/4.0/
+    url: https://www.damiencharlotin.com/hallucinations/
+    citation: "AI Hallucination Cases Database, Damien Charlotin, damiencharlotin.com/hallucinations/."
+    attribution: "Court decisions from the AI Hallucination Cases Database (Damien Charlotin), licensed CC BY 4.0."
+    used_for: [court-decision trend on the Trends page]
+  - id: fmti
+    category: benchmarks
+    name: Foundation Model Transparency Index
+    provider: Stanford Center for Research on Foundation Models
+    version: October 2023, May 2024, December 2025
+    retrieved: 2026-12-07
+    license: CC BY 4.0
+    license_url: https://creativecommons.org/licenses/by/4.0/
+    url: https://crfm.stanford.edu/fmti/
+    citation: "Bommasani, R., et al. (2023). The Foundation Model Transparency Index. arXiv:2310.12941. Stanford CRFM (2025). The 2025 Foundation Model Transparency Index. arXiv:2512.10169."
+    attribution: "Transparency scores from the Stanford Foundation Model Transparency Index (CRFM), licensed CC BY 4.0."
+    used_for: [company ratings]
+  - id: fli_index
+    category: benchmarks
+    name: AI Safety Index
+    provider: Future of Life Institute
+    version: editions listed in fli_index.yaml
+    retrieved: 2026-12-07
+    license: No licence stated; grades are cited as facts with a link
+    url: https://futureoflife.org/ai-safety-index-summer-2026/
+    citation: "Future of Life Institute (2026). AI Safety Index, Summer 2026 Edition."
+    attribution: "Safety grades from the Future of Life Institute AI Safety Index (cited, not reproduced)."
+    used_for: [company ratings]
+  - id: epoch
+    category: benchmarks
+    name: Data on AI models (notable models)
+    provider: Epoch AI
+    version: snapshot (date in its provenance record)
+    retrieved: 2026-12-07
+    license: CC BY 4.0
+    license_url: https://creativecommons.org/licenses/by/4.0/
+    url: https://epoch.ai/data/ai-models
+    citation: "Epoch AI, 'Data on AI models'. Published online at epoch.ai. Retrieved from 'https://epoch.ai/data/ai-models' [online resource]."
+    attribution: "Model statistics from Epoch AI, 'Data on AI models', licensed CC BY 4.0."
+    used_for: [company model statistics]
+  - id: mitre_atlas
+    category: security
+    name: MITRE ATLAS (Adversarial Threat Landscape for AI Systems)
+    provider: The MITRE Corporation
+    version: "2026.09"
+    retrieved: 2026-12-07
+    license: Apache License 2.0
+    license_url: https://www.apache.org/licenses/LICENSE-2.0
+    url: https://atlas.mitre.org/
+    citation: "MITRE ATLAS, release 2026.09. https://atlas.mitre.org/"
+    attribution: "Techniques and mitigations from MITRE ATLAS 2026.09, copyright 2021-2026 The MITRE Corporation, licensed Apache 2.0."
+    used_for: [attack techniques for security risks, chat]
+  - id: onet
+    category: usage
+    name: O*NET 30.2 Database
+    provider: U.S. Department of Labor, Employment and Training Administration (USDOL/ETA)
+    version: "30.2"
+    retrieved: 2026-12-07
+    license: CC BY 4.0
+    license_url: https://creativecommons.org/licenses/by/4.0/
+    url: https://www.onetcenter.org/database.html
+    citation: "National Center for O*NET Development. O*NET 30.2 Database. U.S. Department of Labor, Employment and Training Administration."
+    attribution: "This page includes information from the O*NET 30.2 Database by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Used under the CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA."
+    used_for: [work activity taxonomy that aligns vendor usage data]
+  - id: anthropic_aei
+    category: usage
+    name: Anthropic Economic Index
+    provider: Anthropic
+    version: releases 2026-01-15 (v4), 2026-03-24 (v5), 2026-06-26 (v6)
+    retrieved: 2026-12-07
+    license: CC BY (per the release data documentation)
+    url: https://huggingface.co/datasets/Anthropic/EconomicIndex
+    citation: "Massenkoff, M., Lyubich, E., Sacher, S., Hitzig, Z., Zhang, S., Heller, R., & McCrory, P. (2026). Anthropic Economic Index report: Cadences. Handa, K., Tamkin, A., McCain, M., Huang, S., Durmus, E., et al. (2025). Which Economic Tasks are Performed with AI? Evidence from Millions of Claude Conversations. arXiv:2503.04761."
+    bibtex: "@online{anthropic2026aeiv6, author = {Maxim Massenkoff and Eva Lyubich and Szymon Sacher and Zoe Hitzig and Shaoyi Zhang and Ryan Heller and Peter McCrory}, title = {Anthropic Economic Index report: Cadences}, date = {2026-06-26}, year = {2026}, url = {https://www.anthropic.com/research/economic-index-june-2026-report}}"
+    attribution: "Claude usage data from the Anthropic Economic Index, licensed CC BY."
+    used_for: [AI usage by work activity, automation share]
+  - id: openai_signals
+    category: usage
+    name: OpenAI Signals
+    provider: OpenAI Economic Research
+    version: v3.0 (July 2024 to September 2026)
+    retrieved: 2026-12-07
+    license: CC BY 4.0
+    license_url: https://creativecommons.org/licenses/by/4.0/
+    url: https://openai.com/signals/data-download/
+    citation: "Chatterji, A., Cunningham, T., Deming, D. J., Hitzig, Z., Johnston, D., Richmond, A. M., Ong, C., Shan, C. Y., & Wadman, K. (2026). OpenAI Signals v3.0. Chatterji, A., Cunningham, T., Deming, D., Hitzig, Z., Ong, C., Shan, C. Y., & Wadman, K. (2025). How People Use ChatGPT. NBER Working Paper 34255."
+    bibtex: "@online{openaiecon2026signalsdata, author = {Aaron Chatterji and Thomas Cunningham and David J. Deming and Zoe Hitzig and Drew Johnston and Alex Martin Richmond and Christopher Ong and Carl Yan Shan and Kevin Wadman}, title = {{OpenAI} Signals v3.0}, year = {2026}, organization = {OpenAI}, url = {https://openai.com/signals/data-download/}, urldate = {2026-10-26}, note = {Data download and methodology}}"
+    attribution: "ChatGPT usage data from OpenAI Signals v3.0, licensed CC BY 4.0."
+    used_for: [AI usage by work activity, topics, work share, country ranks]
+  - id: openai_jobs
+    category: usage
+    name: AI Jobs Transition Framework occupation classifications
+    provider: OpenAI Economic Research
+    version: "2026-04"
+    retrieved: 2026-12-07
+    license: CC BY 4.0 (OpenAI Signals data licence)
+    license_url: https://creativecommons.org/licenses/by/4.0/
+    url: https://openai.com/signals/data-download/
+    citation: "Richmond, A. M. (2026). The AI jobs transition framework: Mapping AI's near-term impact on jobs. OpenAI."
+    attribution: "Occupation archetypes from OpenAI's AI Jobs Transition Framework, licensed CC BY 4.0."
+    used_for: [occupation archetypes]
+  - id: google_atlas
+    category: usage
+    name: Google AI & Economy ATLAS
+    provider: Google
+    version: v1.0 (Gemini interactions, April 2026)
+    retrieved: 2026-12-07
+    license: CC BY 4.0
+    license_url: https://creativecommons.org/licenses/by/4.0/
+    url: https://ai.google/economy/atlas/
+    citation: "Iscenko, Z., Strand, S., Chen, Y., et al. (2026). Google's AI & Economy ATLAS v1.0: Mapping Gemini Usage in the Economy. Google Research Technical Report. arXiv:2608.00038."
+    attribution: "Gemini usage data from Google's AI & Economy ATLAS v1.0, licensed CC BY 4.0."
+    used_for: [AI usage by occupation, automation share, countries]
+  - id: ms_working_with_ai
+    category: usage
+    name: Working with AI results
+    provider: Microsoft Research
+    version: v1.1 (Bing Copilot, January to September 2024)
+    retrieved: 2026-12-07
+    license: CC BY 4.0
+    license_url: https://creativecommons.org/licenses/by/4.0/
+    url: https://github.com/microsoft/working-with-ai
+    citation: "Tomlinson, K., Jaffe, S., Wang, W., Counts, S., & Suri, S. (2026). Working with AI: Measuring the Applicability of Generative AI to Occupations. Advances in Neural Information Processing Systems 39. arXiv:2507.07935."
+    attribution: "Copilot usage metrics from Microsoft Research's Working with AI results, licensed CC BY 4.0."
+    used_for: [AI usage by work activity, occupation applicability]
+  - id: ms_ai_diffusion
+    category: usage
+    name: AI Diffusion Report data
+    provider: Microsoft AI Economy Institute
+    version: Q2 2026 update (commit 507c316)
+    retrieved: 2026-12-07
+    license: MIT License
+    license_url: https://github.com/microsoft/ai-diffusion-report/blob/main/LICENSE.md
+    url: https://github.com/microsoft/ai-diffusion-report
+    citation: "Microsoft AI Economy Institute (2026). Global AI Diffusion Q2 2026: Trends and Insights."
+    attribution: "AI diffusion rates from Microsoft's AI Diffusion Report data, copyright 2026 Microsoft, MIT License."
+    used_for: [country adoption]
+  - id: disclosures_openai
+    category: disclosures
+    name: OpenAI threat reports and misalignment reports
+    provider: OpenAI
+    version: threat reports February 2024 to June 2026, case pages to October 2026, 26 misalignment reports and 3 notices to November 2026
+    retrieved: 2026-12-07
+    license: "Copyright OpenAI; only facts, case titles and links are stored; summaries are written by AI Risk Radar"
+    url: https://openai.com/index/disrupting-malicious-uses-of-ai/
+    citation: "OpenAI. Disrupting malicious uses of AI (reports and case studies). OpenAI. Misalignment reports and notices. https://openai.com/safety-alignment/misalignment-reports/"
+    attribution: "Case facts from OpenAI's threat reports and misalignment reports; summaries written by AI Risk Radar."
+    used_for: [vendor-disclosed cases]
+  - id: disclosures_anthropic
+    category: disclosures
+    name: Anthropic threat intelligence reports and alignment assessments
+    provider: Anthropic
+    version: threat reports March 2025 to September 2026, alignment assessments July to October 2026
+    retrieved: 2026-12-07
+    license: "Copyright Anthropic; only facts, case titles and links are stored; summaries are written by AI Risk Radar"
+    url: https://www.anthropic.com/threat-intelligence-report-september-2026
+    citation: "Anthropic. Detecting and countering misuse of AI (threat intelligence reports). Anthropic. Alignment assessments of model incidents."
+    attribution: "Case facts from Anthropic's threat intelligence reports and alignment assessments; summaries written by AI Risk Radar."
+    used_for: [vendor-disclosed cases]
+  - id: disclosures_google
+    category: disclosures
+    name: Google Threat Intelligence Group AI threat reports
+    provider: Google Threat Intelligence Group
+    version: reports from January 2025 to November 2026
+    retrieved: 2026-12-07
+    license: "Copyright Google; only facts, case titles and links are stored; summaries are written by AI Risk Radar"
+    url: https://cloud.google.com/blog/topics/threat-intelligence/
+    citation: "Google Threat Intelligence Group. Adversarial Misuse of Generative AI (2025) and GTIG AI Threat Tracker reports."
+    attribution: "Case facts from Google Threat Intelligence Group reports; summaries written by AI Risk Radar."
+    used_for: [vendor-disclosed cases]
+  - id: disclosures_microsoft
+    category: disclosures
+    name: Microsoft Threat Intelligence AI threat reports
+    provider: Microsoft Threat Intelligence
+    version: reports from February 2024 to November 2026
+    retrieved: 2026-12-07
+    license: "Copyright Microsoft; only facts, case titles and links are stored; summaries are written by AI Risk Radar"
+    url: https://www.microsoft.com/en-us/security/blog/
+    citation: "Microsoft Threat Intelligence. Staying ahead of threat actors in the age of AI (2024); Microsoft Digital Defense Reports."
+    attribution: "Case facts from Microsoft Threat Intelligence reports; summaries written by AI Risk Radar."
+    used_for: [vendor-disclosed cases]
+  - id: disclosures_meta
+    category: disclosures
+    name: Meta Adversarial Threat Reports
+    provider: Meta
+    version: Adversarial Threat Reports Q1 2024 to H2 2026 (August 2026)
+    retrieved: 2026-12-07
+    license: "Copyright Meta; only facts, case titles and links are stored; summaries are written by AI Risk Radar"
+    url: https://transparency.meta.com/metasecurity/threat-reporting/
+    citation: "Meta. Adversarial Threat Reports. https://transparency.meta.com/metasecurity/threat-reporting/"
+    attribution: "Case facts from Meta's Adversarial Threat Reports; summaries written by AI Risk Radar."
+    used_for: [vendor-disclosed cases]
+  - id: safety_cards
+    category: disclosures
+    name: Model safety documentation catalog
+    provider: OpenAI, Anthropic, Google DeepMind
+    version: documents from 2024 to November 2026
+    retrieved: 2026-12-07
+    license: "Links and facts only"
+    url: https://deploymentsafety.openai.com/
+    citation: "OpenAI Deployment Safety Hub; Anthropic system cards; Google DeepMind model cards and Frontier Safety Framework reports."
+    attribution: "Safety documentation links from OpenAI, Anthropic and Google DeepMind."
+    used_for: [safety documentation catalog]
+  - id: intl_ai_safety_report
+    category: reference
+    name: International AI Safety Report 2026
+    provider: International AI Safety Report
+    version: February 2026
+    retrieved: 2026-12-07
+    license: Cited only
+    url: https://arxiv.org/abs/2602.21012
+    citation: "Bengio, Y., Clare, S., Prunkl, C., et al. (2026). International AI Safety Report 2026. arXiv:2602.21012."
+    attribution: "Background: International AI Safety Report 2026 (Bengio et al.)."
+    used_for: [background reading]
+  - id: stanford_ai_index
+    category: reference
+    name: AI Index Report 2026
+    provider: Stanford Institute for Human-Centered AI
+    version: April 2026
+    retrieved: 2026-12-07
+    license: Cited only
+    url: https://hai.stanford.edu/ai-index/2026-ai-index-report
+    citation: "AI Index Steering Committee (2026). The AI Index 2026 Annual Report. Institute for Human-Centered AI, Stanford University. doi:10.48550/arXiv.2606.15708"
+    attribution: "Background: Stanford AI Index 2026 (responsible AI chapter uses AIID incident counts)."
+    used_for: [comparison of incident counts]
+  - id: aiid_editors
+    category: reference
+    name: Lessons for Editors of AI Incidents from the AI Incident Database
+    provider: AAAI
+    version: AAAI 2025
+    retrieved: 2026-12-07
+    license: Cited only
+    url: https://arxiv.org/abs/2409.16425
+    citation: "Paeth, K., Atherton, D., Pittaras, N., Frase, H., & McGregor, S. (2025). Lessons for Editors of AI Incidents from the AI Incident Database. Proceedings of the AAAI Conference on Artificial Intelligence, 39(28), 28946-28953."
+    attribution: "Background: Paeth et al. (2025) on AIID editorial practice and data limits."
+    used_for: [data limitations]
+  - id: bge
+    category: methods
+    name: BGE embeddings (bge-small-en-v1.5)
+    provider: Beijing Academy of Artificial Intelligence
+    version: bge-small-en-v1.5
+    retrieved: 2026-12-07
+    license: Cited only
+    url: https://arxiv.org/abs/2309.07597
+    citation: "Xiao, S., Liu, Z., Zhang, P., Muennighoff, N., Lian, D., & Nie, J.-Y. (2024). C-Pack: Packed Resources For General Chinese Embeddings. SIGIR 2024. arXiv:2309.07597."
+    attribution: "Semantic search uses BGE embeddings (Xiao et al., 2024)."
+    used_for: [semantic search]
+  - id: tsne
+    category: methods
+    name: t-SNE
+    provider: Journal of Machine Learning Research
+    version: "2008"
+    retrieved: 2026-12-07
+    license: Cited only
+    url: https://jmlr.org/papers/v9/vandermaaten08a.html
+    citation: "van der Maaten, L., & Hinton, G. (2008). Visualizing Data using t-SNE. Journal of Machine Learning Research, 9, 2579-2605."
+    attribution: "The incident map is a t-SNE projection (van der Maaten & Hinton, 2008)."
+    used_for: [incident map]
+  - id: sklearn
+    category: methods
+    name: scikit-learn
+    provider: Journal of Machine Learning Research
+    version: "2011"
+    retrieved: 2026-12-07
+    license: Cited only
+    url: https://jmlr.org/papers/v12/pedregosa11a.html
+    citation: "Pedregosa, F., Varoquaux, G., Gramfort, A., et al. (2011). Scikit-learn: Machine Learning in Python. Journal of Machine Learning Research, 12, 2825-2830."
+    attribution: "The risk model is trained with scikit-learn (Pedregosa et al., 2011)."
+    used_for: [risk model]

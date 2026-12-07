@@ -9,8 +9,11 @@ HTTP API (FastAPI), composition root and command line.
   model/dimension), `neo4j_driver`, `graph_store`, `llm_backend`, `ai_guard`, `llm` (guarded), `model_registry`, `model_holder` (refreshed from the registry
   on first access), `versions`, `checklists`, `incidents`, `search`, `assessments`, `report_exporter`,
   `organizations`, `analytics`, `stats`, `incident_map` (+ `incident_map_executor`, one thread, prefix
-  `incident-map`; requests wait at most `INCIDENT_MAP_WAIT_SECONDS` = 60 s), `mitigation_vector_store` (own collection
-  `collection_name_for(settings.mitigation.collection_prefix, model, dim)`), `mitigation_service` (also injected into
+  `incident-map`; requests wait at most `INCIDENT_MAP_WAIT_SECONDS` = 60 s), `mitigation_vector_store`,
+  `onet_vector_store`, `atlas_vector_store`, `disclosure_vector_store` (each its own collection
+  `collection_name_for(<prefix>, model, dim)` built by `_collection_store(name, prefix)`; prefixes from
+  `settings.mitigation` / `settings.external`), `external_downloader` (`PinnedDownloader` into `data/raw/external`),
+  `curated` (`CuratedLoader().load()`), `source_catalog` (`SourceCatalog`), `mitigation_service` (also injected into
   `assessments` and the chat tools), `agent_executor` (bounded `ThreadPoolExecutor`, prefix `agent-tool`), `chat_service`
   (`risk_radar.agent.factory.build_chat_service`, imported lazily), `http_client`, `pipeline` (eight stages: the six AIID stages, then `load_mitigations`
   (`MitigationWorkbookSource` into `data/raw/mit`) and `index_mitigations`).
@@ -80,4 +83,4 @@ HTTP API (FastAPI), composition root and command line.
 [--reload]` (uvicorn with the `create_app` factory), `doctor` (same checks as `/ready`). Exit codes: 0 success,
 1 domain error (message on stderr, details logged), 2 usage error. The container is always closed.
 
-Last updated: v0.2.1
+Last updated: v0.2.4

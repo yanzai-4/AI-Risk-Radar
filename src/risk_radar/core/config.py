@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = ".env"
@@ -166,6 +166,225 @@ class MitigationSettings(BaseSettings):
     per_domain: int = Field(default=5, ge=1, le=20)
 
 
+class PinnedFileSettings(BaseModel):
+    """URL, local file name, version and expected SHA-256 of one external file (None = snapshot)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    source_id: str = Field(pattern=r"^[a-z0-9_]+$")
+    url: str = Field(pattern=r"^https://")
+    filename: str = Field(pattern=r"^[A-Za-z0-9._-]+$")
+    version: str = Field(min_length=1)
+    sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+
+_GITHUB_RAW = "https://raw.githubusercontent.com"
+_AIID_REPO = (
+    f"{_GITHUB_RAW}/responsible-ai-collaborative/aiid/a4ab271b87b60f82399727ae188aab334f3c9baf"
+)
+_FMTI = f"{_GITHUB_RAW}/stanford-crfm/fmti/f4500c5f4763966fddf71c468a148533a1236290"
+_MS_WWAI = f"{_GITHUB_RAW}/microsoft/working-with-ai/v1.1"
+_MS_DIFFUSION = (
+    f"{_GITHUB_RAW}/microsoft/ai-diffusion-report/507c31611c2af77abf44de43036f3ea1d599c248"
+)
+_HF_AEI = (
+    "https://huggingface.co/datasets/Anthropic/EconomicIndex/resolve/"
+    "4e5f69fab13a9c3f7d0dcc31a6f893a9818738f6"
+)
+
+
+def _pin(
+    source_id: str, url: str, filename: str, version: str, sha256: str | None
+) -> PinnedFileSettings:
+    """Shorthand constructor for one pinned file."""
+    return PinnedFileSettings(
+        source_id=source_id, url=url, filename=filename, version=version, sha256=sha256
+    )
+
+
+class ExternalSourcesSettings(BaseSettings):
+    """Pinned external files (M8), their search collections and match thresholds."""
+
+    model_config = _settings_config("RR_EXTERNAL_")
+
+    download_timeout_seconds: float = Field(default=300.0, gt=0)
+    download_retries: int = Field(default=3, ge=0, le=10)
+    onet_collection_prefix: str = "onet"
+    atlas_collection_prefix: str = "atlas"
+    disclosure_collection_prefix: str = "disclosures"
+    #: Match thresholds; work_activity_min_score was calibrated with bge-small in S8.4 planning.
+    work_activity_top_k: int = Field(default=5, ge=1, le=20)
+    work_activity_min_score: float = Field(default=0.65, ge=0.0, le=1.0)
+    disclosure_top_k: int = Field(default=5, ge=1, le=20)
+    disclosure_min_score: float = Field(default=0.55, ge=0.0, le=1.0)
+    atlas_top_k: int = Field(default=5, ge=1, le=20)
+    atlas_min_score: float = Field(default=0.55, ge=0.0, le=1.0)
+
+    aiid_oecd: PinnedFileSettings = _pin(
+        "aiid_oecd",
+        f"{_AIID_REPO}/site/gatsby-site/migrations/data/oecd_relationships_2026_07_30.json",
+        "oecd_relationships_2026_07_30.json",
+        "2026-07-30",
+        "22a37f2b38a02fc4b4cce2908340d744ef6bbc1882d2799847f3f3bc69f26d55",
+    )
+    mit_tracker: PinnedFileSettings = _pin(
+        "mit_tracker",
+        "https://airi-echarts-visualizations.vercel.app/api/data/incidents"
+        "?src=incidents-arcola&chartType=incident-list",
+        "mit_tracker_incident_list.json",
+        "snapshot",
+        None,
+    )
+    charlotin: PinnedFileSettings = _pin(
+        "charlotin",
+        "https://www.damiencharlotin.com/hallucinations/hallucinations/download.csv",
+        "charlotin_hallucinations.csv",
+        "snapshot",
+        None,
+    )
+    fmti_2025_12: PinnedFileSettings = _pin(
+        "fmti",
+        f"{_FMTI}/Dec2025/Dec2025_scores.csv",
+        "fmti_Dec2025_scores.csv",
+        "2025-12",
+        "6322c32e100397e9ccf572321d4138ad569e98f2d1517a4af5335973ea3c0094",
+    )
+    fmti_2025_12_indicators: PinnedFileSettings = _pin(
+        "fmti",
+        f"{_FMTI}/Dec2025/Dec2025_indicators.csv",
+        "fmti_Dec2025_indicators.csv",
+        "2025-12",
+        "ab3bbdebf09f5d015909145272553bcd41b86a0129c73c4aef4722f325577c08",
+    )
+    fmti_2024_05: PinnedFileSettings = _pin(
+        "fmti",
+        f"{_FMTI}/May2024/May2024_scores.csv",
+        "fmti_May2024_scores.csv",
+        "2024-05",
+        "4e8e2d593d350d660608fab14c3702dcc692daed03d192e0c0aac8db6105f237",
+    )
+    fmti_2023_10: PinnedFileSettings = _pin(
+        "fmti",
+        f"{_FMTI}/October2023/October2023_scores.csv",
+        "fmti_October2023_scores.csv",
+        "2023-10",
+        "f608abc65433fb4277825cb84c408ac5ec49bf36e4c7dbdd6d8d33eee00daa4f",
+    )
+    epoch_notable: PinnedFileSettings = _pin(
+        "epoch",
+        "https://epoch.ai/data/notable_ai_models.csv",
+        "epoch_notable_ai_models.csv",
+        "snapshot",
+        None,
+    )
+    mitre_atlas: PinnedFileSettings = _pin(
+        "mitre_atlas",
+        f"{_GITHUB_RAW}/mitre-atlas/atlas-data/v2026.09/dist/v6/ATLAS-2026.09.yaml",
+        "ATLAS-2026.09.yaml",
+        "2026.09",
+        "935efa93e28294432d3e2f537eb94991ef8d1f8c58341cd360ea3321ddb66688",
+    )
+    onet: PinnedFileSettings = _pin(
+        "onet",
+        "https://www.onetcenter.org/dl_files/database/db_30_2_text.zip",
+        "onet_db_30_2_text.zip",
+        "30.2",
+        "b5479271931796b838f7173dc0f673a9ec961b7833ac87168fd11e92e7453741",
+    )
+    ms_wwai_iwa: PinnedFileSettings = _pin(
+        "ms_working_with_ai",
+        f"{_MS_WWAI}/iwa_metrics.csv",
+        "ms_wwai_iwa_metrics.csv",
+        "v1.1",
+        "524f718dba31c987f0d04b55d81fac84f95533a143dfb780e04e63fb831abcf2",
+    )
+    ms_wwai_soc: PinnedFileSettings = _pin(
+        "ms_working_with_ai",
+        f"{_MS_WWAI}/soc_metrics.csv",
+        "ms_wwai_soc_metrics.csv",
+        "v1.1",
+        "c452eb71acf0cca7cfd236025a124802d148fed6c31f5e1baa342dd7d1babbfa",
+    )
+    ms_wwai_applicability: PinnedFileSettings = _pin(
+        "ms_working_with_ai",
+        f"{_MS_WWAI}/ai_applicability_scores.csv",
+        "ms_wwai_ai_applicability_scores.csv",
+        "v1.1",
+        "204c7e6a5ec704156212f88a6282dba7508c8b90e5df7c0d590088b2b44aa7d2",
+    )
+    ms_wwai_soc_to_iwas: PinnedFileSettings = _pin(
+        "ms_working_with_ai",
+        f"{_MS_WWAI}/soc_to_iwas.csv",
+        "ms_wwai_soc_to_iwas.csv",
+        "v1.1",
+        "6b4fb16f36f099bbb4dd3ffb99659bbbf791389ceab4d6b23399c7a263f77246",
+    )
+    ms_wwai_soc_iwa_weights: PinnedFileSettings = _pin(
+        "ms_working_with_ai",
+        f"{_MS_WWAI}/soc_iwa_weights.csv",
+        "ms_wwai_soc_iwa_weights.csv",
+        "v1.1",
+        "f6467d16e4af622eca06ce07b3d9b12519998ca9504743e7f08c629592771891",
+    )
+    ms_diffusion: PinnedFileSettings = _pin(
+        "ms_ai_diffusion",
+        f"{_MS_DIFFUSION}/data/AI_Diffusion_Q22026_Update.csv",
+        "ms_ai_diffusion_q2_2026.csv",
+        "2026-Q2",
+        "4a076d6aded6d8c9e60ddfff8a28476a72bb94e5293ae8feaa40c6bda06bd92a",
+    )
+    aei_v6_claude_ai: PinnedFileSettings = _pin(
+        "anthropic_aei",
+        f"{_HF_AEI}/release_2026_06_26/data/aei_claude_ai_2026-06-26.csv",
+        "aei_v6_claude_ai_2026-06-26.csv",
+        "2026-06-26",
+        "f974b358bce0e5a8417510c61da4342234cd0de9d9d0b62acf4c6dbcf8ec7b68",
+    )
+    aei_v6_1p_api: PinnedFileSettings = _pin(
+        "anthropic_aei",
+        f"{_HF_AEI}/release_2026_06_26/data/aei_1p_api_2026-06-26.csv",
+        "aei_v6_1p_api_2026-06-26.csv",
+        "2026-06-26",
+        "62197f003e001945ad130c2f26f5e07f3fda45ff41644df91444b04fd524a19f",
+    )
+    aei_v5_claude_ai: PinnedFileSettings = _pin(
+        "anthropic_aei",
+        f"{_HF_AEI}/release_2026_03_24/data/aei_raw_claude_ai_2026-02-05_to_2026-02-12.csv",
+        "aei_v5_raw_claude_ai_2026-02-05_to_2026-02-12.csv",
+        "2026-03-24",
+        "69ebf6f9afc1e3be45caab172a84ae09e78bf41b97e1c310100d81c8a35a7433",
+    )
+    aei_v4_claude_ai: PinnedFileSettings = _pin(
+        "anthropic_aei",
+        f"{_HF_AEI}/release_2026_01_15/data/intermediate/"
+        "aei_raw_claude_ai_2025-11-13_to_2025-11-20.csv",
+        "aei_v4_raw_claude_ai_2025-11-13_to_2025-11-20.csv",
+        "2026-01-15",
+        "70dc16780061b84d3f34ddf7fe5c978d65c99a5ef58afd78f9315f886a6a5873",
+    )
+    oai_signals: PinnedFileSettings = _pin(
+        "openai_signals",
+        "https://cdn.openai.com/signals/data-download-csv.zip",
+        "openai_signals_v3_0.zip",
+        "v3.0",
+        "04ab1a32e509aa75fd150f0d21c4d126305cc84018fc01a02a097088eaff6ef6",
+    )
+    oai_jobs: PinnedFileSettings = _pin(
+        "openai_jobs",
+        "https://cdn.openai.com/signals/ai-job-transition-framework-data-download.zip",
+        "openai_ai_jobs_transition_2026_04.zip",
+        "2026-04",
+        "26916d75eb2c819d356fa01b507ce02eee85bfc825dcad71d13b1c8d65ab45c9",
+    )
+    google_atlas: PinnedFileSettings = _pin(
+        "google_atlas",
+        "https://ai.google/economy/atlas/embed-report-2026/atlas2026/data/atlas_v1_public_data.zip",
+        "google_atlas_v1_public_data.zip",
+        "v1.0",
+        "e6f53da0c3ecab9fb0ee6084ae8d1927f7987e40a10331338005a1419bc2bf81",
+    )
+
+
 class PathSettings(BaseSettings):
     """Filesystem locations for data, model artifacts and logs."""
 
@@ -264,6 +483,7 @@ class Settings(BaseSettings):
     cache: CacheSettings = Field(default_factory=CacheSettings)
     snapshot: SnapshotSettings = Field(default_factory=SnapshotSettings)
     mitigation: MitigationSettings = Field(default_factory=MitigationSettings)
+    external: ExternalSourcesSettings = Field(default_factory=ExternalSourcesSettings)
     paths: PathSettings = Field(default_factory=PathSettings)
     log: LogSettings = Field(default_factory=LogSettings)
     api: ApiSettings = Field(default_factory=ApiSettings)

@@ -4,9 +4,9 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.2.3（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
+- **当前版本**：后端 v0.2.4（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
 - **当前阶段**：M8 AI 厂商数据与外部数据源（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
-- **下一步**：M8 实现计划已写好（总计划 `design/M8-IMPLEMENTATION-PLAN.md` + 7 份分计划 `design/m8-plans/`），等用户选择执行方式后从 S8.1（契约，v0.2.4）开始；旧服务器的快照和临时 AMI 照原计划一周后删除
+- **下一步**：S8.1 契约已完成；S8.2–S8.5 可以并行开始（按 `design/m8-plans/` 各分计划，子代理执行）；旧服务器的快照和临时 AMI 照原计划一周后删除
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -37,7 +37,7 @@
 | S6.3 | 打磨（unslop、make-interfaces-feel-better、web-design-guidelines）、安全审查（security-guidance）、模拟攻击测试、四种屏幕宽度的整体检查 | web 0.2.0–1.0.0 / v0.2.1 | ✅ | 主线 + 子代理 |
 | S7.1 | 上线：三个项目合并到一台新服务器 apps-1（m7i-flex.large，8 GB）；后端用 GitHub Actions 自动部署，前端用 Amplify 自动构建；域名放在 Cloudflare | v0.2.2 / web 1.0.2 | ✅ | 主线 + 子代理 |
 | S8.0 | M8 设计（方案 C、数据源清单、表结构、导入阶段、接口、页面、整理规则）和实现计划（总计划 + S8.2–S8.7 分计划） | v0.2.3 | ✅ | 主线 + 7 个子代理 |
-| S8.1 | 契约：外部数据源配置、新表、DTO、`PinnedDownloader`、引用登记表、通用导入 / 索引阶段 | — | ⬜ | 主线 |
+| S8.1 | 契约：外部数据源配置、新表、DTO、`PinnedDownloader`、引用登记表、通用导入 / 索引阶段 | v0.2.4 | ✅ | 主线 |
 | S8.2 | 事故附加数据：OECD 链接、MIT Tracker 严重度、因果三维 / GMF / CSET 展示、`/analytics/causal` | — | ⬜ | 子代理 |
 | S8.3 | P1：FMTI、Epoch、FLI、机构对应表；MITRE ATLAS；Charlotin | — | ⬜ | 子代理 |
 | S8.4 | 使用数据：O\*NET 参考表和索引；四家厂商的 reader；工作活动匹配阈值校准 | — | ⬜ | 子代理 |
@@ -78,6 +78,7 @@
 | v0.2.1 | 2026-12-02 | 聊天回答里不再出现缓解措施的原始编号（比如 "A0056_Eisenberg2025"），只写措施名称和出处；提示词和模板回答都改了。前端同时交付 web 1.0.0：所有页面做完三轮打磨；安全审查修了 4 个问题（图表提示框里的标题没有转义、`/offline?from=` 的开放重定向、被篡改的会话 id 能拼进 API 路径、重复提交）；修了舞台左侧的黑边、换页后滚动位置不对、手机上版本标签挡住内容等问题。后端单元测试和 ruff 通过；前端类型检查、代码检查、70 个测试、构建通过 |
 | v0.2.2 | 2026-12-02 | 上线。后端新增 AI 用量限制：每个 IP 每小时最多 10 次检查、30 条聊天，全站每天最多 500 次 AI 调用；超出后改用基础模板回答，并告诉用户"AI 现在很忙"。新增 `deploy/` 部署工具：服务器初始化、发布脚本（发布后检查健康，失败自动回滚）、数据导出和导入；新增 GitHub Actions 自动部署和 `amplify.yml`。三个项目（gamecut、misescene、Risk Radar）合并到新服务器 apps-1，旧的两台已关机并留了快照。修了一个只在 Linux 上失败的浮点数比较测试 |
 | v0.2.3 | 2026-12-07 | M8 设计文档 `design/M8-VENDOR-DATA-PLAN.md`：调研并核实了外部数据源和 5 家 AI 厂商（OpenAI、Anthropic、Google、Microsoft、Meta）公开数据的格式和许可；用户选定方案 C（关联用的数据走后端，只展示的汇总数据用静态 JSON）、案例级整理、MIT Tracker 一次性快照、导航只加一项、一次上线；审阅时去掉了透明度统计。实现计划：总计划 `design/M8-IMPLEMENTATION-PLAN.md`（全局约束、任务图、跨任务契约、S8.1 契约任务的完整代码、J1 接线、S8.8 验证、S8.9 上线；23 个外部文件的 URL 和 sha256 都在 2026-12-07 实测）和 7 份分计划 `design/m8-plans/`（S8.2 事故附加数据 9 个任务、S8.3 评级 / ATLAS / 法院案例 9 个、S8.4 使用数据 12 个、S8.5 人工整理 10 个、S8.6 服务 / 接口 / 聊天 11 个、S8.7a 静态构建 6 个、S8.7b 前端 14 个）。分计划提出的契约修改已并入总计划：`cache_version()`、`Page.next_cursor` 支持字符串、`AI_ROLES` 加 `agent`、匹配阈值 0.65、职业 JSON 的形状、OpenAI 活动数据只有美国。PLAN 新增 M8 一节和两条风险对策。只改了文档，没有改代码 |
+| v0.2.4 | 2026-12-07 | M8 契约（S8.1）：MIT 风险子领域 24 个和 `normalize_risk_subdomain`；`domain/external.py` 的 DTO（事故链接 / 评级、因果 / GMF / CSET 标签、厂商披露、ATLAS、使用数据、公司评级）；帧规格支持浮点列；`PinnedDownloader`（固定 sha256 和快照两种模式，每个文件旁写来源记录），缓解措施下载改用它；`ExternalSourcesSettings` 23 个固定文件；11 张新表、帧规格和稳定的向量 id，`UnitOfWork.repo` 公开；通用导入阶段 `ExternalTableStage` 和索引阶段 `IndexCollectionStage`（缓解措施的索引阶段改为它的子类）；人工整理数据的模型和加载器（披露、安全评测、FLI、公司对应表和公司分组、国家别名）及空的初始文件；引用登记表 `sources.yaml`（32 个来源）和 `SourceCatalog`；服务缓存改用 `cache_version()`；容器新增下载器、登记表和三个向量库；导出脚本加上新的 collection 前缀；ingestion 别名加 `deepseek-ai → deepseek`。单元测试全部通过，ruff 通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。

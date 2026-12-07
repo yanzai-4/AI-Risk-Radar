@@ -1,7 +1,8 @@
 # risk_radar.ingestion
 
 Acquires an AIID snapshot and turns its CSV exports into a validated `CleanSnapshot` of pandas
-frames (contract in `schema.py`, owned by the main thread).
+frames (contract in `schema.py`, owned by the main thread; column kinds `int`, `str`, `date`, `datetime`, `bool`,
+`json` and `float` (`Float64`, used by the M8 external frame specs)).
 
 ## Modules and collaboration
 - `snapshot.py` — acquisition.
@@ -29,8 +30,8 @@ frames (contract in `schema.py`, owned by the main thread).
 - `readers.py` — `AiidCsvReader`: one method per file, all cells as `string` (blank → NA),
   required-column check; `reports(path, chunksize=2000)` reads only the used columns (never `text`).
 - `aliases.py` + `aliases.yaml` — `AliasResolver`: one-hop slug → canonical slug map
-  (`facebook: meta`, `x-(twitter): twitter`, `amazon-web-services-(aws): amazon-web-services`);
-  chains and self-aliases are rejected.
+  (`facebook: meta`, `x-(twitter): twitter`, `amazon-web-services-(aws): amazon-web-services`,
+  `deepseek-ai: deepseek`); chains and self-aliases are rejected.
 - `cleaning.py` — one cleaner per concern: `DuplicateResolver`, `IncidentCleaner`, `EntityCleaner`,
   `ReportCleaner`, `IncidentReportLinker`, `ClassificationCleaner`.
 - `builder.py` — `CleanSnapshotBuilder(reader, alias_resolver, *, reports_chunksize).build(id, csv_paths)`
@@ -78,4 +79,4 @@ frames (contract in `schema.py`, owned by the main thread).
 - Bad snapshot id → `InputValidationError`; unreadable alias file → `ConfigurationError`.
 - Missing CSV columns, missing/corrupt archive members, missing CSV paths → `DataQualityError`.
 
-Last updated: v0.2.0
+Last updated: v0.2.4
