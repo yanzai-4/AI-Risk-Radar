@@ -14,7 +14,7 @@ from risk_radar.core.errors import InputValidationError, NotFoundError
 from risk_radar.core.logging import get_logger, kv
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
-from risk_radar.domain.external import OrgRating, VendorMetric
+from risk_radar.domain.external import VENDORS, OrgRating, VendorMetric
 from risk_radar.domain.models import IncidentSummary, SearchFilters
 from risk_radar.graph.base import GraphStore
 from risk_radar.knowledge.sources import SourceCatalog
@@ -27,7 +27,7 @@ from risk_radar.services.incidents import IncidentService
 from risk_radar.services.mitigations import MitigationService
 from risk_radar.services.organizations import OrganizationService
 from risk_radar.services.search import SimilarIncidentSearch
-from risk_radar.services.usage import UsageService
+from risk_radar.services.usage import VENDOR_USAGE_SOURCE_IDS, UsageService
 
 _logger = get_logger(__name__)
 
@@ -389,35 +389,48 @@ class MitigationSearchTool(Tool):
         ]
         data: dict[str, Any] = {"mitigations": items}
         if items:
-            data["attribution"] = MITIGATION_ATTRIBUTION
+            data["attribution"] = [MITIGATION_ATTRIBUTION]
         return ToolResult(tool=self.name, data=data)
 
 
-#: Vendor metrics kept per matched work activity in tool data (prompt budget).
-MAX_ACTIVITY_METRICS = 3
+#: Vendor metrics kept per vendor and matched work activity in tool data (prompt budget).
+METRICS_PER_VENDOR = 1
+#: Datasets shown first when a vendor publishes several (e.g. Claude.ai before the 1P API).
+PREFERRED_USAGE_DATASETS = frozenset({"claude_ai"})
 #: Characters of a disclosure summary kept in tool data.
 DISCLOSURE_SUMMARY_CHARS = 200
 #: Headline metric of each rating source shown in chat (other metrics stay on the API).
 HEADLINE_RATING_METRICS = MappingProxyType({"fmti": "total", "fli_index": "overall_grade"})
 
 
+def _value_text(m: VendorMetric) -> str:
+    """Return the metric value with its unit (pct and share as percent) in 3 significant digits."""
+    if m.unit == "pct":
+        return f"{m.value:.3g}%"
+    if m.unit == "share":
+        return f"{m.value * 100:.3g}%"
+    return f"{m.value:.3g}"
+
+
 def _latest_metrics(metrics: Sequence[VendorMetric]) -> list[dict[str, Any]]:
-    """Return the newest release of each vendor+metric, capped for the prompt budget."""
-    latest: dict[tuple[str, str], VendorMetric] = {}
+    """Return the newest release per vendor+dataset+metric, METRICS_PER_VENDOR per vendor.
+
+    Vendors come in canonical order; within a vendor, preferred datasets come first.
+    """
+    latest: dict[tuple[str, str, str], VendorMetric] = {}
     for m in metrics:
-        key = (m.vendor, m.metric)
+        key = (m.vendor, m.dataset, m.metric)
         seen = latest.get(key)
         if seen is None or (m.period_end, m.release) > (seen.period_end, seen.release):
             latest[key] = m
+    picked: list[VendorMetric] = []
+    for vendor in VENDORS:
+        own = [m for m in latest.values() if m.vendor == vendor]
+        own.sort(key=lambda m: m.dataset not in PREFERRED_USAGE_DATASETS)
+        picked += own[:METRICS_PER_VENDOR]
     return [
-        {
-            "vendor": m.vendor,
-            "metric": m.metric,
-            "value": round(m.value, 4),
-            "unit": m.unit,
-            "release": m.release,
-        }
-        for m in list(latest.values())[:MAX_ACTIVITY_METRICS]
+        {"vendor": m.vendor, "dataset": m.dataset, "metric": m.metric, "value": _value_text(m)}
+        for m in picked
     ]
 
 
@@ -440,19 +453,23 @@ class AiUsageTool(Tool):
     def _run(self, action: PlannedAction, ctx: ToolContext) -> ToolResult:
         """Return compact activities (latest metrics), occupation groups and attribution."""
         found = self._usage.context(action.query or "")
+        activities = [
+            {
+                "title": a.match.title,
+                "work_area": a.match.gwa_title,
+                "score": a.match.score,
+                "metrics": _latest_metrics(a.metrics),
+            }
+            for a in found.activities
+        ]
+        shown = {VENDOR_USAGE_SOURCE_IDS.get(m["vendor"]) for a in activities for m in a["metrics"]}
+        vendor_ids = set(VENDOR_USAGE_SOURCE_IDS.values())
+        source_ids = [s for s in found.source_ids if s not in vendor_ids or s in shown]
         data: dict[str, Any] = {
-            "activities": [
-                {
-                    "title": a.match.title,
-                    "work_area": a.match.gwa_title,
-                    "score": a.match.score,
-                    "metrics": _latest_metrics(a.metrics),
-                }
-                for a in found.activities
-            ],
+            "activities": activities,
             "occupations": [{"soc_code": o.soc_code, "title": o.title} for o in found.occupations],
             "warnings": list(found.warnings),
-            "attribution": list(self._sources.attribution(found.source_ids)),
+            "attribution": list(self._sources.attribution(source_ids)),
         }
         return ToolResult(tool=self.name, data=data)
 

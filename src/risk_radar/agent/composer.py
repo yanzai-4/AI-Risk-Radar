@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from risk_radar.agent.context import ASSESSMENT_CONTEXT_TOOL
-from risk_radar.agent.prompts import EVIDENCE_LIMIT, build_answer_messages
+from risk_radar.agent.prompts import EVIDENCE_LIMIT, attribution_lines, build_answer_messages
 from risk_radar.agent.schemas import ChatAnswer, answer_schema_for
 from risk_radar.agent.tools import Evidence, ToolResult
 from risk_radar.core.errors import ExternalServiceError, LLMOutputError, OperationTimeoutError
@@ -91,14 +91,12 @@ def _mitigation_lines(data: Mapping[str, Any]) -> list[str]:
         source = m.get("source_reference") or "source n/a"
         url = f" ({m['source_url']})" if m.get("source_url") else ""
         lines.append(f"- {m.get('name', '?')} - {source}{url}")
-    if data.get("attribution"):
-        lines.append(str(data["attribution"]))
-    return lines
+    return lines + _attribution_lines(data)
 
 
 def _attribution_lines(data: Mapping[str, Any]) -> list[str]:
     """Return the attribution lines of tool data."""
-    return [str(line) for line in data.get("attribution", [])]
+    return attribution_lines(data.get("attribution"))
 
 
 def _usage_lines(data: Mapping[str, Any]) -> list[str]:

@@ -38,5 +38,12 @@ def test_slug_columns_use_binary_collation(mysql_db: Database) -> None:
                 "('slug', 'canonical_slug', 'organization_slug')"
             )
         ).fetchall()
-    assert len(rows) == 3
+    assert {(row[0], row[1]) for row in rows} == {
+        ("organizations", "slug"),
+        ("organizations", "canonical_slug"),
+        ("incident_entities", "organization_slug"),
+        ("ai_models", "organization_slug"),
+        ("org_ratings", "organization_slug"),
+        ("vendor_disclosures", "organization_slug"),
+    }
     assert {row[2] for row in rows} == {"utf8mb4_bin"}

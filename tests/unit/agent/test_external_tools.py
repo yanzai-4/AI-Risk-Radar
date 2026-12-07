@@ -168,7 +168,7 @@ def test_ai_usage_tool(catalog: SourceCatalog) -> None:
     assert result.evidence == ()
     activity = result.data["activities"][0]
     assert (activity["title"], activity["work_area"]) == ("Program computers.", "Computers")
-    assert activity["metrics"][0]["value"] == 2.5
+    assert activity["metrics"][0]["value"] == "2.5%"
     assert result.data["attribution"] == list(catalog.attribution(["onet", "anthropic_aei"]))
 
 
@@ -369,7 +369,7 @@ class BigUsage:
                 date(2024 + r, 1, 1),
                 date(2024 + r, 6, 30),
                 f"metric_{n}",
-                12.3456,
+                10.0 + r,
                 "pct",
             )
             for vendor in ("openai", "anthropic", "google", "microsoft")
@@ -512,3 +512,30 @@ def test_tool_data_budget_is_shared_per_tool(catalog: SourceCatalog) -> None:
     assert benchmarks["data"]["ratings"]
     expected = {line for r in results for line in r.data["attribution"]}
     assert expected <= set(payload["attribution"])
+
+
+def test_mitigation_attribution_is_one_prompt_line() -> None:
+    """The mitigation attribution reaches the prompt as one line, not as characters."""
+    from risk_radar.mitigations.schema import ATTRIBUTION as MITIGATION_ATTRIBUTION
+
+    result = ToolResult(
+        tool="mitigation_search",
+        data={"mitigations": [], "attribution": [MITIGATION_ATTRIBUTION]},
+    )
+    legacy = ToolResult(tool="risk_statistics", data={"attribution": MITIGATION_ATTRIBUTION})
+    payload = json.loads(build_answer_messages("q", [], [], [result, legacy])[1].content)
+    assert payload["attribution"] == [MITIGATION_ATTRIBUTION]
+
+
+def test_usage_keeps_several_vendors_and_attributes_only_them(catalog: SourceCatalog) -> None:
+    """Each activity shows metrics from every vendor with data; attribution names only those."""
+    result = AiUsageTool(BigUsage(), catalog).run(make_action("ai_usage", query="x"), CTX)
+    for activity in result.data["activities"]:
+        vendors = {m["vendor"] for m in activity["metrics"]}
+        assert vendors == {"openai", "anthropic", "google", "microsoft"}
+        assert all("dataset" in m for m in activity["metrics"])
+        assert all(m["value"] == "12%" for m in activity["metrics"])
+    only_anthropic = AiUsageTool(FakeUsage(), catalog).run(make_action("ai_usage", query="x"), CTX)
+    assert only_anthropic.data["attribution"] == list(
+        catalog.attribution(["onet", "anthropic_aei"])
+    )

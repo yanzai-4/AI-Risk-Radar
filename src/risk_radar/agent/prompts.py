@@ -67,6 +67,15 @@ def build_plan_messages(
     ]
 
 
+def attribution_lines(value: Any) -> list[str]:
+    """Return tool-data attribution as a list of lines (a single string is one line)."""
+    if not value:
+        return []
+    if isinstance(value, str):
+        return [value]
+    return [str(line) for line in value]
+
+
 def _tool_data(entries: Sequence[Mapping[str, Any]]) -> str:
     """Serialise tool results one per line, each truncated to its share of DATA_CHARS.
 
@@ -109,7 +118,9 @@ def build_answer_messages(
         ensure_ascii=False,
     )[:MITIGATION_CHARS]
     attribution = list(
-        dict.fromkeys(str(line) for r in results for line in r.data.get("attribution", []))
+        dict.fromkeys(
+            line for r in results for line in attribution_lines(r.data.get("attribution"))
+        )
     )
     data = _tool_data(
         [

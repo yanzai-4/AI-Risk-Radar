@@ -29,7 +29,7 @@ EXPECTED_CLEAN_ROWS = {
 EXPECTED_ISSUES = {
     ("incident_duplicates", "duplicate_chain"): 1,
     ("incidents", "duplicate_still_listed"): 2,
-    ("organizations", "alias_applied"): 3,
+    ("organizations", "alias_applied"): 4,
     ("incident_entities", "duplicate_key"): 23,
     ("reports", "missing_url"): 812,
     ("incident_reports", "orphan_link"): 5,
