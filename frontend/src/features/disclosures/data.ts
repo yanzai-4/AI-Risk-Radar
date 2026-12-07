@@ -96,3 +96,30 @@ export function medianLag(lags: DisclosureStats["lags"]): number | null {
 export function latestCards(cards: SafetyCardEntry[]): SafetyCardEntry[] {
   return [...cards].sort((a, b) => VENDORS.indexOf(a.vendor) - VENDORS.indexOf(b.vendor) || b.published_date.localeCompare(a.published_date));
 }
+
+/** Ramp step for a count on a linear 0..max scale (the heatmap's visualMap). */
+export function rampColor(ramp: readonly string[], value: number, max: number): string {
+  if (max <= 0) return ramp[0];
+  return ramp[Math.round((Math.min(value, max) / max) * (ramp.length - 1))];
+}
+
+/** Relative luminance of a #rrggbb color (WCAG). */
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio of two #rrggbb colors. */
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+
+/** Of two label colors, the one that reads better on the background. */
+export const readableOn = (bg: string, a: string, b: string): string => (contrast(bg, a) >= contrast(bg, b) ? a : b);
+
+/** Attribution lines of all loaded pages, de-duplicated in first-seen order. */
+export const mergeAttribution = (pages: readonly { attribution: readonly string[] }[]): string[] => [...new Set(pages.flatMap((p) => p.attribution))];

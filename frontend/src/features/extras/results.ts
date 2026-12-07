@@ -36,21 +36,50 @@ export function causalColor(dim: "entity" | "intent" | "timing", value: string):
 /** Round to at most `d` decimals. */
 const round = (x: number, d: number) => Math.round(x * 10 ** d) / 10 ** d;
 
-/** Display text of one vendor metric by its unit. */
+const METRIC_NAMES = ["share_of_work_messages", "pct", "automation_pct", "augmentation_pct", "ai_autonomy_mean", "ai_applicability_score_mean"];
+const DATASET_NAMES = ["signals_iwa_us", "claude_ai", "1p_api", "copilot_conversations"];
+
+/** Display name of a metric (raw id for unknown metrics). */
+const metricName = (id: string): string => (METRIC_NAMES.includes(id) ? t(`extras.metric.name.${id}`) : id);
+
+/** Display name of a vendor dataset (raw id for unknown datasets). */
+const datasetName = (id: string): string => (DATASET_NAMES.includes(id) ? t(`extras.dataset.${id}`) : id);
+
+/** Display text of one vendor metric: its name, then the value formatted by unit. */
 export function formatMetric(m: VendorMetric): string {
-  if (m.unit === "share") return t("extras.metric.share", { value: round(m.value * 100, 1) });
-  if (m.unit === "pct") return t("extras.metric.pct", { value: round(m.value, 1) });
-  if (m.unit === "score") return t("extras.metric.score", { value: round(m.value, 2) });
-  return t("extras.metric.index", { value: round(m.value, 2) });
+  const value =
+    m.unit === "share" ? `${round(m.value * 100, 1)}%` : m.unit === "pct" ? `${round(m.value, 1)}%` : String(round(m.value, 2));
+  return `${metricName(m.metric)} ${value}`;
 }
 
-/** Metrics grouped by vendor, in the fixed vendor order (unknown vendors last). */
-export function metricsByVendor(metrics: VendorMetric[]): { vendor: string; items: VendorMetric[] }[] {
+/** One vendor dataset's latest metrics, with the dataset's display label. */
+export interface VendorMetricGroup {
+  vendor: string;
+  dataset: string;
+  label: string;
+  items: VendorMetric[];
+}
+
+/** Latest period per (vendor, dataset, metric), grouped per vendor dataset in vendor order; Anthropic's API dataset is dropped when Claude.ai is present. */
+export function metricsByVendor(metrics: readonly VendorMetric[]): VendorMetricGroup[] {
+  const latest = new Map<string, VendorMetric>();
+  for (const m of metrics) {
+    const key = `${m.vendor}\u0000${m.dataset}\u0000${m.metric}`;
+    const cur = latest.get(key);
+    if (!cur || m.period_end > cur.period_end || (m.period_end === cur.period_end && m.release > cur.release)) latest.set(key, m);
+  }
+  const hasClaudeAi = [...latest.values()].some((m) => m.vendor === "anthropic" && m.dataset === "claude_ai");
+  const groups = new Map<string, VendorMetricGroup>();
+  for (const m of latest.values()) {
+    if (hasClaudeAi && m.vendor === "anthropic" && m.dataset === "1p_api") continue;
+    const key = `${m.vendor}\u0000${m.dataset}`;
+    const g = groups.get(key) ?? { vendor: m.vendor, dataset: m.dataset, label: datasetName(m.dataset), items: [] };
+    g.items.push(m);
+    groups.set(key, g);
+  }
   const pos = (v: string) => {
     const i = (VENDORS as readonly string[]).indexOf(v);
     return i < 0 ? VENDORS.length : i;
   };
-  const groups = new Map<string, VendorMetric[]>();
-  for (const m of metrics) groups.set(m.vendor, [...(groups.get(m.vendor) ?? []), m]);
-  return [...groups.entries()].sort(([a], [b]) => pos(a) - pos(b) || a.localeCompare(b)).map(([vendor, items]) => ({ vendor, items }));
+  return [...groups.values()].sort((a, b) => pos(a.vendor) - pos(b.vendor) || a.vendor.localeCompare(b.vendor) || a.dataset.localeCompare(b.dataset));
 }

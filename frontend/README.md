@@ -67,8 +67,9 @@ M8 pages and extensions:
   activity is "US ChatGPT users" (`signals_iwa_us`); Google broad shares are listed apart and never summed into
   SOC majors.
 - `/labs/disclosures` (`features/disclosures/`): five sections (timeline, vendor x category heatmap, self-incident
-  lag, safety documents, case table). Filters live in the URL: `vendor`, `kind`, `risk`, `q` (repeatable); the
-  company page links in with `?vendor=<key>#cases`. Cases are vendor self-reports and never feed the score.
+  lag, safety documents, case table). Filters live in the URL: `vendor` (comma-separated), `kind`, `risk`, `q`; the
+  API query repeats array values. The company page links in with `?vendor=<key>#cases`. Cases are vendor
+  self-reports and never feed the score.
 - Company page: a Ratings block (only with data; FMTI / FLI per rated entity, labelled "Rated as <entity>", never
   merged across entities; note that incident counts reflect deployment scale and media attention, not safety) and a
   Vendor disclosures block for the five vendors.

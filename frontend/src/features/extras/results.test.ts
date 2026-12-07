@@ -21,15 +21,40 @@ const metric = (over: Partial<VendorMetric>): VendorMetric =>
   ({ vendor: "openai", dataset: "d", release: "r", period_start: "2026-01-01", period_end: "2026-03-31", metric: "iwa_share", value: 0.0123, unit: "share", ...over }) as VendorMetric;
 
 describe("metrics", () => {
-  it("formats each unit", () => {
-    expect(formatMetric(metric({ unit: "share", value: 0.0123 }))).toBe("1.2% of use");
-    expect(formatMetric(metric({ unit: "pct", value: 44.16 }))).toBe("44.2%");
-    expect(formatMetric(metric({ unit: "score", value: 0.4567 }))).toBe("score 0.46");
-    expect(formatMetric(metric({ unit: "index", value: 1.234 }))).toBe("index 1.23");
+  it("labels each metric by name and formats by unit", () => {
+    expect(formatMetric(metric({ metric: "share_of_work_messages", unit: "share", value: 0.0123 }))).toBe("share of work messages 1.2%");
+    expect(formatMetric(metric({ metric: "pct", unit: "pct", value: 44.16 }))).toBe("share of use 44.2%");
+    expect(formatMetric(metric({ metric: "automation_pct", unit: "pct", value: 30 }))).toBe("automation 30%");
+    expect(formatMetric(metric({ metric: "augmentation_pct", unit: "pct", value: 70 }))).toBe("augmentation 70%");
+    expect(formatMetric(metric({ metric: "ai_autonomy_mean", unit: "score", value: 0.4567 }))).toBe("autonomy 0.46");
+    expect(formatMetric(metric({ metric: "odd_metric", unit: "index", value: 1.234 }))).toBe("odd_metric 1.23");
   });
 
-  it("groups metrics by vendor in vendor order", () => {
-    const g = metricsByVendor([metric({ vendor: "microsoft" }), metric({ vendor: "openai" }), metric({ vendor: "microsoft", metric: "x" })]);
-    expect(g.map((x) => [x.vendor, x.items.length])).toEqual([["openai", 1], ["microsoft", 2]]);
+  it("keeps only the latest period per vendor, dataset and metric", () => {
+    const g = metricsByVendor([
+      metric({ period_end: "2025-12-31", value: 0.01 }),
+      metric({ period_end: "2026-03-31", value: 0.02 }),
+      metric({ period_end: "2025-09-30", value: 0.03 }),
+    ]);
+    expect(g).toHaveLength(1);
+    expect(g[0].items.map((m) => m.value)).toEqual([0.02]);
+  });
+
+  it("prefers Claude.ai over the API for Anthropic and labels the datasets", () => {
+    const g = metricsByVendor([
+      metric({ vendor: "anthropic", dataset: "1p_api", metric: "pct" }),
+      metric({ vendor: "anthropic", dataset: "claude_ai", metric: "pct" }),
+      metric({ vendor: "anthropic", dataset: "claude_ai", metric: "automation_pct" }),
+      metric({ vendor: "openai", dataset: "signals_iwa_us" }),
+    ]);
+    expect(g.map((x) => [x.vendor, x.label, x.items.length])).toEqual([
+      ["openai", "US ChatGPT users", 1],
+      ["anthropic", "Claude.ai", 2],
+    ]);
+  });
+
+  it("keeps the API when it is Anthropic's only dataset, and groups vendors in vendor order", () => {
+    const g = metricsByVendor([metric({ vendor: "microsoft", dataset: "copilot_conversations" }), metric({ vendor: "anthropic", dataset: "1p_api" })]);
+    expect(g.map((x) => [x.vendor, x.label])).toEqual([["anthropic", "API"], ["microsoft", "Copilot conversations"]]);
   });
 });

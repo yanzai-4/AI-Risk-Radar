@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { useLabsFile } from "../../api/queries";
 import { DataTable, EmptyState, Kpi, Page, Segmented, Skeleton, type Column } from "../../components";
 import { InlineError } from "../../features/explore/Bits";
+import { useErrorToast } from "../../features/explore/hooks";
 import { LabsTabs } from "../../features/labs/LabsTabs";
 import { SourceNote } from "../../features/labs/SourceNote";
 import { isNarrow, pct1 } from "../../features/labs/chart";
@@ -14,6 +15,7 @@ import { ChartCard } from "../../features/trends/ChartCard";
 import {
   activityView,
   anthropicAutomation,
+  broadRows,
   countryRows,
   googleAutomation,
   occupationRows,
@@ -85,10 +87,18 @@ export default function UsagePage() {
   const work = useLabsFile("usage-work-share");
   const geo = useLabsFile("usage-geography");
   const occ = useLabsFile("usage-occupations");
+  useErrorToast(act.error, act.refetch);
+  useErrorToast(auto.error, auto.refetch);
+  useErrorToast(work.error, work.refetch);
+  useErrorToast(geo.error, geo.refetch);
+  useErrorToast(occ.error, occ.refetch);
 
   // 1. Intro
-  const coverage = useMemo(() => vendorCoverage(act.data?.data, work.data?.data, auto.data?.data), [act.data, work.data, auto.data]);
-  const withData = coverage.filter((c) => c.start);
+  const coverage = useMemo(
+    () => vendorCoverage(act.data?.data, work.data?.data, auto.data?.data, geo.data?.data, occ.data?.data),
+    [act.data, work.data, auto.data, geo.data, occ.data],
+  );
+  const withData = coverage.filter((c) => c.hasData);
 
   // 2. Activities
   const [mode, setMode] = useState<"share" | "rank">("share");
@@ -98,7 +108,7 @@ export default function UsagePage() {
     { id: "title", header: t("usage.col.activity"), cell: (r) => r.title, sortValue: (r) => r.title },
     ...(view?.vendors ?? []).map((v) => ({
       id: v,
-      header: activityVendorLabel(v),
+      header: activityVendorLabel(v, view?.periods[v]?.dataset),
       numeric: true,
       cell: (r: ActivityRow) => (r.byVendor[v] ? `${pct1(r.byVendor[v].share * 100)} · #${r.byVendor[v].rank}` : "—"),
       sortValue: (r: ActivityRow) => r.byVendor[v]?.share ?? -1,
@@ -126,12 +136,13 @@ export default function UsagePage() {
     { id: "ms", header: t("usage.col.ms"), numeric: true, cell: (r) => (r.ms == null ? "—" : pct1(r.ms)), sortValue: (r) => r.ms ?? -1 },
     { id: "anthropic", header: t("usage.col.anthropic"), numeric: true, cell: (r) => (r.anthropic == null ? "—" : countryValue("anthropic", r.anthropic)), sortValue: (r) => r.anthropic ?? -1 },
     { id: "google", header: t("usage.col.google"), numeric: true, cell: (r) => (r.google == null ? "—" : pct1(r.google)), sortValue: (r) => r.google ?? -1 },
-    { id: "openai", header: t("usage.col.openai"), numeric: true, cell: (r) => (r.openai == null ? "—" : `#${r.openai}`), sortValue: (r) => r.openai ?? 9999 },
+    { id: "openai", header: t("usage.col.openai"), numeric: true, cell: (r) => (r.openai == null ? "—" : `#${r.openai} (${r.openaiQuarter})`), sortValue: (r) => r.openai ?? 9999 },
     { id: "languages", header: t("usage.col.languages"), cell: (r) => r.languages || "—" },
   ];
 
   // 6. Occupations
   const occRows = useMemo(() => (occ.data ? occupationRows(occ.data.data) : null), [occ.data]);
+  const broad = useMemo(() => (occ.data ? broadRows(occ.data.data) : []), [occ.data]);
   const heat = (v: number | null, max: number, vendor: Vendor) => ({ ["--heat" as string]: `${Math.round(shade(v, max) * 60)}%`, ["--dot" as string]: vendorVar(vendor) });
 
   const ids = (f: { source_ids: string[] } | undefined) => f?.source_ids ?? [];
@@ -145,7 +156,7 @@ export default function UsagePage() {
       <div className="labs-stack">
         <Section id="intro" body={t("usage.intro.body")}>
           <div className="usage-kpis">
-            <Kpi label={t("usage.intro.vendors")} value={act.isPending && work.isPending ? undefined : withData.length} />
+            <Kpi label={t("usage.intro.vendors")} value={act.isPending || work.isPending || auto.isPending || geo.isPending || occ.isPending ? undefined : withData.length} />
             <Kpi label={t("usage.intro.countries")} value={geo.isPending ? undefined : countries.rows.length} />
             <Kpi label={t("usage.intro.months")} value={work.isPending ? undefined : ws.openai.length} />
           </div>
@@ -153,7 +164,9 @@ export default function UsagePage() {
             {coverage.map((c) => (
               <li key={c.vendor} className="panel panel-pad">
                 <VendorTag v={c.vendor} />
-                <p className="ts-caption tabular">{c.start && c.end ? t("usage.intro.range", { from: date(c.start), to: date(c.end) }) : t("usage.intro.none")}</p>
+                <p className="ts-caption tabular">
+                  {c.start && c.end ? t("usage.intro.range", { from: date(c.start), to: date(c.end) }) : c.hasData ? t("usage.intro.undated") : t("usage.intro.none")}
+                </p>
                 {c.vendor !== "meta" && <p className="ts-caption ts-muted">{t(`usage.sample.${c.vendor}`)}</p>}
               </li>
             ))}
@@ -307,6 +320,7 @@ export default function UsagePage() {
                 </div>
               </div>
               <ChartCard
+                wide
                 title={t("usage.countries.top")}
                 actions={
                   <Segmented<CountryMetric>
@@ -378,21 +392,21 @@ export default function UsagePage() {
                 <ChartCard
                   title={t("usage.occupations.broad")}
                   option={null}
-                  body={<RankRows label={t("usage.occupations.broad")} items={(occ.data?.data.google_broad_top ?? []).map((r) => ({ key: r.soc_code, label: `${r.soc_code}`, title: r.soc_major, value: r.share_pct, display: pct1(r.share_pct), color: vendorVar("google") }))} />}
+                  body={<RankRows label={t("usage.occupations.broad")} items={broad.map((r) => ({ key: r.code, label: r.label, value: r.share, display: pct1(r.share), color: vendorVar("google") }))} />}
                   label={t("usage.occupations.broad")}
-                  empty={!occ.data?.data.google_broad_top.length}
+                  empty={!broad.length}
                   columns={[
-                    { id: "c", header: t("usage.col.occupation"), cell: (r) => r.soc_code },
-                    { id: "s", header: t("usage.col.share"), numeric: true, cell: (r) => pct1(r.share_pct) },
+                    { id: "c", header: t("usage.col.occupation"), cell: (r) => r.label },
+                    { id: "s", header: t("usage.col.share"), numeric: true, cell: (r) => pct1(r.share) },
                   ]}
-                  rows={occ.data?.data.google_broad_top ?? []}
-                  rowKey={(r) => r.soc_code}
+                  rows={broad}
+                  rowKey={(r) => r.code}
                   footer={<SourceNote ids={["google_atlas"]} caveat={t("usage.occupations.broadCaveat")} />}
                 />
                 <ChartCard
                   title={t("usage.occupations.archetypes")}
                   option={null}
-                  body={<RankRows label={t("usage.occupations.archetypes")} items={(occ.data?.data.openai_archetypes ?? []).map((r) => ({ key: r.archetype, label: r.archetype, value: r.employment, aside: pct1(r.share * 100), color: vendorVar("openai") }))} />}
+                  body={<RankRows label={t("usage.occupations.archetypes")} items={(occ.data?.data.openai_archetypes ?? []).map((r) => ({ key: r.archetype, label: r.archetype, value: r.employment, display: t("usage.occupations.millions", { n: (r.employment / 1e6).toFixed(1) }), aside: pct1(r.share * 100), color: vendorVar("openai") }))} />}
                   label={t("usage.occupations.archetypes")}
                   empty={!occ.data?.data.openai_archetypes.length}
                   columns={[
@@ -401,7 +415,7 @@ export default function UsagePage() {
                   ]}
                   rows={occ.data?.data.openai_archetypes ?? []}
                   rowKey={(r) => r.archetype}
-                  footer={<SourceNote ids={["openai_signals"]} caveat={t("usage.occupations.archetypesCaveat")} />}
+                  footer={<SourceNote ids={["openai_jobs"]} caveat={t("usage.occupations.archetypesCaveat")} />}
                 />
                 <ChartCard
                   wide

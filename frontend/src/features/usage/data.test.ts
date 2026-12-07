@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   activityView,
+  broadRows,
   anthropicAutomation,
   countryRows,
   googleAutomation,
@@ -51,7 +52,7 @@ describe("automation", () => {
       { release: "v4", source: "claude_ai", period_start: "2025-08-01", period_end: "2025-08-31", automation_pct: 40, augmentation_pct: 55 },
       { release: "v6", source: "claude_ai", period_start: "2026-04-01", period_end: "2026-04-30", automation_pct: 45, augmentation_pct: 52 },
     ];
-    expect(anthropicAutomation(rows).map((r) => r.key)).toEqual(["v4 claude_ai", "v6 claude_ai", "v6 1p_api"]);
+    expect(anthropicAutomation(rows).map((r) => `${r.release} ${r.source}`)).toEqual(["v4 claude_ai", "v6 claude_ai", "v6 1p_api"]);
   });
 
   it("splits OpenAI 'doing' shares into work and non-work months (percent), gaps as null", () => {
@@ -149,7 +150,66 @@ describe("occupations", () => {
 describe("vendorCoverage", () => {
   it("reports each vendor's earliest and latest period across files, null when absent", () => {
     const cov = vendorCoverage(activities, undefined, undefined);
-    expect(cov.find((c) => c.vendor === "openai")).toEqual({ vendor: "openai", start: "2026-01-01", end: "2026-06-30" });
-    expect(cov.find((c) => c.vendor === "meta")).toEqual({ vendor: "meta", start: null, end: null });
+    expect(cov.find((c) => c.vendor === "openai")).toMatchObject({ vendor: "openai", start: "2026-01-01", end: "2026-06-30" });
+    expect(cov.find((c) => c.vendor === "meta")).toMatchObject({ vendor: "meta", start: null, end: null });
+  });
+});
+
+describe("review fixes", () => {
+  it("counts a vendor with undated occupation or country data as having data", () => {
+    const occ: UsageOccupationsFile["data"] = {
+      soc_major: [{ code: "15-0000", title: "Computer and Mathematical Occupations", google_non_negligible_pct: 40, anthropic_pct: null, ms_applicability: null, openai_archetype_employment: {} }],
+      google_broad_top: [],
+      ms_top: [],
+      openai_archetypes: [],
+    };
+    const cov = vendorCoverage(activities, undefined, undefined, geography, occ);
+    expect(cov.find((c) => c.vendor === "google")).toEqual({ vendor: "google", start: null, end: null, hasData: true });
+    expect(cov.find((c) => c.vendor === "meta")?.hasData).toBe(false);
+    expect(cov.find((c) => c.vendor === "openai")?.hasData).toBe(true);
+  });
+
+  it("gives each Anthropic bar its period month so same-release bars differ", () => {
+    const rows = anthropicAutomation([
+      { release: "2026-06-26", source: "claude_ai", period_start: "2026-04-01", period_end: "2026-04-30", automation_pct: 45, augmentation_pct: 52 },
+      { release: "2026-06-26", source: "claude_ai", period_start: "2026-05-01", period_end: "2026-05-31", automation_pct: 46, augmentation_pct: 51 },
+    ]);
+    expect(rows.map((r) => r.month)).toEqual(["Apr 2026", "May 2026"]);
+    expect(new Set(rows.map((r) => r.key)).size).toBe(2);
+  });
+
+  it("labels Google broad occupations with their SOC major title, without 'Occupations'", () => {
+    const occ: UsageOccupationsFile["data"] = {
+      soc_major: [{ code: "15-0000", title: "Computer and Mathematical Occupations", google_non_negligible_pct: null, anthropic_pct: null, ms_applicability: null, openai_archetype_employment: {} }],
+      google_broad_top: [{ soc_code: "15-1250", soc_major: "15-0000", share_pct: 7.07 }, { soc_code: "99-1000", soc_major: "99-0000", share_pct: 1 }],
+      ms_top: [],
+      openai_archetypes: [],
+    };
+    expect(broadRows(occ)).toEqual([
+      { code: "15-1250", label: "15-1250 · Computer and Mathematical", share: 7.07 },
+      { code: "99-1000", label: "99-1000", share: 1 },
+    ]);
+  });
+});
+
+describe("review round 2", () => {
+  it("prefers Anthropic's Claude.ai dataset over the API when end date and release tie", () => {
+    const a: UsageActivitiesFile["data"] = {
+      gwa: activities.gwa,
+      series: [
+        { vendor: "anthropic", dataset: "1p_api", release: "r", period_start: "2026-05-01", period_end: "2026-05-31", values: { "4.A.1.a.1": 1 } },
+        { vendor: "anthropic", dataset: "claude_ai", release: "r", period_start: "2026-05-01", period_end: "2026-05-31", values: { "4.A.2.a.4": 1 } },
+        { vendor: "anthropic", dataset: "1p_api", release: "r", period_start: "2026-06-01", period_end: "2026-06-30", values: { "4.A.1.a.1": 1 } },
+      ],
+    };
+    const v = activityView(a, 3);
+    expect(v.periods.anthropic?.dataset).toBe("claude_ai");
+    expect(v.all.find((r) => r.code === "4.A.2.a.4")?.byVendor.anthropic?.share).toBe(1);
+  });
+
+  it("keeps the quarter of each OpenAI country rank", () => {
+    const { rows } = countryRows(geography);
+    expect(rows.find((r) => r.iso2 === "US")?.openaiQuarter).toBe("Q2 2026");
+    expect(rows.find((r) => r.iso2 === "FR")?.openaiQuarter).toBeNull();
   });
 });

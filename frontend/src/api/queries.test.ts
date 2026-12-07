@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { collectKeyset, slugToName, useCreateAssessment } from "./queries";
+import { collectKeyset, mergeAttribution, slugToName, useCreateAssessment } from "./queries";
 
 describe("slugToName", () => {
   it("title-cases hyphenated slugs", () => {
@@ -53,5 +53,12 @@ describe("collectKeyset", () => {
     }, 3);
     expect(all).toEqual([1, 2, 3]);
     expect(calls).toBe(3);
+  });
+});
+
+describe("mergeAttribution", () => {
+  it("keeps every page's lines once, in first-seen order", () => {
+    expect(mergeAttribution([{ attribution: ["A", "B"] }, { attribution: ["B", "C"] }, { attribution: [] }])).toEqual(["A", "B", "C"]);
+    expect(mergeAttribution([])).toEqual([]);
   });
 });

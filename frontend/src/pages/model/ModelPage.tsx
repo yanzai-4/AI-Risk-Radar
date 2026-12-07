@@ -7,6 +7,7 @@ import {
   Home,
   Hourglass,
   Languages,
+  RotateCw,
   ShieldQuestion,
   type LucideIcon,
 } from "lucide-react";
@@ -293,6 +294,11 @@ export default function ModelPage() {
         <h2 id="model-sources" className="ts-subheading">{t("model.sources")}</h2>
         {registry.isPending ? (
           <Skeleton height="4rem" />
+        ) : registry.isError ? (
+          <p className="ts-body-sm">
+            {t("labs.loadFailed")}{" "}
+            <Button size="sm" variant="quiet" icon={RotateCw} onClick={() => void registry.refetch()}>{t("common.retry")}</Button>
+          </p>
         ) : (
           <ul className="model-sources">
             {sources
@@ -307,7 +313,7 @@ export default function ModelPage() {
               ))}
           </ul>
         )}
-        <Link className="ts-body-sm" to="/sources">{t("model.sourcesAll", { n: sources.length || "" })}</Link>
+        <Link className="ts-body-sm" to="/sources">{sources.length ? t("model.sourcesAll", { n: sources.length }) : t("footer.sources")}</Link>
         <p className="ts-caption">{t("model.cite")}</p>
       </section>
     </Page>

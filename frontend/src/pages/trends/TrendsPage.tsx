@@ -429,7 +429,7 @@ export default function TrendsPage() {
             rows={cov}
             rowKey={(r) => r.year}
           />
-          <CausalTrendCard />
+          <CausalTrendCard from={f.from} to={f.to ?? latest} />
           <LegalTrendCard />
         </div>
         <p className="ts-caption trends-caveat">

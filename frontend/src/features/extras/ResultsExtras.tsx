@@ -61,7 +61,7 @@ export function ContextSections({ a }: { a: AssessmentResult }) {
   const cases = a.vendor_disclosures ?? [];
   if (!usage?.activities.length && !atlas.length && !cases.length) return null;
   return (
-    <section className="at-wrap at-sec" aria-label={t("extras.results.usage")}>
+    <section className="at-wrap at-sec" aria-label={t("extras.results.context")}>
       <div className="extras-blocks">
         {usage && usage.activities.length > 0 && (
           <div className="extras-card panel panel-pad">
@@ -73,8 +73,8 @@ export function ContextSections({ a }: { a: AssessmentResult }) {
                   <span className="ts-body-sm">{act.match.title}</span>
                   <span className="ts-caption ts-muted">{act.match.gwa_title} · {pct(act.match.score)}%</span>
                   {metricsByVendor(act.metrics ?? []).map((g) => (
-                    <span key={g.vendor} className="ts-caption">
-                      <Vendor v={g.vendor} />: {g.items.map(formatMetric).join(" · ")}
+                    <span key={`${g.vendor}-${g.dataset}`} className="ts-caption">
+                      <Vendor v={g.vendor} /> ({g.label}): {g.items.map(formatMetric).join(" · ")}
                     </span>
                   ))}
                 </li>

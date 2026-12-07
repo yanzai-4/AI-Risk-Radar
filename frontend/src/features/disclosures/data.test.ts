@@ -4,8 +4,12 @@ import type { SafetyCardEntry } from "../../data/labsSchemas";
 import {
   domainKeys,
   heatCells,
+  contrast,
   latestCards,
+  rampColor,
+  readableOn,
   medianLag,
+  mergeAttribution,
   parseDisclosureFilters,
   timelinePoints,
   toDisclosureQuery,
@@ -100,5 +104,32 @@ describe("charts", () => {
     const card = (vendor: SafetyCardEntry["vendor"], published_date: string): SafetyCardEntry => ({ vendor, model: "m", card_type: "system_card", published_date, url: "https://x.org", framework: null, levels: [], notes: null });
     const out = latestCards([card("meta", "2026-01-01"), card("openai", "2025-01-01"), card("openai", "2026-03-01")]);
     expect(out.map((c) => `${c.vendor} ${c.published_date}`)).toEqual(["openai 2026-03-01", "openai 2025-01-01", "meta 2026-01-01"]);
+  });
+});
+
+describe("heatmap cell labels", () => {
+  it("picks the ramp step for a count", () => {
+    const ramp = ["#000001", "#000002", "#000003"];
+    expect(rampColor(ramp, 0, 10)).toBe("#000001");
+    expect(rampColor(ramp, 5, 10)).toBe("#000002");
+    expect(rampColor(ramp, 10, 10)).toBe("#000003");
+    expect(rampColor(ramp, 3, 0)).toBe("#000001");
+  });
+
+  it("chooses the label color with more contrast against the cell", () => {
+    expect(readableOn("#0b2530", "#10202a", "#ffffff")).toBe("#ffffff");
+    expect(readableOn("#e8f4f6", "#10202a", "#ffffff")).toBe("#10202a");
+  });
+
+  it("measures WCAG contrast", () => {
+    expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
+    expect(contrast("#777777", "#777777")).toBeCloseTo(1, 5);
+  });
+});
+
+describe("mergeAttribution", () => {
+  it("joins lines of every loaded page without duplicates, in first-seen order", () => {
+    expect(mergeAttribution([{ attribution: ["a", "b"] }, { attribution: ["b", "c"] }, { attribution: [] }])).toEqual(["a", "b", "c"]);
+    expect(mergeAttribution([])).toEqual([]);
   });
 });

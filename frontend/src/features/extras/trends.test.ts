@@ -22,6 +22,22 @@ describe("causalMatrix", () => {
   it("is empty without rows", () => {
     expect(causalMatrix(undefined, "intent")).toEqual({ periods: [], values: [], counts: [], total: 0 });
   });
+
+  it("keeps only the year range and fills missing years with zero", () => {
+    const m = causalMatrix(
+      [
+        { period: "1983", value: "AI", incidents: 1 },
+        { period: "2019", value: "AI", incidents: 2 },
+        { period: "2022", value: "Human", incidents: 5 },
+        { period: "2030", value: "AI", incidents: 9 },
+      ],
+      "entity",
+      { from: 2019, to: 2022 },
+    );
+    expect(m.periods).toEqual(["2019", "2020", "2021", "2022"]);
+    expect(m.counts).toEqual([[2, 0, 0, 0], [0, 0, 0, 5]]);
+    expect(m.total).toBe(7);
+  });
 });
 
 describe("legalVsAiid", () => {
@@ -37,10 +53,15 @@ describe("legalVsAiid", () => {
         { period: "2025-02", risk_domain: "3. Misinformation", label_source: "model", count: 5 },
       ],
     );
-    expect(s).toEqual({ months: ["2025-01", "2025-02", "2025-03"], court: [3, 0, 7], aiid: [0, 2, 0] });
+    expect(s).toEqual({ months: ["2025-01", "2025-02", "2025-03"], court: [3, 0, 7], aiid: [0, 2, 0], partial: false });
+  });
+
+  it("marks the last month partial when it is the current month", () => {
+    expect(legalVsAiid([{ month: "2026-12", total: 14, by_party: {}, by_category: {} }], [], "2026-12-07").partial).toBe(true);
+    expect(legalVsAiid([{ month: "2026-11", total: 14, by_party: {}, by_category: {} }], [], "2026-12-07").partial).toBe(false);
   });
 
   it("is empty without court data", () => {
-    expect(legalVsAiid([], [])).toEqual({ months: [], court: [], aiid: [] });
+    expect(legalVsAiid([], [])).toEqual({ months: [], court: [], aiid: [], partial: false });
   });
 });

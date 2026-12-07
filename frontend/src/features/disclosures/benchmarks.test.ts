@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OrgBenchmarks } from "../../api/schemas";
 import type { UsageAutomationFile, UsageWorkShareFile } from "../../data/labsSchemas";
-import { formatFlop, shapeBenchmarks, usageHighlights } from "./benchmarks";
+import { formatFlop, shapeBenchmarks, usageHighlights, vendorSourceIds } from "./benchmarks";
 
 const r = (source: string, edition: string, metric: string, value_num: number | null, value_text: string | null = null, organization_key = "OpenAI") => ({ source, edition, metric, value_num, value_text, url: null, organization_key });
 
@@ -115,5 +115,14 @@ describe("usageHighlights", () => {
   it("returns nothing for vendors or files without data", () => {
     expect(usageHighlights("meta", work, auto)).toEqual([]);
     expect(usageHighlights("openai", undefined, undefined)).toEqual([]);
+  });
+});
+
+describe("vendorSourceIds", () => {
+  it("lists only the sources behind what the vendor block shows", () => {
+    expect(vendorSourceIds("google", true, true, true)).toEqual(["google_atlas", "safety_cards", "disclosures_google"]);
+    expect(vendorSourceIds("meta", false, true, false)).toEqual(["safety_cards"]);
+    expect(vendorSourceIds("openai", true, false, true)).toEqual(["openai_signals", "disclosures_openai"]);
+    expect(vendorSourceIds("microsoft", true, false, false)).toEqual([]);
   });
 });

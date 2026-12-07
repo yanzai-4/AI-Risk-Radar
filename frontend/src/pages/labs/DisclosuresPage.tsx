@@ -7,10 +7,10 @@ import { useLocation, useSearchParams } from "react-router";
 import { useAllDisclosures, useDisclosurePages, useDisclosureStats, useLabsFile } from "../../api/queries";
 import type { DisclosureRef } from "../../api/schemas";
 import { Button, Chip, DataTable, EmptyState, ExternalLink, Page, Segmented, Skeleton, type Column } from "../../components";
-import { heatCells, domainKeys, latestCards, medianLag, parseDisclosureFilters, timelinePoints, toDisclosureQuery, topCategoryKeys, writeDisclosureFilters, KINDS, type DisclosureFilters } from "../../features/disclosures/data";
+import { heatCells, domainKeys, latestCards, medianLag, mergeAttribution, parseDisclosureFilters, timelinePoints, toDisclosureQuery, topCategoryKeys, writeDisclosureFilters, KINDS, type DisclosureFilters } from "../../features/disclosures/data";
 import { heatOption, keyLabel, lagOption, timelineOption } from "../../features/disclosures/options";
 import { InlineError, LoadMore } from "../../features/explore/Bits";
-import { useDebouncedCallback } from "../../features/explore/hooks";
+import { useDebouncedCallback, useErrorToast } from "../../features/explore/hooks";
 import { LabsTabs } from "../../features/labs/LabsTabs";
 import { AttributionNote, SourceNote } from "../../features/labs/SourceNote";
 import { isNarrow } from "../../features/labs/chart";
@@ -22,6 +22,7 @@ import "../../features/labs/labs.css";
 import "./disclosures.css";
 
 const PAGE = 25;
+const CARDS = 12;
 
 /** Vendor name with its color dot (unknown vendors render as plain text). */
 function VendorTag({ vendor }: { vendor: string }) {
@@ -52,11 +53,17 @@ export default function DisclosuresPage() {
   const active = f.vendors.length > 0 || !!f.kind || !!f.domain || !!f.query;
   const clear = () => {
     setText("");
+    // Supersede a pending debounced keyword so it cannot restore the old query after the clear.
+    pushQuery("");
     setParams(new URLSearchParams(), { replace: true });
   };
   const pages = useDisclosurePages(toDisclosureQuery(f, PAGE));
   const items = pages.data?.pages.flatMap((p) => p.items) ?? [];
   const first = pages.data?.pages[0];
+  useErrorToast(all.error, () => void all.refetch());
+  useErrorToast(stats.error, () => void stats.refetch());
+  useErrorToast(cards.error, () => void cards.refetch());
+  useErrorToast(pages.error, () => void (items.length ? pages.fetchNextPage() : pages.refetch()));
 
   useEffect(() => {
     if (hash === "#cases") document.getElementById("cases")?.scrollIntoView({ block: "start" });
@@ -72,6 +79,13 @@ export default function DisclosuresPage() {
   }, [stats.data, heatMode]);
   const median = stats.data ? medianLag(stats.data.lags) : null;
   const catalog = useMemo(() => latestCards(cards.data?.data.cards ?? []), [cards.data]);
+  const [cardVendor, setCardVendor] = useState<Vendor | null>(null);
+  const [allCards, setAllCards] = useState(false);
+  const cardPool = useMemo(
+    () => (cardVendor ? catalog.filter((c) => c.vendor === cardVendor) : [...catalog].sort((a, b) => b.published_date.localeCompare(a.published_date))),
+    [catalog, cardVendor],
+  );
+  const shownCards = allCards ? cardPool : cardPool.slice(0, CARDS);
 
   const columns: Column<DisclosureRef>[] = [
     { id: "date", header: t("disc.col.date"), cell: (r) => <span className="tabular disc-nowrap">{date(r.published_date)}</span>, sortValue: (r) => r.published_date, width: "8.5em" },
@@ -86,7 +100,21 @@ export default function DisclosuresPage() {
         </div>
       ),
     },
-    { id: "kind", header: t("disc.col.kind"), cell: (r) => t(`disc.kind.${r.kind}`), sortValue: (r) => r.kind, width: "9em" },
+    {
+      id: "kind",
+      header: t("disc.col.kind"),
+      cell: (r) => (
+        <span className="disc-case">
+          <span>{t(`disc.kind.${r.kind}`)}</span>
+          <span className="ts-caption ts-muted">
+            {t(`disc.role.${r.ai_role}`)}
+            {r.setting ? ` · ${t(`disc.setting.${r.setting}`)}` : ""}
+          </span>
+        </span>
+      ),
+      sortValue: (r) => r.kind,
+      width: "10em",
+    },
     { id: "risk", header: t("disc.col.risk"), cell: (r) => keyLabel(r.mit_risk_domain), sortValue: (r) => r.mit_risk_domain, width: "11em" },
     {
       id: "report",
@@ -101,7 +129,7 @@ export default function DisclosuresPage() {
     },
   ];
 
-  const attribution = first?.attribution ?? all.data?.attribution ?? [];
+  const attribution = useMemo(() => mergeAttribution([...(pages.data?.pages ?? []), ...(all.data ? [all.data] : [])]), [pages.data, all.data]);
 
   return (
     <Page title={t("labs.title")} lead={t("disc.lead")}>
@@ -178,7 +206,7 @@ export default function DisclosuresPage() {
           <section id="lag" className="labs-section" aria-label={t("disc.lag.title")}>
             <ChartCard
               title={t("disc.lag.title")}
-              option={stats.data?.lags.length ? lagOption(stats.data.lags, median) : null}
+              option={stats.data?.lags.length ? lagOption(stats.data.lags, median, narrow) : null}
               label={t("disc.lag.title")}
               summary={median != null && stats.data ? t("disc.lag.summary", { days: Math.round(median), n: num(stats.data.lags.length) }) : undefined}
               height={320}
@@ -193,7 +221,12 @@ export default function DisclosuresPage() {
               ]}
               rows={stats.data?.lags ?? []}
               rowKey={(r) => r.disclosure_id}
-              footer={<p className="ts-caption labs-note">{t("disc.lag.caveat")}</p>}
+              footer={
+                <>
+                  <p className="ts-caption labs-note">{t("disc.lag.caveat")}</p>
+                  <AttributionNote lines={stats.data?.attribution ?? []} />
+                </>
+              }
             />
           </section>
         </div>
@@ -208,8 +241,16 @@ export default function DisclosuresPage() {
           ) : cards.isPending ? (
             <Skeleton height="10rem" />
           ) : catalog.length ? (
+            <>
+              <div className="disc-chips" role="group" aria-label={t("disc.cards.vendor")}>
+                <Chip label={t("disc.cards.allVendors")} selected={cardVendor === null} onClick={() => setCardVendor(null)} />
+                {VENDORS.map((v) => (
+                  <Chip key={v} label={vendorName(v)} selected={cardVendor === v} onClick={() => setCardVendor(v)} />
+                ))}
+              </div>
+              <p className="ts-caption ts-muted" aria-live="polite">{t("disc.cards.count", { shown: num(shownCards.length), n: num(cardPool.length) })}</p>
             <ul className="disc-cards">
-              {catalog.map((c) => (
+              {shownCards.map((c) => (
                 <li key={`${c.vendor}-${c.model}-${c.published_date}-${c.card_type}`} className="panel panel-pad">
                   <div className="disc-card-head">
                     <VendorTag vendor={c.vendor} />
@@ -226,6 +267,12 @@ export default function DisclosuresPage() {
                 </li>
               ))}
             </ul>
+              {cardPool.length > CARDS && (
+                <Button variant="quiet" aria-expanded={allCards} onClick={() => setAllCards((x) => !x)}>
+                  {allCards ? t("disc.cards.showLess", { n: CARDS }) : t("disc.cards.showAll", { n: num(cardPool.length) })}
+                </Button>
+              )}
+            </>
           ) : (
             <EmptyState title={t("disc.cards.empty")} />
           )}
@@ -283,6 +330,7 @@ export default function DisclosuresPage() {
               {items.length > 0 && (
                 <LoadMore shown={items.length} total={first?.total} hasMore={!!pages.hasNextPage} loading={pages.isFetchingNextPage} onMore={() => void pages.fetchNextPage()} />
               )}
+              {pages.isError && items.length > 0 && <InlineError onRetry={() => void pages.fetchNextPage()} />}
             </div>
           )}
           <AttributionNote lines={attribution} />

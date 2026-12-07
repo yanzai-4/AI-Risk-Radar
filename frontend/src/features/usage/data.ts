@@ -24,10 +24,15 @@ export interface ActivityView {
   periods: Partial<Record<Vendor, { release: string; start: string; end: string; dataset: string }>>;
 }
 
-/** Latest series per vendor (by period end, then release). */
+/** Dataset shown per vendor when it publishes several (Anthropic: consumer Claude.ai, not API traffic). */
+const PREFERRED_DATASET: Partial<Record<Vendor, string>> = { anthropic: "claude_ai" };
+
+/** Latest series per vendor (by period end, then release), restricted to the vendor's preferred dataset when present. */
 function latest(series: Series[]): Map<Vendor, Series> {
   const out = new Map<Vendor, Series>();
   for (const s of series) {
+    const want = PREFERRED_DATASET[s.vendor];
+    if (want && s.dataset !== want && series.some((x) => x.vendor === s.vendor && x.dataset === want)) continue;
     const cur = out.get(s.vendor);
     if (!cur || s.period_end > cur.period_end || (s.period_end === cur.period_end && s.release > cur.release)) out.set(s.vendor, s);
   }
@@ -63,12 +68,35 @@ export function activityView(a: Activities, top: number): ActivityView {
   return { vendors, rows: vendors.length ? all.slice(0, top) : [], all, periods };
 }
 
-/** Anthropic automation vs. augmentation per release and source, oldest first (Claude.ai before API). */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Apr 2026" from an ISO date (locale-independent). */
+const monthLabel = (iso: string): string => `${MONTHS[Number(iso.slice(5, 7)) - 1] ?? iso.slice(5, 7)} ${iso.slice(0, 4)}`;
+
+/** Anthropic automation vs. augmentation per release, source and period, oldest first (Claude.ai before API). */
 export function anthropicAutomation(rows: UsageAutomationFile["data"]["anthropic"]) {
   const order = { claude_ai: 0, "1p_api": 1 } as const;
   return [...rows]
     .sort((a, b) => a.period_end.localeCompare(b.period_end) || order[a.source] - order[b.source])
-    .map((r) => ({ key: `${r.release} ${r.source}`, release: r.release, source: r.source, automation: r.automation_pct, augmentation: r.augmentation_pct }));
+    .map((r) => ({
+      key: `${r.release} ${r.source} ${r.period_end}`,
+      release: r.release,
+      source: r.source,
+      month: monthLabel(r.period_end),
+      start: r.period_start,
+      end: r.period_end,
+      automation: r.automation_pct,
+      augmentation: r.augmentation_pct,
+    }));
+}
+
+/** Google's top detailed occupations labelled "code · SOC major title" (title without "Occupations"); shares never summed. */
+export function broadRows(o: UsageOccupationsFile["data"]): { code: string; label: string; share: number }[] {
+  const titles = new Map(o.soc_major.map((m) => [m.code, m.title.replace(/\s*Occupations$/, "")]));
+  return o.google_broad_top.map((r) => {
+    const title = titles.get(r.soc_major);
+    return { code: r.soc_code, label: title ? `${r.soc_code} · ${title}` : r.soc_code, share: r.share_pct };
+  });
 }
 
 /** OpenAI "doing" share (percent) per month, split by work-related; months without a value are null. */
@@ -106,6 +134,7 @@ export interface CountryRow {
   anthropic: number | null;
   google: number | null;
   openai: number | null;
+  openaiQuarter: string | null;
   languages: string;
 }
 
@@ -125,6 +154,7 @@ export function countryRows(g: UsageGeographyFile["data"]): { rows: CountryRow[]
         anthropic: c.anthropic_usage_index,
         google: c.google?.work_share_pct ?? null,
         openai: c.openai_rank?.rank ?? null,
+        openaiQuarter: c.openai_rank ? `Q${Math.floor((Number(c.openai_rank.quarter.slice(5, 7)) - 1) / 3) + 1} ${c.openai_rank.quarter.slice(0, 4)}` : null,
         languages: (c.google?.top_languages ?? []).map(([name]) => name).join(", "),
       };
     })
@@ -184,24 +214,36 @@ export function occupationRows(o: UsageOccupationsFile["data"]) {
 /** Shading intensity 0..1 of `value` within its column (0 when missing or the column is empty). */
 export const shade = (value: number | null, max: number): number => (value == null || max <= 0 ? 0 : value / max);
 
-/** Earliest start and latest end of each vendor's published periods (null when the vendor has none). */
+/** Earliest start and latest end of each vendor's dated periods (null when none), and whether it has any usage data. */
 export interface VendorCoverage {
   vendor: Vendor;
   start: string | null;
   end: string | null;
+  hasData: boolean;
 }
 
-/** Period coverage per vendor across the activity, work-share and automation files. */
-export function vendorCoverage(a: Activities | undefined, w: UsageWorkShareFile["data"] | undefined, auto: UsageAutomationFile["data"] | undefined): VendorCoverage[] {
+/** Coverage per vendor: dated periods from activity, work-share and automation; undated Google data from geography and occupations. */
+export function vendorCoverage(
+  a: Activities | undefined,
+  w: UsageWorkShareFile["data"] | undefined,
+  auto: UsageAutomationFile["data"] | undefined,
+  geo?: UsageGeographyFile["data"],
+  occ?: UsageOccupationsFile["data"],
+): VendorCoverage[] {
   const spans: { vendor: Vendor; start: string; end: string }[] = [
     ...(a?.series ?? []).map((s) => ({ vendor: s.vendor, start: s.period_start, end: s.period_end })),
     ...(w?.openai ?? []).map((r) => ({ vendor: "openai" as const, start: `${r.month}-01`, end: `${r.month}-28` })),
     ...(w?.anthropic ?? []).map((r) => ({ vendor: "anthropic" as const, start: r.period_start, end: r.period_end })),
     ...(auto?.anthropic ?? []).map((r) => ({ vendor: "anthropic" as const, start: r.period_start, end: r.period_end })),
   ];
+  const google =
+    !!auto?.google_full_automation.length ||
+    !!geo?.countries.some((c) => c.google) ||
+    !!occ?.google_broad_top.length ||
+    !!occ?.soc_major.some((m) => m.google_non_negligible_pct != null);
   return VENDORS.map((vendor) => {
     const mine = spans.filter((s) => s.vendor === vendor);
-    if (!mine.length) return { vendor, start: null, end: null };
-    return { vendor, start: mine.map((s) => s.start).sort()[0], end: mine.map((s) => s.end).sort().at(-1) ?? null };
+    if (!mine.length) return { vendor, start: null, end: null, hasData: vendor === "google" && google };
+    return { vendor, start: mine.map((s) => s.start).sort()[0], end: mine.map((s) => s.end).sort().at(-1) ?? null, hasData: true };
   });
 }

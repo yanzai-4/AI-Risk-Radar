@@ -470,6 +470,11 @@ export async function collectKeyset<T>(
   return items;
 }
 
+/** Attribution lines of every page, first-seen order, duplicates removed. */
+export const mergeAttribution = (pages: readonly { attribution: readonly string[] }[]): string[] => [
+  ...new Set(pages.flatMap((p) => p.attribution)),
+];
+
 /** GET /disclosures as keyset pages (newest first); `fetchNextPage` loads the next cursor. */
 export const useDisclosurePages = (q: DisclosureQuery) =>
   useInfiniteQuery({
@@ -478,6 +483,7 @@ export const useDisclosurePages = (q: DisclosureQuery) =>
     queryFn: ({ pageParam, signal }) =>
       apiRequest("/disclosures", { schema: S.DisclosurePageOutSchema, query: { ...q, cursor: pageParam }, signal }),
     getNextPageParam: (last) => last.next_cursor ?? null,
+    select: (data) => ({ ...data, attribution: mergeAttribution(data.pages) }),
     placeholderData: keepPreviousData,
   });
 
@@ -486,13 +492,13 @@ export const useAllDisclosures = () =>
   useQuery({
     queryKey: qk.disclosuresAll(),
     queryFn: async ({ signal }) => {
-      let attribution: string[] = [];
+      const pages: { attribution: string[] }[] = [];
       const items = await collectKeyset(async (cursor) => {
         const page = await apiRequest("/disclosures", { schema: S.DisclosurePageOutSchema, query: { limit: 100, cursor }, signal });
-        attribution = page.attribution;
+        pages.push(page);
         return page;
       }, 20);
-      return { items, attribution };
+      return { items, attribution: mergeAttribution(pages) };
     },
     staleTime: 30 * MIN,
   });

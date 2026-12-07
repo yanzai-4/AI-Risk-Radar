@@ -17,14 +17,35 @@ const ORDER: Record<"entity" | "intent" | "timing", string[]> = {
 const CausalRowSchema = z.object({ period: z.coerce.string(), value: z.string(), incidents: z.number() });
 const SERIES = [2, 3, 7, 1] as const;
 
-/** Period x causal label counts (labels in fixed order, unknown labels after). */
-export function causalMatrix(rows: unknown[] | undefined, dimension: "entity" | "intent" | "timing") {
+/** Period x causal label counts. */
+export interface CausalMatrix {
+  periods: string[];
+  values: string[];
+  counts: number[][];
+  total: number;
+}
+
+/** Court decisions and AIID incidents per month, with whether the last month is still running. */
+export interface LegalSeries {
+  months: string[];
+  court: number[];
+  aiid: number[];
+  partial: boolean;
+}
+
+/** Period x causal label counts over a continuous year axis (labels in fixed order, unknown labels after). */
+export function causalMatrix(rows: unknown[] | undefined, dimension: "entity" | "intent" | "timing", range?: { from: number; to: number }): CausalMatrix {
   const ok = (rows ?? []).flatMap((r) => {
     const p = CausalRowSchema.safeParse(r);
-    return p.success ? [p.data] : [];
+    if (!p.success) return [];
+    const y = Number(p.data.period);
+    return range && !(y >= range.from && y <= range.to) ? [] : [p.data];
   });
-  if (!ok.length) return { periods: [] as string[], values: [] as string[], counts: [] as number[][], total: 0 };
-  const periods = [...new Set(ok.map((r) => r.period))].sort();
+  if (!ok.length) return { periods: [], values: [], counts: [], total: 0 };
+  const years = ok.map((r) => Number(r.period));
+  const first = range?.from ?? Math.min(...years);
+  const last = range?.to ?? Math.max(...years);
+  const periods = Array.from({ length: last - first + 1 }, (_, i) => String(first + i));
   const known = ORDER[dimension];
   const values = [...new Set(ok.map((r) => r.value))].sort((a, b) => {
     const ia = known.indexOf(a);
@@ -49,19 +70,20 @@ function monthRange(first: string, last: string): string[] {
   return out;
 }
 
-/** Court decisions and AIID misinformation incidents (people labels) per month over the court data's range. */
-export function legalVsAiid(months: LegalAiCasesFile["data"]["months"], aiid: TrendRow[]) {
-  if (!months.length) return { months: [] as string[], court: [] as number[], aiid: [] as number[] };
+/** Court decisions and AIID misinformation incidents (people labels) per month over the court data's range; `partial` when the last month is the current one. */
+export function legalVsAiid(months: LegalAiCasesFile["data"]["months"], aiid: TrendRow[], today = new Date().toISOString().slice(0, 10)): LegalSeries {
+  if (!months.length) return { months: [], court: [], aiid: [], partial: false };
   const sorted = [...months].sort((a, b) => a.month.localeCompare(b.month));
-  const range = monthRange(sorted[0].month, sorted[sorted.length - 1].month);
+  const lastMonth = sorted[sorted.length - 1].month;
+  const range = monthRange(sorted[0].month, lastMonth);
   const court = new Map(sorted.map((m) => [m.month, m.total]));
   const inc = new Map<string, number>();
   for (const r of aiid) if (r.label_source === "human") inc.set(r.period, (inc.get(r.period) ?? 0) + r.count);
-  return { months: range, court: range.map((m) => court.get(m) ?? 0), aiid: range.map((m) => inc.get(m) ?? 0) };
+  return { months: range, court: range.map((m) => court.get(m) ?? 0), aiid: range.map((m) => inc.get(m) ?? 0), partial: lastMonth >= today.slice(0, 7) };
 }
 
 /** Causal labels per year: stacked bars, one series color per label (no red or purple). */
-export function causalOption(m: ReturnType<typeof causalMatrix>): ChartInput {
+export function causalOption(m: CausalMatrix): ChartInput {
   return (k) => ({
     grid: { ...LABS_GRID, top: 32 },
     legend: { top: 0, left: 0, itemWidth: 10, itemHeight: 10, icon: "roundRect", textStyle: { color: k.muted } },
@@ -75,19 +97,25 @@ export function causalOption(m: ReturnType<typeof causalMatrix>): ChartInput {
   });
 }
 
-/** Court decisions (bars) and AIID misinformation incidents (line) per month; last values labeled right-aligned. */
-export function legalOption(s: ReturnType<typeof legalVsAiid>): ChartInput {
+/** Court decisions (bars, left axis) and AIID misinformation incidents (line, right axis) per month; last bar labeled right-aligned, "(so far)" when partial. */
+export function legalOption(s: LegalSeries): ChartInput {
   return (k) => {
     const n = s.months.length;
+    const soFar = (m: string) => (s.partial ? t("extras.trends.soFar", { v: m }) : m);
+    const months = s.months.map((m, i) => (i === n - 1 ? soFar(m) : m));
+    const axisName = { nameTextStyle: { color: k.muted, fontSize: 11 }, nameGap: 8 };
     return {
-      grid: { ...LABS_GRID, top: 40 },
+      grid: { ...LABS_GRID, top: 56 },
       legend: { top: 0, left: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: k.muted } },
       tooltip: { trigger: "axis", confine: true },
-      xAxis: { type: "category", data: s.months, axisLabel: { hideOverlap: true } },
-      yAxis: { type: "value", minInterval: 1, splitNumber: 4 },
+      xAxis: { type: "category", data: months, axisLabel: { hideOverlap: true } },
+      yAxis: [
+        { type: "value", minInterval: 1, splitNumber: 4, name: t("extras.trends.legal.courtAxis"), nameLocation: "end", ...axisName, alignTicks: true },
+        { type: "value", minInterval: 1, splitNumber: 4, name: t("extras.trends.legal.aiidAxis"), nameLocation: "end", ...axisName, splitLine: { show: false } },
+      ],
       series: [
-        { type: "bar", name: t("extras.trends.legal.court"), data: s.court, barWidth: "62%", itemStyle: { color: barFill(k, k.series[2]) }, label: lastLabel(n, n ? String(s.court[n - 1]) : "", k), ...stagger(10, 600) },
-        { type: "line", name: t("extras.trends.legal.aiid"), data: s.aiid, symbol: "none", lineStyle: { color: k.series[3], width: 2 }, itemStyle: { color: k.series[3] } },
+        { type: "bar", name: t("extras.trends.legal.court"), data: s.court, yAxisIndex: 0, barWidth: "62%", itemStyle: { color: barFill(k, k.series[2]) }, label: { ...lastLabel(n, n ? soFar(String(s.court[n - 1])) : "", k), backgroundColor: k.gap, padding: [2, 4], borderRadius: 3 }, ...stagger(10, 600) },
+        { type: "line", name: t("extras.trends.legal.aiid"), data: s.aiid, yAxisIndex: 1, symbol: "none", lineStyle: { color: k.series[3], width: 2 }, itemStyle: { color: k.series[3] } },
       ],
     };
   };

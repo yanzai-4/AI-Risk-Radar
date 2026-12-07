@@ -6,10 +6,11 @@ import { ExternalLink, Skeleton } from "../../components";
 import { t } from "../../i18n";
 import { date, num } from "../../lib/risk";
 import { RankRows } from "../../lib/viz/Rank";
+import { InlineError } from "../explore/Bits";
 import { pct1 } from "../labs/chart";
 import { AttributionNote, SourceNote } from "../labs/SourceNote";
 import { vendorName, vendorVar, type Vendor } from "../labs/vendors";
-import { formatFlop, shapeBenchmarks, usageHighlights } from "./benchmarks";
+import { formatFlop, shapeBenchmarks, usageHighlights, vendorSourceIds } from "./benchmarks";
 import { latestCards } from "./data";
 import "../labs/labs.css";
 
@@ -29,8 +30,8 @@ export function RatingsBlock({ slug, enabled }: { slug: string; enabled: boolean
         {v.fmti.length > 0 && (
           <div className="panel panel-pad explore-stack-sm">
             <h3 className="ts-subheading">{t("company.fmti.title")}</h3>
-            {v.fmtiRated && <p className="ts-caption ts-muted">{t("company.ratings.ratedAs", { name: v.fmtiRated })}</p>}
-            <RankRows label={t("company.fmti.title")} items={v.fmti.map((r) => ({ key: `${r.edition}:${r.rated ?? ""}`, label: v.fmtiRated !== null || !r.rated ? r.edition : `${r.edition} · ${r.rated}`, value: r.total, display: t("company.fmti.total", { score: num(r.total) }) }))} />
+            <p className="ts-caption ts-muted">{v.fmtiRated ? `${t("company.ratings.ratedAs", { name: v.fmtiRated })} · ${t("company.fmti.scale")}` : t("company.fmti.scale")}</p>
+            <RankRows label={t("company.fmti.title")} items={v.fmti.map((r) => ({ key: `${r.edition}:${r.rated ?? ""}`, label: v.fmtiRated !== null || !r.rated ? r.edition : `${r.edition} · ${r.rated}`, value: r.total, display: num(r.total) }))} />
             {v.fmtiDomains.length > 0 && (
               <>
                 <p className="ts-label">{v.fmtiRated === null && v.fmti.at(-1)?.rated ? `${t("company.fmti.domains")} · ${v.fmti.at(-1)?.rated}` : t("company.fmti.domains")}</p>
@@ -80,7 +81,7 @@ export function VendorBlock({ vendor }: { vendor: Vendor }) {
   const stats = useDisclosureStats();
   const highlights = usageHighlights(vendor, work.data?.data, auto.data?.data);
   const card = latestCards(cards.data?.data.cards ?? []).find((c) => c.vendor === vendor);
-  const cases = stats.data?.totals[vendor] ?? 0;
+  const cases = stats.data ? (stats.data.totals[vendor] ?? 0) : null;
   return (
     <section className="companies-section" aria-labelledby="companies-vendor-h">
       <h2 id="companies-vendor-h" className="ts-heading explore-row">
@@ -106,7 +107,13 @@ export function VendorBlock({ vendor }: { vendor: Vendor }) {
           {highlights.length > 0 && <Link className="ts-body-sm" to="/labs/usage">{t("company.vendor.usageLink")}</Link>}
         </div>
         <div className="panel panel-pad explore-stack-sm">
-          <h3 className="ts-subheading">{t("company.vendor.cases", { n: num(cases) })}</h3>
+          {stats.isError ? (
+            <InlineError onRetry={() => void stats.refetch()} />
+          ) : cases == null ? (
+            <Skeleton height="1.5rem" />
+          ) : (
+            <h3 className="ts-subheading">{t("company.vendor.cases", { n: num(cases) })}</h3>
+          )}
           <p className="ts-caption"><span className="labs-self">{t("labs.selfReported")}</span></p>
           <Link className="ts-body-sm" to={`/labs/disclosures?vendor=${vendor}#cases`}>{t("company.vendor.casesLink")}</Link>
         </div>
@@ -123,7 +130,7 @@ export function VendorBlock({ vendor }: { vendor: Vendor }) {
           )}
         </div>
       </div>
-      <SourceNote ids={[...(work.data?.source_ids ?? []), ...(cards.data?.source_ids ?? [])].filter((id, i, all) => all.indexOf(id) === i)} />
+      <SourceNote ids={vendorSourceIds(vendor, highlights.length > 0, !!card, (cases ?? 0) > 0)} />
       <p className="ts-caption labs-note">{vendorName(vendor)} · {t("disc.caveat")}</p>
     </section>
   );

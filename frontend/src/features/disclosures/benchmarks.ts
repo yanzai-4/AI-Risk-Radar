@@ -87,3 +87,15 @@ export function usageHighlights(vendor: Vendor, work: UsageWorkShareFile["data"]
   }
   return out;
 }
+
+const USAGE_SOURCE: Partial<Record<Vendor, string>> = { openai: "openai_signals", anthropic: "anthropic_aei", google: "google_atlas" };
+
+/** Source ids behind the vendor block: the vendor's own usage source, the safety catalog, its disclosures. */
+export function vendorSourceIds(vendor: Vendor, hasUsage: boolean, hasCard: boolean, hasCases: boolean): string[] {
+  const out: string[] = [];
+  const usage = USAGE_SOURCE[vendor];
+  if (hasUsage && usage) out.push(usage);
+  if (hasCard) out.push("safety_cards");
+  if (hasCases) out.push(`disclosures_${vendor}`);
+  return out;
+}

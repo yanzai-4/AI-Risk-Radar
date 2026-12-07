@@ -6,8 +6,16 @@ import { LABS_GRID, lastLabel, pct1, simpleTip } from "../labs/chart";
 import { vendorColor, vendorName, type Vendor } from "../labs/vendors";
 import type { ActivityView, CountryMetric, CountryRow, anthropicAutomation, googleAutomation, openaiDoing, workShareSeries } from "./data";
 
-/** Legend/series label of a vendor in the activity chart (OpenAI data is US-only). */
-export const activityVendorLabel = (v: Vendor): string => (v === "openai" ? t("usage.activities.openaiLabel") : vendorName(v));
+/** Legend/series label of a vendor in the activity chart: OpenAI is US-only; Anthropic names its dataset (Claude.ai or API). */
+export function activityVendorLabel(v: Vendor, dataset?: string): string {
+  if (v === "openai") return t("usage.activities.openaiLabel");
+  if (v === "anthropic" && (dataset === "claude_ai" || dataset === "1p_api"))
+    return t("usage.activities.datasetLabel", { vendor: vendorName(v), dataset: t(`usage.automation.source.${dataset}`) });
+  return vendorName(v);
+}
+
+/** 0-100% value axis with even 25-point ticks (no crowded 90%/100% at the top). */
+const PCT_AXIS = { type: "value", min: 0, max: 100, interval: 25, axisLabel: { formatter: "{value}%" } } as const;
 
 /** Horizontal category axis shared by the bar charts: long labels truncated, top row first. */
 const catAxis = (labels: string[], narrow: boolean) => ({
@@ -41,8 +49,8 @@ export function activityOption(v: ActivityView, mode: "share" | "rank", narrow: 
         return mode === "share" ? Math.round(cell.share * 1000) / 10 : cell.rank;
       });
       return mode === "share"
-        ? { type: "bar", name: activityVendorLabel(vendor), data, barMaxWidth: 10, itemStyle: { color: barFill(k, color), borderRadius: [0, 2, 2, 0] }, emphasis: { focus: "series" }, ...stagger(20, 600) }
-        : { type: "scatter", name: activityVendorLabel(vendor), data, symbolSize: 9, itemStyle: { color, borderColor: k.gap, borderWidth: 1 }, emphasis: { focus: "series" } };
+        ? { type: "bar", name: activityVendorLabel(vendor, v.periods[vendor]?.dataset), data, barMaxWidth: 10, itemStyle: { color: barFill(k, color), borderRadius: [0, 2, 2, 0] }, emphasis: { focus: "series" }, ...stagger(20, 600) }
+        : { type: "scatter", name: activityVendorLabel(vendor, v.periods[vendor]?.dataset), data, symbolSize: 9, itemStyle: { color, borderColor: k.gap, borderWidth: 1 }, emphasis: { focus: "series" } };
     }),
   });
 }
@@ -50,7 +58,8 @@ export function activityOption(v: ActivityView, mode: "share" | "rank", narrow: 
 /** Anthropic automation vs. augmentation per release: 100%-scale stacked bars, the rest unclassified. */
 export function anthropicAutomationOption(rows: ReturnType<typeof anthropicAutomation>): ChartInput {
   return (k) => {
-    const labels = rows.map((r) => `${r.release} · ${t(`usage.automation.source.${r.source}`)}`);
+    const src = (r: (typeof rows)[number]) => t(`usage.automation.source.${r.source}`);
+    const labels = rows.map((r) => `${src(r)}\n${r.month}`);
     const bar = (name: string, color: string, data: number[], opacity = 1) => ({
       type: "bar",
       stack: "a",
@@ -65,9 +74,22 @@ export function anthropicAutomationOption(rows: ReturnType<typeof anthropicAutom
     return {
       grid: { ...LABS_GRID, top: 32 },
       legend: { top: 0, left: 0, itemWidth: 10, itemHeight: 10, icon: "roundRect", textStyle: { color: k.muted } },
-      tooltip: { trigger: "axis", confine: true, valueFormatter: (x: number) => pct1(x) },
-      xAxis: { type: "category", data: labels, axisLabel: { interval: 0, width: 90, overflow: "truncate" } },
-      yAxis: { type: "value", max: 100, splitNumber: 4, axisLabel: { formatter: "{value}%" } },
+      tooltip: {
+        trigger: "axis",
+        confine: true,
+        formatter: simpleTip(k, (p) => {
+          const r = rows[p.dataIndex as number];
+          return {
+            title: t("usage.automation.barTitle", { source: src(r), release: r.release, from: r.start, to: r.end }),
+            rows: [
+              [t("usage.automation.automation"), pct1(r.automation)],
+              [t("usage.automation.augmentation"), pct1(r.augmentation)],
+            ],
+          };
+        }),
+      },
+      xAxis: { type: "category", data: labels, axisLabel: { interval: 0, lineHeight: 14 } },
+      yAxis: PCT_AXIS,
       series: [
         bar(t("usage.automation.automation"), color, rows.map((r) => r.automation)),
         bar(t("usage.automation.augmentation"), color, rows.map((r) => r.augmentation), 0.45),
@@ -97,7 +119,7 @@ export function openaiDoingOption(d: ReturnType<typeof openaiDoing>): ChartInput
       legend: { top: 0, left: 0, itemWidth: 14, itemHeight: 2, textStyle: { color: k.muted } },
       tooltip: { trigger: "axis", confine: true, valueFormatter: (x: number | null) => (x == null ? "—" : pct1(x)) },
       xAxis: { type: "category", data: d.months, boundaryGap: false },
-      yAxis: { type: "value", min: 0, max: 100, splitNumber: 4, axisLabel: { formatter: "{value}%" } },
+      yAxis: PCT_AXIS,
       series: [line(t("usage.automation.work"), d.work, false), line(t("usage.automation.nonWork"), d.nonWork, true)],
     };
   };
@@ -146,7 +168,7 @@ export function workShareOption(s: ReturnType<typeof workShareSeries>): ChartInp
         }),
       },
       xAxis: { type: "time" },
-      yAxis: { type: "value", min: 0, max: 100, splitNumber: 4, axisLabel: { formatter: "{value}%" } },
+      yAxis: PCT_AXIS,
       series: [
         { type: "line", name: t("usage.workShare.openai"), data: s.openai, symbol: "none", lineStyle: { color: o, width: 2 }, itemStyle: { color: o }, label: lastLabel(s.openai.length, s.openai.length ? pct1(s.openai[s.openai.length - 1][1]) : "", k) },
         { type: "scatter", name: t("usage.workShare.anthropic"), data: s.anthropic, symbolSize: 10, itemStyle: { color: a, borderColor: k.gap, borderWidth: 1 } },
