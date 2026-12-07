@@ -4,9 +4,9 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.2.7（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
+- **当前版本**：后端 v0.2.8（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
 - **当前阶段**：M8 AI 厂商数据与外部数据源（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
-- **下一步**：S8.1 契约已完成；S8.2–S8.5 可以并行开始（按 `design/m8-plans/` 各分计划，子代理执行）；旧服务器的快照和临时 AMI 照原计划一周后删除
+- **下一步**：S8.2–S8.4 和 S8.5 的代码已完成并逐片审查；5 家厂商披露和安全评测目录的人工整理进行中，完成后抽样核对（S8.5 任务 10），再做 J1 接线和完整导入；旧服务器的快照和临时 AMI 照原计划一周后删除
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -38,7 +38,7 @@
 | S7.1 | 上线：三个项目合并到一台新服务器 apps-1（m7i-flex.large，8 GB）；后端用 GitHub Actions 自动部署，前端用 Amplify 自动构建；域名放在 Cloudflare | v0.2.2 / web 1.0.2 | ✅ | 主线 + 子代理 |
 | S8.0 | M8 设计（方案 C、数据源清单、表结构、导入阶段、接口、页面、整理规则）和实现计划（总计划 + S8.2–S8.7 分计划） | v0.2.3 | ✅ | 主线 + 7 个子代理 |
 | S8.1 | 契约：外部数据源配置、新表、DTO、`PinnedDownloader`、引用登记表、通用导入 / 索引阶段 | v0.2.4 | ✅ | 主线 |
-| S8.2 | 事故附加数据：OECD 链接、MIT Tracker 严重度、因果三维 / GMF / CSET 展示、`/analytics/causal` | — | ⬜ | 子代理 |
+| S8.2 | 事故附加数据：OECD 链接、MIT Tracker 严重度、因果三维 / GMF / CSET 展示、`/analytics/causal` | v0.2.8 | ✅ | 子代理 |
 | S8.3 | P1：FMTI、Epoch、FLI、机构对应表；MITRE ATLAS；Charlotin | v0.2.5 | ✅ | 子代理 ×2 |
 | S8.4 | 使用数据：O\*NET 参考表和索引；四家厂商的 reader；工作活动匹配阈值校准 | v0.2.7 | ✅ | 子代理 |
 | S8.5 | 人工整理：5 家厂商披露、安全评测目录；核对子代理抽样 | v0.2.6（代码） | 🔄 代码完成，整理进行中 | 子代理 |
@@ -82,6 +82,7 @@
 | v0.2.5 | 2026-12-07 | S8.3 评级、ATLAS、法院案例：FMTI 三版的 reader（各版格式不同，May 2024 的领域归属先查 2023 版再查 2025 版）和评级记录；Epoch 重要模型 reader（多机构时取第一个能对上的公司，超长机构名截断并计数）；`fli_index.yaml` 填入 FLI 四个版本、30 个公司次的等级和分数；`BenchmarkSource`（导入阶段 `load_benchmarks` 用）；`BenchmarkRepository` 按公司家族查评级和模型统计；MITRE ATLAS v6 reader（337 个对象、1,302 条关系）、`AtlasRepository`、`AtlasVectorRows`；Charlotin 法院 AI 幻觉案例 reader（只给静态构建用，不读 Details 列）。用真实样本核对过 ATLAS 和 Charlotin 的数量。本步的单元测试和 ruff 通过 |
 | v0.2.6 | 2026-12-07 | S8.5 代码部分：`DisclosureSource`（导入阶段 `load_disclosures` 用，从人工整理的 YAML 生成 `vendor_disclosures` 表，带向量 id 和 MIT 风险领域）、`DisclosureRepository`（按厂商 / 类型 / 风险领域 / 全文筛选，按发布日期加 id 的字符串 cursor 分页，统计各类别数量和自报事故的披露间隔）、`DisclosureVectorRows`（向量文本 = 标题 + 摘要）。测试用自带的整理数据样本，不读正式 YAML。本步单元测试和 ruff 通过；5 家厂商的人工整理还在进行 |
 | v0.2.7 | 2026-12-07 | S8.4 使用数据：O\*NET 参考表（GWA / IWA / DWA）和每个职业归一化的 IWA 权重（`OnetSource`，导入阶段 `load_onet`）、IWA 向量（`OnetVectorRows`，`index_onet`）；四家厂商的使用数据 reader（OpenAI Signals 和职业转型表、Microsoft 工作活动和 AI Diffusion、Anthropic Economic Index v4–v6、Google 职业和地区表）和 `UsageSource`（`load_usage`）；`UsageRepository`；`WorkActivityMatcher`（任务文本匹配 IWA，阈值 0.65）；`geo_aliases.yaml` 补全国家别名；校准脚本 `tools/calibrate_work_activities.py`（用本地 bge-small 实测：无关文本零命中的最小阈值 0.64，加 0.01 得 0.65，和默认值一致）。用真实 O\*NET 和 Microsoft 文件核对：GWA 41、IWA 332、DWA 2,087，职业-活动 13,538 行，丢弃权重为 0 的 160 对。本步单元测试和 ruff 通过 |
+| v0.2.8 | 2026-12-07 | S8.2 事故附加数据：`OecdLinksSource`（导入阶段 `load_incident_links`，AIID 官方的 OECD 对应表，只存链接）、`MitTrackerSource`（`load_incident_ratings`，MIT AI Incident Tracker 列表快照里的最高严重度、LLM 子领域、AI 系统名）；因果三维 / GMF / CSET 标签的整理（只用已发布的分类）；`IncidentExtrasRepository`；事故详情带上链接、评级和标签，相似事故带严重度（只作参考，不进评分）；新接口 `/analytics/causal`（因果三维的交叉统计）；给 MIT 的说明邮件草稿 `design/m8-mit-tracker-email.md`。用真实文件核对：OECD 链接 1,166 条、MIT 评级 1,857 条，无质量问题。本步单元测试和 ruff 通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -131,6 +132,8 @@
 - Ruling：ATLAS 关系只存 achieves / mitigates / specializes / employs，不存 sequences — sequences 的来源是 ATLAS-matrix，只表示战术的列顺序，不是对象，存进来会产生悬空 id — 代价：需要战术列顺序时得从 YAML 重新读。
 - Ruling：OpenAI 的 IWA 使用占比只用美国 — Signals v3.0 的 IWA 表没有全球行，也没有可用来加权的消息量 — 代价：OpenAI 的活动指标代表美国 ChatGPT 用户，界面要写明。
 - Ruling：occupation_activities 的权重按职业归一化（每个职业和为 1），权重为 0 的 160 对丢弃 — 原始权重和从 13 到 2,610 不等，不归一化时任务多的职业在 top_occupations 里天然占优 — 代价：权重不再是 Microsoft 发布的原值。
+- Ruling：GMF 的单元格按逗号拆分（快照里没有 JSON 列表）；CSET 里两个本身带逗号的选项整体保留 — 用 pandas 在快照上核对过 — 代价：以后新增带逗号的选项要加进 `COMPOUND_LABELS`。
+- Ruling：AIID 重复事故的 MIT Tracker 评级直接丢弃（计入 `unknown_incident`），不合并到主事故 — 和 OECD 链接同一规则 — 代价：少数重复事故的严重度不显示。
 
 ## 已知问题 / 待办
 - ~~待补测：S5.3 的 LLM 模式~~：已在 v0.1.1 完成。

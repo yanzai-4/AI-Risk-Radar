@@ -87,6 +87,59 @@ class ReportRefOut(OutModel):
     language: str | None
 
 
+class IncidentLinkOut(OutModel):
+    """An external page that records the same incident (e.g. OECD AIM)."""
+
+    source: str
+    url: str
+    external_id: str | None = None
+
+
+class IncidentRatingOut(OutModel):
+    """A third-party rating of the incident (MIT AI Incident Tracker: LLM severity 1-5)."""
+
+    source: str
+    highest_severity: int | None
+    llm_subdomain: str | None = None
+    ai_system: str | None = None
+    snapshot_date: date | None = None
+
+
+class CausalLabelsOut(OutModel):
+    """Human MIT causal taxonomy labels."""
+
+    entity: str | None
+    intent: str | None
+    timing: str | None
+
+
+class GmfLabelsOut(OutModel):
+    """Published GMF goals, technologies and technical failures."""
+
+    known_goals: list[str] = []
+    potential_goals: list[str] = []
+    known_technologies: list[str] = []
+    potential_technologies: list[str] = []
+    known_failures: list[str] = []
+    potential_failures: list[str] = []
+
+
+class CsetLabelsOut(OutModel):
+    """Published CSETv1 harm labels (raw CSET values such as 'yes', 'maybe')."""
+
+    harm_domain: str | None = None
+    tangible_harm: str | None = None
+    ai_harm_level: str | None = None
+    ai_system: str | None = None
+    clear_link_to_technology: str | None = None
+    impact_on_critical_services: str | None = None
+    rights_violation: str | None = None
+    involving_minor: str | None = None
+    detrimental_content: str | None = None
+    protected_characteristic: str | None = None
+    harm_distribution_basis: list[str] = []
+
+
 class IncidentDetailOut(OutModel):
     """Full incident view."""
 
@@ -97,6 +150,12 @@ class IncidentDetailOut(OutModel):
     reports: list[ReportRefOut]
     classifications: dict[str, dict[str, Any]]
     canonical_incident_id: int | None = None
+    links: list[IncidentLinkOut] = []
+    ratings: list[IncidentRatingOut] = []
+    causal: CausalLabelsOut | None = None
+    gmf: GmfLabelsOut | None = None
+    cset: CsetLabelsOut | None = None
+    source_ids: list[str] = []
 
 
 class AuditEntryOut(OutModel):
@@ -139,10 +198,11 @@ class RelatedIncidentsOut(OutModel):
 
 
 class SimilarIncidentOut(OutModel):
-    """A similar incident and its similarity score."""
+    """A similar incident, its similarity score and its MIT AI Incident Tracker severity."""
 
     incident: IncidentSummaryOut
     score: float
+    severity: int | None = None
 
 
 class SimilarSearchOut(OutModel):

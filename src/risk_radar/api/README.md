@@ -62,15 +62,17 @@ HTTP API (FastAPI), composition root and command line.
   `max_k`) are bound per app with `deps.annotate`.
 - Routes: `GET /health`, `GET /ready` (503 when MySQL is down); `GET /stats/overview` (`incidents`, `reports`,
   `labeled_incidents`, `mitigations`, `snapshot_id`, `snapshot_date`, `model_version`, `data_version`);
-  `GET /incidents` (page + `total` for the same filters), `/incidents/{id}`,
+  `GET /incidents` (page + `total` for the same filters), `/incidents/{id}` (with `links`, `ratings`, `causal`,
+  `gmf`, `cset`, `source_ids`),
   `/incidents/{id}/history`, `/incidents/{id}/related` (graph hits hydrated from MySQL, inactive ids dropped;
   empty + warning when the graph is down);
-  `POST /search/similar`; `GET /mitigations?risk_domain=&actor=&query=&cursor=&limit=` (repeatable
+  `POST /search/similar` (each item has `severity`); `GET /mitigations?risk_domain=&actor=&query=&cursor=&limit=` (repeatable
   `risk_domain` / `actor`, `limit ≤ max_page_size`, 400 on unknown domains; page + `attribution`);
   `POST /assessments` (201, response includes `mitigations` per top domain and `mitigation_attribution`), `GET /assessments/{id}`, `GET /assessments/{id}/report`
   (`text/markdown`); `GET /organizations?prefix`, `/organizations/{slug}`; `GET /analytics/trend`,
   `/analytics/top-organizations`, `/analytics/risk-distribution`, `/analytics/label-coverage`,
-  `/analytics/organizations/{slug}/timeline` (`columns`, `rows`, `total`, `partial_period_end`);
+  `/analytics/organizations/{slug}/timeline`, `/analytics/causal?dimension=&granularity=` (`columns`, `rows`,
+  `total`, `partial_period_end`);
   `GET /analytics/incident-map` (`method`, `columns` = id/x/y/domain/year/title, `rows`, `data_version`; 503
   `map_unavailable` with `details.retry_after_seconds` and `Retry-After` when the vector store is down or the first
   build is still running);
@@ -83,4 +85,4 @@ HTTP API (FastAPI), composition root and command line.
 [--reload]` (uvicorn with the `create_app` factory), `doctor` (same checks as `/ready`). Exit codes: 0 success,
 1 domain error (message on stderr, details logged), 2 usage error. The container is always closed.
 
-Last updated: v0.2.4
+Last updated: v0.2.8

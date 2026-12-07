@@ -30,7 +30,7 @@ from risk_radar.core.logging import get_logger, kv
 from risk_radar.db.unit_of_work import UnitOfWork
 from risk_radar.domain.models import SearchFilters
 from risk_radar.graph.base import RelatedIncident
-from risk_radar.services.incidents import MAX_QUERY_CHARS
+from risk_radar.services.incidents import MAX_QUERY_CHARS, incident_source_ids
 
 _logger = get_logger(__name__)
 
@@ -74,8 +74,10 @@ def build_router(api: ApiSettings) -> APIRouter:
 
     @router.get("/{incident_id}", response_model=IncidentDetailOut)
     def get_incident(incident_id: IncidentIdPath, container: ContainerDep) -> IncidentDetailOut:
-        """Return the full view of one incident."""
-        return IncidentDetailOut.of(container.incidents.get_detail(incident_id))
+        """Return the full view of one incident with external extras and their source ids."""
+        detail = container.incidents.get_detail(incident_id)
+        out = IncidentDetailOut.of(detail)
+        return out.model_copy(update={"source_ids": list(incident_source_ids(detail))})
 
     @router.get("/{incident_id}/history", response_model=AuditHistoryOut)
     @annotate(limit=page_limit)

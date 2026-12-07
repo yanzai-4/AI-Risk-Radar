@@ -5,13 +5,16 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
+from types import MappingProxyType
 from typing import Any, Literal
 
 import pandas as pd
 
+from risk_radar.analytics.causal import causal_trend, check_causal_dimension
 from risk_radar.analytics.incident_analytics import IncidentAnalytics
 from risk_radar.cache.service import CacheService
 from risk_radar.core.errors import NotFoundError
+from risk_radar.db.repositories.incident_extras import IncidentExtrasRepository
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
 from risk_radar.domain.enums import EntityRole, Granularity
@@ -20,6 +23,8 @@ from risk_radar.services._json import to_jsonable
 from risk_radar.services.versions import DataVersionProvider
 
 FRAMES_NAMESPACE = "analytics_frames"
+#: Cache params of the causal frame inside FRAMES_NAMESPACE.
+CAUSAL_FRAME_PARAMS: Mapping[str, str] = MappingProxyType({"frame": "causal"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,6 +177,34 @@ class AnalyticsService:
     def organization_timeline(self, slug: str) -> AnalyticsTable:
         """Return the incidents of one organization by date."""
         return AnalyticsTable.from_frame(self._analytics().organization_timeline(slug))
+
+    def _causal_frame(self) -> pd.DataFrame:
+        """Return the causal frame of the current data version (cached)."""
+
+        def load() -> pd.DataFrame:
+            """Read the causal frame."""
+            with UnitOfWork(self._db) as uow:
+                return uow.repo(IncidentExtrasRepository).causal_frame()
+
+        return self._cache.get_or_compute(
+            FRAMES_NAMESPACE, dict(CAUSAL_FRAME_PARAMS), load, version=self._versions.current()
+        )
+
+    def causal(self, dimension: str, *, granularity: str = "year") -> AnalyticsTable:
+        """Return human MIT causal label counts per period for one dimension."""
+        check_causal_dimension(dimension)
+        result = causal_trend(
+            self._causal_frame(),
+            dimension,
+            granularity=granularity,
+            snapshot_date=self._snapshot_date,
+        )
+        end = result.partial_period_end
+        return AnalyticsTable.from_frame(
+            result.frame,
+            partial_period_end=None if end is None else end.isoformat(),
+            total=result.total,
+        )
 
     def model_report(self) -> ModelReport:
         """Return the active model's metrics or raise NotFoundError when none is active."""

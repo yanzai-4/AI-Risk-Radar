@@ -13,6 +13,9 @@ pandas analytics over active incidents: trends, top organizations, risk distribu
   - `risk_distribution(level, year_from, year_to, include_predicted)` → [label, label_source, count, share].
   - `label_coverage()` → [year, total, human_labeled, model_labeled, unlabeled, human_coverage].
   - `organization_timeline(slug)` → [incident_id, incident_date, year, risk_domain, label_source, role] by date.
+- `causal.py`: `CAUSAL_FRAME_COLUMNS` (input frame contract owned by this module);
+  `causal_trend(frame, dimension, *, granularity, snapshot_date)` → [period, value, incidents] from human MIT causal
+  labels only.
 
 ## Invariants
 - Input frames are never mutated (pandas Copy-on-Write, only derived frames are built).
@@ -25,7 +28,8 @@ pandas analytics over active incidents: trends, top organizations, risk distribu
 
 ## Errors
 - Missing input columns → `DataQualityError`.
+- Unknown causal dimension → `InputValidationError`.
 - Reversed or out-of-range years, unknown risk domain, `n` outside 1..100, unknown role/granularity/level, blank slug →
   `InputValidationError`.
 
-Last updated: v0.0.7
+Last updated: v0.2.8

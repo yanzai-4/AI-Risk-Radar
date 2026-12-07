@@ -8,7 +8,7 @@ Business layer used by the API and the chat agent. Services depend on Protocols 
 | File | Contents |
 |---|---|
 | `versions.py` | `DataVersionProvider(db, *, ttl_seconds=30)`: `current()` = `IngestionRunRepository.cache_version()` (the relational data version plus a short hash of the latest runs of `EXTRA_DATA_STAGES`) cached for the TTL under a lock; `invalidate()`. |
-| `incidents.py` | `IncidentService(db, cache, versions, *, max_page_size)`: `get_detail` (namespace `incident_detail`), `search` (keyset page; `page.extra["total"]` = `count(...)` for the same query/filters/organization, cached in `incident_count`), `history` (audit entries). |
+| `incidents.py` | `IncidentService(db, cache, versions, *, max_page_size)`: `get_detail` (namespace `incident_detail`; detail carries `links`, `ratings`, `causal`, `gmf`, `cset` from `IncidentExtrasRepository`, GMF / CSET from published classifications only), `search` (keyset page; `page.extra["total"]` = `count(...)` for the same query/filters/organization, cached in `incident_count`), `history` (audit entries). `incident_source_ids(detail)` returns the `knowledge/sources.yaml` ids a detail shows. |
 | `search.py` | `SimilarIncidentSearch(embedder, store, db, cache, versions, *, max_k, max_text_chars)`: `validate`, `search(text, *, k, filters)`. |
 | `models.py` | `AssessmentRequest`, `RankedRisk` (computed `level`), `SubdomainShare`, `risk_level(score)` with the only copy of the thresholds `HIGH_RISK_SCORE` = 0.25 / `ELEVATED_RISK_SCORE` = 0.12. |
 | `stats.py` | `StatsService(db, cache, versions, registry, *, snapshot_id, snapshot_date).overview()` -> `StatsOverview` (namespace `stats_overview`). |
@@ -18,7 +18,7 @@ Business layer used by the API and the chat agent. Services depend on Protocols 
 | `report.py` | `ReportExporter.to_markdown(result)`. |
 | `mitigations.py` | `MitigationService(db, embedder, store, cache, versions, *, per_domain, max_k)`: `recommend(text, risk_domains, *, actors=DEPLOYER_ACTORS, per_domain=None)`, `similar(text, *, risk_domain=None, actors=DEPLOYER_ACTORS, limit=None)`, `search(*, risk_domains, actors, query, cursor, limit)` -> `Page[MitigationRef]`. |
 | `organizations.py` | `OrganizationService(db, graph, cache, versions)`: `search(prefix, *, limit)`, `profile(slug)` -> `OrganizationProfile`. |
-| `analytics.py` | `AnalyticsService(db, cache, versions, registry, *, snapshot_date)`: trend / top organizations / risk distribution / label coverage / organization timeline as `AnalyticsTable`; `model_report()` -> `ModelReport`. |
+| `analytics.py` | `AnalyticsService(db, cache, versions, registry, *, snapshot_date)`: trend / top organizations / risk distribution / label coverage / organization timeline as `AnalyticsTable`; `causal(dimension, *, granularity="year")` (human MIT causal labels of active incidents; frame cached in `analytics_frames` under `{"frame": "causal"}`); `model_report()` -> `ModelReport`. |
 | `work_activities.py` | `WorkActivityMatcher(embedder, store, db, cache, versions, *, top_k, min_score)`: `match(text)` -> IWAs scoring >= `min_score`, best first (namespace `work_activities`, `WORK_ACTIVITY_NAMESPACE`; stale vector hits are skipped with a WARNING). `top_k` / `min_score` come from `ExternalSourcesSettings.work_activity_top_k` / `work_activity_min_score`; the 0.65 default was calibrated with `tools/calibrate_work_activities.py` (smallest threshold with no unrelated-text hits, plus 0.01). |
 
 ## Similar-incident search
@@ -26,7 +26,8 @@ Text is whitespace-normalised and validated (blank, longer than `max_text_chars`
 `SearchFilters.validate()` -> `InputValidationError`), embedded with `embed_query`, searched in the vector store, then
 hydrated with `IncidentRepository.summaries` in rank order. Hits missing in MySQL are dropped with a WARNING
 "vector index is stale". Results are cached in namespace `similar` keyed by normalised text, `k` and filters, with the
-data version as cache version.
+data version as cache version. Each hit carries the MIT AI Incident Tracker `severity` (nullable, LLM-classified,
+reference only: never used in scoring).
 
 ## Mitigation recommendations
 `MitigationService` works on its own vector collection (MIT AI Risk Mitigation Repository, CC BY 4.0). `recommend`
@@ -105,4 +106,4 @@ in the Markdown report's risk table and passed to the LLM summary prompt.
 The Markdown report adds a "Recommended mitigations (MIT AI Risk Mitigation Repository)" section per domain (name,
 id, actor, lifecycle stage, linked source reference) followed by the attribution line.
 
-Last updated: v0.2.7
+Last updated: v0.2.8

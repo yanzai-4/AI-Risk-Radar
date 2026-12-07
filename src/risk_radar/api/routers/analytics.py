@@ -100,6 +100,15 @@ def build_router(api: ApiSettings) -> APIRouter:
         """Return the incidents of one organization by date."""
         return to_out(container.analytics.organization_timeline(slug))
 
+    @router.get("/causal", response_model=AnalyticsOut)
+    def causal(
+        container: ContainerDep,
+        dimension: Annotated[str, Query(min_length=1, max_length=16)],
+        granularity: Granularity = Granularity.YEAR,
+    ) -> AnalyticsOut:
+        """Return human MIT causal label counts per period for entity, intent or timing."""
+        return to_out(container.analytics.causal(dimension, granularity=granularity))
+
     @router.get(
         "/incident-map",
         response_model=IncidentMapOut,

@@ -33,6 +33,24 @@ each source into frames, and the frame/table contract the generic pipeline stage
   - `onet/`: `OnetSource` (O*NET GWA / IWA / DWA reference, per-occupation normalised IWA weights) and
     `OnetVectorRows` (IWA vectors); see `onet/README.md`.
   - `usage/`: one `VendorUsageReader` per vendor and `UsageSource` (`load_usage`); see `usage/README.md`.
+  - `incident_extras/` (stages `load_incident_links`, `load_incident_ratings`):
+    - `taxonomy.py`: `causal_labels(entity, intent, timing)` maps case-insensitively to `AI/Human/Other`,
+      `Intentional/Unintentional/Other`, `Pre-deployment/Post-deployment/Other` (unknown -> `None`, all empty ->
+      `None`); `gmf_labels(attributes)` / `cset_labels(attributes)` take attributes of *published*
+      classifications only. GMF cells are comma-separated strings (JSON lists also accepted); the two CSET
+      `Harm Distribution Basis` options that contain commas are kept whole (`COMPOUND_LABELS`).
+    - `oecd.py`: `OecdLinksSource(downloader, pinned, known_incident_ids)` -> `incident_links`
+      (`source="oecd_aim"`, `external_id` = last URL segment, snapshot id `aiid-oecd-<version>`); quality rules
+      `invalid_row`, `other_namespace`, `invalid_url`, `unknown_incident`, `duplicate_key` (all dropped). Only
+      links to OECD pages; their content is never copied.
+    - `mit_tracker.py`: `MitTrackerSource(downloader, pinned, known_incident_ids)` -> `incident_ratings`
+      (`source="mit_tracker"`, snapshot id `mit-tracker-YYYYMMDD` from the provenance `fetched_at`). Reads the
+      local list snapshot only, never the per-incident detail endpoint; severity is an LLM classification
+      (CC BY 4.0). Rules `invalid_id`, `unknown_incident`, `duplicate_incident` (dropped; last item wins),
+      `invalid_severity`, `unknown_subdomain`, `ai_system_truncated` (repaired).
+    - `_records.py`: JSON helpers shared by both readers.
+    - Invariants: both sources keep only rows of `known_incident_ids()` (active incidents; AIID duplicates are
+      dropped as `unknown_incident`); re-importing the same input writes 0 rows.
 
 ## Invariants
 - Pinned URLs and hashes live only in `core.config.ExternalSourcesSettings` (23 files: 20 pinned by sha256, three
@@ -50,4 +68,4 @@ each source into frames, and the frame/table contract the generic pipeline stage
   (not retried).
 - `ValueError` from `stable_point_id` for a blank key (a programming error).
 
-Last updated: v0.2.7
+Last updated: v0.2.8

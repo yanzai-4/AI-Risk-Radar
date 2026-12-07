@@ -1,0 +1,13 @@
+[
+  {"incident_id": 112, "sameAs": "https://oecd.ai/en/incidents/2023-01-20-52f2", "source_namespace": "OECD"},
+  {"incident_id": 209, "sameAs": "https://oecd.ai/en/incidents/2022-01-10-5735", "source_namespace": "OECD"},
+  {"incident_id": 209, "sameAs": "https://oecd.ai/en/incidents/2022-01-30-0121", "source_namespace": "OECD"},
+  {"incident_id": 209, "sameAs": "https://oecd.ai/en/incidents/2022-02-01-1c74", "source_namespace": "OECD"},
+  {"incident_id": 208, "sameAs": "https://oecd.ai/en/incidents/2022-01-30-0121", "source_namespace": "OECD"},
+  {"incident_id": 210, "sameAs": "https://oecd.ai/en/incidents/2022-01-11-9de9", "source_namespace": "OECD"},
+  {"incident_id": 112, "sameAs": "https://oecd.ai/en/incidents/2023-01-20-52f2", "source_namespace": "OECD"},
+  {"incident_id": "abc", "sameAs": "https://oecd.ai/en/incidents/2023-01-01-aaaa", "source_namespace": "OECD"},
+  {"incident_id": 4, "sameAs": "https://example.com/en/incidents/2023-01-01-aaaa", "source_namespace": "OECD"},
+  {"incident_id": 95, "sameAs": "https://oecd.ai/en/incidents/2023-02-02-bbbb", "source_namespace": "AIAAIC"},
+  {"incident_id": 1}
+]
