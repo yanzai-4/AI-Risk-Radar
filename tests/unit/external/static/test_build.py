@@ -34,8 +34,7 @@ def _inputs(frames) -> StaticInputs:
     )
     return StaticInputs(
         catalog=SourceCatalog(),
-        safety_cards=curated.safety_cards,
-        safety_cards_sha256=curated.hashes["safety_cards.yaml"],
+        curated=curated,
         gwas=frames.gwas,
         usage={
             "openai": frames.openai,

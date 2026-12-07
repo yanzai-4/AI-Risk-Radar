@@ -15,7 +15,7 @@ from risk_radar.external.static import usage
 from risk_radar.external.static.catalog import safety_cards_data, sources_data
 from risk_radar.external.static.fmt import dumps, envelope
 from risk_radar.external.static.legal import legal_data
-from risk_radar.knowledge.curated import SafetyCardFile
+from risk_radar.knowledge.curated import CuratedData
 from risk_radar.knowledge.sources import SourceCatalog
 
 _logger = get_logger(__name__)
@@ -49,8 +49,7 @@ class StaticInputs:
     """Everything the builder needs, already read and cleaned by the readers."""
 
     catalog: SourceCatalog
-    safety_cards: SafetyCardFile
-    safety_cards_sha256: str
+    curated: CuratedData
     gwas: pd.DataFrame
     usage: Mapping[str, Mapping[str, pd.DataFrame]]
     legal_cases: pd.DataFrame
@@ -59,13 +58,39 @@ class StaticInputs:
 
 
 def _inputs(name: str, inputs: StaticInputs) -> dict[str, str]:
-    """Return file_id -> sha256 of the pinned files behind one output (plus curated YAML)."""
-    if name == "sources":
-        return {"knowledge/sources.yaml": inputs.catalog.registry_sha256}
-    if name == "safety-cards":
-        return {"knowledge/safety_cards.yaml": inputs.safety_cards_sha256}
+    """Return file_id -> sha256 of the pinned files behind one usage or legal output."""
     wanted = set(FILE_SOURCES[name])
     return {fid: sha for fid, (source, sha, _) in inputs.files.items() if source in wanted}
+
+
+def _document(catalog: SourceCatalog, name: str, inputs: Mapping[str, str], data: Any) -> bytes:
+    """Return the serialised envelope of one labs file."""
+    return dumps(
+        envelope(
+            registry_sha256=catalog.registry_sha256,
+            source_ids=FILE_SOURCES[name],
+            inputs=inputs,
+            data=data,
+        )
+    )
+
+
+def build_catalog_files(catalog: SourceCatalog, curated: CuratedData) -> dict[str, bytes]:
+    """Return sources.json and safety-cards.json, built from the curated YAML alone."""
+    return {
+        "sources.json": _document(
+            catalog,
+            "sources",
+            {"knowledge/sources.yaml": catalog.registry_sha256},
+            sources_data(catalog),
+        ),
+        "safety-cards.json": _document(
+            catalog,
+            "safety-cards",
+            {"knowledge/safety_cards.yaml": curated.hashes["safety_cards.yaml"]},
+            safety_cards_data(curated.safety_cards),
+        ),
+    }
 
 
 def _version(inputs: StaticInputs, file_id: str) -> str:
@@ -77,7 +102,6 @@ def build_files(inputs: StaticInputs) -> dict[str, bytes]:
     """Return `<name>.json` -> bytes for all eight files; raise if over the size budget."""
     u = inputs.usage
     builders: dict[str, Callable[[], Mapping[str, Any]]] = {
-        "sources": lambda: sources_data(inputs.catalog),
         "usage-activities": lambda: usage.activities_data(
             inputs.gwas,
             u["openai"],
@@ -97,17 +121,10 @@ def build_files(inputs: StaticInputs) -> dict[str, bytes]:
             u["google"], u["anthropic"], u["microsoft"], u["openai"]
         ),
         "legal-ai-cases": lambda: legal_data(inputs.legal_cases),
-        "safety-cards": lambda: safety_cards_data(inputs.safety_cards),
     }
-    files: dict[str, bytes] = {}
+    files = build_catalog_files(inputs.catalog, inputs.curated)
     for name, build in builders.items():
-        document = envelope(
-            registry_sha256=inputs.catalog.registry_sha256,
-            source_ids=FILE_SOURCES[name],
-            inputs=_inputs(name, inputs),
-            data=build(),
-        )
-        files[f"{name}.json"] = dumps(document)
+        files[f"{name}.json"] = _document(inputs.catalog, name, _inputs(name, inputs), build())
     total = sum(len(b) for b in files.values())
     _logger.info(
         "labs files built", extra=kv(bytes=total, sizes={k: len(v) for k, v in files.items()})

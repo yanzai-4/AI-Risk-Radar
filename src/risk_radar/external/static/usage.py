@@ -200,6 +200,13 @@ def work_share_data(openai: Frames, anthropic: Frames, google: Frames) -> dict[s
     }
 
 
+def _newest(frame: pd.DataFrame, column: str) -> pd.DataFrame:
+    """Return only the rows of the newest value of `column` (empty frame stays empty)."""
+    if frame.empty:
+        return frame
+    return frame[frame[column] == frame[column].max()]
+
+
 def geography_data(
     microsoft: Frames, google: Frames, anthropic: Frames, openai: Frames
 ) -> dict[str, Any]:
@@ -220,7 +227,7 @@ def geography_data(
             "top_languages": r.top_languages,
             "top_occupations": r.top_occupations,
         }
-    index = anthropic["country_index"].sort_values("period_start")
+    index = _newest(anthropic["country_index"], "period_start")
     latest_index = {r.iso2: r.index for r in index.itertuples(index=False)}
     ranks = openai["country_rank"].sort_values("quarter")
     latest_rank = {
@@ -250,7 +257,7 @@ def occupations_data(
         for r in google["occupations_major"].itertuples(index=False)
     }
     soc = anthropic["soc_major_pct"]
-    soc = soc[soc["dataset"] == "claude_ai"].sort_values("period_start")
+    soc = _newest(soc[soc["dataset"] == "claude_ai"], "period_start")
     anthropic_pct = {r.soc_major: r.pct for r in soc.itertuples(index=False)}
     scores = microsoft["soc_applicability"]
     ms_mean = scores.groupby("soc_major")["score"].mean().to_dict()

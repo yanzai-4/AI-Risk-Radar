@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import date
+
+import pandas as pd
 import pytest
 
 from risk_radar.external.static.usage import (
@@ -88,3 +91,39 @@ def test_occupations_never_sum_google_levels(frames) -> None:
         {"archetype": "Grow", "employment": 300, "share": 0.75},
         {"archetype": "Risk", "employment": 100, "share": 0.25},
     ]
+
+
+def test_latest_month_does_not_fill_from_older_months(frames) -> None:
+    """Keys absent from the newest month stay null instead of taking an older value."""
+    anthropic = dict(frames.anthropic)
+    anthropic["country_index"] = pd.DataFrame(
+        {
+            "iso2": ["US", "MT"],
+            "period_start": [date(2026, 3, 1), date(2026, 4, 1)],
+            "index": [3.6, 3.87],
+        }
+    )
+    anthropic["soc_major_pct"] = pd.DataFrame(
+        {
+            "dataset": ["claude_ai"] * 2,
+            "period_start": [date(2026, 3, 1), date(2026, 4, 1)],
+            "soc_major": ["43-0000", "15-0000"],
+            "pct": [9.0, 35.5],
+        }
+    )
+    rows = {
+        c["iso2"]: c
+        for c in geography_data(frames.microsoft, frames.google, anthropic, frames.openai)[
+            "countries"
+        ]
+    }
+    assert rows["US"]["anthropic_usage_index"] is None
+    assert rows["MT"]["anthropic_usage_index"] == 3.87
+    major = {
+        r["code"]: r
+        for r in occupations_data(frames.google, anthropic, frames.microsoft, frames.openai)[
+            "soc_major"
+        ]
+    }
+    assert major["43-0000"]["anthropic_pct"] is None
+    assert major["15-0000"]["anthropic_pct"] == 35.5

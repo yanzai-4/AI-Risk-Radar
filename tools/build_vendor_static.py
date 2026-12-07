@@ -43,8 +43,7 @@ def collect(container: Container, settings: Settings) -> StaticInputs:
     cases, _quality = read_cases(paths["charlotin"])
     return StaticInputs(
         catalog=container.source_catalog,
-        safety_cards=curated.safety_cards,
-        safety_cards_sha256=curated.hashes["safety_cards.yaml"],
+        curated=curated,
         gwas=read_gwas(paths["onet"]),
         usage={r.vendor: r.display_frames(paths) for r in readers},
         legal_cases=cases,

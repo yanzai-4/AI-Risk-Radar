@@ -10,8 +10,9 @@ already-read frames; `tools/build_vendor_static.py` does the wiring and the CLI.
 - `usage.py`: `activities_data`, `automation_data`, `work_share_data`, `geography_data`, `occupations_data`.
 - `legal.py`: `legal_data`, `TOP_OUTCOMES`.
 - `catalog.py`: `sources_data`, `safety_cards_data`.
-- `build.py`: `StaticInputs`, `FILE_SOURCES`, `build_files`, `check_files`, `write_files`, `SIZE_BUDGET_BYTES`,
-  `DEFAULT_OUT`.
+- `build.py`: `StaticInputs` (pinned paths/hashes, `catalog`, `curated`), `FILE_SOURCES`, `build_catalog_files`
+  (`sources.json` and `safety-cards.json` from the registry and curated data only; also used by the committed-file
+  test), `build_files`, `check_files`, `write_files`, `SIZE_BUDGET_BYTES`, `DEFAULT_OUT`.
 
 ## Envelope
 Every file is `{schema_version, registry_sha256, source_ids, inputs, data}`. `registry_sha256` is the hash of
@@ -32,10 +33,10 @@ curated YAML path to its hash).
   completion / impact scope are `share_user`-weighted means over the GWA's IWAs.
 - `usage-work-share`: Anthropic claude_ai rows only; Google is the median over reporting countries.
 - `usage-geography`: one row per alpha-2 code from any vendor; name prefers Google, then Microsoft, then the
-  code; latest Anthropic index month and latest OpenAI rank quarter.
+  code; Anthropic index from the newest month only and the latest OpenAI rank quarter (the quarter is shown).
 - `usage-occupations`: SOC major rows carry Google's own major metric (`non_negligible_ai_use`), never a sum of
   broad shares; Google broad shares are a separate top-20 list; `ms_applicability` is the unweighted mean
-  within the major group; Anthropic uses the latest claude_ai month.
+  within the major group; Anthropic uses the newest claude_ai month only (no fill from older months).
 - `legal-ai-cases`: monthly totals; each party / category counted once per case. Outcomes are split on `;`,
   whitespace collapsed, merged case-insensitively (most common spelling kept); the top `TOP_OUTCOMES` (12)
   labels are kept, the rest count as `Other`, missing outcomes as `Not stated`.
@@ -46,4 +47,4 @@ curated YAML path to its hash).
 `check_files` lists files that are missing or differ plus stray `.json` files in the output directory;
 `tools/build_vendor_static.py --check` exits 1 when that list is not empty.
 
-Last updated: v0.2.14
+Last updated: v0.2.17

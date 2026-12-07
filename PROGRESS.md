@@ -4,7 +4,7 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.2.16（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
+- **当前版本**：后端 v0.2.17（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
 - **当前阶段**：M8 AI 厂商数据与外部数据源（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
 - **下一步**：S8.2–S8.5、J1、S8.7a 已完成并逐片审查；S8.6 后半（接口、聊天工具、OpenAPI）进行中，之后 S8.7b 前端、S8.8 集成验证、S8.9 上线；旧服务器的快照和临时 AMI 照原计划一周后删除
 
@@ -92,6 +92,7 @@
 | v0.2.14 | 2026-12-07 | S8.7a 静态 JSON：`external/static/`（确定性格式、5 个使用数据文件、法院案例、来源登记表、安全评测目录的汇总）和 `tools/build_vendor_static.py`（`--check` 比较已提交的文件），生成 `frontend/public/data/labs/` 下 8 个文件，共 189 KB（地区 75 KB 最大）；前端 `src/data/labsSchemas.ts`（zod schema、类型、`fetchLabsFile`）和测试。真实数据暴露两个问题并已修：法院案例的最后判决日期是带时间的 datetime，缺失的判决结果被计成 `"<NA>"`（531 件，现计为 "Not stated"）。另：相似事故接口的 `source_ids` 改用登记表 id 常量（S8.2 复审的小问题）。本步 Python 测试、ruff、vitest、tsc、oxlint 通过 |
 | v0.2.15 | 2026-12-07 | S8.6 前半（任务 1–8）：4 个新服务 `UsageService`（任务文本 → 匹配的工作活动、各厂商指标、相关职业大类）、`DisclosureService`（筛选分页、总数、语义相似、统计）、`AtlasService`（文本 → ATLAS 技术及战术、缓解措施）、`BenchmarkService`（公司 → FMTI / FLI 评级和 Epoch 模型统计，按公司家族查）；风险评估新增 5 个字段（因果三维比例、使用情况、ATLAS 技术、厂商披露的相似案例、外部署名），都可选、失败只加警告，评分和 LLM 摘要不变；Markdown 报告新增 3 节；容器接上 5 个新组件、评估注入、报告用来源登记表，缓存命名空间加 5 个。本步服务、聊天、容器测试和全量 ruff 通过 |
 | v0.2.16 | 2026-12-07 | S8.5 人工整理：5 家厂商的披露共 285 条（OpenAI 88、Anthropic 63、Google 71、Microsoft 29、Meta 34；威胁案例 247、自报事故 35、通告 3），安全评测文档 113 份（OpenAI 51、Anthropic 29、Google 33）。核对：207 个链接里 196 个返回 200，11 个（Meta 报告页、GitHub 限流）手动打开确认，没有死链；按固定种子各抽 10% 对照原文核对，Anthropic、Google、Microsoft 第一轮不合格（摘要超出原文、去掉了原文的"疑似"、只有月份的日期写成了 1 日、标题不是原文的名字），整份返工后重抽合格（Anthropic 返工两轮）。合计比设计估计的 150–250 条多，原因见整理报告。整理报告 `design/m8-curation-report.md`；`sources.yaml` 里 6 个来源的版本说明按实际收录范围更新，静态 JSON 随之重新生成。本步 knowledge 测试、静态 JSON 测试和 `--check` 通过 |
+| v0.2.17 | 2026-12-07 | S8.7a 审查后修复：新增 `build_catalog_files`，测试直接用登记表和整理数据重建 `sources.json`、`safety-cards.json` 并逐字节比较（原来只比 `sources.yaml` 的哈希，`safety_cards.yaml` 改了也发现不了；v0.2.14 那次提交的 `safety-cards.json` 就是用未提交的 YAML 生成的，v0.2.16 已一起提交）；Anthropic 的国家指数和职业大类份额只取最新月份，缺的值留空，不再用旧月份补。重新生成后 8 个文件字节不变。本步测试、`--check`、vitest 通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
