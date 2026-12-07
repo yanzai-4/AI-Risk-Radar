@@ -10,7 +10,7 @@
     "typecheck": "tsc -b",
     "lint": "oxlint src",
     "test": "vitest run",
-    "gen:schemas": "node scripts/gen-schemas.mjs ../design/openapi-v0.1.9.json"
+    "gen:schemas": "node scripts/gen-schemas.mjs ../design/openapi-v0.3.0.json"
   },
   "dependencies": {
     "@number-flow/react": "^0.6.2",

@@ -840,6 +840,11 @@ class Container:
                 executor=self.agent_executor,
                 settings=self._settings.agent,
                 mitigations=self.mitigation_service,
+                usage=self.usage_service,
+                disclosures=self.disclosure_service,
+                atlas=self.atlas_service,
+                benchmarks=self.benchmark_service,
+                sources=self.source_catalog,
             )
 
         return self._lazy("chat_service", build)

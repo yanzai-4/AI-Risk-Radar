@@ -13,14 +13,20 @@ from risk_radar.core.errors import InputValidationError, NotFoundError
 from risk_radar.core.logging import get_logger, kv
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
+from risk_radar.domain.external import VendorMetric
 from risk_radar.domain.models import IncidentSummary, SearchFilters
 from risk_radar.graph.base import GraphStore
+from risk_radar.knowledge.sources import SourceCatalog
 from risk_radar.mitigations.schema import ATTRIBUTION as MITIGATION_ATTRIBUTION
 from risk_radar.services.analytics import AnalyticsService
+from risk_radar.services.atlas import ATLAS_SOURCE_ID, AtlasService
+from risk_radar.services.benchmarks import BenchmarkService
+from risk_radar.services.disclosures import DisclosureService, disclosure_source_ids
 from risk_radar.services.incidents import IncidentService
 from risk_radar.services.mitigations import MitigationService
 from risk_radar.services.organizations import OrganizationService
 from risk_radar.services.search import SimilarIncidentSearch
+from risk_radar.services.usage import UsageService
 
 _logger = get_logger(__name__)
 
@@ -252,6 +258,30 @@ def _slugify(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
+def resolve_organization(organizations: OrganizationService, name: str) -> str | None:
+    """Return the canonical slug for a name or slug via prefix search, or None."""
+    for term in dict.fromkeys((name.strip(), _slugify(name))):
+        if not term:
+            continue
+        refs = organizations.search(term, limit=5)
+        if refs:
+            exact = [r for r in refs if term.lower() in (r.slug, r.display_name.lower())]
+            return (exact or refs)[0].slug
+    return None
+
+
+def _metric_dict(m: VendorMetric) -> dict[str, Any]:
+    """Return the JSON form of one vendor metric for tool data."""
+    return {
+        "vendor": m.vendor,
+        "dataset": m.dataset,
+        "release": m.release,
+        "metric": m.metric,
+        "value": m.value,
+        "unit": m.unit,
+    }
+
+
 class OrganizationProfileTool(Tool):
     """Summarises the incident record of one organization."""
 
@@ -266,21 +296,10 @@ class OrganizationProfileTool(Tool):
         """Wrap the organization service."""
         self._organizations = organizations
 
-    def _resolve(self, name: str) -> str | None:
-        """Return the canonical slug for a name via prefix search, or None."""
-        for term in dict.fromkeys((name.strip(), _slugify(name))):
-            if not term:
-                continue
-            refs = self._organizations.search(term, limit=5)
-            if refs:
-                exact = [r for r in refs if term.lower() in (r.slug, r.display_name.lower())]
-                return (exact or refs)[0].slug
-        return None
-
     def _run(self, action: PlannedAction, ctx: ToolContext) -> ToolResult:
         """Resolve the name and return the profile; unknown names are an empty result."""
         name = action.organization or ""
-        slug = self._resolve(name)
+        slug = resolve_organization(self._organizations, name)
         if slug is None:
             return ToolResult(tool=self.name, data={"organization": name, "found": False})
         try:
@@ -385,6 +404,185 @@ class MitigationSearchTool(Tool):
         return ToolResult(tool=self.name, data=data)
 
 
+class AiUsageTool(Tool):
+    """Describes how AI is used for a kind of work (vendor usage data on O*NET activities)."""
+
+    name = "ai_usage"
+    description = (
+        "How much AI (ChatGPT, Claude, Gemini, Copilot) is used for a kind of work, from the "
+        "vendors' published usage data on O*NET work activities. Descriptive only. "
+        "Args: query (required, the work or system described)."
+    )
+    required_args = ("query",)
+
+    def __init__(self, usage: UsageService, sources: SourceCatalog) -> None:
+        """Wrap the usage service and the source registry."""
+        self._usage = usage
+        self._sources = sources
+
+    def _run(self, action: PlannedAction, ctx: ToolContext) -> ToolResult:
+        """Match the query and return activities, occupations and attribution as data."""
+        found = self._usage.context(action.query or "")
+        data: dict[str, Any] = {
+            "activities": [
+                {
+                    "title": a.match.title,
+                    "work_area": a.match.gwa_title,
+                    "score": a.match.score,
+                    "metrics": [_metric_dict(m) for m in a.metrics],
+                }
+                for a in found.activities
+            ],
+            "occupations": [
+                {
+                    "soc_code": o.soc_code,
+                    "title": o.title,
+                    "metrics": [_metric_dict(m) for m in o.metrics],
+                }
+                for o in found.occupations
+            ],
+            "warnings": list(found.warnings),
+            "attribution": list(self._sources.attribution(found.source_ids)),
+        }
+        return ToolResult(tool=self.name, data=data)
+
+
+class VendorDisclosuresTool(Tool):
+    """Finds vendor-disclosed cases (threat reports, self-reported model incidents) like a query."""
+
+    name = "vendor_disclosures"
+    description = (
+        "Find cases the AI vendors disclosed themselves (threat reports on misuse, "
+        "self-reported model incidents) similar to a query. Self-reported, not AIID incidents. "
+        "Args: query (required), risk_domain, limit."
+    )
+    required_args = ("query",)
+
+    def __init__(self, disclosures: DisclosureService, sources: SourceCatalog) -> None:
+        """Wrap the disclosure service and the source registry."""
+        self._disclosures = disclosures
+        self._sources = sources
+
+    def _run(self, action: PlannedAction, ctx: ToolContext) -> ToolResult:
+        """Search disclosures; cite by title and report, never by internal id."""
+        hits = self._disclosures.similar(action.query or "", k=action.limit)
+        if action.risk_domain:
+            hits = tuple(h for h in hits if h.disclosure.mit_risk_domain == action.risk_domain)
+        items = [
+            {
+                "title": h.disclosure.title,
+                "vendor": h.disclosure.vendor,
+                "kind": h.disclosure.kind,
+                "summary": h.disclosure.summary,
+                "published_date": h.disclosure.published_date.isoformat(),
+                "report_title": h.disclosure.report_title,
+                "report_url": h.disclosure.case_url or h.disclosure.report_url,
+                "page_ref": h.disclosure.page_ref,
+                "score": h.score,
+            }
+            for h in hits
+        ]
+        ids = disclosure_source_ids(h.disclosure.vendor for h in hits)
+        data: dict[str, Any] = {"disclosures": items}
+        if items:
+            data["attribution"] = list(self._sources.attribution(ids))
+        return ToolResult(tool=self.name, data=data)
+
+
+class AtlasTechniquesTool(Tool):
+    """Finds MITRE ATLAS attack techniques relevant to a system or threat."""
+
+    name = "atlas_techniques"
+    description = (
+        "Find MITRE ATLAS adversarial attack techniques (with tactics and mitigations) relevant "
+        "to a described AI system or threat. Args: query (required), limit."
+    )
+    required_args = ("query",)
+
+    def __init__(self, atlas: AtlasService, sources: SourceCatalog) -> None:
+        """Wrap the ATLAS service and the source registry."""
+        self._atlas = atlas
+        self._sources = sources
+
+    def _run(self, action: PlannedAction, ctx: ToolContext) -> ToolResult:
+        """Match techniques and return them as data with the MITRE attribution."""
+        refs = self._atlas.techniques_for(action.query or "", action.limit)
+        items = [
+            {
+                "atlas_id": t.atlas_id,
+                "name": t.name,
+                "tactics": list(t.tactics),
+                "mitigations": [m.name for m in t.mitigations],
+                "score": t.score,
+            }
+            for t in refs
+        ]
+        data: dict[str, Any] = {"techniques": items}
+        if items:
+            data["attribution"] = list(self._sources.attribution((ATLAS_SOURCE_ID,)))
+        return ToolResult(tool=self.name, data=data)
+
+
+class CompanyBenchmarksTool(Tool):
+    """Returns an organization's external ratings (FMTI, FLI) and Epoch model statistics."""
+
+    name = "company_benchmarks"
+    description = (
+        "External ratings of an AI company: Stanford Foundation Model Transparency Index scores, "
+        "FLI AI Safety Index grades and Epoch AI model counts. Args: organization (name or slug)."
+    )
+    required_args = ("organization",)
+
+    def __init__(
+        self,
+        benchmarks: BenchmarkService,
+        organizations: OrganizationService,
+        sources: SourceCatalog,
+    ) -> None:
+        """Wrap the benchmark and organization services and the source registry."""
+        self._benchmarks = benchmarks
+        self._organizations = organizations
+        self._sources = sources
+
+    def _run(self, action: PlannedAction, ctx: ToolContext) -> ToolResult:
+        """Resolve the name and return ratings; unknown names are an empty result."""
+        name = action.organization or ""
+        slug = resolve_organization(self._organizations, name)
+        if slug is None:
+            return ToolResult(tool=self.name, data={"organization": name, "found": False})
+        try:
+            found = self._benchmarks.for_organization(slug)
+        except NotFoundError:
+            return ToolResult(tool=self.name, data={"organization": name, "found": False})
+        models = found.models
+        data: dict[str, Any] = {
+            "organization": found.slug,
+            "found": True,
+            "ratings": [
+                {
+                    "source": r.source,
+                    "edition": r.edition,
+                    "metric": r.metric,
+                    "value_num": r.value_num,
+                    "value_text": r.value_text,
+                }
+                for r in found.ratings
+            ],
+            "models": None
+            if models is None
+            else {
+                "notable_models": models.notable_models,
+                "frontier_models": models.frontier_models,
+                "latest_model": models.latest_model,
+                "latest_model_date": None
+                if models.latest_model_date is None
+                else models.latest_model_date.isoformat(),
+            },
+            "attribution": list(self._sources.attribution(found.source_ids)),
+        }
+        return ToolResult(tool=self.name, data=data)
+
+
 def default_tools(
     *,
     db: Database,
@@ -394,8 +592,13 @@ def default_tools(
     analytics: AnalyticsService,
     graph: GraphStore,
     mitigations: MitigationService | None = None,
+    usage: UsageService | None = None,
+    disclosures: DisclosureService | None = None,
+    atlas: AtlasService | None = None,
+    benchmarks: BenchmarkService | None = None,
+    sources: SourceCatalog | None = None,
 ) -> Sequence[Tool]:
-    """Return the built-in tools in prompt order (mitigation search only when wired)."""
+    """Return the built-in tools in prompt order (optional tools only when wired)."""
     tools: list[Tool] = [
         SemanticSearchTool(search),
         IncidentLookupTool(incidents),
@@ -405,4 +608,13 @@ def default_tools(
     ]
     if mitigations is not None:
         tools.append(MitigationSearchTool(mitigations))
+    if sources is not None:
+        if usage is not None:
+            tools.append(AiUsageTool(usage, sources))
+        if disclosures is not None:
+            tools.append(VendorDisclosuresTool(disclosures, sources))
+        if atlas is not None:
+            tools.append(AtlasTechniquesTool(atlas, sources))
+        if benchmarks is not None:
+            tools.append(CompanyBenchmarksTool(benchmarks, organizations, sources))
     return tuple(tools)

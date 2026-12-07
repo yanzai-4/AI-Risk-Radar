@@ -11,7 +11,18 @@ from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from risk_radar.agent.agent import MAX_QUESTION_CHARS
 from risk_radar.core.config import ApiSettings
+from risk_radar.domain.external import (
+    ActivityUsage,
+    AtlasTechniqueRef,
+    DisclosureCount,
+    DisclosureLag,
+    DisclosureRef,
+    OccupationUsage,
+    OrgModelStats,
+    OrgRating,
+)
 from risk_radar.domain.models import MAX_YEAR, MIN_YEAR
+from risk_radar.knowledge.sources import SourceEntry
 
 
 class OutModel(BaseModel):
@@ -282,6 +293,62 @@ class OrganizationProfileOut(OutModel):
     warnings: list[str] = []
 
 
+# ------------------------------------------------------- external data (M8)
+
+
+class SourcesOut(OutModel):
+    """The source registry and the hash of its file."""
+
+    registry_sha256: str
+    items: list[SourceEntry]
+
+
+class UsageMatchOut(OutModel):
+    """Matched work activities with vendor metrics (descriptive only) and attribution."""
+
+    activities: list[ActivityUsage]
+    occupations: list[OccupationUsage]
+    source_ids: list[str]
+    warnings: list[str]
+    attribution: list[str]
+
+
+class DisclosurePageOut(OutModel):
+    """One keyset page of vendor disclosures, the filtered total and attribution."""
+
+    items: list[DisclosureRef]
+    next_cursor: str | None
+    total: int
+    attribution: list[str]
+
+
+class DisclosureStatsOut(OutModel):
+    """Disclosure counts by vendor category and MIT domain, lags, totals and attribution."""
+
+    by_category: list[DisclosureCount]
+    by_domain: list[DisclosureCount]
+    lags: list[DisclosureLag]
+    totals: dict[str, int]
+    attribution: list[str]
+
+
+class AtlasTechniquesOut(OutModel):
+    """MITRE ATLAS techniques matched to a query, with attribution."""
+
+    items: list[AtlasTechniqueRef]
+    attribution: list[str]
+
+
+class OrgBenchmarksOut(OutModel):
+    """External ratings and Epoch model statistics of an organization, with attribution."""
+
+    slug: str
+    ratings: list[OrgRating]
+    models: OrgModelStats | None
+    source_ids: list[str]
+    attribution: list[str]
+
+
 # ---------------------------------------------------------------- analytics
 
 
@@ -405,6 +472,7 @@ class RequestModels:
     similar_search: type[BaseModel]
     assessment: type[BaseModel]
     chat_message: type[BaseModel]
+    usage_match: type[BaseModel]
 
 
 def build_request_models(api: ApiSettings) -> RequestModels:
@@ -451,4 +519,7 @@ def build_request_models(api: ApiSettings) -> RequestModels:
         __config__=config,
         message=(str, Field(min_length=1, max_length=min(api.max_text_chars, MAX_QUESTION_CHARS))),
     )
-    return RequestModels(similar_search=similar, assessment=assessment, chat_message=chat)
+    usage = create_model("UsageMatchRequest", __config__=config, text=(str, text()))
+    return RequestModels(
+        similar_search=similar, assessment=assessment, chat_message=chat, usage_match=usage
+    )

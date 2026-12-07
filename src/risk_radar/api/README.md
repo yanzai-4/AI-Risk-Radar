@@ -42,6 +42,19 @@ HTTP API (FastAPI), composition root and command line.
   `error: <code>`, or `disabled` (LLM without key). `ready` is true when MySQL is reachable.
 
 ## API — `create_app(container=None)`
+
+M8 external-data endpoints (all under `/api/v1`; attribution lines always come from `SourceCatalog`):
+| Endpoint | Limits | Attribution |
+|---|---|---|
+| `GET /sources` | – | `registry_sha256` + every registry entry |
+| `POST /usage/match` body `{text}` | `text` 1..`max_text_chars`, extra fields rejected | the usage context's `source_ids` |
+| `GET /disclosures?vendor=&kind=&risk_domain=&query=&cursor=&limit=` | repeatable filters (unknown values 400), `query ≤ 200`, `cursor ≤ 40` (`"<YYYY-MM-DD>:<id>"`), `limit` 1..`max_page_size` (default 20); response `items`, `next_cursor`, `total` | vendors on the page |
+| `GET /disclosures/stats` | – | vendors with a total > 0 |
+| `GET /atlas/techniques?query=&limit=` | `query` 1..`max_text_chars` required, `limit` 1..`min(max_k, 20)` | `mitre_atlas` |
+| `GET /organizations/{slug}/benchmarks` | unknown slug 404; no data -> empty `ratings`, `models: null` | the result's `source_ids` |
+
+`AssessmentResult` (POST / GET `/assessments`) also carries `causal_mix`, `usage_context`, `atlas_techniques`,
+`vendor_disclosures` and `external_attribution` (defaults null / `[]`), and `similar_incidents[].severity`.
 - Builds a container from `get_settings()` when none is given (and closes it in the lifespan); title
   "AI Risk Radar API", version `risk_radar.__version__`. Routes under `/api/v1`, all sync endpoints.
 - `middleware.py`: `X-Request-ID` (validated `^[A-Za-z0-9._-]{1,64}$`, else generated, always echoed), binds
@@ -78,7 +91,7 @@ HTTP API (FastAPI), composition root and command line.
   else `[]`); `GET /mitigations?risk_domain=&actor=&query=&cursor=&limit=` (repeatable
   `risk_domain` / `actor`, `limit ≤ max_page_size`, 400 on unknown domains; page + `attribution`);
   `POST /assessments` (201, response includes `mitigations` per top domain and `mitigation_attribution`), `GET /assessments/{id}`, `GET /assessments/{id}/report`
-  (`text/markdown`); `GET /organizations?prefix`, `/organizations/{slug}`; `GET /analytics/trend`,
+  (`text/markdown`); `GET /organizations?prefix`, `/organizations/{slug}`, `/organizations/{slug}/benchmarks`; `GET /analytics/trend`,
   `/analytics/top-organizations`, `/analytics/risk-distribution`, `/analytics/label-coverage`,
   `/analytics/organizations/{slug}/timeline`, `/analytics/causal?dimension=&granularity=` (`columns`, `rows`,
   `total`, `partial_period_end`, `source_ids`: `["aiid", "mit_risk_repository"]` for causal, `[]` elsewhere);
@@ -94,4 +107,4 @@ HTTP API (FastAPI), composition root and command line.
 [--reload]` (uvicorn with the `create_app` factory), `doctor` (same checks as `/ready`). Exit codes: 0 success,
 1 domain error (message on stderr, details logged), 2 usage error. The container is always closed.
 
-Last updated: v0.2.15
+Last updated: v0.2.18

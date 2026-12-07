@@ -420,6 +420,10 @@ def test_external_services_are_wired(settings: Settings) -> None:
         assert assessments._disclosures is container.disclosure_service
         assert assessments._sources is container.source_catalog
         assert container.report_exporter._sources is container.source_catalog
+        tools = container.chat_service._agent._registry.names
+        assert {"ai_usage", "vendor_disclosures", "atlas_techniques", "company_benchmarks"} <= set(
+            tools
+        )
     finally:
         container.close()
     assert {

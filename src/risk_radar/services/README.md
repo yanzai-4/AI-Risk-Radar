@@ -142,6 +142,8 @@ in the Markdown report's risk table and passed to the LLM summary prompt.
 - Cached values are shared between threads and never mutated.
 - Every cache entry is versioned by the cache version, so a new relational load or a new external load (mitigations,
   M8 sources) invalidates them implicitly, also in processes that did not run the ingest.
+- External data never takes part in the risk score and never enters the LLM summary prompt.
+- Every result that returns external data carries `source_ids` or attribution lines.
 
 ## Errors
 - `InputValidationError` for invalid input (limits, blank/long text, filters, blank slugs/prefixes).
@@ -153,4 +155,4 @@ in the Markdown report's risk table and passed to the LLM summary prompt.
 The Markdown report adds a "Recommended mitigations (MIT AI Risk Mitigation Repository)" section per domain (name,
 id, actor, lifecycle stage, linked source reference) followed by the attribution line.
 
-Last updated: v0.2.15
+Last updated: v0.2.18

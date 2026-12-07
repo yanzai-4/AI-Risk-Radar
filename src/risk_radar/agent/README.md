@@ -7,14 +7,14 @@ single-turn structured LLM calls, each with a deterministic offline fallback, pl
 | File | Contents |
 |---|---|
 | `schemas.py` | `PlannedAction` (tool + nullable `query`, `incident_id`, `organization`, `year_from`, `year_to`, `risk_domain` (MIT label), `limit`), `QueryPlan` (`intent`, 1..max actions), `ChatAnswer` (`answer`, `cited_incident_ids`, ≤3 `follow_up_questions`); `build_plan_schema(names, *, max_actions)` derives a strict-schema subclass whose `tool` is a `Literal` of the registered names; `make_action(tool, **args)`. |
-| `tools.py` | `Tool` ABC (`name`, `description`, `required_args`, `run(action, ctx)`), `ToolContext`, `ToolResult(tool, evidence, data, error)`, `Evidence(incident_id, title, snippet, score, source)`. Built-ins: `semantic_search`, `incident_lookup`, `related_incidents`, `organization_profile`, `risk_statistics`, `mitigation_search` (only when `default_tools(..., mitigations=...)` gets a `MitigationService`); `default_tools(...)`. |
+| `tools.py` | `Tool` ABC (`name`, `description`, `required_args`, `run(action, ctx)`), `ToolContext`, `ToolResult(tool, evidence, data, error)`, `Evidence(incident_id, title, snippet, score, source)`. Built-ins: `semantic_search`, `incident_lookup`, `related_incidents`, `organization_profile`, `risk_statistics`, `mitigation_search` (only when `default_tools(..., mitigations=...)` gets a `MitigationService`), `ai_usage`, `vendor_disclosures`, `atlas_techniques`, `company_benchmarks` (each only when its service and `sources` are wired); `resolve_organization(organizations, name)`; `default_tools(...)`. |
 | `registry.py` | `ToolRegistry(tools)`: `names`, `get`, `describe()` (planner prompt), `validate_action`, `plan_validator` (LLM output validator). |
 | `prompts.py` | Planner and answer prompt builders (question, truncated history, evidence, tool data as JSON). |
 | `planner.py` | `HeuristicPlanner(registry, *, max_actions)`, `LLMQueryPlanner(llm, registry, *, max_actions)` (purpose `chat_plan`), `PlanOutcome`, `parse_incident_ids`. |
 | `composer.py` | `CitationValidator`, `TemplateAnswerComposer`, `LLMAnswerComposer(llm)` (purpose `chat_answer`), `ComposedAnswer`. |
 | `agent.py` | `ChatAgent(registry, planner, composer, *, executor, tool_timeout_seconds, history_turns).respond(question, history) -> AgentReply`; `merge_evidence`, `validate_question`. |
 | `service.py` | `ChatService(db, agent, *, history_turns)`: `create_session`, `send`, `messages`, `delete_session`; `ChatTurn`, `ChatMessageView`. |
-| `factory.py` | `build_chat_service(*, db, llm, incidents, search, organizations, analytics, graph, executor, settings)`. |
+| `factory.py` | `build_chat_service(*, db, llm, incidents, search, organizations, analytics, graph, executor, settings, mitigations=None, usage=None, disclosures=None, atlas=None, benchmarks=None, sources=None)` (optional services add their tools). |
 
 ## Flow
 1. **Validate**: blank questions or questions longer than 2000 characters → `InputValidationError`.
@@ -23,7 +23,11 @@ single-turn structured LLM calls, each with a deterministic offline fallback, pl
    limit 1..20, valid year range). LLM unavailable → heuristic plan silently; LLM errors (`ExternalServiceError`,
    `LLMFormatError`/`LLMRefusalError`, `OperationTimeoutError`) → heuristic plan + WARNING + reply warning.
    The heuristic planner maps `#123` / `incident 123` to `incident_lookup` + `related_incidents` per id, otherwise
-   one `semantic_search` with the question, truncated to `max_actions`.
+   one `semantic_search` with the question. Keywords then add tools: mitigation words -> `mitigation_search`;
+   usage/adoption/automat* -> `ai_usage`; disclos*/threat report/misuse/misalign* -> `vendor_disclosures`;
+   attack technique/atlas -> `atlas_techniques`; rating/transparency index/safety index plus an organization name
+   (`organization_name`: a vendor name, else a capitalised name after of/for/from/by) -> `company_benchmarks`. The
+   added tools are kept and the base actions truncated so the plan has at most `max_actions` actions.
 3. **Execute**: every action is submitted to the shared executor wrapped in `with_current_context` (request id,
    run id and actor are visible in tool threads) and awaited with one shared deadline of `tool_timeout_seconds`.
    A timed-out or failing tool becomes a reply warning (WARNING log; unexpected exceptions ERROR with traceback);
@@ -48,6 +52,14 @@ single-turn structured LLM calls, each with a deterministic offline fallback, pl
 | `organization_profile` | `organization` | `OrganizationService.search` (name, then slugified name) + `profile` | 0.5 |
 | `risk_statistics` | – | `AnalyticsService.trend` + `risk_distribution` (data only) | – |
 | `mitigation_search` | `query` | `MitigationService.similar` (optional `risk_domain`, `limit ≤ 10`); data `mitigations[]` (id, name, domain, actor, lifecycle stage, source reference/url, score) + `attribution` | – (mitigations are not incidents) |
+| `ai_usage` | `query` | `UsageService.context`; data `activities[]` (title, work_area, score, metrics), `occupations[]`, `warnings`, `attribution` | – |
+| `vendor_disclosures` | `query` | `DisclosureService.similar` (optional `risk_domain` filter, `limit`); data `disclosures[]` (title, vendor, kind, summary, published_date, report_title, report_url, page_ref, score; never the internal id) + `attribution` | – |
+| `atlas_techniques` | `query` | `AtlasService.techniques_for`; data `techniques[]` (atlas_id, name, tactics, mitigation names, score) + `attribution` | – |
+| `company_benchmarks` | `organization` | `resolve_organization` + `BenchmarkService.for_organization`; data `organization`, `found`, `ratings[]`, `models`, `attribution` | – |
+
+The four M8 tools return data only: they are not incidents, never go into `cited_incident_ids`, and vendor
+disclosures are cited by title and report (self-reported). The answer prompt states this; the template answer lists
+each kind with its attribution lines.
 
 The answer schema is per request (`answer_schema_for(shown_ids)`): `cited_incident_ids` is an integer enum of the
 shown evidence ids (`maxItems: 0` without evidence).
@@ -81,4 +93,4 @@ agent raises, nothing is persisted and the error propagates, so no orphan user t
 - `delete_session` soft-deletes the session and its messages; nothing is physically deleted.
 - Database errors propagate unchanged.
 
-Last updated: v0.2.1
+Last updated: v0.2.18

@@ -29,6 +29,27 @@ MITIGATION_TOOL = "mitigation_search"
 _MITIGATION_INTENT = re.compile(
     r"\b(?:mitigat\w*|safeguards?|prevent\w*|controls?|what\s+should\s+we\s+do)\b", re.I
 )
+USAGE_TOOL = "ai_usage"
+DISCLOSURE_TOOL = "vendor_disclosures"
+ATLAS_TOOL = "atlas_techniques"
+BENCHMARK_TOOL = "company_benchmarks"
+_USAGE_INTENT = re.compile(r"\b(?:usage|adoption|adopt\w*|automat\w*)\b", re.I)
+_DISCLOSURE_INTENT = re.compile(r"\b(?:disclos\w*|threat\s+reports?|misuse\w*|misalign\w*)\b", re.I)
+_ATLAS_INTENT = re.compile(r"\b(?:attack\s+techniques?|atlas)\b", re.I)
+_BENCHMARK_INTENT = re.compile(r"\b(?:ratings?|transparency\s+index|safety\s+index)\b", re.I)
+_VENDOR_NAME = re.compile(r"\b(openai|anthropic|google|microsoft|meta)\b", re.I)
+_ORG_AFTER = re.compile(r"\b(?:of|for|from|by)\s+([A-Z][\w.&-]*(?:\s+[A-Z][\w.&-]*)*)")
+
+
+def organization_name(question: str) -> str | None:
+    """Return a vendor name (lower case) or a capitalised name after of/for/from/by, else None."""
+    vendor = _VENDOR_NAME.search(question)
+    if vendor is not None:
+        return vendor.group(1).lower()
+    named = _ORG_AFTER.search(question)
+    return named.group(1) if named is not None else None
+
+
 _INCIDENT_ID = re.compile(r"(?:#\s*|\bincident\s+(?:#\s*|id\s+|no\.?\s*)?)(\d{1,7})\b", re.I)
 
 
@@ -68,7 +89,7 @@ class HeuristicPlanner:
         self._max_actions = max_actions
 
     def plan(self, question: str, history: Sequence[Mapping[str, str]]) -> PlanOutcome:
-        """Build the plan from the incident ids in the question."""
+        """Build the plan from incident ids, then add tools whose keywords appear."""
         actions: list[PlannedAction] = []
         ids = parse_incident_ids(question)
         for incident_id in ids:
@@ -80,10 +101,27 @@ class HeuristicPlanner:
             intent = "find similar incidents"
         else:
             intent = f"explain incident(s) {', '.join(str(i) for i in ids)}"
-        if MITIGATION_TOOL in self._registry and _MITIGATION_INTENT.search(question):
-            limit = self._max_actions - 1
-            actions = [*actions[: max(limit, 0)], make_action(MITIGATION_TOOL, query=question)]
-            intent += " and recommend mitigations"
+        extras: list[PlannedAction] = []
+        for tool, pattern, label in (
+            (MITIGATION_TOOL, _MITIGATION_INTENT, "recommend mitigations"),
+            (USAGE_TOOL, _USAGE_INTENT, "describe AI usage"),
+            (DISCLOSURE_TOOL, _DISCLOSURE_INTENT, "list vendor-disclosed cases"),
+            (ATLAS_TOOL, _ATLAS_INTENT, "list ATLAS attack techniques"),
+        ):
+            if tool in self._registry and pattern.search(question):
+                extras.append(make_action(tool, query=question))
+                intent += f" and {label}"
+        organization = organization_name(question)
+        if (
+            BENCHMARK_TOOL in self._registry
+            and organization is not None
+            and _BENCHMARK_INTENT.search(question)
+        ):
+            extras.append(make_action(BENCHMARK_TOOL, organization=organization))
+            intent += " and show company ratings"
+        if extras:
+            keep = max(self._max_actions - len(extras), 0)
+            actions = [*actions[:keep], *extras]
         plan = QueryPlan(intent=intent, actions=actions[: self._max_actions])
         return PlanOutcome(plan=plan, planner="heuristic")
 
