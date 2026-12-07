@@ -1,0 +1,16 @@
+version: 1
+vendor: meta
+entries:
+  - disclosure_id: meta-2026-pakistan-ispr-network
+    kind: threat_case
+    title: "Pakistan-Based Influence Operation Network Targeting Pakistan"
+    summary: "A network Meta attributed to the Pakistani military's public relations wing used AI tools to find targets, write English and Urdu posts and create video personas posing as journalists. Meta removed 23 Facebook accounts, 8 Pages and 14 Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Pakistan
+    published_date: 2026-03-01
+    report_title: "Adversarial Threat Report, First Half 2026"
+    report_url: https://transparency.meta.com/sr/first-half-2026-Adversarial-threat-report/
+    case_url: https://github.com/meta/threat-research/blob/main/indicators/meta-h1-2026-pakistan-based-cib-network.md
+    page_ref: "Deep Dive: Domestic Pakistani Activity Displaying Wide Use of AI (month only)"

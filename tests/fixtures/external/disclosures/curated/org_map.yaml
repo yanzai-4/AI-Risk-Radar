@@ -1,0 +1,7 @@
+version: 1
+# Test map: Meta is deliberately missing so the unmapped-vendor path is exercised.
+mappings:
+  OpenAI: openai
+  Anthropic: anthropic
+  Google: google
+  Microsoft: microsoft

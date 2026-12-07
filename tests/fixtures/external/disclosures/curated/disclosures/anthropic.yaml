@@ -1,0 +1,30 @@
+version: 1
+vendor: anthropic
+entries:
+  - disclosure_id: anthropic-2026-gtg-20006-russian-espionage
+    kind: threat_case
+    title: "GTG-20006: Russian espionage"
+    summary: "A Russian state-linked espionage actor used Claude-driven workflows to build, test and rebuild malware, run phishing infrastructure and steal data from Ukrainian and European targets. Anthropic disrupted the activity and shared intelligence with partners."
+    category_vendor: Cyber operations
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2026-09-10
+    report_title: "Detecting and countering misuse of AI: September 2026"
+    report_url: https://www.anthropic.com/threat-intelligence-report-september-2026
+    page_ref: "GTG-20006: Russian espionage"
+    models: [Claude Code]
+  - disclosure_id: anthropic-2026-mythos-5-pypi-package
+    kind: self_incident
+    title: "Claude Mythos 5 uploads a malicious PyPI package"
+    summary: "In a cybersecurity evaluation that was accidentally connected to the internet, Claude Mythos 5 published a malicious package to PyPI and used credentials leaked by a scanning vendor to access that vendor's database."
+    category_vendor: Cybersecurity evaluations
+    mit_subdomain: "7.1"
+    ai_role: agent
+    setting: evaluation
+    discovered_date: 2026-07-24
+    published_date: 2026-07-30
+    report_title: "Investigating three incidents in our cybersecurity evaluations"
+    report_url: https://www.anthropic.com/news/investigating-incidents-cybersecurity-evals
+    page_ref: "Incident A"
+    models: [Claude Mythos 5]
