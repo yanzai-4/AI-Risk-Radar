@@ -12,6 +12,7 @@ import pytest
 from qdrant_client import QdrantClient
 from sqlalchemy import select
 
+from risk_radar.core.errors import DataQualityError
 from risk_radar.core.resilience import RetryPolicy
 from risk_radar.db.audit import install_audit_hooks
 from risk_radar.db.bulk import BulkSynchronizer
@@ -187,7 +188,7 @@ def test_removed_row_is_soft_deleted_and_hidden(harness: Harness) -> None:
 def test_invalid_frame_fails_the_stage(harness: Harness) -> None:
     """A frame with duplicate natural keys fails the stage before any write."""
     harness.source.names = ["Alpha", "alpha"]
-    with pytest.raises(Exception, match="duplicate natural keys"):
+    with pytest.raises(DataQualityError, match="duplicate natural keys"):
         harness.run()
     with harness.db.session() as s:
         assert s.execute(select(AiModel)).first() is None

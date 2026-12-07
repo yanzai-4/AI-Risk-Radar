@@ -49,6 +49,8 @@ MySQL system of record (SQLite in unit tests): schema, audit trail, bulk snapsho
 - Organization slugs are reported as canonical slugs; aliases resolve to their canonical organization.
 - `IncidentRepository.count(...)` uses the same conditions as `search` (without cursor); `overview_counts()` returns
   active / human-labelled incidents and live reports. `ChatSession.assessment_id` (nullable) links a chat to a check.
+- `data_version()` reads only `load_relational` and drives stage fingerprints; `cache_version()` also hashes the
+  latest runs of `EXTRA_DATA_STAGES` and keys service caches, so external loads never re-run AIID-derived stages.
 - `Database.create_schema()` also adds nullable model columns missing from existing tables (`ALTER TABLE ... ADD
   COLUMN`, WARNING per column), so additive upgrades need only `risk-radar init-db`.
 - Queries are parameterised, paginate by keyset (`incident_id < cursor`, newest first), chunk `IN` lists to 1000 ids

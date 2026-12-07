@@ -36,7 +36,7 @@ class _Frozen(BaseModel):
 class DisclosureEntry(_Frozen):
     """One curated vendor disclosure."""
 
-    disclosure_id: str = Field(pattern=_ID)
+    disclosure_id: str = Field(pattern=_ID, max_length=96)
     kind: str
     title: str = Field(min_length=1, max_length=512)
     summary: str = Field(min_length=1, max_length=400)

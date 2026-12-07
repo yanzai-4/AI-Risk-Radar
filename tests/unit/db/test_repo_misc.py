@@ -296,9 +296,12 @@ def test_bulk_sync_error_details_hide_sql(audited_db: Database, make_incident) -
 
 
 def _succeeded(uow: UnitOfWork, stage: str, fingerprint_value: str) -> str:
-    """Start and succeed one run of `stage`; return its run id."""
+    """Start and succeed one run of `stage` on a real-length snapshot id; return its run id."""
     run_id = uow.runs.start(
-        pipeline_run_id="p", stage=stage, snapshot_id="s1", input_fingerprint=fingerprint_value
+        pipeline_run_id="p",
+        stage=stage,
+        snapshot_id="20261123100712",
+        input_fingerprint=fingerprint_value,
     )
     uow.runs.succeed(run_id, {})
     return run_id
@@ -316,7 +319,8 @@ def test_cache_version_follows_external_loads(sqlite_db: Database) -> None:
         first = uow.runs.cache_version()
         assert uow.runs.data_version() == base
         assert first.startswith(base + "+")
-        assert len(first) == len(base) + 13
+        assert len(first) == len(base) + 9
+        assert len(first) <= 64  # stored in 64-wide data_version columns (risk_assessments)
         _succeeded(uow, "load_disclosures", "f3")
     with UnitOfWork(sqlite_db) as uow:
         assert uow.runs.cache_version() not in (base, first)

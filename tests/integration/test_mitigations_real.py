@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
@@ -41,13 +42,15 @@ def vectors(qdrant_test_settings: QdrantSettings) -> Iterator[QdrantVectorStore]
 
 
 def test_real_workbook_pipeline(
-    real_settings: Settings, mysql_db: Database, vectors: QdrantVectorStore
+    real_settings: Settings, mysql_db: Database, vectors: QdrantVectorStore, tmp_path: Path
 ) -> None:
     """The real workbook loads, indexes, and a second run writes nothing."""
     if not (RAW_DIR / WORKBOOK_NAME).exists():
         pytest.skip("real mitigation workbook not downloaded")
+    # Work on a copy: acquire() writes a provenance record next to the workbook.
+    shutil.copy2(RAW_DIR / WORKBOOK_NAME, tmp_path / WORKBOOK_NAME)
     with httpx.Client() as http:
-        source = MitigationWorkbookSource(real_settings.mitigation, http, RetryPolicy(), RAW_DIR)
+        source = MitigationWorkbookSource(real_settings.mitigation, http, RetryPolicy(), tmp_path)
         changes: list[int] = []
         stages = [
             LoadMitigationsStage(

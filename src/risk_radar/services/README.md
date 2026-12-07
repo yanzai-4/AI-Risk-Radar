@@ -7,7 +7,7 @@ Business layer used by the API and the chat agent. Services depend on Protocols 
 ## Modules
 | File | Contents |
 |---|---|
-| `versions.py` | `DataVersionProvider(db, *, ttl_seconds=30)`: `current()` = `IngestionRunRepository.data_version()` cached for the TTL under a lock; `invalidate()`. |
+| `versions.py` | `DataVersionProvider(db, *, ttl_seconds=30)`: `current()` = `IngestionRunRepository.cache_version()` (the relational data version plus a short hash of the latest runs of `EXTRA_DATA_STAGES`) cached for the TTL under a lock; `invalidate()`. |
 | `incidents.py` | `IncidentService(db, cache, versions, *, max_page_size)`: `get_detail` (namespace `incident_detail`), `search` (keyset page; `page.extra["total"]` = `count(...)` for the same query/filters/organization, cached in `incident_count`), `history` (audit entries). |
 | `search.py` | `SimilarIncidentSearch(embedder, store, db, cache, versions, *, max_k, max_text_chars)`: `validate`, `search(text, *, k, filters)`. |
 | `models.py` | `AssessmentRequest`, `RankedRisk` (computed `level`), `SubdomainShare`, `risk_level(score)` with the only copy of the thresholds `HIGH_RISK_SCORE` = 0.25 / `ELEVATED_RISK_SCORE` = 0.12. |
@@ -91,7 +91,8 @@ in the Markdown report's risk table and passed to the LLM summary prompt.
 - All results are frozen dataclasses or frozen pydantic models with `to_dict()` returning JSON-compatible data;
   `AssessmentResult.model_validate(result.to_dict())` round-trips (used by `get`).
 - Cached values are shared between threads and never mutated.
-- Every cache entry is versioned by the data version, so a new relational load invalidates them implicitly.
+- Every cache entry is versioned by the cache version, so a new relational load or a new external load (mitigations,
+  M8 sources) invalidates them implicitly, also in processes that did not run the ingest.
 
 ## Errors
 - `InputValidationError` for invalid input (limits, blank/long text, filters, blank slugs/prefixes).
@@ -103,4 +104,4 @@ in the Markdown report's risk table and passed to the LLM summary prompt.
 The Markdown report adds a "Recommended mitigations (MIT AI Risk Mitigation Repository)" section per domain (name,
 id, actor, lifecycle stage, linked source reference) followed by the attribution line.
 
-Last updated: v0.2.0
+Last updated: v0.2.4

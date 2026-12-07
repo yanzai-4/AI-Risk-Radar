@@ -126,4 +126,5 @@ class IngestionRunRepository:
         extra = [
             run.run_id for run in map(self.latest_success, EXTRA_DATA_STAGES) if run is not None
         ]
-        return base if not extra else f"{base}+{fingerprint(extra)[:12]}"
+        # 8 hex chars keep '<14-digit snapshot>:<uuid>+<hash>' at 60 chars (columns are 64 wide).
+        return base if not extra else f"{base}+{fingerprint(extra)[:8]}"
