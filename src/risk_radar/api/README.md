@@ -14,12 +14,17 @@ HTTP API (FastAPI), composition root and command line.
   `collection_name_for(<prefix>, model, dim)` built by `_collection_store(name, prefix)`; prefixes from
   `settings.mitigation` / `settings.external`), `external_downloader` (`PinnedDownloader` into `data/raw/external`),
   `curated` (`CuratedLoader().load()`), `source_catalog` (`SourceCatalog`), `mitigation_service` (also injected into
-  `assessments` and the chat tools), `agent_executor` (bounded `ThreadPoolExecutor`, prefix `agent-tool`), `chat_service`
+  `assessments` and the chat tools), `work_activity_matcher` (`WorkActivityMatcher` over `onet_vector_store`),
+  `usage_service`, `disclosure_service`, `atlas_service` and `benchmark_service` (all four plus `source_catalog`
+  injected into `assessments`; `report_exporter` is `ReportExporter(source_catalog)`), `agent_executor` (bounded
+  `ThreadPoolExecutor`, prefix `agent-tool`), `chat_service`
   (`risk_radar.agent.factory.build_chat_service`, imported lazily), `http_client`, `pipeline` (eighteen stages: the six
   AIID stages, `load_mitigations` (`MitigationWorkbookSource` into `data/raw/mit`) and `index_mitigations`, then the ten
   M8 stages `load_incident_links`, `load_incident_ratings`, `load_onet`, `index_onet`, `load_usage`, `load_benchmarks`,
   `load_atlas`, `index_atlas`, `load_disclosures`, `index_disclosures`; the incident-extras sources keep only rows of
   active incidents via the private `_active_incident_ids`).
+- `DATA_NAMESPACES` (invalidated by `notify_data_changed`) also holds the M8 namespaces `work_activities`, `usage`,
+  `disclosures`, `atlas` and `benchmarks`.
 - Each component has its own creation lock (a short registry lock only hands out per-name locks), so a slow factory
   never blocks other components; failures are not cached.
 - `model_provider` (`RefreshingModelProvider`) is what services and `/ready` use: at most every 30 s it reads
@@ -89,4 +94,4 @@ HTTP API (FastAPI), composition root and command line.
 [--reload]` (uvicorn with the `create_app` factory), `doctor` (same checks as `/ready`). Exit codes: 0 success,
 1 domain error (message on stderr, details logged), 2 usage error. The container is always closed.
 
-Last updated: v0.2.14
+Last updated: v0.2.15

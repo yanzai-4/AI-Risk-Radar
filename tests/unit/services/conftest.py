@@ -23,6 +23,7 @@ from risk_radar.db.models import Mitigation
 from risk_radar.db.repositories.runs import LOAD_RELATIONAL_STAGE
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
+from risk_radar.domain.external import WorkActivityMatch
 from risk_radar.domain.models import SearchFilters
 from risk_radar.graph.base import OrganizationGraphProfile
 from risk_radar.ingestion.aliases import AliasResolver
@@ -31,10 +32,15 @@ from risk_radar.ingestion.readers import AiidCsvReader
 from risk_radar.ingestion.schema import CleanSnapshot
 from risk_radar.ingestion.snapshot import REQUIRED_CSVS
 from risk_radar.knowledge.checklists import ChecklistProvider
+from risk_radar.knowledge.curated import OrgMap, OrgMapFile
 from risk_radar.llm.base import LLMMessage, StructuredResult
 from risk_radar.mitigations.schema import mitigation_point_id
+from risk_radar.services.atlas import AtlasService
+from risk_radar.services.benchmarks import BenchmarkService
+from risk_radar.services.disclosures import DisclosureService
 from risk_radar.services.mitigations import MitigationService
 from risk_radar.services.search import SimilarIncidentSearch
+from risk_radar.services.usage import UsageService
 from risk_radar.services.versions import DataVersionProvider
 from risk_radar.vector.base import (
     PAYLOAD_CONTENT_HASH,
@@ -311,6 +317,7 @@ def fakes() -> SimpleNamespace:
     """Expose the fake classes and helpers to test modules (no cross-module imports)."""
     return SimpleNamespace(
         FixedModel=FixedModel,
+        FakeMatcher=FakeMatcher,
         FixedModelProvider=FixedModelProvider,
         ScriptedLLM=ScriptedLLM,
         FakeGraph=FakeGraph,
@@ -407,3 +414,109 @@ def mitigation_service(
     return MitigationService(
         db, embedder, mitigation_store, cache, versions, per_domain=2, max_k=10
     )
+
+
+@pytest.fixture
+def m8_db(db: Database, m8: Any) -> Database:
+    """Return the mini-snapshot database with the M8 sample rows."""
+    m8.seed(db)
+    return db
+
+
+def _memory_store(name: str) -> tuple[QdrantClient, QdrantVectorStore]:
+    """Return an in-memory Qdrant client and an empty store over one collection."""
+    client = QdrantClient(":memory:")
+    store = QdrantVectorStore(
+        client, collection_name=name, dimension=DIM, retry=RetryPolicy(max_attempts=1)
+    )
+    return client, store
+
+
+@pytest.fixture
+def disclosure_store(
+    m8_db: Database, embedder: CountingEmbedder, m8: Any
+) -> Iterator[QdrantVectorStore]:
+    """Return an in-memory disclosure collection indexed with the sample disclosures."""
+    client, store = _memory_store("disclosures")
+    m8.index(m8_db, embedder, disclosures=store)
+    yield store
+    client.close()
+
+
+@pytest.fixture
+def atlas_store(
+    m8_db: Database, embedder: CountingEmbedder, m8: Any
+) -> Iterator[QdrantVectorStore]:
+    """Return an in-memory ATLAS collection indexed with the sample techniques and mitigation."""
+    client, store = _memory_store("atlas")
+    m8.index(m8_db, embedder, atlas=store)
+    yield store
+    client.close()
+
+
+class FakeMatcher:
+    """WorkActivityMatcher stand-in returning fixed matches (or raising a scripted error)."""
+
+    def __init__(self, matches: tuple[WorkActivityMatch, ...], error: Exception | None = None):
+        """Store the matches to return."""
+        self.matches = matches
+        self.error = error
+        self.calls = 0
+
+    def match(self, text: str) -> tuple[WorkActivityMatch, ...]:
+        """Return the fixed matches."""
+        self.calls += 1
+        if self.error is not None:
+            raise self.error
+        return self.matches
+
+
+@pytest.fixture
+def fake_matcher(m8: Any) -> FakeMatcher:
+    """Return a matcher that always matches the sample IWA."""
+    return FakeMatcher(
+        (WorkActivityMatch(m8.IWA_CODE, m8.IWA_TITLE, m8.GWA_CODE, m8.GWA_TITLE, 0.8),)
+    )
+
+
+@pytest.fixture
+def usage_service(
+    m8_db: Database, cache: CacheService, versions: DataVersionProvider, fake_matcher: FakeMatcher
+) -> UsageService:
+    """Return the usage service over the sample usage tables."""
+    return UsageService(fake_matcher, m8_db, cache, versions)
+
+
+@pytest.fixture
+def disclosure_service(
+    m8_db: Database,
+    embedder: CountingEmbedder,
+    disclosure_store: QdrantVectorStore,
+    cache: CacheService,
+    versions: DataVersionProvider,
+) -> DisclosureService:
+    """Return the disclosure service with a 0.0 threshold (hashing scores are low)."""
+    return DisclosureService(
+        m8_db, embedder, disclosure_store, cache, versions, top_k=3, min_score=0.0
+    )
+
+
+@pytest.fixture
+def atlas_service(
+    m8_db: Database,
+    embedder: CountingEmbedder,
+    atlas_store: QdrantVectorStore,
+    cache: CacheService,
+    versions: DataVersionProvider,
+) -> AtlasService:
+    """Return the ATLAS service with a 0.0 threshold."""
+    return AtlasService(m8_db, embedder, atlas_store, cache, versions, top_k=3, min_score=0.0)
+
+
+@pytest.fixture
+def benchmark_service(
+    m8_db: Database, cache: CacheService, versions: DataVersionProvider
+) -> BenchmarkService:
+    """Return the benchmark service over the sample ratings and models, with the Google family."""
+    org_map = OrgMap(OrgMapFile(version=1, families=(("google", "google-deepmind"),)))
+    return BenchmarkService(m8_db, cache, versions, org_map)

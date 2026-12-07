@@ -395,3 +395,37 @@ def test_external_components_are_wired(settings: Settings) -> None:
         assert container.disclosure_vector_store.collection_name.startswith("disclosures__")
     finally:
         container.close()
+
+
+def test_external_services_are_wired(settings: Settings) -> None:
+    """M8 services exist, use their own collections and their caches are data namespaces."""
+    from risk_radar.container import DATA_NAMESPACES
+    from risk_radar.services.atlas import ATLAS_NAMESPACE, AtlasService
+    from risk_radar.services.benchmarks import BENCHMARK_NAMESPACE, BenchmarkService
+    from risk_radar.services.disclosures import DISCLOSURE_NAMESPACE, DisclosureService
+    from risk_radar.services.usage import USAGE_NAMESPACE, UsageService
+    from risk_radar.services.work_activities import WORK_ACTIVITY_NAMESPACE
+
+    container = Container(settings)
+    try:
+        container.db.create_schema()
+        assert isinstance(container.usage_service, UsageService)
+        assert isinstance(container.disclosure_service, DisclosureService)
+        assert isinstance(container.atlas_service, AtlasService)
+        assert isinstance(container.benchmark_service, BenchmarkService)
+        assert container.disclosure_service.top_k == settings.external.disclosure_top_k
+        assert container.atlas_service.top_k == settings.external.atlas_top_k
+        assessments = container.assessments
+        assert assessments._usage is container.usage_service
+        assert assessments._disclosures is container.disclosure_service
+        assert assessments._sources is container.source_catalog
+        assert container.report_exporter._sources is container.source_catalog
+    finally:
+        container.close()
+    assert {
+        WORK_ACTIVITY_NAMESPACE,
+        USAGE_NAMESPACE,
+        DISCLOSURE_NAMESPACE,
+        ATLAS_NAMESPACE,
+        BENCHMARK_NAMESPACE,
+    } <= set(DATA_NAMESPACES)

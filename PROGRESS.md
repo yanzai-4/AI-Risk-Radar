@@ -4,7 +4,7 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.2.14（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
+- **当前版本**：后端 v0.2.15（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
 - **当前阶段**：M8 AI 厂商数据与外部数据源（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
 - **下一步**：S8.2–S8.4 和 S8.5 的代码已完成，J1 接线完成并在本地完整导入过；Meta 披露和安全评测目录的人工整理进行中，完成后抽样核对（S8.5 任务 10），再做 S8.6；旧服务器的快照和临时 AMI 照原计划一周后删除
 
@@ -42,7 +42,7 @@
 | S8.3 | P1：FMTI、Epoch、FLI、机构对应表；MITRE ATLAS；Charlotin | v0.2.5 | ✅ | 子代理 ×2 |
 | S8.4 | 使用数据：O\*NET 参考表和索引；四家厂商的 reader；工作活动匹配阈值校准 | v0.2.7 | ✅ | 子代理 |
 | S8.5 | 人工整理：5 家厂商披露、安全评测目录；核对子代理抽样 | v0.2.6（代码） | 🔄 代码完成，整理进行中 | 子代理 |
-| S8.6 | 服务、评估集成、接口、报告、聊天工具 | — | ⬜ | 子代理 |
+| S8.6 | 服务、评估集成、接口、报告、聊天工具 | v0.2.15（任务 1–8） | 🔄 服务和评估完成，接口和聊天进行中 | 子代理 + 主线（容器） |
 | S8.7 | 静态 JSON 构建 + 前端（/sources、/labs/usage、/labs/disclosures 和现有页面改动） | v0.2.14（S8.7a） | 🔄 静态构建完成，前端未开始 | 子代理 |
 | S8.8 | 集成验证、浏览器检查、独立审查、导出导入脚本适配 | — | ⬜ | 主线 + reviewer |
 | S8.9 | 合并 `main` 上线、线上数据导入、冒烟检查 | v0.3.0 / web 1.5.0 | ⬜ | 主线 |
@@ -90,6 +90,7 @@
 | v0.2.12 | 2026-12-07 | S8.4 审查后加固：OpenAI 季度起始日不是 1/4/7/10 月 1 日的行丢弃并计数（原来 11、12 月会直接让 `load_usage` 报错）；Anthropic 职业大类指标缺结束日期的行丢弃并计数；补 Google 缺列、使用指标软删除两组测试；`external/usage/README.md` 写入真实行数（活动 5,390、职业大类 519）。另补 S8.3 复审的两处文档（`db/README.md` 的 ATLAS 向量哈希、ATLAS 版本不符时的日志）。本步测试和 ruff 通过 |
 | v0.2.13 | 2026-12-07 | S8.2 审查后修复：OECD 链接和 MIT 评级两个导入阶段的指纹加上现存事故 id 的哈希（原来 AIID 快照更新、事故集合变了也不会重跑，新事故拿不到链接和严重度）；`POST /search/similar` 结果里有 MIT 严重度时返回 `source_ids: ["mit_tracker"]`；`/analytics/causal` 返回 `source_ids: ["aiid", "mit_risk_repository"]`（两处都是新增的带默认值字段，旧前端不受影响）；去掉重复的常量和测试里没用的常量。本步测试和 ruff 通过 |
 | v0.2.14 | 2026-12-07 | S8.7a 静态 JSON：`external/static/`（确定性格式、5 个使用数据文件、法院案例、来源登记表、安全评测目录的汇总）和 `tools/build_vendor_static.py`（`--check` 比较已提交的文件），生成 `frontend/public/data/labs/` 下 8 个文件，共 189 KB（地区 75 KB 最大）；前端 `src/data/labsSchemas.ts`（zod schema、类型、`fetchLabsFile`）和测试。真实数据暴露两个问题并已修：法院案例的最后判决日期是带时间的 datetime，缺失的判决结果被计成 `"<NA>"`（531 件，现计为 "Not stated"）。另：相似事故接口的 `source_ids` 改用登记表 id 常量（S8.2 复审的小问题）。本步 Python 测试、ruff、vitest、tsc、oxlint 通过 |
+| v0.2.15 | 2026-12-07 | S8.6 前半（任务 1–8）：4 个新服务 `UsageService`（任务文本 → 匹配的工作活动、各厂商指标、相关职业大类）、`DisclosureService`（筛选分页、总数、语义相似、统计）、`AtlasService`（文本 → ATLAS 技术及战术、缓解措施）、`BenchmarkService`（公司 → FMTI / FLI 评级和 Epoch 模型统计，按公司家族查）；风险评估新增 5 个字段（因果三维比例、使用情况、ATLAS 技术、厂商披露的相似案例、外部署名），都可选、失败只加警告，评分和 LLM 摘要不变；Markdown 报告新增 3 节；容器接上 5 个新组件、评估注入、报告用来源登记表，缓存命名空间加 5 个。本步服务、聊天、容器测试和全量 ruff 通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -143,6 +144,10 @@
 - Ruling：AIID 重复事故的 MIT Tracker 评级直接丢弃（计入 `unknown_incident`），不合并到主事故 — 和 OECD 链接同一规则 — 代价：少数重复事故的严重度不显示。
 - Ruling：usage-occupations 的大类行用 Google 的任务饱和度（non_negligible_ai_use），broad 职业的份额单列前 20 — Google 大类行没有份额，broad 份额也不能加成大类 — 代价：四家在大类轴上比较的不是同一种指标，界面要写明。
 - Ruling：前端 lint 用仓库自带的 oxlint（`npm run lint`），计划里写的 eslint 不用 — 仓库没有 eslint 配置 — 代价：无。
+- Ruling：评估里的外部数据（使用情况 / ATLAS / 厂商披露）在排名和检查清单之后计算，不传给 LLM 摘要、不进评分；三个服务都是可选注入，失败只加一条警告 — 保证评分可复现、外部数据不影响 LLM 摘要 — 代价：评估多 3 次检索（各自有缓存）。
+- Ruling：ATLAS 技术只在前 3 个领域含 "2. Privacy & Security" 时查询，collection 多取 3 倍再只留 technique — ATLAS 只覆盖针对 AI 系统的攻击；collection 同时存缓解措施 — 代价：其他领域的评估不显示 ATLAS。
+- Ruling：`causal_mix` 按 `max(score, 0)` 加权、每个维度单独归一化，没有带人工标签的相似事故时为 null — 只用人工 MIT 因果标签，维度缺值不稀释其他维度 — 代价：标签少时比例波动大。
+- Ruling：S8.6 拆成两段，中间的容器接线（任务 8）由主线做 — `container.py` 是共享契约，只能主线改 — 代价：多一次交接。
 
 ## 已知问题 / 待办
 - ~~待补测：S5.3 的 LLM 模式~~：已在 v0.1.1 完成。

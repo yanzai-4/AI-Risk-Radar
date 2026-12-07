@@ -28,15 +28,27 @@ from risk_radar.core.logging import get_logger, kv, log_duration
 from risk_radar.core.resilience import KeyedLock
 from risk_radar.db.models import Incident
 from risk_radar.db.repositories._common import chunked
+from risk_radar.db.repositories.incident_extras import IncidentExtrasRepository
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
 from risk_radar.domain.enums import AnswerMode
+from risk_radar.domain.external import (
+    CAUSAL_DIMENSIONS,
+    AtlasTechniqueRef,
+    CausalLabels,
+    CausalMix,
+    DisclosureHit,
+    UsageContext,
+)
 from risk_radar.domain.models import MitigationRef, SimilarIncident
 from risk_radar.domain.risk import MIT_RISK_DOMAINS
 from risk_radar.knowledge.checklists import ChecklistProvider, ChecklistSection
+from risk_radar.knowledge.sources import SourceCatalog
 from risk_radar.llm.base import StructuredOutputPort
 from risk_radar.mitigations.schema import ATTRIBUTION as MITIGATION_ATTRIBUTION
 from risk_radar.ml.base import ActiveModelProvider, RiskModel
+from risk_radar.services.atlas import ATLAS_SOURCE_ID, AtlasService
+from risk_radar.services.disclosures import DisclosureService, disclosure_source_ids
 from risk_radar.services.mitigations import MitigationService
 from risk_radar.services.models import AssessmentRequest, RankedRisk, SubdomainShare
 from risk_radar.services.search import SimilarIncidentSearch, normalize_text
@@ -47,6 +59,7 @@ from risk_radar.services.summary import (
     build_summary_messages,
     summary_schema_for,
 )
+from risk_radar.services.usage import UsageService
 from risk_radar.services.versions import DataVersionProvider
 
 _logger = get_logger(__name__)
@@ -65,6 +78,14 @@ WARN_LLM_DISABLED = "LLM unavailable (not configured or usage limit); summary ge
 WARN_LLM_FAILED = "LLM summary failed ({code}); summary generated offline"
 WARN_NO_MITIGATIONS = "no mitigations available yet; run the ingestion pipeline"
 WARN_MITIGATIONS_FAILED = "mitigation recommendations unavailable ({code})"
+WARN_USAGE_FAILED = "AI usage context unavailable ({code})"
+WARN_ATLAS_FAILED = "MITRE ATLAS techniques unavailable ({code})"
+WARN_DISCLOSURES_FAILED = "vendor disclosures unavailable ({code})"
+#: ATLAS techniques are only looked up when this domain ranks in the top CHECKLIST_DOMAINS.
+ATLAS_TRIGGER_DOMAIN = "2. Privacy & Security"
+SEVERITY_SOURCE_ID = "mit_tracker"
+CAUSAL_SOURCE_ID = "mit_risk_repository"
+_SERVICE_ERRORS = (ExternalServiceError, OperationTimeoutError)
 
 
 class AssessmentResult(BaseModel):
@@ -87,6 +108,16 @@ class AssessmentResult(BaseModel):
     model_version: str | None
     mitigations: dict[str, tuple[MitigationRef, ...]] = {}
     mitigation_attribution: str | None = None
+    #: Similarity-weighted human causal labels of the similar incidents (None = none labelled).
+    causal_mix: CausalMix | None = None
+    #: AI usage for the described kind of work (descriptive only; never scored).
+    usage_context: UsageContext | None = None
+    #: MITRE ATLAS techniques (only when Privacy & Security ranks in the top 3).
+    atlas_techniques: tuple[AtlasTechniqueRef, ...] = ()
+    #: Most similar vendor-disclosed cases (self-reported; never scored, never in the summary).
+    vendor_disclosures: tuple[DisclosureHit, ...] = ()
+    #: Attribution lines of every external source used in this result.
+    external_attribution: tuple[str, ...] = ()
     #: Per-response hint for clients (`ai_limit` when usage limits forced the offline path).
     notice: str | None = None
 
@@ -168,6 +199,41 @@ def rank_risks(
     return ranked
 
 
+def _shares(weights: Mapping[str, float]) -> dict[str, float]:
+    """Return weights normalised to shares, largest first (empty when the total is zero)."""
+    total = sum(weights.values())
+    if total <= 0:
+        return {}
+    ordered = sorted(weights.items(), key=lambda kv_: (-kv_[1], kv_[0]))
+    return {label: round(w / total, 6) for label, w in ordered}
+
+
+def causal_mix(
+    similar: Sequence[SimilarIncident], labels: Mapping[int, CausalLabels]
+) -> CausalMix | None:
+    """Return score-weighted causal label shares per dimension, or None without labels."""
+    weights: dict[str, dict[str, float]] = {d: defaultdict(float) for d in CAUSAL_DIMENSIONS}
+    labelled = 0
+    for s in similar:
+        found = labels.get(s.incident.incident_id)
+        if found is None:
+            continue
+        labelled += 1
+        weight = max(s.score, 0.0)
+        for dimension in CAUSAL_DIMENSIONS:
+            value = getattr(found, dimension)
+            if value is not None:
+                weights[dimension][value] += weight
+    if labelled == 0:
+        return None
+    return CausalMix(
+        entity=_shares(weights["entity"]),
+        intent=_shares(weights["intent"]),
+        timing=_shares(weights["timing"]),
+        labelled=labelled,
+    )
+
+
 class RiskAssessmentService:
     """Produces, persists and caches reproducible risk assessments."""
 
@@ -185,8 +251,12 @@ class RiskAssessmentService:
         template: TemplateSummaryBuilder | None = None,
         lock_timeout_seconds: float = 120.0,
         mitigations: MitigationService | None = None,
+        usage: UsageService | None = None,
+        atlas: AtlasService | None = None,
+        disclosures: DisclosureService | None = None,
+        sources: SourceCatalog | None = None,
     ) -> None:
-        """Wire every collaborator; all of them are injected."""
+        """Wire every collaborator; all of them are injected (external services are optional)."""
         self._search = search
         self._models = models
         self._checklists = checklists
@@ -199,6 +269,10 @@ class RiskAssessmentService:
         self._lock_timeout = lock_timeout_seconds
         self._locks = KeyedLock()
         self._mitigations = mitigations
+        self._usage = usage
+        self._atlas = atlas
+        self._disclosures = disclosures
+        self._sources = sources
 
     # ----------------------------------------------------------------- public
 
@@ -306,6 +380,10 @@ class RiskAssessmentService:
             top_domains = [r.domain for r in ranked[:CHECKLIST_DOMAINS]]
             checklist = self._checklists.for_domains(top_domains)
             mitigations = self._recommend(request.description, top_domains, warnings)
+            causal = self._causal_mix(similar)
+            usage = self._usage_context(request.description, warnings)
+            atlas = self._atlas_techniques(request.description, top_domains, warnings)
+            disclosures = self._vendor_disclosures(request.description, warnings)
             summary, mode = self._summarize(ctx, similar, ranked, checklist, mitigations, warnings)
             subdomains = sorted(sub_shares.items(), key=lambda kv_: (-kv_[1], kv_[0]))
             out.update(similar=len(similar), ranked=len(ranked), mode=mode.value)
@@ -325,6 +403,13 @@ class RiskAssessmentService:
             model_version=None if model is None else model.version,
             mitigations={d: tuple(refs) for d, refs in mitigations.items()},
             mitigation_attribution=MITIGATION_ATTRIBUTION if mitigations else None,
+            causal_mix=causal,
+            usage_context=usage,
+            atlas_techniques=atlas,
+            vendor_disclosures=disclosures,
+            external_attribution=self._external_attribution(
+                similar, causal, usage, atlas, disclosures
+            ),
         )
 
     def _recommend(
@@ -346,6 +431,80 @@ class RiskAssessmentService:
         if not found:
             warnings.append(WARN_NO_MITIGATIONS)
         return found
+
+    def _causal_mix(self, similar: Sequence[SimilarIncident]) -> CausalMix | None:
+        """Return the causal mix of the similar incidents from their human labels."""
+        if not similar:
+            return None
+        with UnitOfWork(self._db) as uow:
+            labels = uow.repo(IncidentExtrasRepository).causal_for(
+                [s.incident.incident_id for s in similar]
+            )
+        return causal_mix(similar, labels)
+
+    def _usage_context(self, description: str, warnings: list[str]) -> UsageContext | None:
+        """Return the usage context; failures and missing matches only add a warning."""
+        if self._usage is None:
+            return None
+        try:
+            context = self._usage.context(description)
+        except _SERVICE_ERRORS as exc:
+            _warn_failed("usage context", exc)
+            warnings.append(WARN_USAGE_FAILED.format(code=exc.code.value))
+            return None
+        if not context.activities:
+            warnings.extend(context.warnings)
+            return None
+        return context
+
+    def _atlas_techniques(
+        self, description: str, top_domains: Sequence[str], warnings: list[str]
+    ) -> tuple[AtlasTechniqueRef, ...]:
+        """Return ATLAS techniques when Privacy & Security is a top domain; failures only warn."""
+        if self._atlas is None or ATLAS_TRIGGER_DOMAIN not in top_domains:
+            return ()
+        try:
+            return self._atlas.techniques_for(description)
+        except _SERVICE_ERRORS as exc:
+            _warn_failed("atlas techniques", exc)
+            warnings.append(WARN_ATLAS_FAILED.format(code=exc.code.value))
+            return ()
+
+    def _vendor_disclosures(
+        self, description: str, warnings: list[str]
+    ) -> tuple[DisclosureHit, ...]:
+        """Return the most similar vendor disclosures; failures only add a warning."""
+        if self._disclosures is None:
+            return ()
+        try:
+            return self._disclosures.similar(description)
+        except _SERVICE_ERRORS as exc:
+            _warn_failed("vendor disclosures", exc)
+            warnings.append(WARN_DISCLOSURES_FAILED.format(code=exc.code.value))
+            return ()
+
+    def _external_attribution(
+        self,
+        similar: Sequence[SimilarIncident],
+        causal: CausalMix | None,
+        usage: UsageContext | None,
+        atlas: Sequence[AtlasTechniqueRef],
+        disclosures: Sequence[DisclosureHit],
+    ) -> tuple[str, ...]:
+        """Return the attribution lines of the external sources this result uses."""
+        if self._sources is None:
+            return ()
+        ids: list[str] = []
+        if any(s.severity is not None for s in similar):
+            ids.append(SEVERITY_SOURCE_ID)
+        if causal is not None:
+            ids.append(CAUSAL_SOURCE_ID)
+        if usage is not None:
+            ids.extend(usage.source_ids)
+        if atlas:
+            ids.append(ATLAS_SOURCE_ID)
+        ids.extend(disclosure_source_ids(h.disclosure.vendor for h in disclosures))
+        return self._sources.attribution(ids)
 
     def _summarize(
         self,
@@ -399,3 +558,12 @@ class RiskAssessmentService:
                 )
                 found.update({i: d or "" for i, d in uow.session.execute(stmt)})
         return found
+
+
+def _warn_failed(what: str, exc: ExternalServiceError | OperationTimeoutError) -> None:
+    """Log that an optional external lookup failed and the assessment continues without it."""
+    _logger.warning(
+        "%s failed; assessment continues without them",
+        what,
+        extra=kv(error_code=exc.code.value, error=exc.message),
+    )

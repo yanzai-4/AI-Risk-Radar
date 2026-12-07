@@ -89,6 +89,9 @@ from risk_radar.pipeline import (
 from risk_radar.pipeline.mitigation_stages import IndexMitigationsStage, LoadMitigationsStage
 from risk_radar.services.analytics import FRAMES_NAMESPACE, AnalyticsService
 from risk_radar.services.assessment import ASSESSMENT_NAMESPACE, RiskAssessmentService
+from risk_radar.services.atlas import ATLAS_NAMESPACE, AtlasService
+from risk_radar.services.benchmarks import BENCHMARK_NAMESPACE, BenchmarkService
+from risk_radar.services.disclosures import DISCLOSURE_NAMESPACE, DisclosureService
 from risk_radar.services.incident_map import MAP_NAMESPACE, IncidentMapService
 from risk_radar.services.incidents import COUNT_NAMESPACE, DETAIL_NAMESPACE, IncidentService
 from risk_radar.services.mitigations import MITIGATION_NAMESPACE, MitigationService
@@ -101,7 +104,9 @@ from risk_radar.services.organizations import (
 from risk_radar.services.report import ReportExporter
 from risk_radar.services.search import SIMILAR_NAMESPACE, SimilarIncidentSearch
 from risk_radar.services.stats import STATS_NAMESPACE, StatsService
+from risk_radar.services.usage import USAGE_NAMESPACE, UsageService
 from risk_radar.services.versions import DataVersionProvider
+from risk_radar.services.work_activities import WORK_ACTIVITY_NAMESPACE, WorkActivityMatcher
 from risk_radar.vector.base import Embedder, VectorStore
 from risk_radar.vector.embedders import build_embedder
 from risk_radar.vector.qdrant_store import (
@@ -130,6 +135,11 @@ DATA_NAMESPACES: tuple[str, ...] = (
     STATS_NAMESPACE,
     MAP_NAMESPACE,
     NAMES_NAMESPACE,
+    WORK_ACTIVITY_NAMESPACE,
+    USAGE_NAMESPACE,
+    DISCLOSURE_NAMESPACE,
+    ATLAS_NAMESPACE,
+    BENCHMARK_NAMESPACE,
 )
 
 _MISSING = object()
@@ -647,6 +657,73 @@ class Container:
         )
 
     @property
+    def work_activity_matcher(self) -> WorkActivityMatcher:
+        """Return the O*NET work-activity matcher."""
+        ext = self._settings.external
+        return self._lazy(
+            "work_activity_matcher",
+            lambda: WorkActivityMatcher(
+                self.embedder,
+                self.onet_vector_store,
+                self.db,
+                self.cache,
+                self.versions,
+                top_k=ext.work_activity_top_k,
+                min_score=ext.work_activity_min_score,
+            ),
+        )
+
+    @property
+    def usage_service(self) -> UsageService:
+        """Return the AI usage context service."""
+        return self._lazy(
+            "usage_service",
+            lambda: UsageService(self.work_activity_matcher, self.db, self.cache, self.versions),
+        )
+
+    @property
+    def disclosure_service(self) -> DisclosureService:
+        """Return the vendor disclosure service."""
+        ext = self._settings.external
+        return self._lazy(
+            "disclosure_service",
+            lambda: DisclosureService(
+                self.db,
+                self.embedder,
+                self.disclosure_vector_store,
+                self.cache,
+                self.versions,
+                top_k=ext.disclosure_top_k,
+                min_score=ext.disclosure_min_score,
+            ),
+        )
+
+    @property
+    def atlas_service(self) -> AtlasService:
+        """Return the MITRE ATLAS technique service."""
+        ext = self._settings.external
+        return self._lazy(
+            "atlas_service",
+            lambda: AtlasService(
+                self.db,
+                self.embedder,
+                self.atlas_vector_store,
+                self.cache,
+                self.versions,
+                top_k=ext.atlas_top_k,
+                min_score=ext.atlas_min_score,
+            ),
+        )
+
+    @property
+    def benchmark_service(self) -> BenchmarkService:
+        """Return the organization benchmark service."""
+        return self._lazy(
+            "benchmark_service",
+            lambda: BenchmarkService(self.db, self.cache, self.versions, self.curated.org_map),
+        )
+
+    @property
     def assessments(self) -> RiskAssessmentService:
         """Return the risk assessment service."""
         return self._lazy(
@@ -661,13 +738,17 @@ class Container:
                 self.versions,
                 clock=SystemClock(),
                 mitigations=self.mitigation_service,
+                usage=self.usage_service,
+                atlas=self.atlas_service,
+                disclosures=self.disclosure_service,
+                sources=self.source_catalog,
             ),
         )
 
     @property
     def report_exporter(self) -> ReportExporter:
         """Return the Markdown report exporter."""
-        return self._lazy("report_exporter", ReportExporter)
+        return self._lazy("report_exporter", lambda: ReportExporter(self.source_catalog))
 
     @property
     def organizations(self) -> OrganizationService:

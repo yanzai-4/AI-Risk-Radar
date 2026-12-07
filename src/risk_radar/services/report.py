@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+from risk_radar.domain.external import VendorMetric
+from risk_radar.knowledge.sources import SourceCatalog
 from risk_radar.mitigations.schema import ATTRIBUTION as MITIGATION_ATTRIBUTION
 from risk_radar.services.assessment import AssessmentResult
+from risk_radar.services.atlas import ATLAS_SOURCE_ID
+from risk_radar.services.disclosures import disclosure_source_ids
 
 AIID_CITE_URL = "https://incidentdatabase.ai/cite/{incident_id}"
 ATTRIBUTION = (
@@ -13,13 +17,32 @@ ATTRIBUTION = (
 )
 
 
+NOT_SCORED = "Descriptive context only; it is not part of the risk score."
+MAX_METRICS_PER_ACTIVITY = 6
+
+
 def _cell(text: str) -> str:
     """Escape a value for a Markdown table cell."""
     return " ".join(text.split()).replace("|", "\\|")
 
 
+def _metric_text(m: VendorMetric) -> str:
+    """Format one vendor metric: percentages as %, shares as %, other units as numbers."""
+    if m.unit == "pct":
+        value = f"{m.value:.1f}%"
+    elif m.unit == "share":
+        value = f"{m.value:.1%}"
+    else:
+        value = f"{m.value:.3g}"
+    return f"{m.vendor} {m.dataset} {m.metric}: {value} ({m.release})"
+
+
 class ReportExporter:
     """Renders an AssessmentResult as a self-contained Markdown document."""
+
+    def __init__(self, sources: SourceCatalog) -> None:
+        """Bind the source registry used for attribution lines."""
+        self._sources = sources
 
     def to_markdown(self, result: AssessmentResult) -> str:
         """Return the Markdown report."""
@@ -42,6 +65,9 @@ class ReportExporter:
         lines += self._incidents(result)
         lines += self._checklist(result)
         lines += self._mitigations(result)
+        lines += self._usage(result)
+        lines += self._disclosures(result)
+        lines += self._atlas(result)
         lines += self._summary(result)
         lines += [
             "## Versions",
@@ -124,6 +150,78 @@ class ReportExporter:
             lines.append("")
         lines += [f"_{result.mitigation_attribution or MITIGATION_ATTRIBUTION}_", ""]
         return lines
+
+    def _attribution(self, source_ids: list[str] | tuple[str, ...]) -> list[str]:
+        """Return the italic attribution lines of the given sources."""
+        return [f"_{line}_" for line in self._sources.attribution(source_ids)] + [""]
+
+    def _usage(self, result: AssessmentResult) -> list[str]:
+        """Render matched work activities, their vendor metrics and linked occupation groups."""
+        usage = result.usage_context
+        if usage is None or not usage.activities:
+            return []
+        lines = ["## AI usage for this kind of work", "", NOT_SCORED, ""]
+        lines += ["| Work activity | Work area | Match | Vendor metrics |", "|---|---|---|---|"]
+        for a in usage.activities:
+            metrics = (
+                "; ".join(_metric_text(m) for m in a.metrics[:MAX_METRICS_PER_ACTIVITY])
+                or "no vendor data"
+            )
+            lines.append(
+                f"| {_cell(a.match.title)} | {_cell(a.match.gwa_title)} | "
+                f"{a.match.score:.3f} | {_cell(metrics)} |"
+            )
+        lines.append("")
+        if usage.occupations:
+            lines += ["Linked occupation groups:", ""]
+            for o in usage.occupations:
+                metrics = "; ".join(_metric_text(m) for m in o.metrics) or "no vendor data"
+                lines.append(f"- {o.title or 'Untitled'} ({o.soc_code}): {metrics}")
+            lines.append("")
+        return lines + self._attribution(usage.source_ids)
+
+    def _disclosures(self, result: AssessmentResult) -> list[str]:
+        """Render vendor-disclosed similar cases by title and source (no internal ids)."""
+        if not result.vendor_disclosures:
+            return []
+        lines = [
+            "## Vendor-disclosed similar cases",
+            "",
+            "Self-reported by the AI vendors. " + NOT_SCORED,
+            "",
+            "| Case | Vendor | Kind | Published | Source | Similarity |",
+            "|---|---|---|---|---|---|",
+        ]
+        for hit in result.vendor_disclosures:
+            d = hit.disclosure
+            source = f"[{_cell(d.report_title)}]({d.case_url or d.report_url}), {_cell(d.page_ref)}"
+            lines.append(
+                f"| {_cell(d.title)} | {d.vendor} | {d.kind.replace('_', ' ')} | "
+                f"{d.published_date.isoformat()} | {source} | {hit.score:.3f} |"
+            )
+        lines.append("")
+        vendors = disclosure_source_ids(h.disclosure.vendor for h in result.vendor_disclosures)
+        return lines + self._attribution(vendors)
+
+    def _atlas(self, result: AssessmentResult) -> list[str]:
+        """Render matched MITRE ATLAS techniques with tactics and mitigations."""
+        if not result.atlas_techniques:
+            return []
+        lines = [
+            "## MITRE ATLAS techniques",
+            "",
+            "| Technique | Tactics | Mitigations | Similarity |",
+            "|---|---|---|---|",
+        ]
+        for t in result.atlas_techniques:
+            tactics = ", ".join(t.tactics) or "n/a"
+            mitigations = ", ".join(m.name for m in t.mitigations) or "n/a"
+            lines.append(
+                f"| {_cell(t.name)} (`{t.atlas_id}`) | {_cell(tactics)} | "
+                f"{_cell(mitigations)} | {t.score:.3f} |"
+            )
+        lines.append("")
+        return lines + self._attribution((ATLAS_SOURCE_ID,))
 
     @staticmethod
     def _summary(result: AssessmentResult) -> list[str]:
