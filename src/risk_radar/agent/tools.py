@@ -436,7 +436,7 @@ def _latest_metrics(metrics: Sequence[VendorMetric]) -> list[dict[str, Any]]:
             "vendor": m.vendor,
             "dataset": m.dataset,
             "metric": m.metric,
-            "value": round(m.value, 4),
+            "value": float(f"{m.value:.3g}"),
             "unit": m.unit,
         }
         for m in picked

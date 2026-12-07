@@ -47,7 +47,6 @@ export const extras = {
   "extras.metric.name.share_user": "share of use",
   "extras.metric.name.completion_user": "completion rate",
   "extras.metric.name.impact_scope_user": "impact scope",
-  "extras.metric.name.ai_applicability_score_mean": "AI applicability",
   "extras.dataset.signals_iwa_us": "US ChatGPT users",
   "extras.dataset.claude_ai": "Claude.ai",
   "extras.dataset.1p_api": "API",

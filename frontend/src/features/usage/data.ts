@@ -118,7 +118,7 @@ export function googleAutomation(rows: UsageAutomationFile["data"]["google_full_
     .map((r) => ({ title: r.title, pct: r.full_automation_pct }));
 }
 
-/** Work share over time: OpenAI monthly points [date, pct]; Anthropic releases [period end, pct, release]. */
+/** Work share over time: OpenAI monthly points [date, pct]; Anthropic points [period end, pct, period month label]. */
 export function workShareSeries(w: UsageWorkShareFile["data"]) {
   return {
     openai: [...w.openai].sort((a, b) => a.month.localeCompare(b.month)).map((r): [string, number] => [`${r.month}-01`, Math.round(r.work_share * 1000) / 10]),

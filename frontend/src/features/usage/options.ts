@@ -60,7 +60,7 @@ export function anthropicAutomationOption(rows: ReturnType<typeof anthropicAutom
   return (k) => {
     const src = (r: (typeof rows)[number]) => t(`usage.automation.source.${r.source}`);
     const labels = rows.map((r) =>
-      narrow ? `${t(`usage.automation.sourceShort.${r.source}`)}\n${r.month.replace(/ \d\d(\d\d)$/, " $1")}` : `${src(r)}\n${r.month}`,
+      narrow ? `${t(`usage.automation.sourceShort.${r.source}`)}\n${r.month.replace(" ", "\n")}` : `${src(r)}\n${r.month}`,
     );
     const bar = (name: string, color: string, data: number[], opacity = 1) => ({
       type: "bar",

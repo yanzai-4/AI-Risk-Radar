@@ -172,6 +172,33 @@ def test_ai_usage_tool(catalog: SourceCatalog) -> None:
     assert result.data["attribution"] == list(catalog.attribution(["onet", "anthropic_aei"]))
 
 
+class TinyUsage:
+    """UsageService stand-in whose only share is very small."""
+
+    def context(self, text: str) -> UsageContext:
+        """Return one activity with a Microsoft share below 0.00005."""
+        match = WorkActivityMatch("4.A.4.a.1", "Interpret meaning.", "4.A.4.a", "Talk", 0.7)
+        metric = VendorMetric(
+            "microsoft",
+            "copilot_conversations",
+            "2026-01-01",
+            date(2025, 1, 1),
+            date(2025, 9, 30),
+            "share_user",
+            0.0000281234,
+            "share",
+        )
+        return UsageContext(
+            activities=(ActivityUsage(match, (metric,)),), source_ids=("onet", "ms_working_with_ai")
+        )
+
+
+def test_ai_usage_keeps_tiny_shares(catalog: SourceCatalog) -> None:
+    """A share below 0.00005 keeps three significant digits instead of printing as 0."""
+    result = AiUsageTool(TinyUsage(), catalog).run(make_action("ai_usage", query="talk"), CTX)
+    assert result.data["activities"][0]["metrics"][0]["value"] == 0.0000281
+
+
 def test_vendor_disclosures_tool_hides_ids_and_filters_domain(catalog: SourceCatalog) -> None:
     """Disclosures are cited by title and source; no internal ids; domain filter applies."""
     service = FakeDisclosures()

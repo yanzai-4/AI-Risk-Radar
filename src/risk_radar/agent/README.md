@@ -98,4 +98,4 @@ agent raises, nothing is persisted and the error propagates, so no orphan user t
 - `delete_session` soft-deletes the session and its messages; nothing is physically deleted.
 - Database errors propagate unchanged.
 
-Last updated: v0.2.24
+Last updated: v0.2.26

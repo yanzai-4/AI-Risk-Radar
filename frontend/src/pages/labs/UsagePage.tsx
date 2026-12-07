@@ -215,7 +215,7 @@ export default function UsagePage() {
               onRetry={() => void auto.refetch()}
               empty={!auto.isPending && !anth.length}
               columns={[
-                { id: "key", header: t("usage.col.period"), cell: (r) => `${r.release} · ${t(`usage.automation.source.${r.source}`)}` },
+                { id: "key", header: t("usage.col.period"), cell: (r) => `${r.month} · ${t(`usage.automation.source.${r.source}`)}` },
                 { id: "auto", header: t("usage.automation.automation"), numeric: true, cell: (r) => pct1(r.automation) },
                 { id: "aug", header: t("usage.automation.augmentation"), numeric: true, cell: (r) => pct1(r.augmentation) },
               ]}

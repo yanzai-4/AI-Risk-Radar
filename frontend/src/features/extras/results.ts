@@ -37,9 +37,7 @@ export function causalColor(dim: "entity" | "intent" | "timing", value: string):
 const round = (x: number, d: number) => Math.round(x * 10 ** d) / 10 ** d;
 
 /** Known metrics in display order (shares of use first). */
-const METRIC_NAMES = ["pct", "share_user", "share_of_work_messages", "automation_pct", "augmentation_pct", "completion_user", "impact_scope_user", "ai_autonomy_mean", "ai_applicability_score_mean"];
-/** Metrics that are scores whatever unit the row carries. */
-const SCORE_METRICS = ["ai_autonomy_mean", "ai_applicability_score_mean"];
+const METRIC_NAMES = ["pct", "share_user", "share_of_work_messages", "automation_pct", "augmentation_pct", "completion_user", "impact_scope_user", "ai_autonomy_mean"];
 const DATASET_NAMES = ["signals_iwa_us", "claude_ai", "1p_api", "copilot_conversations"];
 
 /** Display name of a metric (raw id for unknown metrics). */
@@ -56,9 +54,7 @@ const metricRank = (id: string): number => {
 
 /** Display text of one vendor metric: its name, then the value formatted by unit. */
 export function formatMetric(m: VendorMetric): string {
-  const value = SCORE_METRICS.includes(m.metric) || (m.unit !== "share" && m.unit !== "pct")
-    ? String(round(m.value, 2))
-    : `${m.unit === "share" ? round(m.value * 100, 1) : round(m.value, 1)}%`;
+  const value = m.unit === "share" ? `${round(m.value * 100, 1)}%` : m.unit === "pct" ? `${round(m.value, 1)}%` : String(round(m.value, 2));
   return `${metricName(m.metric)} ${value}`;
 }
 
