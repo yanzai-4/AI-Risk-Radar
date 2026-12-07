@@ -13,6 +13,8 @@ from risk_radar.core.logging import get_logger, kv
 from risk_radar.db.models import IncidentLinkRow
 from risk_radar.external.base import ExternalLoad, PinnedDownloader, PinnedFile, TableFrame
 from risk_radar.external.incident_extras._records import (
+    ACTIVE_INCIDENTS_INPUT,
+    active_incidents_hash,
     as_int,
     as_text,
     load_json,
@@ -130,14 +132,18 @@ class OecdLinksSource:
         return CLEANING_VERSION
 
     def inputs(self) -> Mapping[str, str]:
-        """Acquire the map and return file_id -> sha256."""
-        return {self._pinned.file_id: self._downloader.acquire(self._pinned).sha256}
+        """Acquire the map and return file_id -> sha256 plus the active-incident-set hash."""
+        return {
+            self._pinned.file_id: self._downloader.acquire(self._pinned).sha256,
+            ACTIVE_INCIDENTS_INPUT: active_incidents_hash(self._known()),
+        }
 
     def load(self) -> ExternalLoad:
         """Read and clean the map into one INCIDENT_LINKS frame."""
         got = self._downloader.acquire(self._pinned)
+        known = self._known()
         quality = DataQualityReport()
-        frame = clean_links(read_records(got.path), self._known(), quality)
+        frame = clean_links(read_records(got.path), known, quality)
         _logger.info(
             "oecd links cleaned",
             extra=kv(rows=len(frame), raw=quality.raw_rows[TABLE], file=self._pinned.file_id),
@@ -146,5 +152,8 @@ class OecdLinksSource:
             snapshot_id=f"{SNAPSHOT_PREFIX}{self._pinned.version}"[:SNAPSHOT_ID_MAX_LENGTH],
             tables=(TableFrame(IncidentLinkRow, INCIDENT_LINKS, frame),),
             quality=quality,
-            inputs={self._pinned.file_id: got.sha256},
+            inputs={
+                self._pinned.file_id: got.sha256,
+                ACTIVE_INCIDENTS_INPUT: active_incidents_hash(known),
+            },
         )

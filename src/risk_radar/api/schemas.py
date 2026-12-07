@@ -206,9 +206,10 @@ class SimilarIncidentOut(OutModel):
 
 
 class SimilarSearchOut(OutModel):
-    """Similar incidents, best first."""
+    """Similar incidents, best first, with the registry ids of the external data shown."""
 
     items: list[SimilarIncidentOut]
+    source_ids: list[str] = []
 
 
 # -------------------------------------------------------------- mitigations
@@ -309,12 +310,13 @@ class IncidentMapOut(OutModel):
 
 
 class AnalyticsOut(OutModel):
-    """Analytics records plus metadata."""
+    """Analytics records plus metadata (and registry ids when a route reports them)."""
 
     columns: list[str]
     rows: list[dict[str, Any]]
     total: int
     partial_period_end: date | None = None
+    source_ids: list[str] = []
 
 
 class ModelReportOut(OutModel):

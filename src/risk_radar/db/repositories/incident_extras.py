@@ -14,10 +14,8 @@ from risk_radar.analytics.causal import CAUSAL_FRAME_COLUMNS
 from risk_radar.db.models import Classification, Incident, IncidentLinkRow, IncidentRatingRow
 from risk_radar.db.repositories._common import active_incident, chunked, unique_ints
 from risk_radar.domain.external import CausalLabels, IncidentLink, IncidentRating
+from risk_radar.external.incident_extras.mit_tracker import RATING_SOURCE
 from risk_radar.external.incident_extras.taxonomy import causal_labels
-
-#: Rating source whose highest severity is shown next to similar incidents.
-SEVERITY_SOURCE = "mit_tracker"
 
 
 class IncidentExtrasRepository:
@@ -84,7 +82,7 @@ class IncidentExtrasRepository:
         for chunk in chunked(unique_ints(ids)):
             stmt = select(IncidentRatingRow.incident_id, IncidentRatingRow.highest_severity).where(
                 IncidentRatingRow.incident_id.in_(chunk),
-                IncidentRatingRow.source == SEVERITY_SOURCE,
+                IncidentRatingRow.source == RATING_SOURCE,
                 IncidentRatingRow.highest_severity.is_not(None),
                 IncidentRatingRow.is_deleted.is_(False),
             )

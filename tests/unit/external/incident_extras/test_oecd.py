@@ -12,6 +12,7 @@ import pytest
 from sqlalchemy import select
 
 from risk_radar.core.errors import DataQualityError
+from risk_radar.core.hashing import fingerprint
 from risk_radar.db.models import IncidentLinkRow
 from risk_radar.db.session import Database
 from risk_radar.domain.enums import RunStatus
@@ -48,7 +49,10 @@ def test_load_keeps_known_oecd_links(downloader: PinnedDownloader, pinned: Pinne
     """Real rows for known incidents are kept, sorted, with the OECD id as external_id."""
     load = OecdLinksSource(downloader, pinned, lambda: set(KNOWN)).load()
     assert load.snapshot_id == "aiid-oecd-2026-07-30"
-    assert load.inputs == {"aiid_oecd": pinned.sha256}
+    assert load.inputs == {
+        "aiid_oecd": pinned.sha256,
+        "aiid_active_incidents": fingerprint(sorted(KNOWN)),
+    }
     (table,) = load.tables
     assert table.model is IncidentLinkRow
     assert table.spec is INCIDENT_LINKS
@@ -82,7 +86,8 @@ def test_quality_report_counts_every_dropped_row(
 def test_inputs_reports_the_pinned_hash(downloader: PinnedDownloader, pinned: PinnedFile) -> None:
     """inputs() acquires the file and returns file_id -> sha256."""
     assert OecdLinksSource(downloader, pinned, lambda: set()).inputs() == {
-        "aiid_oecd": pinned.sha256
+        "aiid_oecd": pinned.sha256,
+        "aiid_active_incidents": fingerprint([]),
     }
 
 
@@ -178,3 +183,22 @@ def test_stage_is_idempotent_and_soft_deletes(
     assert fourth.outcome(name).stats["tables"][TABLE]["soft_deleted"] == 3
     assert _active_links(extras_db) == [(112, "2023-01-20-52f2")]
     assert changes == [1, 1]
+
+
+def test_stage_reruns_when_active_incidents_change(
+    downloader: PinnedDownloader,
+    pinned: PinnedFile,
+    extras_db: Database,
+    run_stage: Callable[..., Any],
+) -> None:
+    """A changed active-incident set re-runs the stage and loads the newly known links."""
+    name = "load_incident_links"
+    changes: list[int] = []
+    first = run_stage(name, OecdLinksSource(downloader, pinned, lambda: {112}), changes)
+    assert first.outcome(name).stats["tables"][TABLE]["inserted"] == 1
+    second = run_stage(name, OecdLinksSource(downloader, pinned, lambda: {112, 209}), changes)
+    assert second.outcome(name).status == RunStatus.SUCCEEDED
+    assert second.outcome(name).stats["tables"][TABLE]["inserted"] == 3
+    assert [i for i, _ in _active_links(extras_db)] == [112, 209, 209, 209]
+    third = run_stage(name, OecdLinksSource(downloader, pinned, lambda: {112, 209}), changes)
+    assert third.outcome(name).status == RunStatus.SKIPPED

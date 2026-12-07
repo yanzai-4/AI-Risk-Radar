@@ -18,6 +18,8 @@ from risk_radar.db.models import IncidentRatingRow
 from risk_radar.domain.risk import normalize_risk_subdomain
 from risk_radar.external.base import ExternalLoad, PinnedDownloader, PinnedFile, TableFrame
 from risk_radar.external.incident_extras._records import (
+    ACTIVE_INCIDENTS_INPUT,
+    active_incidents_hash,
     as_int,
     as_text,
     load_json,
@@ -148,15 +150,19 @@ class MitTrackerSource:
         return CLEANING_VERSION
 
     def inputs(self) -> Mapping[str, str]:
-        """Acquire the snapshot and return file_id -> sha256."""
-        return {self._pinned.file_id: self._downloader.acquire(self._pinned).sha256}
+        """Acquire the snapshot and return file_id -> sha256 plus the active-incident-set hash."""
+        return {
+            self._pinned.file_id: self._downloader.acquire(self._pinned).sha256,
+            ACTIVE_INCIDENTS_INPUT: active_incidents_hash(self._known()),
+        }
 
     def load(self) -> ExternalLoad:
         """Read and clean the snapshot into one INCIDENT_RATINGS frame dated by its provenance."""
         got = self._downloader.acquire(self._pinned)
         snapshot = snapshot_date_of(got.provenance.fetched_at)
+        known = self._known()
         quality = DataQualityReport()
-        frame = clean_ratings(read_items(got.path), self._known(), snapshot, quality)
+        frame = clean_ratings(read_items(got.path), known, snapshot, quality)
         _logger.info(
             "mit tracker ratings cleaned",
             extra=kv(
@@ -167,5 +173,8 @@ class MitTrackerSource:
             snapshot_id=f"{SNAPSHOT_PREFIX}{snapshot:%Y%m%d}",
             tables=(TableFrame(IncidentRatingRow, INCIDENT_RATINGS, frame),),
             quality=quality,
-            inputs={self._pinned.file_id: got.sha256},
+            inputs={
+                self._pinned.file_id: got.sha256,
+                ACTIVE_INCIDENTS_INPUT: active_incidents_hash(known),
+            },
         )

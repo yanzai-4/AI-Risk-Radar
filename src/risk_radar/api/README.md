@@ -69,13 +69,14 @@ HTTP API (FastAPI), composition root and command line.
   `gmf`, `cset`, `source_ids`),
   `/incidents/{id}/history`, `/incidents/{id}/related` (graph hits hydrated from MySQL, inactive ids dropped;
   empty + warning when the graph is down);
-  `POST /search/similar` (each item has `severity`); `GET /mitigations?risk_domain=&actor=&query=&cursor=&limit=` (repeatable
+  `POST /search/similar` (each item has `severity`; `source_ids` = `["mit_tracker"]` when any severity is shown,
+  else `[]`); `GET /mitigations?risk_domain=&actor=&query=&cursor=&limit=` (repeatable
   `risk_domain` / `actor`, `limit ≤ max_page_size`, 400 on unknown domains; page + `attribution`);
   `POST /assessments` (201, response includes `mitigations` per top domain and `mitigation_attribution`), `GET /assessments/{id}`, `GET /assessments/{id}/report`
   (`text/markdown`); `GET /organizations?prefix`, `/organizations/{slug}`; `GET /analytics/trend`,
   `/analytics/top-organizations`, `/analytics/risk-distribution`, `/analytics/label-coverage`,
   `/analytics/organizations/{slug}/timeline`, `/analytics/causal?dimension=&granularity=` (`columns`, `rows`,
-  `total`, `partial_period_end`);
+  `total`, `partial_period_end`, `source_ids`: `["aiid", "mit_risk_repository"]` for causal, `[]` elsewhere);
   `GET /analytics/incident-map` (`method`, `columns` = id/x/y/domain/year/title, `rows`, `data_version`; 503
   `map_unavailable` with `details.retry_after_seconds` and `Retry-After` when the vector store is down or the first
   build is still running);
@@ -88,4 +89,4 @@ HTTP API (FastAPI), composition root and command line.
 [--reload]` (uvicorn with the `create_app` factory), `doctor` (same checks as `/ready`). Exit codes: 0 success,
 1 domain error (message on stderr, details logged), 2 usage error. The container is always closed.
 
-Last updated: v0.2.9
+Last updated: v0.2.13

@@ -22,7 +22,6 @@ from risk_radar.ingestion.schema import INCIDENTS, content_hash_of
 from risk_radar.pipeline import ExternalTableStage, IngestionPipeline
 from risk_radar.pipeline.base import PipelineReport
 
-FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "external"
 NOW = datetime(2026, 12, 7, 12, 0, tzinfo=UTC)
 #: Incidents seeded into `extras_db`: (incident_id, canonical_incident_id).
 SEEDED_INCIDENTS: tuple[tuple[int, int | None], ...] = (
@@ -34,8 +33,6 @@ SEEDED_INCIDENTS: tuple[tuple[int, int | None], ...] = (
     (637, 112),
     (90001, None),
 )
-#: Active (non-duplicate) seeded incident ids.
-ACTIVE_IDS: frozenset[int] = frozenset(i for i, canonical in SEEDED_INCIDENTS if canonical is None)
 
 
 def _no_network(request: httpx.Request) -> httpx.Response:

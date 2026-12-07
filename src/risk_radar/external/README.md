@@ -48,9 +48,12 @@ each source into frames, and the frame/table contract the generic pipeline stage
       local list snapshot only, never the per-incident detail endpoint; severity is an LLM classification
       (CC BY 4.0). Rules `invalid_id`, `unknown_incident`, `duplicate_incident` (dropped; last item wins),
       `invalid_severity`, `unknown_subdomain`, `ai_system_truncated` (repaired).
-    - `_records.py`: JSON helpers shared by both readers.
+    - `_records.py`: JSON helpers shared by both readers, plus `ACTIVE_INCIDENTS_INPUT` /
+      `active_incidents_hash(ids)`.
     - Invariants: both sources keep only rows of `known_incident_ids()` (active incidents; AIID duplicates are
-      dropped as `unknown_incident`); re-importing the same input writes 0 rows.
+      dropped as `unknown_incident`); `inputs()` and `ExternalLoad.inputs` include `aiid_active_incidents` (hash
+      of the sorted active ids), so the stage re-runs when the active set changes; re-importing the same input
+      writes 0 rows.
   - `benchmarks/`: FMTI (three editions), FLI (curated `knowledge/fli_index.yaml`) and Epoch notable-model readers
     and `BenchmarkSource` (`load_benchmarks` -> `org_ratings`, `ai_models`); see `benchmarks/README.md`.
   - `atlas/`: MITRE ATLAS reader, `AtlasSource` (`load_atlas` -> `atlas_objects`, `atlas_relations`) and
@@ -76,4 +79,4 @@ each source into frames, and the frame/table contract the generic pipeline stage
   (not retried).
 - `ValueError` from `stable_point_id` for a blank key (a programming error).
 
-Last updated: v0.2.11
+Last updated: v0.2.13

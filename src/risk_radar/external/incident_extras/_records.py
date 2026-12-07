@@ -8,6 +8,15 @@ from pathlib import Path
 from typing import Any
 
 from risk_radar.core.errors import DataQualityError
+from risk_radar.core.hashing import fingerprint
+
+#: ExternalLoad input key holding the hash of the active AIID incident ids used for filtering.
+ACTIVE_INCIDENTS_INPUT = "aiid_active_incidents"
+
+
+def active_incidents_hash(ids: Iterable[int]) -> str:
+    """Return the fingerprint of an active-incident id set (order-independent)."""
+    return fingerprint(sorted(ids))
 
 
 def load_json(path: Path, what: str) -> Any:

@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from risk_radar.core.errors import DataQualityError
+from risk_radar.core.hashing import fingerprint
 from risk_radar.db.models import IncidentRatingRow
 from risk_radar.db.session import Database
 from risk_radar.domain.enums import RunStatus
@@ -107,7 +108,10 @@ def test_snapshot_date_comes_from_existing_provenance(
     (raw_dir / (FILENAME + PROVENANCE_SUFFIX)).write_text(json.dumps(record), encoding="utf-8")
     load = MitTrackerSource(downloader, pinned, lambda: set(KNOWN)).load()
     assert load.snapshot_id == "mit-tracker-20261201"
-    assert load.inputs == {"mit_tracker": record["sha256"]}
+    assert load.inputs == {
+        "mit_tracker": record["sha256"],
+        "aiid_active_incidents": fingerprint(sorted(KNOWN)),
+    }
 
 
 def test_long_ai_system_is_truncated() -> None:
@@ -169,3 +173,21 @@ def test_stage_second_run_writes_nothing(
     second = run_stage(name, MitTrackerSource(downloader, pinned, lambda: active), changes)
     assert second.outcome(name).status == RunStatus.SKIPPED
     assert changes == [1]
+
+
+def test_stage_reruns_when_active_incidents_change(
+    downloader: PinnedDownloader,
+    pinned: PinnedFile,
+    extras_db: Database,
+    run_stage: Callable[..., Any],
+) -> None:
+    """A changed active-incident set re-runs the stage and loads the newly known ratings."""
+    name = "load_incident_ratings"
+    changes: list[int] = []
+    first = run_stage(name, MitTrackerSource(downloader, pinned, lambda: {4}), changes)
+    assert first.outcome(name).stats["tables"][TABLE]["inserted"] == 1
+    second = run_stage(name, MitTrackerSource(downloader, pinned, lambda: {4, 95}), changes)
+    assert second.outcome(name).status == RunStatus.SUCCEEDED
+    assert second.outcome(name).stats["tables"][TABLE]["inserted"] == 1
+    third = run_stage(name, MitTrackerSource(downloader, pinned, lambda: {4, 95}), changes)
+    assert third.outcome(name).status == RunStatus.SKIPPED

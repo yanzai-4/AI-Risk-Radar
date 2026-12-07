@@ -98,6 +98,7 @@ def test_causal_route(extras_client: TestClient, check_error: Any) -> None:
     body = extras_client.get(f"{API}/analytics/causal", params={"dimension": "entity"}).json()
     assert body["columns"] == ["period", "value", "incidents"]
     assert body["total"] == 10
+    assert body["source_ids"] == ["aiid", "mit_risk_repository"]
     assert {"period": "2017", "value": "Human", "incidents": 2} in body["rows"]
     monthly = extras_client.get(
         f"{API}/analytics/causal", params={"dimension": "timing", "granularity": "month"}
@@ -128,3 +129,18 @@ def test_similar_items_have_severity(extras_client: TestClient) -> None:
     by_id = {item["incident"]["incident_id"]: item["severity"] for item in items}
     assert by_id.get(4) == 3
     assert all(v is None for k, v in by_id.items() if k != 4)
+    assert body_source_ids(extras_client, "self-driving car killed a pedestrian") == ["mit_tracker"]
+
+
+def test_similar_without_severity_has_no_source_ids(extras_client: TestClient) -> None:
+    """Hits without any severity carry no external source ids."""
+    text = "facial recognition misidentified a shopper"
+    items = extras_client.post(f"{API}/search/similar", json={"text": text, "k": 3}).json()["items"]
+    assert items
+    assert all(item["severity"] is None for item in items)
+    assert body_source_ids(extras_client, text, k=3) == []
+
+
+def body_source_ids(client: TestClient, text: str, k: int = 20) -> list[str]:
+    """Return the source_ids of a similar-search response."""
+    return client.post(f"{API}/search/similar", json={"text": text, "k": k}).json()["source_ids"]
