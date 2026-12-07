@@ -143,13 +143,16 @@ def _atlas_lines(data: Mapping[str, Any]) -> list[str]:
 
 def _benchmark_lines(data: Mapping[str, Any]) -> list[str]:
     """List an organization's ratings and model statistics."""
-    if not data.get("found"):
+    ratings = list(data.get("ratings", []))
+    models = data.get("models")
+    if not data.get("found") or (not ratings and not models):
         return []
     lines = [f"External ratings of {data.get('organization', '?')}:"]
-    for r in data.get("ratings", []):
+    for r in ratings[:TEMPLATE_EXTERNAL]:
         value = r.get("value_text") if r.get("value_num") is None else r.get("value_num")
-        lines.append(f"- {r.get('source')} {r.get('edition')} {r.get('metric')}: {value}")
-    models = data.get("models")
+        entity = r.get("rated_entity")
+        rated = f" ({entity})" if entity else ""
+        lines.append(f"- {r.get('source')} {r.get('edition')} {r.get('metric')}{rated}: {value}")
     if models:
         lines.append(
             f"- Epoch AI: {models.get('notable_models')} notable models, latest "

@@ -38,6 +38,8 @@ _DISCLOSURE_INTENT = re.compile(r"\b(?:disclos\w*|threat\s+reports?|misuse\w*|mi
 _ATLAS_INTENT = re.compile(r"\b(?:attack\s+techniques?|atlas)\b", re.I)
 _BENCHMARK_INTENT = re.compile(r"\b(?:ratings?|transparency\s+index|safety\s+index)\b", re.I)
 _VENDOR_NAME = re.compile(r"\b(openai|anthropic|google|microsoft|meta)\b", re.I)
+#: Capitalised words that are not organization names on their own.
+_GENERIC_WORDS = frozenset({"ai", "ml", "llm", "llms", "the", "a", "an", "it", "us", "eu", "uk"})
 _ORG_AFTER = re.compile(r"\b(?:of|for|from|by)\s+([A-Z][\w.&-]*(?:\s+[A-Z][\w.&-]*)*)")
 
 
@@ -46,8 +48,11 @@ def organization_name(question: str) -> str | None:
     vendor = _VENDOR_NAME.search(question)
     if vendor is not None:
         return vendor.group(1).lower()
-    named = _ORG_AFTER.search(question)
-    return named.group(1) if named is not None else None
+    for named in _ORG_AFTER.finditer(question):
+        name = named.group(1)
+        if any(word.lower() not in _GENERIC_WORDS for word in name.split()):
+            return name
+    return None
 
 
 _INCIDENT_ID = re.compile(r"(?:#\s*|\bincident\s+(?:#\s*|id\s+|no\.?\s*)?)(\d{1,7})\b", re.I)
@@ -120,8 +125,8 @@ class HeuristicPlanner:
             extras.append(make_action(BENCHMARK_TOOL, organization=organization))
             intent += " and show company ratings"
         if extras:
-            keep = max(self._max_actions - len(extras), 0)
-            actions = [*actions[:keep], *extras]
+            keep = max(self._max_actions - len(extras), 1)
+            actions = [*actions[:keep], *extras][: self._max_actions]
         plan = QueryPlan(intent=intent, actions=actions[: self._max_actions])
         return PlanOutcome(plan=plan, planner="heuristic")
 

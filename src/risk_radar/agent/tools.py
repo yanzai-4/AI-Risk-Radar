@@ -6,6 +6,7 @@ import re
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field
+from types import MappingProxyType
 from typing import Any
 
 from risk_radar.agent.schemas import PlannedAction
@@ -13,7 +14,7 @@ from risk_radar.core.errors import InputValidationError, NotFoundError
 from risk_radar.core.logging import get_logger, kv
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
-from risk_radar.domain.external import VendorMetric
+from risk_radar.domain.external import OrgRating, VendorMetric
 from risk_radar.domain.models import IncidentSummary, SearchFilters
 from risk_radar.graph.base import GraphStore
 from risk_radar.knowledge.sources import SourceCatalog
@@ -270,18 +271,6 @@ def resolve_organization(organizations: OrganizationService, name: str) -> str |
     return None
 
 
-def _metric_dict(m: VendorMetric) -> dict[str, Any]:
-    """Return the JSON form of one vendor metric for tool data."""
-    return {
-        "vendor": m.vendor,
-        "dataset": m.dataset,
-        "release": m.release,
-        "metric": m.metric,
-        "value": m.value,
-        "unit": m.unit,
-    }
-
-
 class OrganizationProfileTool(Tool):
     """Summarises the incident record of one organization."""
 
@@ -404,6 +393,34 @@ class MitigationSearchTool(Tool):
         return ToolResult(tool=self.name, data=data)
 
 
+#: Vendor metrics kept per matched work activity in tool data (prompt budget).
+MAX_ACTIVITY_METRICS = 3
+#: Characters of a disclosure summary kept in tool data.
+DISCLOSURE_SUMMARY_CHARS = 200
+#: Headline metric of each rating source shown in chat (other metrics stay on the API).
+HEADLINE_RATING_METRICS = MappingProxyType({"fmti": "total", "fli_index": "overall_grade"})
+
+
+def _latest_metrics(metrics: Sequence[VendorMetric]) -> list[dict[str, Any]]:
+    """Return the newest release of each vendor+metric, capped for the prompt budget."""
+    latest: dict[tuple[str, str], VendorMetric] = {}
+    for m in metrics:
+        key = (m.vendor, m.metric)
+        seen = latest.get(key)
+        if seen is None or (m.period_end, m.release) > (seen.period_end, seen.release):
+            latest[key] = m
+    return [
+        {
+            "vendor": m.vendor,
+            "metric": m.metric,
+            "value": round(m.value, 4),
+            "unit": m.unit,
+            "release": m.release,
+        }
+        for m in list(latest.values())[:MAX_ACTIVITY_METRICS]
+    ]
+
+
 class AiUsageTool(Tool):
     """Describes how AI is used for a kind of work (vendor usage data on O*NET activities)."""
 
@@ -421,7 +438,7 @@ class AiUsageTool(Tool):
         self._sources = sources
 
     def _run(self, action: PlannedAction, ctx: ToolContext) -> ToolResult:
-        """Match the query and return activities, occupations and attribution as data."""
+        """Return compact activities (latest metrics), occupation groups and attribution."""
         found = self._usage.context(action.query or "")
         data: dict[str, Any] = {
             "activities": [
@@ -429,18 +446,11 @@ class AiUsageTool(Tool):
                     "title": a.match.title,
                     "work_area": a.match.gwa_title,
                     "score": a.match.score,
-                    "metrics": [_metric_dict(m) for m in a.metrics],
+                    "metrics": _latest_metrics(a.metrics),
                 }
                 for a in found.activities
             ],
-            "occupations": [
-                {
-                    "soc_code": o.soc_code,
-                    "title": o.title,
-                    "metrics": [_metric_dict(m) for m in o.metrics],
-                }
-                for o in found.occupations
-            ],
+            "occupations": [{"soc_code": o.soc_code, "title": o.title} for o in found.occupations],
             "warnings": list(found.warnings),
             "attribution": list(self._sources.attribution(found.source_ids)),
         }
@@ -473,11 +483,10 @@ class VendorDisclosuresTool(Tool):
                 "title": h.disclosure.title,
                 "vendor": h.disclosure.vendor,
                 "kind": h.disclosure.kind,
-                "summary": h.disclosure.summary,
+                "summary": h.disclosure.summary[:DISCLOSURE_SUMMARY_CHARS],
                 "published_date": h.disclosure.published_date.isoformat(),
                 "report_title": h.disclosure.report_title,
                 "report_url": h.disclosure.case_url or h.disclosure.report_url,
-                "page_ref": h.disclosure.page_ref,
                 "score": h.score,
             }
             for h in hits
@@ -523,6 +532,19 @@ class AtlasTechniquesTool(Tool):
         return ToolResult(tool=self.name, data=data)
 
 
+def _headline_ratings(ratings: Sequence[OrgRating]) -> list[OrgRating]:
+    """Return the headline metric of each rated entity from each source's latest edition."""
+    latest: dict[str, str] = {}
+    for r in ratings:
+        if r.edition > latest.get(r.source, ""):
+            latest[r.source] = r.edition
+    return [
+        r
+        for r in ratings
+        if r.edition == latest[r.source] and HEADLINE_RATING_METRICS.get(r.source) == r.metric
+    ]
+
+
 class CompanyBenchmarksTool(Tool):
     """Returns an organization's external ratings (FMTI, FLI) and Epoch model statistics."""
 
@@ -545,7 +567,7 @@ class CompanyBenchmarksTool(Tool):
         self._sources = sources
 
     def _run(self, action: PlannedAction, ctx: ToolContext) -> ToolResult:
-        """Resolve the name and return ratings; unknown names are an empty result."""
+        """Resolve the name and return headline ratings; unknown names are an empty result."""
         name = action.organization or ""
         slug = resolve_organization(self._organizations, name)
         if slug is None:
@@ -562,11 +584,12 @@ class CompanyBenchmarksTool(Tool):
                 {
                     "source": r.source,
                     "edition": r.edition,
+                    "rated_entity": r.organization_key,
                     "metric": r.metric,
                     "value_num": r.value_num,
                     "value_text": r.value_text,
                 }
-                for r in found.ratings
+                for r in _headline_ratings(found.ratings)
             ],
             "models": None
             if models is None

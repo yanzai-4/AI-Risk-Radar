@@ -27,7 +27,8 @@ single-turn structured LLM calls, each with a deterministic offline fallback, pl
    usage/adoption/automat* -> `ai_usage`; disclos*/threat report/misuse/misalign* -> `vendor_disclosures`;
    attack technique/atlas -> `atlas_techniques`; rating/transparency index/safety index plus an organization name
    (`organization_name`: a vendor name, else a capitalised name after of/for/from/by) -> `company_benchmarks`. The
-   added tools are kept and the base actions truncated so the plan has at most `max_actions` actions.
+   first base action (incident lookup or semantic search) is always kept, then the added tools, cut to
+   `max_actions` actions.
 3. **Execute**: every action is submitted to the shared executor wrapped in `with_current_context` (request id,
    run id and actor are visible in tool threads) and awaited with one shared deadline of `tool_timeout_seconds`.
    A timed-out or failing tool becomes a reply warning (WARNING log; unexpected exceptions ERROR with traceback);
@@ -58,8 +59,12 @@ single-turn structured LLM calls, each with a deterministic offline fallback, pl
 | `company_benchmarks` | `organization` | `resolve_organization` + `BenchmarkService.for_organization`; data `organization`, `found`, `ratings[]`, `models`, `attribution` | – |
 
 The four M8 tools return data only: they are not incidents, never go into `cited_incident_ids`, and vendor
-disclosures are cited by title and report (self-reported). The answer prompt states this; the template answer lists
-each kind with its attribution lines.
+disclosures are cited by title and report (self-reported). Their data is compact for the 3,000-char `tool_data`
+budget: `ai_usage` keeps the newest release of up to 3 vendor metrics per IWA and only SOC group codes/titles;
+`vendor_disclosures` keeps a 200-char summary; `company_benchmarks` keeps each source's latest edition and headline
+metric (FMTI `total`, FLI `overall_grade`) per rated entity. The attribution lines of every tool result go into a
+separate, never-truncated `attribution` prompt field. The template answer lists each kind with its attribution
+lines and prints nothing for an organization without ratings or models.
 
 The answer schema is per request (`answer_schema_for(shown_ids)`): `cited_incident_ids` is an integer enum of the
 shown evidence ids (`maxItems: 0` without evidence).
@@ -93,4 +98,4 @@ agent raises, nothing is persisted and the error propagates, so no orphan user t
 - `delete_session` soft-deletes the session and its messages; nothing is physically deleted.
 - Database errors propagate unchanged.
 
-Last updated: v0.2.18
+Last updated: v0.2.21

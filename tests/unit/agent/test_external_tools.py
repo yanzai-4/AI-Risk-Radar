@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from dataclasses import replace
 from datetime import date
 from typing import Any
 
@@ -16,6 +18,7 @@ from risk_radar.agent.planner import (
     HeuristicPlanner,
     organization_name,
 )
+from risk_radar.agent.prompts import DATA_CHARS, build_answer_messages
 from risk_radar.agent.registry import ToolRegistry
 from risk_radar.agent.schemas import make_action
 from risk_radar.agent.tools import (
@@ -33,6 +36,7 @@ from risk_radar.domain.external import (
     AtlasTechniqueRef,
     DisclosureHit,
     DisclosureRef,
+    OccupationUsage,
     OrgBenchmarks,
     OrgModelStats,
     OrgRating,
@@ -331,3 +335,180 @@ def test_template_skips_empty_external_results() -> None:
     empty = ToolResult(tool="vendor_disclosures", data={"disclosures": []})
     text = TemplateAnswerComposer().compose("q", [], [], [empty]).answer.answer
     assert "No matching incidents" in text
+
+
+def test_plan_keeps_a_base_action(registry: ToolRegistry, fakes: Any) -> None:
+    """Added tools never push out the explicit incident lookup or the semantic search."""
+    lookup = fakes.StaticTool("incident_lookup")
+    lookup.required_args = ("incident_id",)
+    tools = [registry.get(name) for name in registry.names]
+    with_lookup = ToolRegistry([*tools, lookup])
+    question = "For incident 42, how do we prevent misuse of automated systems?"
+    plan = HeuristicPlanner(with_lookup, max_actions=2).plan(question, []).plan
+    names = [a.tool for a in plan.actions]
+    assert len(names) == 2
+    assert names[0] == "incident_lookup"
+    many = "threat reports, attack techniques and the transparency index of Meta"
+    plan = HeuristicPlanner(registry, max_actions=2).plan(many, []).plan
+    assert plan.actions[0].tool == "semantic_search"
+
+
+# ------------------------------------------------------------------- prompt budget
+
+
+class BigUsage:
+    """Usage stand-in at production size: 5 IWAs, 4 vendors x 6 metrics x 3 releases each."""
+
+    def context(self, text: str) -> UsageContext:
+        """Return a large context."""
+        metrics = tuple(
+            VendorMetric(
+                vendor,
+                f"{vendor}_dataset_name",
+                f"release-{r}",
+                date(2024 + r, 1, 1),
+                date(2024 + r, 6, 30),
+                f"metric_{n}",
+                12.3456,
+                "pct",
+            )
+            for vendor in ("openai", "anthropic", "google", "microsoft")
+            for n in range(6)
+            for r in range(3)
+        )
+        activities = tuple(
+            ActivityUsage(
+                WorkActivityMatch(
+                    f"4.A.{i}", f"Activity title number {i} " * 3, "4.A", "Area", 0.7
+                ),
+                metrics,
+            )
+            for i in range(5)
+        )
+        occupations = tuple(
+            OccupationUsage(f"{i}-0000", f"Occupation group {i}", metrics) for i in range(11, 16)
+        )
+        return UsageContext(
+            activities=activities,
+            occupations=occupations,
+            source_ids=(
+                "onet",
+                "anthropic_aei",
+                "openai_signals",
+                "google_atlas",
+                "ms_working_with_ai",
+            ),
+        )
+
+
+class BigBenchmarks:
+    """Benchmark stand-in with 44 ratings over two editions per source, FLI first."""
+
+    def for_organization(self, slug: str) -> OrgBenchmarks:
+        """Return many ratings."""
+        ratings = tuple(
+            OrgRating(source, edition, metric, 50.0, "B", "https://example.org/x", entity)
+            for source, editions, metrics in (
+                (
+                    "fli_index",
+                    ("2025-summer", "2026-summer"),
+                    ("overall_grade", *[f"d{i}" for i in range(10)]),
+                ),
+                ("fmti", ("2024-05", "2025-12"), ("total", *[f"i{i}" for i in range(10)])),
+            )
+            for edition in editions
+            for metric in metrics
+            for entity in ("Google",)
+        )
+        return OrgBenchmarks(
+            slug="google",
+            ratings=ratings,
+            models=OrgModelStats(40, 12, "Gemini 2.5 Pro", date(2025, 3, 25), 5e25),
+            source_ids=("fmti", "fli_index", "epoch"),
+        )
+
+
+class BigDisclosures(FakeDisclosures):
+    """Disclosure stand-in returning 5 hits with long summaries."""
+
+    def similar(self, text: str, k: int | None = None) -> tuple[DisclosureHit, ...]:
+        """Return five long hits."""
+        long = "Operators used the model to translate and polish phishing scripts. " * 12
+        return tuple(
+            DisclosureHit(replace(_ref(f"id-{i}", vendor), summary=long), 0.8)
+            for i, vendor in enumerate(("openai", "anthropic", "google", "microsoft", "meta"))
+        )
+
+
+def test_tool_data_fits_budget_and_attribution_survives(catalog: SourceCatalog) -> None:
+    """Each M8 tool's data fits the tool_data budget; every attribution line reaches the prompt."""
+    results = [
+        AiUsageTool(BigUsage(), catalog).run(make_action("ai_usage", query="x"), CTX),
+        VendorDisclosuresTool(BigDisclosures(), catalog).run(
+            make_action("vendor_disclosures", query="x", limit=5), CTX
+        ),
+        AtlasTechniquesTool(FakeAtlas(), catalog).run(
+            make_action("atlas_techniques", query="x"), CTX
+        ),
+        CompanyBenchmarksTool(BigBenchmarks(), FakeOrganizations(), catalog).run(
+            make_action("company_benchmarks", organization="google"), CTX
+        ),
+    ]
+    for result in results:
+        data = {k: v for k, v in result.data.items() if k != "attribution"}
+        assert len(json.dumps(data, default=str)) <= DATA_CHARS, result.tool
+    ratings = results[3].data["ratings"]
+    assert {(r["source"], r["edition"], r["metric"]) for r in ratings} == {
+        ("fli_index", "2026-summer", "overall_grade"),
+        ("fmti", "2025-12", "total"),
+    }
+    payload = json.loads(build_answer_messages("q", [], [], results)[1].content)
+    expected = {line for r in results for line in r.data["attribution"]}
+    assert expected <= set(payload["attribution"])
+    assert "attribution" not in payload["tool_data"]
+
+
+def test_benchmarks_without_data_print_nothing(catalog: SourceCatalog) -> None:
+    """An organization with no ratings and no models adds no template lines."""
+
+    class Empty:
+        """Benchmark stand-in without data."""
+
+        def for_organization(self, slug: str) -> OrgBenchmarks:
+            """Return nothing."""
+            return OrgBenchmarks(slug="google")
+
+    result = CompanyBenchmarksTool(Empty(), FakeOrganizations(), catalog).run(
+        make_action("company_benchmarks", organization="google"), CTX
+    )
+    text = TemplateAnswerComposer().compose("q", [], [], [result]).answer.answer
+    assert "External ratings" not in text
+
+
+@pytest.mark.parametrize("question", ["rating of AI systems", "safety index for The AI"])
+def test_generic_words_are_not_organizations(question: str) -> None:
+    """Generic capitalised words alone are not organization names."""
+    assert organization_name(question) is None
+
+
+def test_tool_data_budget_is_shared_per_tool(catalog: SourceCatalog) -> None:
+    """Three large M8 tools each keep a non-empty slice; the total stays within DATA_CHARS."""
+    results = [
+        AiUsageTool(BigUsage(), catalog).run(make_action("ai_usage", query="x"), CTX),
+        VendorDisclosuresTool(BigDisclosures(), catalog).run(
+            make_action("vendor_disclosures", query="x", limit=5), CTX
+        ),
+        CompanyBenchmarksTool(BigBenchmarks(), FakeOrganizations(), catalog).run(
+            make_action("company_benchmarks", organization="google"), CTX
+        ),
+    ]
+    payload = json.loads(build_answer_messages("q", [], [], results)[1].content)
+    pieces = payload["tool_data"].split("\n")
+    assert len(payload["tool_data"]) <= DATA_CHARS
+    for result, piece in zip(results, pieces, strict=True):
+        assert piece.startswith(f'{{"tool": "{result.tool}", "data": {{')
+        assert len(piece) > len(f'{{"tool": "{result.tool}", "data": {{')
+    benchmarks = json.loads(pieces[2])
+    assert benchmarks["data"]["ratings"]
+    expected = {line for r in results for line in r.data["attribution"]}
+    assert expected <= set(payload["attribution"])

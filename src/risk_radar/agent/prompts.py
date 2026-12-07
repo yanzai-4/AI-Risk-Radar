@@ -36,7 +36,8 @@ ANSWER_SYSTEM_PROMPT = (
     "ai_usage (vendor usage statistics), atlas_techniques (MITRE ATLAS) and company_benchmarks "
     "(external ratings). They are not AIID incidents: never put them in cited_incident_ids; "
     "cite vendor disclosures by title and report, say they are self-reported, and repeat the "
-    "attribution lines you rely on. "
+    "lines of the attribution field (the licences and citations of every tool's data) for the "
+    "sources you rely on. "
     "Suggest up to 3 follow-up questions. If "
     "unavailable_tools is not empty, "
     "those sources could not be queried: say the information may be incomplete and never claim "
@@ -66,6 +67,23 @@ def build_plan_messages(
     ]
 
 
+def _tool_data(entries: Sequence[Mapping[str, Any]]) -> str:
+    """Serialise tool results one per line, each truncated to its share of DATA_CHARS.
+
+    Shares are filled smallest result first: each gets an equal part of what is left and space it
+    does not use goes to the larger ones, so no tool's data is dropped entirely and the total
+    (separators included) stays within DATA_CHARS. Output keeps the results' order.
+    """
+    texts = [json.dumps(e, ensure_ascii=False, default=str) for e in entries]
+    limits = [0] * len(texts)
+    remaining = DATA_CHARS - max(len(texts) - 1, 0)
+    order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
+    for done, i in enumerate(order):
+        limits[i] = min(len(texts[i]), remaining // (len(texts) - done))
+        remaining -= limits[i]
+    return "\n".join(text[:limit] for text, limit in zip(texts, limits, strict=True))
+
+
 def build_answer_messages(
     question: str,
     history: Sequence[Mapping[str, str]],
@@ -73,7 +91,10 @@ def build_answer_messages(
     results: Sequence[ToolResult],
     warnings: Sequence[str] = (),
 ) -> list[LLMMessage]:
-    """Build the answer prompt: question, short history, evidence, tool data and tool failures."""
+    """Build the answer prompt: question, history, evidence, tool data, attribution, failures.
+
+    Attribution lines of every tool result go into their own field and are never truncated.
+    """
     mitigations = json.dumps(
         [
             {
@@ -87,21 +108,23 @@ def build_answer_messages(
         ],
         ensure_ascii=False,
     )[:MITIGATION_CHARS]
-    data = json.dumps(
+    attribution = list(
+        dict.fromkeys(str(line) for r in results for line in r.data.get("attribution", []))
+    )
+    data = _tool_data(
         [
-            {"tool": r.tool, "data": r.data}
+            {"tool": r.tool, "data": {k: v for k, v in r.data.items() if k != "attribution"}}
             for r in results
             if r.data and r.tool != "mitigation_search"
-        ],
-        ensure_ascii=False,
-        default=str,
-    )[:DATA_CHARS]
+        ]
+    )
     payload = {
         "question": question,
         "history": history_payload(history),
         "evidence": [e.to_dict() for e in evidence[:EVIDENCE_LIMIT]],
         "mitigations": mitigations,
         "tool_data": data,
+        "attribution": attribution,
         "unavailable_tools": list(warnings),
     }
     return [
