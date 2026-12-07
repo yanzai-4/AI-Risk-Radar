@@ -131,7 +131,7 @@ S8.1 写出的代码就是契约（见 §S8.1 各任务）。下面列出各分�
 | 符号 | 签名 |
 |---|---|
 | `external.benchmarks.source.BenchmarkSource` | `__init__(downloader, settings: ExternalSourcesSettings, curated: CuratedData)`；写 `org_ratings`（FMTI：`source="fmti"`，edition `"2023-10"` / `"2024-05"` / `"2025-12"`，metric `"total"`（0–100）和 `"domain:<Upstream\|Model\|Downstream>"`；FLI：`source="fli_index"`，metric `"overall_grade"`（value_text）、`"overall_score"`（value_num）和 `"domain:<名称>"`）和 `ai_models` |
-| `db.repositories.benchmarks.BenchmarkRepository` | `ratings_for(slug: str) -> tuple[OrgRating, ...]`；`model_stats(slug: str) -> OrgModelStats \| None` |
+| `db.repositories.benchmarks.BenchmarkRepository` | `ratings_for(slugs: Sequence[str]) -> tuple[OrgRating, ...]`（填 `organization_key`）；`model_stats(slugs: Sequence[str]) -> OrgModelStats \| None`（对所有 slug 的模型合并统计）。调用方传 `OrgMap.family(slug)`，这样 Google 的公司页也能看到评给 Google DeepMind 的 FLI 等级和 DeepMind 名下的 Gemini 模型 |
 | `external.atlas.reader.AtlasSource` | `__init__(downloader, pinned)`；写 `atlas_objects`、`atlas_relations` |
 | `external.atlas.vectors.AtlasVectorRows` | `__init__(db)`；实现 `VectorRowSource`（`load_stage="load_atlas"`，只含 technique 和 mitigation） |
 | `db.repositories.atlas.AtlasRepository` | `vector_rows() -> list[VectorRow]`；`inactive_point_ids() -> list[int]`；`techniques_by_point_ids(ids: Sequence[int]) -> dict[int, AtlasTechniqueRef]`（`score=0.0`，tactics、mitigations 已解析） |
@@ -552,6 +552,8 @@ class OrgRating:
     value_num: float | None = None
     value_text: str | None = None
     url: str | None = None
+    #: The rated entity as the source names it (e.g. 'Google DeepMind' shown on the Google page).
+    organization_key: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -2506,6 +2508,7 @@ class IndexMitigationsStage(IndexCollectionStage):
 - 新建：`src/risk_radar/knowledge/curated.py`
 - 新建：`src/risk_radar/knowledge/disclosures/{openai,anthropic,google,microsoft,meta}.yaml`、`src/risk_radar/knowledge/safety_cards.yaml`、`src/risk_radar/knowledge/fli_index.yaml`、`src/risk_radar/knowledge/org_map.yaml`、`src/risk_radar/knowledge/geo_aliases.yaml`
 - 修改：`pyproject.toml` 的 package data（确认 `knowledge/**/*.yaml` 会被打包，照现有 `checklists.yaml` 的写法）
+- 修改：`src/risk_radar/ingestion/aliases.yaml`（加 `deepseek-ai: deepseek`：AIID 快照里同一家公司有 `deepseek`(6) 和 `deepseek-ai`(3) 两个 slug，FLI、Epoch 的 DeepSeek 只能对到一个）；`tests/unit/ingestion/test_builder_readers.py` 的 `test_packaged_aliases_load` 追加 `assert AliasResolver.from_yaml().resolve("deepseek-ai") == "deepseek"`
 - 测试：`tests/unit/knowledge/test_curated.py`
 
 **接口**：
@@ -2518,9 +2521,9 @@ class SafetyCardFile(BaseModel)
 class FliGrade(BaseModel)              # company, organization_key, overall_grade, overall_score, domains: Mapping[str, str]
 class FliEdition(BaseModel)            # edition, published, url, grades
 class FliIndexFile(BaseModel)
-class OrgMapFile(BaseModel)            # mappings: Mapping[str, str]（外部名称 → AIID slug）
+class OrgMapFile(BaseModel)            # mappings: Mapping[str, str]（外部名称 → AIID slug）；families: tuple[tuple[str, ...], ...]（关联公司组）
 class GeoAliasFile(BaseModel)          # aliases: Mapping[str, str]（名称或 alpha-3 → alpha-2），ignore: tuple[str, ...]
-class OrgMap:   resolve(name: str) -> str | None        # 不区分大小写、去掉首尾空格
+class OrgMap:   resolve(name: str) -> str | None ; family(slug: str) -> tuple[str, ...]   # 不区分大小写、去掉首尾空格；family 返回 slug 本身在前、同组其他 slug 在后，不在任何组时返回 (slug,)
 class GeoAliases: resolve(name: str) -> str | None ; ignored(name: str) -> bool ; require(name: str) -> str（不在表也不在忽略清单 → DataQualityError）
 @dataclass(frozen=True) class CuratedData:
     disclosures: Mapping[str, DisclosureFile]; safety_cards: SafetyCardFile; fli: FliIndexFile; org_map: OrgMap; geo: GeoAliases
@@ -2534,7 +2537,7 @@ class CuratedLoader(root: Path | None = None):  load() -> CuratedData   # 只读
 - `kind == "self_incident"` 时 `setting` 必填，并且必须在 `DISCLOSURE_SETTINGS` 里；其他类型的 `setting` 必须为空；
 - 日期顺序：`incident_date ≤ discovered_date ≤ published_date`（有值的才比较）；
 - `report_url`、`case_url` 必须是 https；`vendor == "openai"` 时 `case_url` 必填；
-- `summary` 不超过 400 个字符，句号、问号、感叹号合计不超过 2 个；`page_ref` 非空；
+- `summary` 不超过 400 个字符，最多两句（只把"后面跟空白和大写字母、或在结尾"的 `.?!` 算作句末，`GPT-4.1`、`U.S. officials`、小数不占名额）；`page_ref` 非空；
 - 同一个文件以及所有文件之间，`disclosure_id` 都不能重复。
 
 - [ ] **步骤 1：写失败的测试**
@@ -2550,7 +2553,7 @@ import pytest
 import yaml
 
 from risk_radar.core.errors import ConfigurationError, DataQualityError
-from risk_radar.knowledge.curated import CuratedLoader
+from risk_radar.knowledge.curated import CuratedLoader, OrgMapFile
 
 GOOD_ENTRY = {
     "disclosure_id": "openai-2026-fish-food",
@@ -2590,6 +2593,9 @@ def test_packaged_files_are_valid() -> None:
     data = CuratedLoader().load()
     assert set(data.disclosures) == {"openai", "anthropic", "google", "microsoft", "meta"}
     assert data.org_map.resolve(" openai ") == "openai"
+    assert data.org_map.family("google") == ("google", "google-deepmind")
+    assert data.org_map.family("Google-DeepMind") == ("google-deepmind", "google")
+    assert data.org_map.family("openai") == ("openai",)
     assert all(len(h) == 64 for h in data.hashes.values())
 
 
@@ -2598,6 +2604,23 @@ def test_good_entry_is_normalised(tmp_path: Path) -> None:
     data = CuratedLoader(_write_tree(tmp_path, [GOOD_ENTRY])).load()
     entry = data.disclosures["openai"].entries[0]
     assert entry.mit_subdomain == "4.1. Disinformation, surveillance, and influence at scale"
+
+
+def test_summary_abbreviations_do_not_end_sentences(tmp_path: Path) -> None:
+    """Version numbers, decimals and lower-case continuations after 'U.S.' are not sentence ends."""
+    summary = "U.S. officials saw GPT-4.1 write 2.5x more spam. OpenAI banned the accounts."
+    data = CuratedLoader(_write_tree(tmp_path, [{**GOOD_ENTRY, "summary": summary}])).load()
+    assert data.disclosures["openai"].entries[0].summary == summary
+
+
+@pytest.mark.parametrize(
+    "families",
+    [[["google"]], [["google", "google-deepmind"], ["google-deepmind", "deepmind-x"]]],
+)
+def test_bad_org_families_are_rejected(families: list[list[str]]) -> None:
+    """A family needs two members and a slug may belong to one family only."""
+    with pytest.raises(ValueError):
+        OrgMapFile(version=1, families=families)
 
 
 @pytest.mark.parametrize(
@@ -2615,6 +2638,7 @@ def test_good_entry_is_normalised(tmp_path: Path) -> None:
         {"page_ref": ""},
         {"ai_role": "agent"},
         {"summary": "Version 4.1 of the model wrote spam. It was banned. Then it came back."},
+        {"summary": "It said \"Stop.\" Then it left. Nobody knew why."},
     ],
 )
 def test_invalid_entries_are_rejected(tmp_path: Path, change: dict) -> None:
@@ -2715,8 +2739,8 @@ class DisclosureEntry(_Frozen):
     @field_validator("summary")
     @classmethod
     def _two_sentences(cls, value: str) -> str:
-        """Allow at most two sentences (a '.', '?' or '!' followed by whitespace or the end)."""
-        if len(re.findall(r"[.?!](?=\s|$)", value)) > 2:
+        """Allow at most two sentences: '.?!' followed by whitespace and a capital, or the end."""
+        if len(re.findall(r"[.?!][\"')\]]?(?=\s+[A-Z\"'(]|\s*$)", value)) > 2:
             raise ValueError("summary must be at most two sentences")
         return value
 
@@ -2822,10 +2846,26 @@ class FliIndexFile(_Frozen):
 
 
 class OrgMapFile(_Frozen):
-    """External organization names -> canonical AIID organization slugs (certain matches only)."""
+    """External organization names -> canonical AIID slugs, plus families of related slugs."""
 
     version: int = Field(ge=1)
     mappings: Mapping[str, str] = Field(default_factory=dict)
+    #: Related organizations whose external ratings and models are shown on each other's pages.
+    families: tuple[tuple[str, ...], ...] = ()
+
+    @field_validator("families")
+    @classmethod
+    def _disjoint(cls, value: tuple[tuple[str, ...], ...]) -> tuple[tuple[str, ...], ...]:
+        """Require at least two members per family and each slug in one family only."""
+        seen: set[str] = set()
+        for family in value:
+            if len(set(family)) < 2:
+                raise ValueError(f"an organization family needs two slugs: {family}")
+            overlap = seen & set(family)
+            if overlap:
+                raise ValueError(f"slugs in more than one family: {sorted(overlap)}")
+            seen |= set(family)
+        return value
 
 
 class GeoAliasFile(_Frozen):
@@ -2854,12 +2894,19 @@ class OrgMap:
     """Resolves external organization names to AIID slugs."""
 
     def __init__(self, file: OrgMapFile) -> None:
-        """Index the mappings case-insensitively."""
+        """Index the mappings case-insensitively and each slug's family."""
         self._map = {_key(k): v for k, v in file.mappings.items()}
+        self._family = {_key(slug): family for family in file.families for slug in family}
 
     def resolve(self, name: str) -> str | None:
         """Return the AIID slug of an external name, or None when not mapped."""
         return self._map.get(_key(name))
+
+    def family(self, slug: str) -> tuple[str, ...]:
+        """Return the slug followed by the other slugs of its family; (slug,) when it has none."""
+        own = slug.strip().lower()
+        members = self._family.get(_key(slug), (own,))
+        return (own, *(m for m in members if m != own))
 
 
 class GeoAliases:
@@ -3005,7 +3052,13 @@ mappings:
   Google Cloud: google
   Facebook AI Research: meta
   Facebook AI: meta
+  Cohere: cohere
+  Hugging Face: hugging-face
   Apple: apple
+# Related organizations (separate AIID entities): each company page also shows the external
+# ratings and Epoch models filed under the other members, labelled with the rated entity's name.
+families:
+  - [google, google-deepmind]
 ```
 
 - [ ] **步骤 4：运行，确认通过**
@@ -3245,7 +3298,7 @@ sources:
     license: CC BY 4.0
     license_url: https://creativecommons.org/licenses/by/4.0/
     url: https://airisk.mit.edu/
-    citation: "Slattery, P., Saeri, A. K., Grundy, E. A. C., Graham, J., Noetel, M., Uuk, R., Dao, J., Pour, S., Casper, S., & Thompson, N. (2024). The AI Risk Repository: A Comprehensive Meta-Review, Database, and Taxonomy of Risks From Artificial Intelligence. arXiv:2408.12622."
+    citation: "Slattery, P., Saeri, A. K., Grundy, E. A. C., Graham, J., Noetel, M., Uuk, R., Dao, J., Pour, S., Casper, S., & Thompson, N. (2026). The AI risk repository: A meta-review, database, and taxonomy of risks from artificial intelligence. Patterns, 7(5), 101517. https://doi.org/10.1016/j.patter.2026.101517"
     attribution: "Risk domains and causal labels follow the MIT AI Risk Repository taxonomies (Slattery et al.), licensed CC BY 4.0."
     used_for: ["risk domains and subdomains", "causal labels (entity, intent, timing)"]
   - id: mit_mitigations

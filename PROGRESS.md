@@ -119,6 +119,9 @@
 - Ruling：OpenAI 的工作活动（IWA）使用占比只用美国数据（`dataset="signals_iwa_us"`）— Signals v3.0 的 IWA 表没有全球行，也没有可以用来加权合成全球值的消息量 — 代价：OpenAI 的活动指标只代表美国 ChatGPT 用户，界面要写明。
 - Ruling：服务缓存改用 `cache_version()`（`data_version()` 加上外部导入阶段最新运行的哈希），`data_version()` 本身不变 — 导入在单独进程里跑，API 进程只能靠版本号发现外部数据变了；`data_version()` 又是 `index_vectors`、`sync_graph`、`predict_risks` 的阶段指纹，改它会让每次外部导入都触发这三个阶段重跑 — 代价：外部数据一变，事故星图要重算一次（约 5 秒）。
 - Ruling：厂商披露的 `ai_role` 增加 `agent`（厂商自己的模型做出的行为），自报事故必须用它，威胁案例不能用 — 原来的 `misused` / `target` / `both` 都假定有外部攻击者，套在模型自己越权的事故上会误导筛选和统计 — 代价：无。
+- Ruling：`org_map.yaml` 增加公司家族 `[google, google-deepmind]`，公司页的评级和 Epoch 模型统计查询整个家族，每条评级写出被评实体名（"Rated as Google DeepMind"）— AIID 里 Google 和 Google DeepMind 是两个实体，但 FLI 只评 Google DeepMind、Gemini 模型也记在 DeepMind 名下，不合并的话 Google 公司页就缺这两项 — 代价：家族成员互相显示对方的评级，靠 "Rated as" 标明。
+- Ruling：`ingestion/aliases.yaml` 增加 `deepseek-ai: deepseek` — AIID 快照里同一家公司有两个 slug（6 起和 3 起），FLI、Epoch 的 DeepSeek 只能对到一个 — 代价：关系数据的指纹变化，S8.9 上线时会整体重导一次（本来就要导）。
+- Ruling：FLI 2025 夏季版的领域等级以报告 PDF 第 16–20 页的领域表为准（42 格逐格核对过）；PDF 自身有一处不一致（DeepSeek 的 Current Harms：第 3 页计分卡写 D，第 17 页领域表写 D-、分数 0.85），取领域表的值并在 YAML 里注明 — 网页的领域弹窗是模板占位，不能用 — 代价：无。
 
 ## 已知问题 / 待办
 - ~~待补测：S5.3 的 LLM 模式~~：已在 v0.1.1 完成。
