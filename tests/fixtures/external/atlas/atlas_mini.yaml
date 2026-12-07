@@ -1,0 +1,227 @@
+format-version: 6.0.0
+collection:
+  name: ATLAS
+  description: Adversarial Threat Landscape for AI Systems
+  references: []
+  created-date: '2020-10-23'
+  modified-date: '2026-09-15'
+  version: '2026.09'
+  id: ATLAS-collection
+  uuid: 7a735cfc-0469-5d8b-b11f-d014be33394e
+  object-type: collection
+matrix:
+  name: ATLAS
+  description: Adversarial Threat Landscape for AI Systems
+  references: []
+  created-date: '2020-10-23'
+  modified-date: '2026-08-31'
+  id: ATLAS-matrix
+  uuid: 967c63ff-22bd-5ff8-aa59-1e1fca8dec78
+  object-type: matrix
+tactics:
+  AML.TA0004:
+    name: Initial Access
+    description: The adversary is trying to gain access to the AI system.
+    references: []
+    created-date: '2022-01-24'
+    modified-date: '2025-04-09'
+    attack-reference:
+      id: TA0001
+      url: https://attack.mitre.org/tactics/TA0001/
+    id: AML.TA0004
+    uuid: 7c7c780a-8d98-5457-bc1e-d876c111a512
+    object-type: tactic
+  AML.TA0005:
+    name: Execution
+    description: The adversary is trying to run malicious code embedded in AI artifacts or software.
+    references: []
+    created-date: '2022-01-24'
+    modified-date: '2025-04-09'
+    attack-reference:
+      id: TA0002
+      url: https://attack.mitre.org/tactics/TA0002/
+    id: AML.TA0005
+    uuid: 6be7de41-9e78-5b9e-b3cb-cd48b3e6bdfe
+    object-type: tactic
+techniques:
+  AML.T0051:
+    name: LLM Prompt Injection
+    description: 'An adversary may craft malicious prompts as inputs to an LLM that cause the
+      LLM to act in unintended ways.'
+    references: []
+    created-date: '2023-10-25'
+    modified-date: '2026-09-15'
+    platforms:
+    - Generative AI
+    - Agentic AI
+    id: AML.T0051
+    maturity: Realized
+    object-type: technique
+  AML.T0051.000:
+    name: Direct
+    description: An adversary may inject prompts directly as a user of the LLM.
+    references: []
+    created-date: '2023-10-25'
+    modified-date: '2026-09-15'
+    platforms:
+    - Generative AI
+    - Agentic AI
+    id: AML.T0051.000
+    maturity: Realized
+    object-type: technique
+  AML.T0051.001:
+    name: Indirect
+    description: An adversary may inject prompts indirectly via separate data channel ingested
+      by the LLM such as include text or multimedia pulled from databases or websites.
+    references: []
+    created-date: '2023-10-25'
+    modified-date: '2026-09-15'
+    platforms:
+    - Generative AI
+    - Agentic AI
+    id: AML.T0051.001
+    maturity: Demonstrated
+    object-type: technique
+  AML.T0052:
+    name: Phishing
+    description: Adversaries may send phishing messages to gain access to victim systems.
+    references: []
+    created-date: '2023-10-25'
+    modified-date: '2026-05-27'
+    platforms:
+    - Enterprise
+    attack-reference:
+      id: T1566
+      url: https://attack.mitre.org/techniques/T1566/
+    id: AML.T0052
+    maturity: Realized
+    uuid: c9a9741c-6c66-5456-807f-1d47140851a9
+    object-type: technique
+mitigations:
+  AML.M0020:
+    name: Generative AI Guardrails
+    description: Guardrails are safety controls placed between users, tools, and generative
+      AI models to evaluate prompts, retrieved context, model outputs, and agent actions before
+      they are accepted, executed, or shown to a user.
+    references: []
+    created-date: '2025-03-12'
+    modified-date: '2026-07-31'
+    lifecycle-phases:
+    - AI Model Engineering
+    - AI Model Evaluation
+    - Deployment
+    - Monitoring and Maintenance
+    categories:
+    - Technical - AI
+    id: AML.M0020
+    uuid: eae4dfbe-1a12-5a2e-bad8-d5adbbf39cb6
+    object-type: mitigation
+  AML.M0024:
+    name: AI Telemetry Logging
+    description: Implement logging of inputs and outputs of deployed AI models.
+    references: []
+    created-date: '2025-03-12'
+    modified-date: '2026-06-30'
+    lifecycle-phases:
+    - Deployment
+    - Monitoring and Maintenance
+    categories:
+    - Technical - Cyber
+    id: AML.M0024
+    uuid: 1f45c127-eb18-5e17-a136-28ceef04edec
+    object-type: mitigation
+case-studies:
+  AML.CS0016:
+    name: Achieving Code Execution in MathGPT via Prompt Injection
+    description: The publicly available Streamlit application [MathGPT](https://mathgpt.streamlit.app/)
+      uses GPT-3, a large language model (LLM), to answer user-generated math questions.
+    references: []
+    created-date: '2023-03-01'
+    modified-date: '2025-11-07'
+    type: Exercise
+    actor: Ludwig-Ferdinand Stumpp
+    target: MathGPT (https://mathgpt.streamlit.app/)
+    date: '2023-01-28'
+    date-granularity: Day
+    id: AML.CS0016
+    uuid: f6614c66-54b7-5e73-80de-af6164a9c68b
+    object-type: case-study
+relationships:
+  ATLAS-matrix:
+    sequences:
+    - source: ATLAS-matrix
+      target: AML.TA0004
+      relationship-type: sequences
+      position: 1
+    - source: ATLAS-matrix
+      target: AML.TA0005
+      relationship-type: sequences
+      position: 2
+  AML.T0051:
+    achieves:
+    - source: AML.T0051
+      target: AML.TA0005
+      relationship-type: achieves
+  AML.T0051.000:
+    achieves:
+    - source: AML.T0051.000
+      target: AML.TA0005
+      relationship-type: achieves
+    specializes:
+    - source: AML.T0051.000
+      target: AML.T0051
+      relationship-type: specializes
+  AML.T0051.001:
+    specializes:
+    - source: AML.T0051.001
+      target: AML.T0051
+      relationship-type: specializes
+  AML.T0052:
+    achieves:
+    - source: AML.T0052
+      target: AML.TA0004
+      relationship-type: achieves
+    - source: AML.T0052
+      target: AML.TA0015
+      relationship-type: achieves
+  AML.M0020:
+    mitigates:
+    - source: AML.M0020
+      target: AML.T0051
+      relationship-type: mitigates
+      description: Guardrails can prevent harmful inputs that can lead to prompt injection.
+  AML.M0024:
+    mitigates:
+    - source: AML.M0024
+      target: AML.T0051
+      relationship-type: mitigates
+      description: Telemetry logging can help identify if prompts have been injected.
+    - source: AML.M0024
+      target: AML.T0051.000
+      relationship-type: mitigates
+      description: Telemetry logging can help identify if prompts have been injected.
+  AML.CS0016:
+    employs:
+    - source: AML.CS0016
+      target: AML.T0051.000
+      relationship-type: employs
+      description: The researcher crafted a prompt that made the application run code.
+      tactic: AML.TA0005
+      step-id: S02
+      leads-to:
+      - S03
+    - source: AML.CS0016
+      target: AML.T0051.000
+      relationship-type: employs
+      description: The same technique was used again in a later step.
+      tactic: AML.TA0005
+      step-id: S09
+      leads-to: []
+    - source: AML.CS0016
+      target: AML.T0001
+      relationship-type: employs
+      description: The researcher searched public research to learn about the application.
+      tactic: AML.TA0002
+      step-id: S00
+      leads-to:
+      - S01

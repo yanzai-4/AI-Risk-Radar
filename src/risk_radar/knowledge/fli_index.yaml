@@ -1,2 +1,354 @@
 version: 1
-editions: []
+# Future of Life Institute AI Safety Index: overall grade, overall score (US GPA scale) and domain
+# grades per company and edition, transcribed from each edition's public scorecard. Facts only,
+# cited with the edition URL; no report text is reproduced.
+# organization_key is a stable company key across editions (resolved to AIID slugs through
+# org_map.yaml); company is the name as printed in that edition.
+editions:
+  - edition: "2024-12"
+    published: 2024-12-11
+    url: https://futureoflife.org/document/fli-ai-safety-index-2024/
+    grades:
+      - company: Anthropic
+        organization_key: Anthropic
+        overall_grade: "C"
+        overall_score: 2.13
+        domains:
+          Risk Assessment: "C+"
+          Current Harms: "B-"
+          Safety Frameworks: "D+"
+          Existential Safety Strategy: "D+"
+          Governance & Accountability: "C+"
+          Transparency & Communication: "D+"
+      - company: Google DeepMind
+        organization_key: Google DeepMind
+        overall_grade: "D+"
+        overall_score: 1.55
+        domains:
+          Risk Assessment: "C"
+          Current Harms: "C+"
+          Safety Frameworks: "D-"
+          Existential Safety Strategy: "D"
+          Governance & Accountability: "D+"
+          Transparency & Communication: "D"
+      - company: OpenAI
+        organization_key: OpenAI
+        overall_grade: "D+"
+        overall_score: 1.32
+        domains:
+          Risk Assessment: "C"
+          Current Harms: "D+"
+          Safety Frameworks: "D-"
+          Existential Safety Strategy: "D-"
+          Governance & Accountability: "D+"
+          Transparency & Communication: "D-"
+      - company: Zhipu AI
+        organization_key: Z.ai
+        overall_grade: "D"
+        overall_score: 1.11
+        domains:
+          Risk Assessment: "D+"
+          Current Harms: "D+"
+          Safety Frameworks: "F"
+          Existential Safety Strategy: "F"
+          Governance & Accountability: "D"
+          Transparency & Communication: "C"
+      - company: x.AI
+        organization_key: xAI
+        overall_grade: "D-"
+        overall_score: 0.75
+        domains:
+          Risk Assessment: "F"
+          Current Harms: "D"
+          Safety Frameworks: "F"
+          Existential Safety Strategy: "F"
+          Governance & Accountability: "F"
+          Transparency & Communication: "C"
+      - company: Meta
+        organization_key: Meta
+        overall_grade: "F"
+        overall_score: 0.65
+        domains:
+          Risk Assessment: "D+"
+          Current Harms: "D"
+          Safety Frameworks: "F"
+          Existential Safety Strategy: "F"
+          Governance & Accountability: "D-"
+          Transparency & Communication: "F"
+  - edition: "2025-07"
+    published: 2025-07-17
+    url: https://futureoflife.org/ai-safety-index-summer-2025/
+    grades:
+      - company: Anthropic
+        organization_key: Anthropic
+        overall_grade: "C+"
+        overall_score: 2.64
+        domains:
+          Risk Assessment: "C+"
+          Current Harms: "B-"
+          Safety Frameworks: "C"
+          Existential Safety: "D"
+          Governance & Accountability: "A-"
+          Information Sharing: "A-"
+      - company: OpenAI
+        organization_key: OpenAI
+        overall_grade: "C"
+        overall_score: 2.10
+        domains:
+          Risk Assessment: "C"
+          Current Harms: "B"
+          Safety Frameworks: "C"
+          Existential Safety: "F"
+          Governance & Accountability: "C-"
+          Information Sharing: "B"
+      - company: Google Deepmind
+        organization_key: Google DeepMind
+        overall_grade: "C-"
+        overall_score: 1.76
+        domains:
+          Risk Assessment: "C-"
+          Current Harms: "C+"
+          Safety Frameworks: "D+"
+          Existential Safety: "D-"
+          Governance & Accountability: "D"
+          Information Sharing: "B"
+      - company: x.AI
+        organization_key: xAI
+        overall_grade: "D"
+        overall_score: 1.23
+        domains:
+          Risk Assessment: "F"
+          Current Harms: "D+"
+          Safety Frameworks: "D+"
+          Existential Safety: "F"
+          Governance & Accountability: "C-"
+          Information Sharing: "C+"
+      - company: Meta
+        organization_key: Meta
+        overall_grade: "D"
+        overall_score: 1.06
+        domains:
+          Risk Assessment: "D"
+          Current Harms: "D+"
+          Safety Frameworks: "D+"
+          Existential Safety: "F"
+          Governance & Accountability: "D-"
+          Information Sharing: "D"
+      - company: Zhipu AI
+        organization_key: Z.ai
+        overall_grade: "F"
+        overall_score: 0.62
+        domains:
+          Risk Assessment: "F"
+          Current Harms: "D"
+          Safety Frameworks: "F"
+          Existential Safety: "F"
+          Governance & Accountability: "D+"
+          Information Sharing: "D"
+      - company: DeepSeek
+        organization_key: DeepSeek
+        overall_grade: "F"
+        overall_score: 0.37
+        domains:
+          Risk Assessment: "F"
+          # PDF p.17 domain table: D- (score 0.85); the p.3 summary scorecard prints D.
+          Current Harms: "D-"
+          Safety Frameworks: "F"
+          Existential Safety: "F"
+          Governance & Accountability: "D+"
+          Information Sharing: "F"
+  - edition: "2025-12"
+    published: 2025-12-02
+    url: https://futureoflife.org/ai-safety-index-winter-2025/
+    grades:
+      - company: Anthropic
+        organization_key: Anthropic
+        overall_grade: "C+"
+        overall_score: 2.67
+        domains:
+          Risk Assessment: "B"
+          Current Harms: "C+"
+          Safety Frameworks: "C+"
+          Existential Safety: "D"
+          Governance & Accountability: "B-"
+          Information Sharing: "A-"
+      - company: OpenAI
+        organization_key: OpenAI
+        overall_grade: "C+"
+        overall_score: 2.31
+        domains:
+          Risk Assessment: "B"
+          Current Harms: "C-"
+          Safety Frameworks: "C+"
+          Existential Safety: "D"
+          Governance & Accountability: "C+"
+          Information Sharing: "B"
+      - company: Google DeepMind
+        organization_key: Google DeepMind
+        overall_grade: "C"
+        overall_score: 2.08
+        domains:
+          Risk Assessment: "C+"
+          Current Harms: "C"
+          Safety Frameworks: "C+"
+          Existential Safety: "D"
+          Governance & Accountability: "C-"
+          Information Sharing: "C"
+      - company: xAI
+        organization_key: xAI
+        overall_grade: "D"
+        overall_score: 1.17
+        domains:
+          Risk Assessment: "D"
+          Current Harms: "F"
+          Safety Frameworks: "D+"
+          Existential Safety: "F"
+          Governance & Accountability: "D"
+          Information Sharing: "C"
+      - company: Z.ai
+        organization_key: Z.ai
+        overall_grade: "D"
+        overall_score: 1.12
+        domains:
+          Risk Assessment: "D+"
+          Current Harms: "D"
+          Safety Frameworks: "D-"
+          Existential Safety: "F"
+          Governance & Accountability: "D"
+          Information Sharing: "C-"
+      - company: Meta
+        organization_key: Meta
+        overall_grade: "D"
+        overall_score: 1.10
+        domains:
+          Risk Assessment: "D"
+          Current Harms: "D+"
+          Safety Frameworks: "D+"
+          Existential Safety: "F"
+          Governance & Accountability: "D"
+          Information Sharing: "D-"
+      - company: DeepSeek
+        organization_key: DeepSeek
+        overall_grade: "D"
+        overall_score: 1.02
+        domains:
+          Risk Assessment: "D"
+          Current Harms: "D+"
+          Safety Frameworks: "F"
+          Existential Safety: "F"
+          Governance & Accountability: "D"
+          Information Sharing: "C-"
+      - company: Alibaba Cloud
+        organization_key: Alibaba Cloud
+        overall_grade: "D-"
+        overall_score: 0.98
+        domains:
+          Risk Assessment: "D"
+          Current Harms: "D+"
+          Safety Frameworks: "F"
+          Existential Safety: "F"
+          Governance & Accountability: "D+"
+          Information Sharing: "D+"
+  - edition: "2026-07"
+    published: 2026-07-07
+    url: https://futureoflife.org/ai-safety-index-summer-2026/
+    grades:
+      - company: Anthropic
+        organization_key: Anthropic
+        overall_grade: "C+"
+        overall_score: 2.66
+        domains:
+          Risk Assessment: "C+"
+          Current Harms: "B-"
+          Safety Frameworks: "B-"
+          Existential Safety: "D+"
+          Governance & Accountability: "B"
+          Information Sharing: "B+"
+      - company: OpenAI
+        organization_key: OpenAI
+        overall_grade: "C"
+        overall_score: 2.28
+        domains:
+          Risk Assessment: "C+"
+          Current Harms: "C"
+          Safety Frameworks: "C+"
+          Existential Safety: "D+"
+          Governance & Accountability: "C"
+          Information Sharing: "B-"
+      - company: Google DeepMind
+        organization_key: Google DeepMind
+        overall_grade: "C"
+        overall_score: 2.01
+        domains:
+          Risk Assessment: "C+"
+          Current Harms: "C"
+          Safety Frameworks: "C"
+          Existential Safety: "D"
+          Governance & Accountability: "C-"
+          Information Sharing: "B-"
+      - company: Meta
+        organization_key: Meta
+        overall_grade: "D+"
+        overall_score: 1.32
+        domains:
+          Risk Assessment: "D+"
+          Current Harms: "D-"
+          Safety Frameworks: "C-"
+          Existential Safety: "F"
+          Governance & Accountability: "D+"
+          Information Sharing: "D+"
+      - company: Z.ai
+        organization_key: Z.ai
+        overall_grade: "D-"
+        overall_score: 0.88
+        domains:
+          Risk Assessment: "F"
+          Current Harms: "C-"
+          Safety Frameworks: "D-"
+          Existential Safety: "F"
+          Governance & Accountability: "F"
+          Information Sharing: "D"
+      - company: Alibaba Cloud
+        organization_key: Alibaba Cloud
+        overall_grade: "D-"
+        overall_score: 0.87
+        domains:
+          Risk Assessment: "F"
+          Current Harms: "C-"
+          Safety Frameworks: "D-"
+          Existential Safety: "F"
+          Governance & Accountability: "D-"
+          Information Sharing: "D"
+      - company: xAI
+        organization_key: xAI
+        overall_grade: "F"
+        overall_score: 0.65
+        domains:
+          Risk Assessment: "D-"
+          Current Harms: "F"
+          Safety Frameworks: "D"
+          Existential Safety: "F"
+          Governance & Accountability: "F"
+          Information Sharing: "D"
+      - company: DeepSeek
+        organization_key: DeepSeek
+        overall_grade: "F"
+        overall_score: 0.47
+        domains:
+          Risk Assessment: "F"
+          Current Harms: "D-"
+          Safety Frameworks: "F"
+          Existential Safety: "F"
+          Governance & Accountability: "F"
+          Information Sharing: "D-"
+      - company: Mistral
+        organization_key: Mistral
+        overall_grade: "F"
+        overall_score: 0.33
+        domains:
+          Risk Assessment: "F"
+          Current Harms: "F"
+          Safety Frameworks: "F"
+          Existential Safety: "F"
+          Governance & Accountability: "F"
+          Information Sharing: "D-"

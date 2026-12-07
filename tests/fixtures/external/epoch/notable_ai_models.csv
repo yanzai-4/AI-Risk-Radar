@@ -1,0 +1,7 @@
+Model,Organization,Publication date,Domain,Parameters,Training compute (FLOP),Notability criteria,Frontier model,Link
+Claude Mythos 5.2,Anthropic,2026-11-09,"Language,Multimodal,Vision",,,"SOTA improvement,Significant use,Training cost",,
+Llama 3.1-405B,Meta AI,2024-07-23,Language,405000000000.0,3.8e+25,"SOTA improvement,Training cost",True,
+Gemini 1.0 Ultra,Google DeepMind,2023-12-06,"Multimodal,Language,Vision",,5.0000000001e+25,"SOTA improvement,Training cost",True,
+Transformer,"Google Research,Google Brain",2017-06-12,Language,213000000.0,7.4245248e+18,"Highly cited,Historical significance",,
+Gemini 2.5 Deep Think,"Google,Google DeepMind",2025-08-01,"Language,Multimodal,Vision,Video,Audio,Mathematics",,,SOTA improvement,,
+SSD,,2015-12-08,Vision,,,Highly cited,,

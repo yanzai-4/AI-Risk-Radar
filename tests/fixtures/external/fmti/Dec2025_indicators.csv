@@ -1,0 +1,4 @@
+Domain,Subdomain,Indicator,Definition,Notes,Example disclosure
+Upstream,Data Acquisition,Crawling,"If data collection involves web-crawling, what is the crawler name and opt-out protocol?",We award this point for disclosure of the crawler name and opt-out protocols.,Our web crawler is named A.
+Model,Release,Versioning protocol,Is there a disclosed protocol for versioning and deprecation of the model?,We will award a point if the developer discloses how model versions are labeled.,We version models based on the date of release.
+Downstream,Accountability ,Whistleblower protection,Does the developer disclose a whistleblower protection policy?,We will award this point if the developer discloses the existence of a whistleblower protection policy.,We maintain a whistleblower protection policy.

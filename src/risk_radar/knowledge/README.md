@@ -19,6 +19,9 @@ Curated, versioned knowledge shipped with the package.
     `OrgMap.family(slug)` returns the slug followed by related slugs (`families`, e.g. google + google-deepmind).
   - `GeoAliases.resolve / ignored / require` map country names and ISO alpha-3 codes to alpha-2; `require` raises
     `DataQualityError` for names that are neither mapped nor ignored.
+- `fli_index.yaml`: FLI AI Safety Index grades, 4 editions (2024-12, 2025-07, 2025-12, 2026-07; 30 company
+  gradings), transcribed from each edition's scorecard with its URL. `organization_key` is stable across editions
+  (`x.AI` -> `xAI`, `Zhipu AI` -> `Z.ai`).
 - `sources.yaml` + `sources.py` (contract): the single citation and licence registry. `SourceCatalog(path=None)`:
   `all()`, `get(id)`, `attribution(ids)` (requested order, duplicates collapsed), `registry_sha256` (sha256 of the
   YAML bytes, copied into the static JSON manifests).
@@ -41,4 +44,4 @@ Curated, versioned knowledge shipped with the package.
 - `for_domains` with a label that is not an MIT domain -> `InputValidationError`.
 - `SourceCatalog.get` of an unknown id -> `NotFoundError`; `attribution` with an unknown id -> `ConfigurationError`.
 
-Last updated: v0.2.4
+Last updated: v0.2.5

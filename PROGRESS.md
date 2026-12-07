@@ -4,7 +4,7 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.2.4（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
+- **当前版本**：后端 v0.2.5（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
 - **当前阶段**：M8 AI 厂商数据与外部数据源（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
 - **下一步**：S8.1 契约已完成；S8.2–S8.5 可以并行开始（按 `design/m8-plans/` 各分计划，子代理执行）；旧服务器的快照和临时 AMI 照原计划一周后删除
 
@@ -39,7 +39,7 @@
 | S8.0 | M8 设计（方案 C、数据源清单、表结构、导入阶段、接口、页面、整理规则）和实现计划（总计划 + S8.2–S8.7 分计划） | v0.2.3 | ✅ | 主线 + 7 个子代理 |
 | S8.1 | 契约：外部数据源配置、新表、DTO、`PinnedDownloader`、引用登记表、通用导入 / 索引阶段 | v0.2.4 | ✅ | 主线 |
 | S8.2 | 事故附加数据：OECD 链接、MIT Tracker 严重度、因果三维 / GMF / CSET 展示、`/analytics/causal` | — | ⬜ | 子代理 |
-| S8.3 | P1：FMTI、Epoch、FLI、机构对应表；MITRE ATLAS；Charlotin | — | ⬜ | 子代理 |
+| S8.3 | P1：FMTI、Epoch、FLI、机构对应表；MITRE ATLAS；Charlotin | v0.2.5 | ✅ | 子代理 ×2 |
 | S8.4 | 使用数据：O\*NET 参考表和索引；四家厂商的 reader；工作活动匹配阈值校准 | — | ⬜ | 子代理 |
 | S8.5 | 人工整理：5 家厂商披露、安全评测目录；核对子代理抽样 | — | ⬜ | 子代理 |
 | S8.6 | 服务、评估集成、接口、报告、聊天工具 | — | ⬜ | 子代理 |
@@ -79,6 +79,7 @@
 | v0.2.2 | 2026-12-02 | 上线。后端新增 AI 用量限制：每个 IP 每小时最多 10 次检查、30 条聊天，全站每天最多 500 次 AI 调用；超出后改用基础模板回答，并告诉用户"AI 现在很忙"。新增 `deploy/` 部署工具：服务器初始化、发布脚本（发布后检查健康，失败自动回滚）、数据导出和导入；新增 GitHub Actions 自动部署和 `amplify.yml`。三个项目（gamecut、misescene、Risk Radar）合并到新服务器 apps-1，旧的两台已关机并留了快照。修了一个只在 Linux 上失败的浮点数比较测试 |
 | v0.2.3 | 2026-12-07 | M8 设计文档 `design/M8-VENDOR-DATA-PLAN.md`：调研并核实了外部数据源和 5 家 AI 厂商（OpenAI、Anthropic、Google、Microsoft、Meta）公开数据的格式和许可；用户选定方案 C（关联用的数据走后端，只展示的汇总数据用静态 JSON）、案例级整理、MIT Tracker 一次性快照、导航只加一项、一次上线；审阅时去掉了透明度统计。实现计划：总计划 `design/M8-IMPLEMENTATION-PLAN.md`（全局约束、任务图、跨任务契约、S8.1 契约任务的完整代码、J1 接线、S8.8 验证、S8.9 上线；23 个外部文件的 URL 和 sha256 都在 2026-12-07 实测）和 7 份分计划 `design/m8-plans/`（S8.2 事故附加数据 9 个任务、S8.3 评级 / ATLAS / 法院案例 9 个、S8.4 使用数据 12 个、S8.5 人工整理 10 个、S8.6 服务 / 接口 / 聊天 11 个、S8.7a 静态构建 6 个、S8.7b 前端 14 个）。分计划提出的契约修改已并入总计划：`cache_version()`、`Page.next_cursor` 支持字符串、`AI_ROLES` 加 `agent`、匹配阈值 0.65、职业 JSON 的形状、OpenAI 活动数据只有美国。PLAN 新增 M8 一节和两条风险对策。只改了文档，没有改代码 |
 | v0.2.4 | 2026-12-07 | M8 契约（S8.1）：MIT 风险子领域 24 个和 `normalize_risk_subdomain`；`domain/external.py` 的 DTO（事故链接 / 评级、因果 / GMF / CSET 标签、厂商披露、ATLAS、使用数据、公司评级）；帧规格支持浮点列；`PinnedDownloader`（固定 sha256 和快照两种模式，每个文件旁写来源记录），缓解措施下载改用它；`ExternalSourcesSettings` 23 个固定文件；11 张新表、帧规格和稳定的向量 id，`UnitOfWork.repo` 公开；通用导入阶段 `ExternalTableStage` 和索引阶段 `IndexCollectionStage`（缓解措施的索引阶段改为它的子类）；人工整理数据的模型和加载器（披露、安全评测、FLI、公司对应表和公司分组、国家别名）及空的初始文件；引用登记表 `sources.yaml`（32 个来源）和 `SourceCatalog`；服务缓存改用 `cache_version()`；容器新增下载器、登记表和三个向量库；导出脚本加上新的 collection 前缀；ingestion 别名加 `deepseek-ai → deepseek`。单元测试全部通过，ruff 通过 |
+| v0.2.5 | 2026-12-07 | S8.3 评级、ATLAS、法院案例：FMTI 三版的 reader（各版格式不同，May 2024 的领域归属先查 2023 版再查 2025 版）和评级记录；Epoch 重要模型 reader（多机构时取第一个能对上的公司，超长机构名截断并计数）；`fli_index.yaml` 填入 FLI 四个版本、30 个公司次的等级和分数；`BenchmarkSource`（导入阶段 `load_benchmarks` 用）；`BenchmarkRepository` 按公司家族查评级和模型统计；MITRE ATLAS v6 reader（337 个对象、1,302 条关系）、`AtlasRepository`、`AtlasVectorRows`；Charlotin 法院 AI 幻觉案例 reader（只给静态构建用，不读 Details 列）。用真实样本核对过 ATLAS 和 Charlotin 的数量。本步的单元测试和 ruff 通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -123,6 +124,9 @@
 - Ruling：`org_map.yaml` 增加公司家族 `[google, google-deepmind]`，公司页的评级和 Epoch 模型统计查询整个家族，每条评级写出被评实体名（"Rated as Google DeepMind"）— AIID 里 Google 和 Google DeepMind 是两个实体，但 FLI 只评 Google DeepMind、Gemini 模型也记在 DeepMind 名下，不合并的话 Google 公司页就缺这两项 — 代价：家族成员互相显示对方的评级，靠 "Rated as" 标明。
 - Ruling：`ingestion/aliases.yaml` 增加 `deepseek-ai: deepseek` — AIID 快照里同一家公司有两个 slug（6 起和 3 起），FLI、Epoch 的 DeepSeek 只能对到一个 — 代价：关系数据的指纹变化，S8.9 上线时会整体重导一次（本来就要导）。
 - Ruling：FLI 2025 夏季版的领域等级以报告 PDF 第 16–20 页的领域表为准（42 格逐格核对过）；PDF 自身有一处不一致（DeepSeek 的 Current Harms：第 3 页计分卡写 D，第 17 页领域表写 D-、分数 0.85），取领域表的值并在 YAML 里注明 — 网页的领域弹窗是模板占位，不能用 — 代价：无。
+- Ruling：FMTI 2024 年 5 月版没有领域列，指标的领域先按 2023 年 10 月版对应、再按 2025 年 12 月版对应，两个改名的指标用别名表；仍对不上的指标只计入总分 — 两版的指标名大多相同 — 代价：极少数指标的领域分可能偏差。
+- Ruling：Epoch 的机构名超过 512 字符时截断并计入质量报告，不加宽列；多个机构时 `organization_slug` 取第一个能对上的 — 只有 1 行超长 — 代价：合作模型只归到一家公司。
+- Ruling：ATLAS 关系只存 achieves / mitigates / specializes / employs，不存 sequences — sequences 的来源是 ATLAS-matrix，只表示战术的列顺序，不是对象，存进来会产生悬空 id — 代价：需要战术列顺序时得从 YAML 重新读。
 
 ## 已知问题 / 待办
 - ~~待补测：S5.3 的 LLM 模式~~：已在 v0.1.1 完成。

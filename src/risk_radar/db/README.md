@@ -33,7 +33,17 @@ MySQL system of record (SQLite in unit tests): schema, audit trail, bulk snapsho
   `EXTRA_DATA_STAGES` for service caches), `SnapshotRepository`, `PredictionRepository`, `AssessmentRepository`,
   `ChatRepository`, `MitigationRepository` (`vector_rows`, `inactive_point_ids`, `by_point_ids` -> `MitigationRef`,
   keyset `search` by risk domains / actors / full text on name+definition with `id` descending, `count_active`;
-  active rows only).
+  active rows only), `BenchmarkRepository` (via `uow.repo(...)`: `ratings_for(slugs)` -> active `OrgRating`s of an
+  organization family with the rated entity name, ordered by source / edition / organization key / metric;
+  `model_stats(slugs)` -> merged `OrgModelStats` or None; empty or blank slugs -> `InputValidationError`),
+  `AtlasRepository` (via `uow.repo(...)`: `vector_rows()` -> `VectorRow`s of active techniques and mitigations,
+  `inactive_point_ids()`, `techniques_by_point_ids(ids)` -> `AtlasTechniqueRef` with tactics via `achieves` and
+  mitigations via `mitigates`; sub-techniques are named "Parent: Sub" and inherit tactics / mitigations they lack),
+  `DisclosureRepository` (via `uow.repo(...)`: `vector_rows` -> `VectorRow`s with text `title. summary`,
+  `inactive_point_ids`, `by_point_ids` -> `DisclosureRef`, keyset `search` by vendors / kinds / MIT domains / full
+  text on title+summary ordered by `published_date` then `id` descending with cursor `"<YYYY-MM-DD>:<id>"`, `count`
+  with the same filters, `stats` -> `DisclosureStats`; unknown filter values or malformed cursors ->
+  `InputValidationError`).
 - M8 external tables (`models.py`, section "external sources"): `incident_links`, `incident_ratings`,
   `onet_activities`, `occupation_activities`, `usage_activity_metrics`, `usage_occupation_metrics`, `org_ratings`,
   `ai_models`, `atlas_objects`, `atlas_relations`, `vendor_disclosures`; frame specs live in
@@ -63,4 +73,4 @@ MySQL system of record (SQLite in unit tests): schema, audit trail, bulk snapsho
 - `IngestionLockedError` when an advisory lock is held; `ConfigurationError` for unsupported dialects or models;
   `DataQualityError` for records that do not fit the table; `DatabaseError` wraps SQLAlchemy failures.
 
-Last updated: v0.2.4
+Last updated: v0.2.5
