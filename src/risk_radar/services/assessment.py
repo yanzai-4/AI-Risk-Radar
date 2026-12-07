@@ -18,6 +18,7 @@ from risk_radar.core.clock import Clock
 from risk_radar.core.context import with_current_context
 from risk_radar.core.errors import (
     CircuitOpenError,
+    ErrorCode,
     ExternalServiceError,
     InputValidationError,
     LLMFormatError,
@@ -269,6 +270,11 @@ class RiskAssessmentService:
         sources: SourceCatalog | None = None,
     ) -> None:
         """Wire every collaborator; all of them are injected (external services are optional)."""
+        if lookup_timeout_seconds <= 0:
+            raise InputValidationError(
+                "lookup_timeout_seconds must be > 0",
+                details={"lookup_timeout_seconds": lookup_timeout_seconds},
+            )
         self._search = search
         self._models = models
         self._checklists = checklists
@@ -474,7 +480,7 @@ class RiskAssessmentService:
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
         values: list[Any] = []
-        timeout_code = OperationTimeoutError("lookup deadline").code.value
+        timeout_code = ErrorCode.TIMEOUT.value
         for (template, empty, _), (own, future) in zip(steps, jobs, strict=True):
             if future.done():
                 values.append(future.result())

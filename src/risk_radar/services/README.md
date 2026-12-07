@@ -165,4 +165,4 @@ in the Markdown report's risk table and passed to the LLM summary prompt.
 The Markdown report adds a "Recommended mitigations (MIT AI Risk Mitigation Repository)" section per domain (name,
 id, actor, lifecycle stage, linked source reference) followed by the attribution line.
 
-Last updated: v0.2.27
+Last updated: v0.2.28

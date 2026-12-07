@@ -37,11 +37,11 @@ def _period(m: VendorMetric) -> str:
 
 
 def _metric_text(m: VendorMetric) -> str:
-    """Format one vendor metric: percentages as %, shares as %, other units as numbers."""
+    """Format one vendor metric: pct and share as a 3-significant-digit %, other units with unit."""
     if m.unit == "pct":
-        value = f"{m.value:.1f}%"
+        value = f"{m.value:.3g}%"
     elif m.unit == "share":
-        value = f"{m.value:.1%}"
+        value = f"{m.value * 100:.3g}%"
     else:
         value = f"{m.value:.3g} ({m.unit})"
     us = " (US users)" if m.dataset in US_ONLY_DATASETS else ""

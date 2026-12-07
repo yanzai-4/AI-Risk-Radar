@@ -167,11 +167,26 @@ def test_usage_section_shows_latest_share_metric_per_vendor() -> None:
     )
     catalog = SourceCatalog()
     md = ReportExporter(catalog).to_markdown(_result(usage_context=usage))
-    assert "anthropic claude_ai pct: 5.0% (May 2026)" in md
-    assert "microsoft copilot_conversations (US users) share_user: 2.0% (May 2026)" in md
+    assert "anthropic claude_ai pct: 5% (May 2026)" in md
+    assert "microsoft copilot_conversations (US users) share_user: 2% (May 2026)" in md
     assert "Apr 2026" not in md
     assert "ai_autonomy_mean" not in md
     occupation = next(line for line in md.splitlines() if "(15-0000)" in line)
     assert occupation.count(";") == 1
     assert catalog.get("openai_signals").attribution not in md
     assert catalog.get("ms_working_with_ai").attribution in md
+
+
+def test_small_shares_keep_three_significant_digits() -> None:
+    """Tiny shares and percentages are not rounded to 0.0%."""
+    tiny = (
+        _m("microsoft", "copilot_conversations", "share_user", 5, 0.000328, "share"),
+        _m("anthropic", "claude_ai", "pct", 5, 0.0123, "pct"),
+    )
+    usage = UsageContext(
+        activities=(ActivityUsage(WorkActivityMatch("4.A", "P.", "4", "C", 0.8), tiny),),
+        source_ids=("onet",),
+    )
+    md = ReportExporter(SourceCatalog()).to_markdown(_result(usage_context=usage))
+    assert "share_user: 0.0328% (May 2026)" in md
+    assert "pct: 0.0123% (May 2026)" in md

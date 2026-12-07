@@ -10,7 +10,7 @@ import { InlineError } from "../explore/Bits";
 import { pct1 } from "../labs/chart";
 import { AttributionNote, SourceNote } from "../labs/SourceNote";
 import { vendorName, vendorVar, type Vendor } from "../labs/vendors";
-import { formatFlop, shapeBenchmarks, usageHighlights, vendorSourceIds } from "./benchmarks";
+import { fmtiReportLinks, formatFlop, shapeBenchmarks, usageHighlights, vendorSourceIds } from "./benchmarks";
 import { latestCards } from "./data";
 import "../labs/labs.css";
 
@@ -28,6 +28,7 @@ export function RatingsBlock({ slug, enabled }: { slug: string; enabled: boolean
   }
   if (q.isPending) return <Skeleton height="8rem" />;
   const v = shapeBenchmarks(q.data);
+  const fmtiLinks = fmtiReportLinks(v.fmti, v.fmtiRated !== null);
   if (!v.hasAny) return null;
   const m = q.data.models;
   return (
@@ -40,13 +41,13 @@ export function RatingsBlock({ slug, enabled }: { slug: string; enabled: boolean
             <h3 className="ts-subheading">{t("company.fmti.title")}</h3>
             <p className="ts-caption ts-muted">{v.fmtiRated ? `${t("company.ratings.ratedAs", { name: v.fmtiRated })} · ${t("company.fmti.scale")}` : t("company.fmti.scale")}</p>
             <RankRows label={t("company.fmti.title")} items={v.fmti.map((r) => ({ key: `${r.edition}:${r.rated ?? ""}`, label: v.fmtiRated !== null || !r.rated ? r.edition : `${r.edition} · ${r.rated}`, value: r.total, display: num(r.total) }))} />
-            {v.fmti.some((r) => r.url) && (
+            {fmtiLinks.length > 0 && (
               <p className="ts-caption">
-                {t("company.ratings.reports")}{" "}
-                {v.fmti.filter((r) => r.url).map((r, i) => (
-                  <span key={`${r.edition}:${r.rated ?? ""}`}>
+                {t(fmtiLinks.length === 1 ? "company.ratings.report" : "company.ratings.reports")}{" "}
+                {fmtiLinks.map((l, i) => (
+                  <span key={l.key}>
                     {i > 0 && " · "}
-                    <ExternalLink href={r.url as string}>{v.fmtiRated !== null || !r.rated ? r.edition : `${r.edition} · ${r.rated}`}</ExternalLink>
+                    <ExternalLink href={l.url}>{l.label ?? t("company.fmti.report")}</ExternalLink>
                   </span>
                 ))}
               </p>
@@ -99,7 +100,7 @@ export function RatingsBlock({ slug, enabled }: { slug: string; enabled: boolean
 export function VendorBlock({ vendor }: { vendor: Vendor }) {
   const work = useLabsFile("usage-work-share");
   const auto = useLabsFile("usage-automation");
-  const geo = useLabsFile("usage-geography");
+  const geo = useLabsFile("usage-geography", { enabled: vendor === "microsoft" });
   const cards = useLabsFile("safety-cards");
   const stats = useDisclosureStats();
   const highlights = usageHighlights(vendor, work.data?.data, auto.data?.data, geo.data?.data);

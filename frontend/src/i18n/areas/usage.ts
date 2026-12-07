@@ -8,6 +8,8 @@ export const usage = {
   "usage.intro.countries": "Countries covered",
   "usage.intro.months": "Months of OpenAI data",
   "usage.intro.range": "{from} to {to}",
+  "usage.intro.msRange": "US Bing Copilot users (Working with AI): {from} to {to}",
+  "usage.intro.msCountries": "Countries (AI Diffusion): {range}",
   "usage.intro.none": "No usage data published",
   "usage.intro.undated": "Occupations and countries (no period given)",
   "usage.sample.openai": "ChatGPT consumer users worldwide (adults), privacy-preserving classifier on messages; activity groups: US users only.",

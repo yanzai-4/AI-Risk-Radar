@@ -435,19 +435,19 @@ export const useDeleteChatSession = () =>
 export const useLabsSources = () =>
   useQuery({ queryKey: qk.labsSources(), queryFn: ({ signal }) => fetchLabsFile("sources", { signal }), staleTime: Infinity });
 
-/** One static labs file, fetched with ?v=<registry_sha256> once sources.json is known (served `no-cache`). */
-export function useLabsFile<N extends Exclude<LabsFileName, "sources">>(name: N) {
+/** One static labs file, fetched with ?v=<registry_sha256> once sources.json is known (served `no-cache`); `enabled: false` skips the file. */
+export function useLabsFile<N extends Exclude<LabsFileName, "sources">>(name: N, { enabled = true }: { enabled?: boolean } = {}) {
   const sources = useLabsSources();
   const version = sources.data?.registry_sha256;
   const file = useQuery({
     queryKey: qk.labsFile(name, version),
     queryFn: ({ signal }) => fetchLabsFile(name, { version, signal }) as Promise<LabsFile<N>>,
-    enabled: !!version,
+    enabled: enabled && !!version,
     staleTime: Infinity,
   });
   return {
     data: file.data,
-    isPending: sources.isPending || (!!version && file.isPending),
+    isPending: sources.isPending || (enabled && !!version && file.isPending),
     isError: sources.isError || file.isError,
     error: sources.error ?? file.error,
     refetch: () => (sources.isError ? sources.refetch() : file.refetch()),

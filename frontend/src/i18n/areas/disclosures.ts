@@ -65,6 +65,8 @@ export const disclosures = {
   "company.ratings.caption": "Incident counts reflect how widely a company's AI is deployed and how much the media covers it, not how safe it is.",
   "company.ratings.ratedAs": "Rated as {name}",
   "company.ratings.reports": "Reports:",
+  "company.ratings.report": "Report:",
+  "company.fmti.report": "FMTI",
   "company.fmti.title": "Foundation Model Transparency Index",
   "company.fmti.scale": "Total score out of 100, by edition",
   "company.fmti.domains": "Latest edition by area (points = indicators met)",

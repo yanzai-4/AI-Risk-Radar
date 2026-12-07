@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OrgBenchmarks } from "../../api/schemas";
 import type { UsageAutomationFile, UsageGeographyFile, UsageWorkShareFile } from "../../data/labsSchemas";
-import { formatFlop, shapeBenchmarks, usageHighlights, vendorSourceIds } from "./benchmarks";
+import { fmtiReportLinks, formatFlop, shapeBenchmarks, usageHighlights, vendorSourceIds } from "./benchmarks";
 
 const r = (source: string, edition: string, metric: string, value_num: number | null, value_text: string | null = null, organization_key = "OpenAI", url: string | null = null) => ({ source, edition, metric, value_num, value_text, url, organization_key });
 
@@ -152,5 +152,19 @@ describe("vendorSourceIds", () => {
     expect(vendorSourceIds("meta", false, true, false)).toEqual(["safety_cards"]);
     expect(vendorSourceIds("openai", true, false, true)).toEqual(["openai_signals", "disclosures_openai"]);
     expect(vendorSourceIds("microsoft", true, false, false)).toEqual(["ms_ai_diffusion"]);
+  });
+});
+
+describe("fmtiReportLinks", () => {
+  const row = (edition: string, url: string | null, rated: string | null = "OpenAI") => ({ edition, rated, total: 1, url });
+  it("collapses editions that share one report URL into a single link", () => {
+    expect(fmtiReportLinks([row("2023-10", "https://x.org"), row("2025-12", "https://x.org")], true)).toEqual([{ key: "https://x.org", label: null, url: "https://x.org" }]);
+  });
+  it("keeps one link per edition when URLs differ, naming the entity when several are rated", () => {
+    expect(fmtiReportLinks([row("2023-10", "https://a.org"), row("2025-12", "https://b.org", "Google DeepMind"), row("2024-05", null)], false)).toEqual([
+      { key: "2023-10:OpenAI", label: "2023-10 · OpenAI", url: "https://a.org" },
+      { key: "2025-12:Google DeepMind", label: "2025-12 · Google DeepMind", url: "https://b.org" },
+    ]);
+    expect(fmtiReportLinks([row("2023-10", null)], true)).toEqual([]);
   });
 });

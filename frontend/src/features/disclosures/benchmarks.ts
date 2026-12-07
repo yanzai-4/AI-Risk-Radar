@@ -113,3 +113,18 @@ export function vendorSourceIds(vendor: Vendor, hasUsage: boolean, hasCard: bool
   if (hasCases) out.push(`disclosures_${vendor}`);
   return out;
 }
+
+/** One FMTI report link; `label` null means the single shared report of every edition. */
+export interface ReportLink {
+  key: string;
+  label: string | null;
+  url: string;
+}
+
+/** FMTI report links: one link when every edition shares a URL, else one per edition (entity named when several are rated). */
+export function fmtiReportLinks(rows: BenchmarkView["fmti"], oneEntity: boolean): ReportLink[] {
+  const linked = rows.filter((r): r is typeof r & { url: string } => !!r.url);
+  const urls = new Set(linked.map((r) => r.url));
+  if (urls.size === 1) return [{ key: linked[0].url, label: null, url: linked[0].url }];
+  return linked.map((r) => ({ key: `${r.edition}:${r.rated ?? ""}`, label: oneEntity || !r.rated ? r.edition : `${r.edition} · ${r.rated}`, url: r.url }));
+}

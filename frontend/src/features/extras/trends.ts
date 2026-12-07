@@ -143,7 +143,20 @@ export function legalOption(s: LegalSeries): ChartInput {
         { type: "value", minInterval: 1, splitNumber: 4, name: t("extras.trends.legal.aiidAxis"), nameLocation: "end", ...axisName, alignTicks: true, splitLine: { show: false } },
       ],
       series: [
-        { type: "bar", name: t("extras.trends.legal.court"), data: s.court, yAxisIndex: 0, barWidth: "62%", itemStyle: { color: barFill(k, k.series[2]) }, label: { ...lastLabel(n, n ? soFar(String(s.court[n - 1])) : "", k), backgroundColor: k.gap, padding: [2, 4], borderRadius: 3 }, ...stagger(10, 600) },
+        { type: "bar", name: t("extras.trends.legal.court"), data: s.court, yAxisIndex: 0, barWidth: "62%", itemStyle: { color: barFill(k, k.series[2]) }, ...stagger(10, 600) },
+        // Last-bar callout on its own top-layer series so neither the bars nor the AIID line can cover it.
+        {
+          type: "scatter",
+          data: s.court.map((v, i) => (i === n - 1 ? v : null)),
+          yAxisIndex: 0,
+          symbolSize: 0,
+          silent: true,
+          tooltip: { show: false },
+          z: 10,
+          // Scatter draws at 0.8 opacity by default, which would fade the label; keep the normal text colour at full strength.
+          itemStyle: { opacity: 1 },
+          label: { ...lastLabel(n, n ? soFar(String(s.court[n - 1])) : "", k), color: k.text, opacity: 1, backgroundColor: k.panel, padding: [2, 4], borderRadius: 3 },
+        },
         { type: "line", name: t("extras.trends.legal.aiid"), data: s.aiid, yAxisIndex: 1, symbol: "none", lineStyle: { color: k.series[3], width: 2 }, itemStyle: { color: k.series[3] } },
       ],
     };

@@ -394,3 +394,12 @@ def test_lookup_deadline_turns_into_failed_lookup(
     assert any(w.startswith("AI usage context unavailable") for w in first.warnings)
     assert first.ranked_risks
     assert service.assess(request).assessment_id != first.assessment_id
+
+
+@pytest.mark.parametrize("seconds", [0.0, -1.0])
+def test_lookup_timeout_must_be_positive(make_service: Factory, seconds: float) -> None:
+    """A non-positive lookup deadline is rejected."""
+    from risk_radar.core.errors import InputValidationError
+
+    with pytest.raises(InputValidationError):
+        make_service(lookup_timeout_seconds=seconds)

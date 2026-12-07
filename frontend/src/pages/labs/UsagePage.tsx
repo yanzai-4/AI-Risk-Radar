@@ -176,9 +176,11 @@ export default function UsagePage() {
               <li key={c.vendor} className="panel panel-pad">
                 <VendorTag v={c.vendor} />
                 <p className="ts-caption tabular">
-                  {c.start && c.end ? t("usage.intro.range", { from: date(c.start), to: date(c.end) }) : c.extra ?? (c.hasData ? t("usage.intro.undated") : t("usage.intro.none"))}
+                  {c.start && c.end
+                    ? t(c.vendor === "microsoft" ? "usage.intro.msRange" : "usage.intro.range", { from: date(c.start), to: date(c.end) })
+                    : c.extra ?? (c.hasData ? t("usage.intro.undated") : t("usage.intro.none"))}
                 </p>
-                {c.start && c.extra && <p className="ts-caption tabular">{c.extra}</p>}
+                {c.start && c.extra && <p className="ts-caption tabular">{c.vendor === "microsoft" ? t("usage.intro.msCountries", { range: c.extra }) : c.extra}</p>}
                 {c.vendor !== "meta" && <p className="ts-caption ts-muted">{t(`usage.sample.${c.vendor}`)}</p>}
               </li>
             ))}
