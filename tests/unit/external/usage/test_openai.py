@@ -37,6 +37,8 @@ def test_activity_rows_are_us_only(reader: OpenAIUsageReader, usage_paths: dict[
     assert quality.count(T, "openai_other_iwa_bucket") == 2
     assert quality.count(T, "openai_unknown_iwa") == 1
     assert quality.count(T, "openai_invalid_share") == 1
+    # 2025-11-01 and 2025-02-01 do not start a calendar quarter
+    assert quality.count(T, "openai_invalid_quarter") == 2
 
 
 def test_no_occupation_rows(reader: OpenAIUsageReader, usage_paths: dict[str, Path]) -> None:

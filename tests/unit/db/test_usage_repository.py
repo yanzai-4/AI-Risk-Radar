@@ -196,3 +196,24 @@ def test_metrics_are_grouped_and_ordered(db: Database) -> None:
     assert list(occ) == ["43-0000"]
     assert occ["43-0000"].title == "Office and Administrative Support Occupations"
     assert occ["43-0000"].metrics[0].metric == "full_automation_pct"
+
+
+def test_soft_deleted_metrics_are_hidden(db: Database) -> None:
+    """Metric rows missing from a later sync are soft-deleted and no longer returned."""
+    sync = BulkSynchronizer(db)
+    sync.sync(
+        UsageActivityMetric,
+        [
+            _metric("openai", "4.A.4.a.8.I03", "share", 0.01, date(2026, 7, 1)),
+            _metric("anthropic", "4.A.4.a.8.I03", "pct", 1.5, date(2026, 5, 1)),
+        ],
+        snapshot_id="usage-2",
+    )
+    sync.sync(UsageOccupationMetric, [], snapshot_id="usage-2")
+    with UnitOfWork(db) as uow:
+        repo = uow.repo(UsageRepository)
+        metrics = repo.activity_metrics(["4.A.4.a.8.I03"])
+        occ = repo.occupation_metrics(["43-0000"])
+    got = [(m.vendor, m.period_start) for m in metrics["4.A.4.a.8.I03"]]
+    assert got == [("anthropic", date(2026, 5, 1)), ("openai", date(2026, 7, 1))]
+    assert occ == {}

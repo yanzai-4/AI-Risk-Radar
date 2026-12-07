@@ -26,8 +26,9 @@ the tidy display tables used by the static JSON build (`display_frames`).
   `usage-` + 26 hex chars of the input fingerprint) reads 11 file ids (`aei_v6_claude_ai`, `aei_v6_1p_api`,
   `aei_v5_claude_ai`, `aei_v4_claude_ai`, `google_atlas`, `ms_wwai_iwa`, `ms_wwai_soc`, `ms_wwai_applicability`,
   `ms_diffusion`, `oai_signals`, `oai_jobs`); `default_usage_readers(settings, curated)` returns the readers in the
-  order anthropic, google, microsoft, openai. Wired to the `load_usage` stage. On the real files this yields roughly
-  7-8 thousand activity rows and about 500 occupation rows.
+  order anthropic, google, microsoft, openai. Wired to the `load_usage` stage. On the real files this yields 5,390
+  activity rows (Anthropic 3,250, OpenAI 1,148, Microsoft 992) and 519 occupation rows (Anthropic 344,
+  Microsoft 88, Google 87).
 
 ## Invariants
 - Input files are read as strings (`dtype=str, keep_default_na=False`); a missing required column raises
@@ -38,4 +39,4 @@ the tidy display tables used by the static JSON build (`display_frames`).
 - Frames carry no `content_hash`; `UsageSource` adds it.
 - The backend stores GLOBAL rows only, except OpenAI (United States).
 
-Last updated: v0.2.7
+Last updated: v0.2.12

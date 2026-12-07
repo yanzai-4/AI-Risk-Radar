@@ -55,7 +55,8 @@ def test_occupation_rows(reader: AnthropicUsageReader, usage_paths: dict[str, Pa
         ("49-0000", "augmentation_pct"),
         ("49-0000", "pct"),
     ]
-    assert quality.count(USAGE_OCCUPATION_METRICS.name, "anthropic_invalid_soc_row") == 1
+    # the soc '99' row and the row with an unparsable date_end
+    assert quality.count(USAGE_OCCUPATION_METRICS.name, "anthropic_invalid_soc_row") == 2
 
 
 def test_headline_from_raw_releases(

@@ -72,7 +72,8 @@ class OpenAIUsageReader:
         share = to_number(us["share_of_messages"])
         start = us["quarter"].map(parse_date)
         bad_share = valid & ~other & (share.isna() | (share < 0) | (share > 1)).fillna(True)
-        bad_quarter = valid & ~other & ~bad_share & start.isna()
+        calendar = start.map(lambda d: d is not None and d.day == 1 and d.month in (1, 4, 7, 10))
+        bad_quarter = valid & ~other & ~bad_share & ~calendar.astype(bool)
         if quality is not None:
             quality.add(TABLE, "openai_other_iwa_bucket", int(other.sum()), "dropped")
             unknown = ~valid & ~other

@@ -32,3 +32,4 @@ date_start,date_end,geo_id,geo_level,category_name,hierarchy_level,metric_id,val
 2026-05-01,2026-06-01,GLOBAL,global,overall,0,use_case_coursework_pct,16.45,Overall,-
 2026-05-01,2026-06-01,GLOBAL,global,overall,0,use_case_personal_pct,40.2,Overall,-
 2026-05-01,2026-06-01,GLOBAL,global,overall,0,use_case_work_pct,43.36,Overall,-
+2026-04-01,not-a-date,GLOBAL,global,soc_occupation,1,collaboration_bucket_augmentation_pct,20.0,Protective Service,33

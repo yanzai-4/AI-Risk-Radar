@@ -17,8 +17,8 @@ into `atlas_objects` / `atlas_relations` and embedded by `index_atlas` into the 
 - Relations kept with fixed direction: `achieves` technique->tactic, `mitigates` mitigation->technique,
   `specializes` sub-technique->parent, `employs` case study->technique (duplicate triples removed).
   `sequences` (matrix column order, source `ATLAS-matrix`) is not stored. Dangling or kind-mismatched relations
-  are dropped and counted. Every quality issue except the deliberate `relation_type_skipped` is logged once at
-  WARNING by `AtlasSource.load`.
+  are dropped and counted. `AtlasSource.load` logs every quality issue except the deliberate
+  `relation_type_skipped` in one WARNING; a release version that differs from the pin also gets its own WARNING.
 - Release 2026.09: 337 objects (16 / 208 / 40 / 73) and 1,302 relations.
 
-Last updated: v0.2.11
+Last updated: v0.2.12

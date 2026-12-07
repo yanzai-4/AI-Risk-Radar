@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import zipfile
 from pathlib import Path
 
 import pytest
 
+from risk_radar.core.errors import DataQualityError
 from risk_radar.external.schema import USAGE_OCCUPATION_METRICS
 from risk_radar.external.usage.google import GoogleUsageReader
 from risk_radar.ingestion.schema import DataQualityReport
@@ -45,3 +47,14 @@ def test_display_frames(reader: GoogleUsageReader, usage_paths: dict[str, Path])
     ]
     assert geo.loc["AD", "top_languages"] == []
     assert geo.loc["AD", "intensity_quintile"] == 1
+
+
+def test_missing_column_raises(
+    reader: GoogleUsageReader, usage_paths: dict[str, Path], tmp_path: Path
+) -> None:
+    """An ATLAS occupations file without its required columns is rejected."""
+    bad = tmp_path / "bad_atlas.zip"
+    with zipfile.ZipFile(bad, "w") as archive:
+        archive.writestr("atlas_v1_work_occupations.csv", "geo_id,soc_code\nGLOBAL,15-0000\n")
+    with pytest.raises(DataQualityError):
+        reader.occupation_frame({**usage_paths, "google_atlas": bad}, DataQualityReport())

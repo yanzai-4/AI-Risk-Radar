@@ -4,7 +4,7 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.2.11（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
+- **当前版本**：后端 v0.2.12（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
 - **当前阶段**：M8 AI 厂商数据与外部数据源（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
 - **下一步**：S8.2–S8.4 和 S8.5 的代码已完成，J1 接线完成并在本地完整导入过；Meta 披露和安全评测目录的人工整理进行中，完成后抽样核对（S8.5 任务 10），再做 S8.6；旧服务器的快照和临时 AMI 照原计划一周后删除
 
@@ -87,6 +87,7 @@
 | v0.2.9 | 2026-12-07 | J1 导入阶段接线：`Container.pipeline` 在原有 8 个阶段后按顺序接上 10 个 M8 阶段（`load_incident_links`、`load_incident_ratings`、`load_onet`、`index_onet`、`load_usage`、`load_benchmarks`、`load_atlas`、`index_atlas`、`load_disclosures`、`index_disclosures`）；事故附加数据只保留现存事故（新私有方法 `_active_incident_ids`）。本地完整导入（Docker 卡死后重启了 Docker Desktop）：第一次 87 秒，新阶段写入 OECD 链接 1,166、MIT 评级 1,832（重复和不存在的事故已丢弃）、O\*NET 活动 2,460、职业-活动 13,538、使用指标 5,390（Anthropic 3,250、OpenAI 1,148、Microsoft 992）、职业大类指标 519、评级 388（FLI 240、FMTI 148）、Epoch 模型 1,103、ATLAS 对象 337 / 关系 1,302、披露 251；向量 ATLAS 248、披露 251。耗时最长的是 `load_usage` 26.9 秒、`index_atlas` 17.4 秒、`index_disclosures` 13.7 秒。第二次 23 秒：除 `acquire` 外全部跳过，只有 `load_disclosures` / `index_disclosures` 因为两次之间 Meta 的整理文件写入了 34 条而重跑（只写了这 34 条）。全部单元测试和 ruff 通过 |
 | v0.2.10 | 2026-12-07 | S8.5 代码审查后补测试：披露列表在同一发布日期内部翻页（去掉 cursor 的同日比较条件时这个测试会失败）；空表时的统计结果。本步测试和 ruff 通过 |
 | v0.2.11 | 2026-12-07 | S8.3 审查后修复：ATLAS 子技术的向量哈希加上显示名（"父技术: 子技术"），父技术改名或换父级时子技术会重新嵌入；FMTI / FLI / Epoch、ATLAS、Charlotin 的数据修复和丢弃都在 WARNING 级别记一条日志（ATLAS 有意不存的 `sequences` 除外）；补上 FMTI / Epoch / ATLAS 几条质量规则和 `model_stats` 空白 slug 的测试；`external/README.md` 补齐 benchmarks、atlas、legal、disclosures 四个子包。本步测试和 ruff 通过 |
+| v0.2.12 | 2026-12-07 | S8.4 审查后加固：OpenAI 季度起始日不是 1/4/7/10 月 1 日的行丢弃并计数（原来 11、12 月会直接让 `load_usage` 报错）；Anthropic 职业大类指标缺结束日期的行丢弃并计数；补 Google 缺列、使用指标软删除两组测试；`external/usage/README.md` 写入真实行数（活动 5,390、职业大类 519）。另补 S8.3 复审的两处文档（`db/README.md` 的 ATLAS 向量哈希、ATLAS 版本不符时的日志）。本步测试和 ruff 通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。

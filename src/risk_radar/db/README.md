@@ -36,7 +36,8 @@ MySQL system of record (SQLite in unit tests): schema, audit trail, bulk snapsho
   active rows only), `BenchmarkRepository` (via `uow.repo(...)`: `ratings_for(slugs)` -> active `OrgRating`s of an
   organization family with the rated entity name, ordered by source / edition / organization key / metric;
   `model_stats(slugs)` -> merged `OrgModelStats` or None; empty or blank slugs -> `InputValidationError`),
-  `AtlasRepository` (via `uow.repo(...)`: `vector_rows()` -> `VectorRow`s of active techniques and mitigations,
+  `AtlasRepository` (via `uow.repo(...)`: `vector_rows()` -> `VectorRow`s of active techniques and mitigations
+  whose hash covers the row hash and the display name,
   `inactive_point_ids()`, `techniques_by_point_ids(ids)` -> `AtlasTechniqueRef` with tactics via `achieves` and
   mitigations via `mitigates`; sub-techniques are named "Parent: Sub" and inherit tactics / mitigations they lack),
   `DisclosureRepository` (via `uow.repo(...)`: `vector_rows` -> `VectorRow`s with text `title. summary`,
@@ -79,4 +80,4 @@ MySQL system of record (SQLite in unit tests): schema, audit trail, bulk snapsho
 - `IngestionLockedError` when an advisory lock is held; `ConfigurationError` for unsupported dialects or models;
   `DataQualityError` for records that do not fit the table; `DatabaseError` wraps SQLAlchemy failures.
 
-Last updated: v0.2.8
+Last updated: v0.2.12

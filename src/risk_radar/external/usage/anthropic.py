@@ -211,7 +211,12 @@ class AnthropicUsageReader:
         records: list[dict[str, Any]] = []
         for dataset, pin, rows in self._metric_rows(paths, "soc_occupation", "1"):
             major = rows["node_external_id"].map(soc_major)
-            usable = major.notna() & rows["value_num"].notna() & rows["start"].notna()
+            usable = (
+                major.notna()
+                & rows["value_num"].notna()
+                & rows["start"].notna()
+                & rows["end"].notna()
+            )
             quality.add(
                 OCCUPATION_TABLE,
                 "anthropic_invalid_soc_row",
