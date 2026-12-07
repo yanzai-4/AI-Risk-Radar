@@ -15,8 +15,20 @@ export const RankedRiskSchema = G.RankedRiskSchema.extend({ level: RiskLevelSche
 /** Why AI was skipped for this response (`ai_limit`: usage limit reached); absent on stored results. */
 export const NoticeSchema = z.string().nullable().optional();
 
-/** Assessment result using the extended ranked risk and the optional `notice`. */
-export const AssessmentResultSchema = G.AssessmentResultSchema.extend({ ranked_risks: z.array(RankedRiskSchema), notice: NoticeSchema });
+/** Similar incident with the optional v0.3.0 MIT Tracker `severity` (1-5). */
+export const SimilarIncidentSchema = G.SimilarIncidentSchema.extend({ severity: z.number().int().nullable().optional() });
+
+/** Assessment result using the extended ranked risk, the optional `notice` and the optional v0.3.0 external context. */
+export const AssessmentResultSchema = G.AssessmentResultSchema.extend({
+  ranked_risks: z.array(RankedRiskSchema),
+  notice: NoticeSchema,
+  similar_incidents: z.array(SimilarIncidentSchema),
+  causal_mix: G.CausalMixSchema.nullable().optional(),
+  usage_context: G.UsageContextSchema.nullable().optional(),
+  atlas_techniques: z.array(G.AtlasTechniqueRefSchema).optional(),
+  vendor_disclosures: z.array(G.DisclosureHitSchema).optional(),
+  external_attribution: z.array(z.string()).optional(),
+});
 export type AssessmentResult = z.infer<typeof AssessmentResultSchema>;
 
 /** Incident list page with the optional v0.2.0 `total`. */
@@ -103,3 +115,13 @@ export type ChatSession = z.infer<typeof G.ChatSessionOutSchema>;
 export type ChatMessages = z.infer<typeof G.ChatMessagesOutSchema>;
 export type ChatTurn = z.infer<typeof ChatTurnOutSchema>;
 export type ChatMessageRequest = z.infer<typeof G.ChatMessageRequestSchema>;
+export type DisclosureRef = z.infer<typeof G.DisclosureRefSchema>;
+export type DisclosureHit = z.infer<typeof G.DisclosureHitSchema>;
+export type DisclosurePage = z.infer<typeof G.DisclosurePageOutSchema>;
+export type DisclosureStats = z.infer<typeof G.DisclosureStatsOutSchema>;
+export type OrgBenchmarks = z.infer<typeof G.OrgBenchmarksOutSchema>;
+export type OrgRating = z.infer<typeof G.OrgRatingSchema>;
+export type CausalMix = z.infer<typeof G.CausalMixSchema>;
+export type UsageContext = z.infer<typeof G.UsageContextSchema>;
+export type VendorMetric = z.infer<typeof G.VendorMetricSchema>;
+export type AtlasTechniqueRef = z.infer<typeof G.AtlasTechniqueRefSchema>;

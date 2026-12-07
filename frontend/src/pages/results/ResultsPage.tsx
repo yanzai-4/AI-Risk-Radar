@@ -24,6 +24,8 @@ import { createLinker, fxCall, type Linker } from "../../features/assessment/lin
 import { changedDomains, copyText, downloadText, placeOnMap, prevIdFrom, reportFilename, strongLinks, type RelatedMap } from "../../features/assessment/logic";
 import { FIELD_WORKING, useInView, WorkingConsole } from "../../features/assessment/parts";
 import { Checklist, Evidence, Fixes, LinkList, RiskList, SimilarList, StagePanel, Timeline, type NowStop } from "../../features/assessment/sections";
+import { CausesSection, ContextSections } from "../../features/extras/ResultsExtras";
+import { AttributionNote } from "../../features/labs/SourceNote";
 import { onIdle } from "../../lib/idle";
 import "./results.css";
 
@@ -510,6 +512,7 @@ function ResultsView({ a }: { a: AssessmentResult }) {
         </section>
         <div ref={radarHost} className="fx-stage at-radar" role="img" aria-label={t("results.radar", { top: topName })} />
       </div>
+      <CausesSection a={a} />
 
       <section className="at-wrap at-sec" data-sec="explain">
         <h2 className="ts-heading">{t("results.summary")}</h2>
@@ -553,6 +556,8 @@ function ResultsView({ a }: { a: AssessmentResult }) {
         </div>
       </section>
 
+      <ContextSections a={a} />
+
       <section className="at-band" data-sec="act">
         <div className="at-wrap">
           <h2 className="ts-heading">{t("atlas.flow")}</h2>
@@ -576,6 +581,7 @@ function ResultsView({ a }: { a: AssessmentResult }) {
         <Checklist key={`chk-${animKey}`} a={a} />
         <p className="ts-caption at-muted">{a.mitigation_attribution || t("results.attribution")}</p>
       </section>
+      {a.external_attribution?.length ? <div className="at-wrap"><AttributionNote lines={a.external_attribution} /></div> : null}
       <p className="at-wrap ts-caption at-disclaimer">
         <span>{t("results.disclaimer")}</span>
         <span className="results-id tabular">{t("results.id")}: {a.assessment_id}</span>

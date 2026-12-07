@@ -1,0 +1,89 @@
+// Company page helpers: shape external ratings (FMTI, FLI) and pick a vendor's latest usage numbers.
+import type { OrgBenchmarks } from "../../api/schemas";
+import type { UsageAutomationFile, UsageWorkShareFile } from "../../data/labsSchemas";
+import type { Vendor } from "../labs/vendors";
+
+/** Ratings ready for display: FMTI totals per edition and rated entity, latest FMTI domains, latest FLI edition. */
+export interface BenchmarkView {
+  fmti: { edition: string; rated: string | null; total: number }[];
+  fmtiDomains: { name: string; value: number }[];
+  fmtiRated: string | null;
+  fli: { edition: string; grade: string; score: number | null; rated: string | null; domains: [string, string][] } | null;
+  hasAny: boolean;
+}
+
+type Rating = OrgBenchmarks["ratings"][number];
+
+/** True when a rating belongs to this edition and this rated entity. */
+function sameEntity(r: Rating, edition: string | undefined, rated: string | null | undefined): boolean {
+  return r.edition === edition && (r.organization_key ?? null) === (rated ?? null);
+}
+
+/**
+ * Shape OrgBenchmarks ratings (editions sort as strings: "YYYY-MM"). A company page can carry
+ * ratings of several related entities (e.g. Google and Google DeepMind); rows keep their entity
+ * and domain lists never mix two entities.
+ */
+export function shapeBenchmarks(b: OrgBenchmarks): BenchmarkView {
+  const fmtiRows = b.ratings.filter((r) => r.source === "fmti");
+  const fmti = fmtiRows
+    .filter((r) => r.metric === "total" && r.value_num != null)
+    .map((r) => ({ edition: r.edition, rated: r.organization_key ?? null, total: r.value_num as number }))
+    .sort((a, b2) => a.edition.localeCompare(b2.edition) || (a.rated ?? "").localeCompare(b2.rated ?? ""));
+  const last = fmti.at(-1);
+  const fmtiDomains = fmtiRows
+    .filter((r) => sameEntity(r, last?.edition, last?.rated) && r.metric.startsWith("domain:") && r.value_num != null)
+    .map((r) => ({ name: r.metric.slice("domain:".length), value: r.value_num as number }));
+  const entities = [...new Set(fmti.map((r) => r.rated))];
+  const fmtiRated = entities.length === 1 ? entities[0] : null;
+  const fliRows = b.ratings.filter((r) => r.source === "fli_index");
+  const lastFli = [...new Set(fliRows.map((r) => r.edition))].sort().at(-1);
+  const gradeRow = fliRows.find((r) => r.edition === lastFli && r.metric === "overall_grade" && r.value_text);
+  const fliRated = gradeRow?.organization_key ?? null;
+  const of = (r: Rating) => sameEntity(r, lastFli, fliRated);
+  const fli = gradeRow
+    ? {
+        edition: gradeRow.edition,
+        grade: gradeRow.value_text as string,
+        score: fliRows.find((r) => of(r) && r.metric === "overall_score")?.value_num ?? null,
+        rated: fliRated,
+        domains: fliRows
+          .filter((r) => of(r) && r.metric.startsWith("domain:") && r.value_text)
+          .map((r): [string, string] => [r.metric.slice("domain:".length), r.value_text as string]),
+      }
+    : null;
+  return { fmti, fmtiDomains, fmtiRated, fli, hasAny: fmti.length > 0 || fli != null || b.models != null };
+}
+
+/** Compute in FLOP as "m × 10^e" with one decimal. */
+export function formatFlop(x: number): string {
+  const e = Math.floor(Math.log10(x));
+  const m = Math.round((x / 10 ** e) * 10) / 10;
+  return `${m} × 10^${e}`;
+}
+
+/** One usage number for the company page. */
+export interface UsageHighlight {
+  key: "workShare" | "automation" | "medianWork";
+  pct: number;
+  period: string;
+}
+
+/** A vendor's latest published usage numbers from the static files (empty when none). */
+export function usageHighlights(vendor: Vendor, work: UsageWorkShareFile["data"] | undefined, auto: UsageAutomationFile["data"] | undefined): UsageHighlight[] {
+  const out: UsageHighlight[] = [];
+  if (vendor === "openai") {
+    const last = [...(work?.openai ?? [])].sort((a, b) => a.month.localeCompare(b.month)).at(-1);
+    if (last) out.push({ key: "workShare", pct: Math.round(last.work_share * 1000) / 10, period: last.month });
+  }
+  if (vendor === "anthropic") {
+    const w = [...(work?.anthropic ?? [])].sort((a, b) => a.period_end.localeCompare(b.period_end)).at(-1);
+    if (w) out.push({ key: "workShare", pct: w.work_pct, period: w.release });
+    const a = [...(auto?.anthropic ?? [])].filter((r) => r.source === "claude_ai").sort((x, y) => x.period_end.localeCompare(y.period_end)).at(-1);
+    if (a) out.push({ key: "automation", pct: a.automation_pct, period: a.release });
+  }
+  if (vendor === "google" && work?.google.median_work_share_pct != null) {
+    out.push({ key: "medianWork", pct: work.google.median_work_share_pct, period: "" });
+  }
+  return out;
+}

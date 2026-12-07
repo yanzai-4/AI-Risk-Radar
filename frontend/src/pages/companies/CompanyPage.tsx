@@ -12,6 +12,8 @@ import { CompanyMap } from "../../features/explore/CompanyMap";
 import { InlineError, NotFoundState, RiskBadge } from "../../features/explore/Bits";
 import { useErrorToast } from "../../features/explore/hooks";
 import { shapeTimeline, type Role, type Timeline } from "../../features/explore/model";
+import { RatingsBlock, VendorBlock } from "../../features/disclosures/CompanyBlocks";
+import { isVendor } from "../../features/labs/vendors";
 import { t } from "../../i18n";
 import { date, num, pct } from "../../lib/risk";
 import "./companies.css";
@@ -155,6 +157,9 @@ export default function CompanyPage() {
           </div>
         </div>
       </section>
+
+      <RatingsBlock slug={slug} enabled={!!org.data} />
+      {isVendor(slug) && org.data && <VendorBlock vendor={slug} />}
 
       <section className="companies-section" aria-labelledby="companies-recent-h">
         <h2 id="companies-recent-h" className="ts-heading">{t("companies.recent")}</h2>

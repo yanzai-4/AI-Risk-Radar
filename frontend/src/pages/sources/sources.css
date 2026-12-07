@@ -1,0 +1,15 @@
+/* Sources page: category groups, two-column card grid (one column on phones), definition lists. */
+.sources-stack { display: grid; gap: var(--s-7); }
+.sources-group { display: grid; gap: var(--s-3); }
+.sources-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.sources-item { display: grid; gap: var(--s-2); align-content: start; scroll-margin-top: 96px; }
+.sources-item:target { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.sources-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s-1) var(--s-3); margin: 0; }
+.sources-facts dd { margin: 0; overflow-wrap: anywhere; }
+.sources-uses { margin: 0; padding-left: 1.1em; }
+.sources-cite { color: var(--c-text-muted); }
+.sources-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; }
+@media (max-width: 900px) {
+  .sources-grid { grid-template-columns: minmax(0, 1fr); }
+  .sources-facts { grid-template-columns: minmax(0, 1fr); }
+}

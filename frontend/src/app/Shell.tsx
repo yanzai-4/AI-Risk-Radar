@@ -26,6 +26,7 @@ export const NAV: { to: string; key: TextKey; match: string[] }[] = [
   { to: "/", key: "nav.assess", match: ["/checks/"] }, // links to the last check (see navTo)
   { to: "/trends", key: "nav.trends", match: [] },
   { to: "/companies", key: "nav.companies", match: [] },
+  { to: "/labs/usage", key: "nav.labs", match: ["/labs"] },
   { to: "/library/incidents", key: "nav.library", match: ["/library"] },
   { to: "/model", key: "nav.model", match: [] },
 ];
@@ -167,6 +168,18 @@ function RoutedPage() {
   );
 }
 
+/** Site footer: data credit and the link to every source and how to cite it. */
+function Footer() {
+  return (
+    <footer className="rr-footer">
+      <div className="rr-footer-in">
+        <span>{t("footer.data")}</span>
+        <Link to="/sources">{t("footer.sources")}</Link>
+      </div>
+    </footer>
+  );
+}
+
 /** Root layout element. */
 export function Shell() {
   const [searchOpen, setSearchOpen] = useSearchShortcut();
@@ -194,6 +207,7 @@ export function Shell() {
         <main id="main" className="rr-main" tabIndex={-1}>
           <RoutedPage />
         </main>
+        <Footer />
         <VersionBadge />
         <ChatDrawerHost />
         <SearchPalette open={searchOpen} onOpenChange={setSearchOpen} />

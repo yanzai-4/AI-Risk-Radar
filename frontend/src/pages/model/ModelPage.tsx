@@ -1,21 +1,18 @@
 // Model (/model): the risk model in plain words, the active model card, method scores, confusion matrix,
 // per-risk-type metrics, the score formula as an animated split bar, data limits and dataset attribution.
 import {
-  BookOpen,
   Boxes,
   CalendarClock,
   ChevronDown,
-  Database,
   Home,
   Hourglass,
   Languages,
   ShieldQuestion,
-  Tags,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo } from "react";
-import { useNavigate } from "react-router";
-import { useActiveModel, useOverview } from "../../api/queries";
+import { Link, useNavigate } from "react-router";
+import { useActiveModel, useLabsSources, useOverview } from "../../api/queries";
 import { ApiError } from "../../api/client";
 import { notifyError } from "../../app/toast";
 import { Button, DataTable, EmptyState, ExternalLink, Meter, Page, Skeleton, type Column } from "../../components";
@@ -63,16 +60,15 @@ const LIMITS: { id: string; icon: LucideIcon }[] = [
   { id: "proof", icon: ShieldQuestion },
 ];
 
-const SOURCES: { id: string; href: string; icon: LucideIcon }[] = [
-  { id: "aiid", href: "https://incidentdatabase.ai/", icon: Database },
-  { id: "mit", href: "https://airisk.mit.edu/ai-risk-mitigations", icon: BookOpen },
-  { id: "taxonomy", href: "https://airisk.mit.edu/", icon: Tags },
-];
+/** Registry categories whose sources feed the risk check (the rest are listed on /sources). */
+const MODEL_CATEGORIES = ["incidents", "taxonomy", "mitigations", "incident_extras"];
 
 /** Model page. */
 export default function ModelPage() {
   const navigate = useNavigate();
   const model = useActiveModel();
+  const registry = useLabsSources();
+  const sources = registry.data?.data.sources ?? [];
   const overview = useOverview();
   const notFound = model.error instanceof ApiError && model.error.status === 404;
   const { isError, error, refetch } = model;
@@ -295,17 +291,23 @@ export default function ModelPage() {
 
       <section className="model-card" aria-labelledby="model-sources">
         <h2 id="model-sources" className="ts-subheading">{t("model.sources")}</h2>
-        <ul className="model-sources">
-          {SOURCES.map(({ id, href, icon: Icon }) => (
-            <li key={id}>
-              <Icon className="ic" aria-hidden="true" />
-              <div>
-                <ExternalLink href={href}>{t(`model.source.${id}`)}</ExternalLink>
-                <p className="ts-caption">{t(`model.source.${id}Body`)}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        {registry.isPending ? (
+          <Skeleton height="4rem" />
+        ) : (
+          <ul className="model-sources">
+            {sources
+              .filter((s) => MODEL_CATEGORIES.includes(s.category))
+              .map((s) => (
+                <li key={s.id}>
+                  <div>
+                    <ExternalLink href={s.url}>{s.name}</ExternalLink>
+                    <p className="ts-caption">{[s.provider, s.license].join(" · ")}</p>
+                  </div>
+                </li>
+              ))}
+          </ul>
+        )}
+        <Link className="ts-body-sm" to="/sources">{t("model.sourcesAll", { n: sources.length || "" })}</Link>
         <p className="ts-caption">{t("model.cite")}</p>
       </section>
     </Page>

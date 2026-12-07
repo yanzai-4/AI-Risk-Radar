@@ -46,11 +46,12 @@ export function rankedRisks(assessment: AssessmentResult) {
   }));
 }
 
-/** Similar incidents flattened (incident fields + score + domain index). */
+/** Similar incidents flattened (incident fields + score + MIT Tracker severity + domain index). */
 export function similar(assessment: AssessmentResult) {
   return assessment.similar_incidents.map((s) => ({
     ...s.incident,
     score: s.score,
+    severity: s.severity ?? null,
     i: domainIndex(s.incident.risk?.domain),
   }));
 }

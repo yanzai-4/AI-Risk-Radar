@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import type { OrgBenchmarks } from "../../api/schemas";
+import type { UsageAutomationFile, UsageWorkShareFile } from "../../data/labsSchemas";
+import { formatFlop, shapeBenchmarks, usageHighlights } from "./benchmarks";
+
+const r = (source: string, edition: string, metric: string, value_num: number | null, value_text: string | null = null, organization_key = "OpenAI") => ({ source, edition, metric, value_num, value_text, url: null, organization_key });
+
+describe("shapeBenchmarks", () => {
+  it("orders FMTI editions and takes domains and FLI from the latest edition", () => {
+    const b = {
+      slug: "openai",
+      ratings: [
+        r("fmti", "2025-12", "total", 35),
+        r("fmti", "2023-10", "total", 48),
+        r("fmti", "2025-12", "domain:Model", 40),
+        r("fmti", "2023-10", "domain:Model", 60),
+        r("fli_index", "2025-07", "overall_grade", null, "C"),
+        r("fli_index", "2025-12", "overall_grade", null, "C+"),
+        r("fli_index", "2025-12", "overall_score", 2.31),
+        r("fli_index", "2025-12", "domain:Risk Assessment", null, "B-"),
+      ],
+      models: null,
+      source_ids: [],
+      attribution: [],
+    } as OrgBenchmarks;
+    const v = shapeBenchmarks(b);
+    expect(v.fmti).toEqual([{ edition: "2023-10", rated: "OpenAI", total: 48 }, { edition: "2025-12", rated: "OpenAI", total: 35 }]);
+    expect(v.fmtiDomains).toEqual([{ name: "Model", value: 40 }]);
+    expect(v.fmtiRated).toBe("OpenAI");
+    expect(v.fli).toEqual({ edition: "2025-12", grade: "C+", score: 2.31, rated: "OpenAI", domains: [["Risk Assessment", "B-"]] });
+    expect(v.hasAny).toBe(true);
+  });
+
+  it("names the rated entity when a family member was rated", () => {
+    const b = {
+      slug: "google",
+      ratings: [
+        r("fmti", "2025-12", "total", 41, null, "Google"),
+        r("fli_index", "2026-07", "overall_grade", null, "C-", "Google DeepMind"),
+      ],
+      models: null,
+      source_ids: [],
+      attribution: [],
+    } as OrgBenchmarks;
+    const v = shapeBenchmarks(b);
+    expect(v.fmtiRated).toBe("Google");
+    expect(v.fli?.rated).toBe("Google DeepMind");
+  });
+
+  it("never merges two rated entities of a family into one series or one domain list", () => {
+    const b = {
+      slug: "google",
+      ratings: [
+        r("fmti", "2023-10", "total", 40, null, "Google"),
+        r("fmti", "2025-12", "total", 41, null, "Google"),
+        r("fmti", "2025-12", "total", 38, null, "Google DeepMind"),
+        r("fmti", "2025-12", "domain:Model", 44, null, "Google"),
+        r("fmti", "2025-12", "domain:Model", 30, null, "Google DeepMind"),
+        r("fli_index", "2026-07", "overall_grade", null, "C-", "Google DeepMind"),
+        r("fli_index", "2026-07", "domain:Risk Assessment", null, "C", "Google DeepMind"),
+        r("fli_index", "2026-07", "domain:Risk Assessment", null, "F", "Google"),
+      ],
+      models: null,
+      source_ids: [],
+      attribution: [],
+    } as OrgBenchmarks;
+    const v = shapeBenchmarks(b);
+    expect(v.fmtiRated).toBeNull();
+    expect(v.fmti).toEqual([
+      { edition: "2023-10", rated: "Google", total: 40 },
+      { edition: "2025-12", rated: "Google", total: 41 },
+      { edition: "2025-12", rated: "Google DeepMind", total: 38 },
+    ]);
+    expect(v.fmtiDomains).toEqual([{ name: "Model", value: 30 }]);
+    expect(v.fli).toEqual({ edition: "2026-07", grade: "C-", score: null, rated: "Google DeepMind", domains: [["Risk Assessment", "C"]] });
+  });
+
+  it("reports no data when ratings are empty and models are null", () => {
+    expect(shapeBenchmarks({ slug: "x", ratings: [], models: null, source_ids: [], attribution: [] } as OrgBenchmarks)).toEqual({ fmti: [], fmtiDomains: [], fmtiRated: null, fli: null, hasAny: false });
+  });
+});
+
+describe("formatFlop", () => {
+  it("writes large compute as a power of ten", () => {
+    expect(formatFlop(3.84e25)).toBe("3.8 × 10^25");
+    expect(formatFlop(1e21)).toBe("1 × 10^21");
+  });
+});
+
+describe("usageHighlights", () => {
+  const work: UsageWorkShareFile["data"] = {
+    openai: [{ month: "2026-08", work_share: 0.3 }, { month: "2026-09", work_share: 0.322 }],
+    anthropic: [{ release: "v6", period_start: "2026-04-01", period_end: "2026-04-30", work_pct: 45.2, personal_pct: null, coursework_pct: null }],
+    google: { countries_reporting: 120, median_work_share_pct: 10.9 },
+  };
+  const auto = {
+    anthropic: [
+      { release: "v6", source: "1p_api", period_start: "2026-04-01", period_end: "2026-04-30", automation_pct: 70, augmentation_pct: 25 },
+      { release: "v6", source: "claude_ai", period_start: "2026-04-01", period_end: "2026-04-30", automation_pct: 44.2, augmentation_pct: 52.8 },
+    ],
+    openai_ask_do_express: [],
+    google_full_automation: [],
+    microsoft_gwa: [],
+  } as UsageAutomationFile["data"];
+
+  it("picks each vendor's latest published numbers", () => {
+    expect(usageHighlights("openai", work, auto)).toEqual([{ key: "workShare", pct: 32.2, period: "2026-09" }]);
+    expect(usageHighlights("anthropic", work, auto)).toEqual([
+      { key: "workShare", pct: 45.2, period: "v6" },
+      { key: "automation", pct: 44.2, period: "v6" },
+    ]);
+    expect(usageHighlights("google", work, auto)).toEqual([{ key: "medianWork", pct: 10.9, period: "" }]);
+  });
+
+  it("returns nothing for vendors or files without data", () => {
+    expect(usageHighlights("meta", work, auto)).toEqual([]);
+    expect(usageHighlights("openai", undefined, undefined)).toEqual([]);
+  });
+});

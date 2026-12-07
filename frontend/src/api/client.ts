@@ -94,7 +94,8 @@ export function parseError(status: number, body: unknown, headerRequestId: strin
 export interface RequestOptions<T> {
   method?: "GET" | "POST" | "DELETE";
   /** Query parameters; undefined/null/"" values are dropped, the rest URL-encoded. */
-  query?: Record<string, string | number | boolean | null | undefined>;
+  /** Query parameters; undefined/null/""/[] values are dropped, arrays repeat the parameter, the rest URL-encoded. */
+  query?: Record<string, string | number | boolean | readonly string[] | null | undefined>;
   body?: unknown;
   /** zod schema the response must match; responses that do not match raise ApiError("invalid_response"). */
   schema?: z.ZodType<T>;
@@ -109,11 +110,13 @@ export interface RequestOptions<T> {
   text?: boolean;
 }
 
-/** Build the full URL for `path` with encoded query parameters. */
+/** Build the full URL for `path` with encoded query parameters (array values repeat the parameter). */
 export function buildUrl(path: string, query?: RequestOptions<unknown>["query"]): string {
   const url = new URL(API_BASE_URL + API_PREFIX + path);
   for (const [k, v] of Object.entries(query ?? {})) {
-    if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
+    if (Array.isArray(v)) {
+      for (const item of v) if (item !== "") url.searchParams.append(k, item);
+    } else if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
   }
   return url.toString();
 }

@@ -2,11 +2,15 @@
 import { enUS as base } from "./en-US";
 import { assess } from "./areas/assess";
 import { chat } from "./areas/chat";
+import { disclosures } from "./areas/disclosures";
+import { extras } from "./areas/extras";
 import { explore } from "./areas/explore";
+import { labs } from "./areas/labs";
 import { trends } from "./areas/trends";
+import { usage } from "./areas/usage";
 
 /** The full en-US library: shared keys plus one file per page area (areas/*.ts, each owned by one area). */
-const enUS = { ...base, ...assess, ...trends, ...explore, ...chat };
+const enUS = { ...base, ...assess, ...trends, ...explore, ...chat, ...labs, ...usage, ...disclosures, ...extras };
 
 /** Every text key in the library. */
 export type TextKey = keyof typeof enUS;
