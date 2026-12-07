@@ -55,11 +55,13 @@ export function activityOption(v: ActivityView, mode: "share" | "rank", narrow: 
   });
 }
 
-/** Anthropic automation vs. augmentation per release: 100%-scale stacked bars, the rest unclassified. */
-export function anthropicAutomationOption(rows: ReturnType<typeof anthropicAutomation>): ChartInput {
+/** Anthropic automation vs. augmentation per release: 100%-scale stacked bars, the rest unclassified. Short axis labels on phones. */
+export function anthropicAutomationOption(rows: ReturnType<typeof anthropicAutomation>, narrow: boolean): ChartInput {
   return (k) => {
     const src = (r: (typeof rows)[number]) => t(`usage.automation.source.${r.source}`);
-    const labels = rows.map((r) => `${src(r)}\n${r.month}`);
+    const labels = rows.map((r) =>
+      narrow ? `${t(`usage.automation.sourceShort.${r.source}`)}\n${r.month.replace(/ \d\d(\d\d)$/, " $1")}` : `${src(r)}\n${r.month}`,
+    );
     const bar = (name: string, color: string, data: number[], opacity = 1) => ({
       type: "bar",
       stack: "a",

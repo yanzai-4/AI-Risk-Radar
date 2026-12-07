@@ -33,6 +33,8 @@ export const usage = {
   "usage.automation.augmentation": "Augmentation",
   "usage.automation.source.claude_ai": "Claude.ai",
   "usage.automation.source.1p_api": "API",
+  "usage.automation.sourceShort.claude_ai": "C.ai",
+  "usage.automation.sourceShort.1p_api": "API",
   "usage.automation.anthropicCaveat": "Share of conversations; the rest could not be classified. Releases use different months.",
   "usage.automation.barTitle": "{source}, release {release}, {from} to {to}",
   "usage.automation.openai": "OpenAI: share of messages asking AI to do a task",

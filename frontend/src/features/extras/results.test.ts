@@ -26,8 +26,21 @@ describe("metrics", () => {
     expect(formatMetric(metric({ metric: "pct", unit: "pct", value: 44.16 }))).toBe("share of use 44.2%");
     expect(formatMetric(metric({ metric: "automation_pct", unit: "pct", value: 30 }))).toBe("automation 30%");
     expect(formatMetric(metric({ metric: "augmentation_pct", unit: "pct", value: 70 }))).toBe("augmentation 70%");
-    expect(formatMetric(metric({ metric: "ai_autonomy_mean", unit: "score", value: 0.4567 }))).toBe("autonomy 0.46");
+    expect(formatMetric(metric({ metric: "ai_autonomy_mean", unit: "score", value: 0.4567 }))).toBe("autonomy score 0.46");
     expect(formatMetric(metric({ metric: "odd_metric", unit: "index", value: 1.234 }))).toBe("odd_metric 1.23");
+  });
+
+  it("names Microsoft metrics, shows autonomy as a score, and puts share of use first", () => {
+    expect(formatMetric(metric({ metric: "completion_user", unit: "pct", value: 53.71 }))).toBe("completion rate 53.7%");
+    expect(formatMetric(metric({ metric: "impact_scope_user", unit: "pct", value: 60.1 }))).toBe("impact scope 60.1%");
+    expect(formatMetric(metric({ metric: "share_user", unit: "pct", value: 0.2 }))).toBe("share of use 0.2%");
+    expect(formatMetric(metric({ metric: "ai_autonomy_mean", unit: "pct", value: 2.531 }))).toBe("autonomy score 2.53");
+    const g = metricsByVendor([
+      metric({ vendor: "microsoft", metric: "completion_user" }),
+      metric({ vendor: "microsoft", metric: "impact_scope_user" }),
+      metric({ vendor: "microsoft", metric: "share_user" }),
+    ]);
+    expect(g[0].items.map((m) => m.metric)).toEqual(["share_user", "completion_user", "impact_scope_user"]);
   });
 
   it("keeps only the latest period per vendor, dataset and metric", () => {

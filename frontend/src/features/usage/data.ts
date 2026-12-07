@@ -122,7 +122,7 @@ export function googleAutomation(rows: UsageAutomationFile["data"]["google_full_
 export function workShareSeries(w: UsageWorkShareFile["data"]) {
   return {
     openai: [...w.openai].sort((a, b) => a.month.localeCompare(b.month)).map((r): [string, number] => [`${r.month}-01`, Math.round(r.work_share * 1000) / 10]),
-    anthropic: [...w.anthropic].sort((a, b) => a.period_end.localeCompare(b.period_end)).map((r): [string, number, string] => [r.period_end, r.work_pct, r.release]),
+    anthropic: [...w.anthropic].sort((a, b) => a.period_end.localeCompare(b.period_end)).map((r): [string, number, string] => [r.period_end, r.work_pct, monthLabel(r.period_end)]),
   };
 }
 

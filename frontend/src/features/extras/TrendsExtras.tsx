@@ -62,7 +62,7 @@ export function LegalTrendCard() {
   const refetchAiid = aiid.refetch;
   const retryAiid = useCallback(() => void refetchAiid(), [refetchAiid]);
   useErrorToast(aiid.isError ? aiid.error : null, retryAiid);
-  const s = useMemo(() => legalVsAiid(legal.data?.data.months ?? [], trendRows(aiid.data?.rows)), [legal.data, aiid.data]);
+  const s = useMemo(() => legalVsAiid(legal.data?.data.months ?? [], trendRows(aiid.data?.rows), legal.data?.data.last_decision_date), [legal.data, aiid.data]);
   const total = s.court.reduce((a, b) => a + b, 0);
   return (
     <ChartCard

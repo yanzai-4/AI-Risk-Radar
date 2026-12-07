@@ -36,7 +36,10 @@ export function causalColor(dim: "entity" | "intent" | "timing", value: string):
 /** Round to at most `d` decimals. */
 const round = (x: number, d: number) => Math.round(x * 10 ** d) / 10 ** d;
 
-const METRIC_NAMES = ["share_of_work_messages", "pct", "automation_pct", "augmentation_pct", "ai_autonomy_mean", "ai_applicability_score_mean"];
+/** Known metrics in display order (shares of use first). */
+const METRIC_NAMES = ["pct", "share_user", "share_of_work_messages", "automation_pct", "augmentation_pct", "completion_user", "impact_scope_user", "ai_autonomy_mean", "ai_applicability_score_mean"];
+/** Metrics that are scores whatever unit the row carries. */
+const SCORE_METRICS = ["ai_autonomy_mean", "ai_applicability_score_mean"];
 const DATASET_NAMES = ["signals_iwa_us", "claude_ai", "1p_api", "copilot_conversations"];
 
 /** Display name of a metric (raw id for unknown metrics). */
@@ -45,10 +48,17 @@ const metricName = (id: string): string => (METRIC_NAMES.includes(id) ? t(`extra
 /** Display name of a vendor dataset (raw id for unknown datasets). */
 const datasetName = (id: string): string => (DATASET_NAMES.includes(id) ? t(`extras.dataset.${id}`) : id);
 
+/** Display position of a metric (unknown metrics last). */
+const metricRank = (id: string): number => {
+  const i = METRIC_NAMES.indexOf(id);
+  return i < 0 ? METRIC_NAMES.length : i;
+};
+
 /** Display text of one vendor metric: its name, then the value formatted by unit. */
 export function formatMetric(m: VendorMetric): string {
-  const value =
-    m.unit === "share" ? `${round(m.value * 100, 1)}%` : m.unit === "pct" ? `${round(m.value, 1)}%` : String(round(m.value, 2));
+  const value = SCORE_METRICS.includes(m.metric) || (m.unit !== "share" && m.unit !== "pct")
+    ? String(round(m.value, 2))
+    : `${m.unit === "share" ? round(m.value * 100, 1) : round(m.value, 1)}%`;
   return `${metricName(m.metric)} ${value}`;
 }
 
@@ -75,6 +85,7 @@ export function metricsByVendor(metrics: readonly VendorMetric[]): VendorMetricG
     const key = `${m.vendor}\u0000${m.dataset}`;
     const g = groups.get(key) ?? { vendor: m.vendor, dataset: m.dataset, label: datasetName(m.dataset), items: [] };
     g.items.push(m);
+    g.items.sort((a, b) => metricRank(a.metric) - metricRank(b.metric) || a.metric.localeCompare(b.metric));
     groups.set(key, g);
   }
   const pos = (v: string) => {

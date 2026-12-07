@@ -56,9 +56,13 @@ describe("legalVsAiid", () => {
     expect(s).toEqual({ months: ["2025-01", "2025-02", "2025-03"], court: [3, 0, 7], aiid: [0, 2, 0], partial: false });
   });
 
-  it("marks the last month partial when it is the current month", () => {
-    expect(legalVsAiid([{ month: "2026-12", total: 14, by_party: {}, by_category: {} }], [], "2026-12-07").partial).toBe(true);
-    expect(legalVsAiid([{ month: "2026-11", total: 14, by_party: {}, by_category: {} }], [], "2026-12-07").partial).toBe(false);
+  it("marks the last month partial when the data stops before that month ends", () => {
+    const dec = [{ month: "2026-12", total: 14, by_party: {}, by_category: {} }];
+    expect(legalVsAiid(dec, [], "2026-12-04").partial).toBe(true);
+    expect(legalVsAiid(dec, [], "2026-12-31").partial).toBe(false);
+    expect(legalVsAiid([{ month: "2024-02", total: 1, by_party: {}, by_category: {} }], [], "2024-02-29").partial).toBe(false);
+    expect(legalVsAiid(dec, [], "2026-11-30").partial).toBe(false);
+    expect(legalVsAiid(dec, []).partial).toBe(false);
   });
 
   it("is empty without court data", () => {

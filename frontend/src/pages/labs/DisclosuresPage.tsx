@@ -7,7 +7,7 @@ import { useLocation, useSearchParams } from "react-router";
 import { useAllDisclosures, useDisclosurePages, useDisclosureStats, useLabsFile } from "../../api/queries";
 import type { DisclosureRef } from "../../api/schemas";
 import { Button, Chip, DataTable, EmptyState, ExternalLink, Page, Segmented, Skeleton, type Column } from "../../components";
-import { heatCells, domainKeys, latestCards, medianLag, mergeAttribution, parseDisclosureFilters, timelinePoints, toDisclosureQuery, topCategoryKeys, writeDisclosureFilters, KINDS, type DisclosureFilters } from "../../features/disclosures/data";
+import { heatCells, domainKeys, latestCards, medianLag, parseDisclosureFilters, timelinePoints, toDisclosureQuery, topCategoryKeys, writeDisclosureFilters, KINDS, type DisclosureFilters } from "../../features/disclosures/data";
 import { heatOption, keyLabel, lagOption, timelineOption } from "../../features/disclosures/options";
 import { InlineError, LoadMore } from "../../features/explore/Bits";
 import { useDebouncedCallback, useErrorToast } from "../../features/explore/hooks";
@@ -129,7 +129,7 @@ export default function DisclosuresPage() {
     },
   ];
 
-  const attribution = useMemo(() => mergeAttribution([...(pages.data?.pages ?? []), ...(all.data ? [all.data] : [])]), [pages.data, all.data]);
+  const attribution = pages.data?.attribution ?? [];
 
   return (
     <Page title={t("labs.title")} lead={t("disc.lead")}>

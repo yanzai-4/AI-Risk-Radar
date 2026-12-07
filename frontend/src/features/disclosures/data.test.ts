@@ -9,7 +9,6 @@ import {
   rampColor,
   readableOn,
   medianLag,
-  mergeAttribution,
   parseDisclosureFilters,
   timelinePoints,
   toDisclosureQuery,
@@ -124,12 +123,5 @@ describe("heatmap cell labels", () => {
   it("measures WCAG contrast", () => {
     expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
     expect(contrast("#777777", "#777777")).toBeCloseTo(1, 5);
-  });
-});
-
-describe("mergeAttribution", () => {
-  it("joins lines of every loaded page without duplicates, in first-seen order", () => {
-    expect(mergeAttribution([{ attribution: ["a", "b"] }, { attribution: ["b", "c"] }, { attribution: [] }])).toEqual(["a", "b", "c"]);
-    expect(mergeAttribution([])).toEqual([]);
   });
 });

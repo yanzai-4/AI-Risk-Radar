@@ -70,8 +70,8 @@ function monthRange(first: string, last: string): string[] {
   return out;
 }
 
-/** Court decisions and AIID misinformation incidents (people labels) per month over the court data's range; `partial` when the last month is the current one. */
-export function legalVsAiid(months: LegalAiCasesFile["data"]["months"], aiid: TrendRow[], today = new Date().toISOString().slice(0, 10)): LegalSeries {
+/** Court decisions and AIID misinformation incidents (people labels) per month over the court data's range; `partial` when the last decision date falls before the end of the last month. */
+export function legalVsAiid(months: LegalAiCasesFile["data"]["months"], aiid: TrendRow[], lastDecisionDate?: string | null): LegalSeries {
   if (!months.length) return { months: [], court: [], aiid: [], partial: false };
   const sorted = [...months].sort((a, b) => a.month.localeCompare(b.month));
   const lastMonth = sorted[sorted.length - 1].month;
@@ -79,7 +79,10 @@ export function legalVsAiid(months: LegalAiCasesFile["data"]["months"], aiid: Tr
   const court = new Map(sorted.map((m) => [m.month, m.total]));
   const inc = new Map<string, number>();
   for (const r of aiid) if (r.label_source === "human") inc.set(r.period, (inc.get(r.period) ?? 0) + r.count);
-  return { months: range, court: range.map((m) => court.get(m) ?? 0), aiid: range.map((m) => inc.get(m) ?? 0), partial: lastMonth >= today.slice(0, 7) };
+  const [y, mo] = lastMonth.split("-").map(Number);
+  const monthEnd = `${lastMonth}-${String(new Date(Date.UTC(y, mo, 0)).getUTCDate()).padStart(2, "0")}`;
+  const partial = !!lastDecisionDate && lastDecisionDate.startsWith(lastMonth) && lastDecisionDate.slice(0, 10) < monthEnd;
+  return { months: range, court: range.map((m) => court.get(m) ?? 0), aiid: range.map((m) => inc.get(m) ?? 0), partial };
 }
 
 /** Causal labels per year: stacked bars, one series color per label (no red or purple). */
@@ -110,8 +113,8 @@ export function legalOption(s: LegalSeries): ChartInput {
       tooltip: { trigger: "axis", confine: true },
       xAxis: { type: "category", data: months, axisLabel: { hideOverlap: true } },
       yAxis: [
-        { type: "value", minInterval: 1, splitNumber: 4, name: t("extras.trends.legal.courtAxis"), nameLocation: "end", ...axisName, alignTicks: true },
-        { type: "value", minInterval: 1, splitNumber: 4, name: t("extras.trends.legal.aiidAxis"), nameLocation: "end", ...axisName, splitLine: { show: false } },
+        { type: "value", minInterval: 1, splitNumber: 4, name: t("extras.trends.legal.courtAxis"), nameLocation: "end", ...axisName },
+        { type: "value", minInterval: 1, splitNumber: 4, name: t("extras.trends.legal.aiidAxis"), nameLocation: "end", ...axisName, alignTicks: true, splitLine: { show: false } },
       ],
       series: [
         { type: "bar", name: t("extras.trends.legal.court"), data: s.court, yAxisIndex: 0, barWidth: "62%", itemStyle: { color: barFill(k, k.series[2]) }, label: { ...lastLabel(n, n ? soFar(String(s.court[n - 1])) : "", k), backgroundColor: k.gap, padding: [2, 4], borderRadius: 3 }, ...stagger(10, 600) },

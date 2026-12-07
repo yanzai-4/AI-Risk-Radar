@@ -84,7 +84,7 @@ describe("workShareSeries", () => {
       anthropic: [{ release: "v6", period_start: "2026-04-01", period_end: "2026-04-30", work_pct: 45.2, personal_pct: null, coursework_pct: null }],
       google: { countries_reporting: 2, median_work_share_pct: null },
     };
-    expect(workShareSeries(w)).toEqual({ openai: [["2026-09-01", 32.2]], anthropic: [["2026-04-30", 45.2, "v6"]] });
+    expect(workShareSeries(w)).toEqual({ openai: [["2026-09-01", 32.2]], anthropic: [["2026-04-30", 45.2, "Apr 2026"]] });
   });
 });
 

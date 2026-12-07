@@ -120,6 +120,3 @@ export function contrast(a: string, b: string): number {
 
 /** Of two label colors, the one that reads better on the background. */
 export const readableOn = (bg: string, a: string, b: string): string => (contrast(bg, a) >= contrast(bg, b) ? a : b);
-
-/** Attribution lines of all loaded pages, de-duplicated in first-seen order. */
-export const mergeAttribution = (pages: readonly { attribution: readonly string[] }[]): string[] => [...new Set(pages.flatMap((p) => p.attribution))];

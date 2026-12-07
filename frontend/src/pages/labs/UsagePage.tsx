@@ -3,7 +3,7 @@
 // Every chart has a caveat and its sources underneath.
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useLabsFile } from "../../api/queries";
+import { useLabsFile, useLabsSources } from "../../api/queries";
 import { DataTable, EmptyState, Kpi, Page, Segmented, Skeleton, type Column } from "../../components";
 import { InlineError } from "../../features/explore/Bits";
 import { useErrorToast } from "../../features/explore/hooks";
@@ -87,11 +87,14 @@ export default function UsagePage() {
   const work = useLabsFile("usage-work-share");
   const geo = useLabsFile("usage-geography");
   const occ = useLabsFile("usage-occupations");
-  useErrorToast(act.error, act.refetch);
-  useErrorToast(auto.error, auto.refetch);
-  useErrorToast(work.error, work.refetch);
-  useErrorToast(geo.error, geo.refetch);
-  useErrorToast(occ.error, occ.refetch);
+  // The registry error is shared by every file query: toast it once, then only each file's own error.
+  const sources = useLabsSources();
+  useErrorToast(sources.error, sources.refetch);
+  useErrorToast(act.error === sources.error ? null : act.error, act.refetch);
+  useErrorToast(auto.error === sources.error ? null : auto.error, auto.refetch);
+  useErrorToast(work.error === sources.error ? null : work.error, work.refetch);
+  useErrorToast(geo.error === sources.error ? null : geo.error, geo.refetch);
+  useErrorToast(occ.error === sources.error ? null : occ.error, occ.refetch);
 
   // 1. Intro
   const coverage = useMemo(
@@ -204,7 +207,7 @@ export default function UsagePage() {
           <div className="labs-grid">
             <ChartCard
               title={t("usage.automation.anthropic")}
-              option={anth.length ? anthropicAutomationOption(anth) : null}
+              option={anth.length ? anthropicAutomationOption(anth, narrow) : null}
               label={t("usage.automation.anthropic")}
               height={300}
               loading={auto.isPending}
@@ -277,7 +280,7 @@ export default function UsagePage() {
             ]}
             rows={[
               ...ws.openai.map(([d, v]) => ({ key: `o${d}`, label: `${vendorName("openai")} · ${d.slice(0, 7)}`, value: v })),
-              ...ws.anthropic.map(([d, v, rel]) => ({ key: `a${d}`, label: `${vendorName("anthropic")} · ${rel}`, value: v })),
+              ...ws.anthropic.map(([d, v, month]) => ({ key: `a${d}`, label: `${vendorName("anthropic")} · ${month}`, value: v })),
             ]}
             rowKey={(r) => r.key}
             footer={
