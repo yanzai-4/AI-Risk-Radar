@@ -170,8 +170,8 @@ def test_atlas_only_when_privacy_is_a_top_domain(
     without = make_service(model=safety, **external).assess(
         AssessmentRequest(description="pedestrian detection failure", k=1)
     )
-    if ATLAS_TRIGGER_DOMAIN not in [r.domain for r in without.ranked_risks[:3]]:
-        assert without.atlas_techniques == ()
+    assert ATLAS_TRIGGER_DOMAIN not in [r.domain for r in without.ranked_risks[:3]]
+    assert without.atlas_techniques == ()
 
 
 class _Broken:
@@ -286,16 +286,48 @@ def test_scoring_identical_with_and_without_external_services(
 def test_disclosures_never_enter_the_summary_prompt(
     make_service: Factory, external: dict[str, Any], fakes: SimpleNamespace
 ) -> None:
-    """The LLM summary prompt mentions no disclosure, ATLAS or usage data."""
-    llm = fakes.ScriptedLLM(error=LLMUnavailableError("down"))
+    """The summary prompt is byte-identical with and without the external services."""
     model = fakes.FixedModel({ATLAS_TRIGGER_DOMAIN: 0.95})
-    result = make_service(llm=llm, model=model, **external).assess(
-        AssessmentRequest(description="LLM prompt injection leaks private data", k=5)
-    )
-    prompt = " ".join(m.content for m in llm.calls[0])
-    assert result.vendor_disclosures
-    for hit in result.vendor_disclosures:
-        assert hit.disclosure.title not in prompt
-    for technique in result.atlas_techniques:
-        assert technique.atlas_id not in prompt
-    assert "4.A.3.b.1.I02" not in prompt
+    request = AssessmentRequest(description="LLM prompt injection leaks private data", k=5)
+    plain_llm = fakes.ScriptedLLM(error=LLMUnavailableError("down"))
+    rich_llm = fakes.ScriptedLLM(error=LLMUnavailableError("down"))
+    make_service(llm=plain_llm, model=model).assess(request)
+    rich = make_service(llm=rich_llm, model=model, **external).assess(request)
+    assert rich.vendor_disclosures
+    assert rich.atlas_techniques
+    assert rich_llm.calls[0] == plain_llm.calls[0]
+
+
+class _FlakyUsage:
+    """Usage service that fails on the first call and delegates afterwards."""
+
+    def __init__(self, inner: UsageService) -> None:
+        """Wrap the healthy service."""
+        self._inner = inner
+        self.calls = 0
+
+    def context(self, text: str) -> Any:
+        """Raise once, then return the real context."""
+        self.calls += 1
+        if self.calls == 1:
+            raise VectorStoreError("qdrant down")
+        return self._inner.context(text)
+
+
+def test_result_with_failed_lookup_is_stored_but_not_reused(
+    make_service: Factory, usage_service: UsageService
+) -> None:
+    """A degraded result stays fetchable by id; the next identical request recomputes."""
+    flaky = _FlakyUsage(usage_service)
+    service = make_service(usage=flaky)
+    request = AssessmentRequest(description=TEXT, k=5)
+    degraded = service.assess(request)
+    warning = WARN_USAGE_FAILED.format(code=VectorStoreError("x").code.value)
+    assert warning in degraded.warnings
+    assert service.get(degraded.assessment_id) == degraded
+    fresh = service.assess(request)
+    assert fresh.assessment_id != degraded.assessment_id
+    assert warning not in fresh.warnings
+    assert fresh.usage_context is not None
+    other = make_service(usage=usage_service).assess(request)
+    assert other.assessment_id == fresh.assessment_id

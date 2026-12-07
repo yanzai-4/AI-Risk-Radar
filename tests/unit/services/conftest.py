@@ -457,7 +457,9 @@ def atlas_store(
 class FakeMatcher:
     """WorkActivityMatcher stand-in returning fixed matches (or raising a scripted error)."""
 
-    def __init__(self, matches: tuple[WorkActivityMatch, ...], error: Exception | None = None):
+    def __init__(
+        self, matches: tuple[WorkActivityMatch, ...], error: Exception | None = None
+    ) -> None:
         """Store the matches to return."""
         self.matches = matches
         self.error = error

@@ -83,6 +83,8 @@ full-text query).
    - `causal_mix` (`None` default): human MIT causal labels of the similar incidents
      (`IncidentExtrasRepository.causal_for`), each weighted by `max(score, 0)` and normalised per dimension over
      the incidents that have a value for it; `labelled` counts labelled neighbours; `None` when none is labelled.
+     Shares are computed largest first, but MySQL JSON reorders object keys when the result is stored, so
+     consumers must sort the shares by value themselves.
    - `usage_context` (`None`): `UsageService.context(description)` when wired; no matching work activity -> `None`
      plus the service's warning.
    - `atlas_techniques` (`()`): `AtlasService.techniques_for(description)` only when "2. Privacy & Security"
@@ -94,7 +96,9 @@ full-text query).
 
    The usage, ATLAS and disclosure services are optional constructor arguments; an `ExternalServiceError` /
    `OperationTimeoutError` from any of them only adds a warning ("AI usage context unavailable (<code>)",
-   "MITRE ATLAS techniques unavailable (<code>)", "vendor disclosures unavailable (<code>)").
+   "MITRE ATLAS techniques unavailable (<code>)", "vendor disclosures unavailable (<code>)"). Such a degraded
+   result (`lookup_failed(warnings)`) is stored and fetchable by id, but is neither cached nor reused for a later
+   identical request, which recomputes (same pattern as the offline-after-LLM-failure fallback).
 
 Reproducibility: an identical request returns the cached result; after a cache loss the newest stored assessment
 with the same input hash, data version and model version is reused (unless the LLM is now available and the
@@ -155,4 +159,4 @@ in the Markdown report's risk table and passed to the LLM summary prompt.
 The Markdown report adds a "Recommended mitigations (MIT AI Risk Mitigation Repository)" section per domain (name,
 id, actor, lifecycle stage, linked source reference) followed by the attribution line.
 
-Last updated: v0.2.18
+Last updated: v0.2.19

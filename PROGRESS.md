@@ -4,7 +4,7 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.2.18（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
+- **当前版本**：后端 v0.2.19（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
 - **当前阶段**：M8 AI 厂商数据与外部数据源（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
 - **下一步**：S8.2–S8.6、J1、S8.7a 已完成（S8.6 后半待审查）；S8.7b 前端进行中（组 1 已完成路由和导航），之后 S8.8 集成验证、S8.9 上线；旧服务器的快照和临时 AMI 照原计划一周后删除
 
@@ -94,6 +94,7 @@
 | v0.2.16 | 2026-12-07 | S8.5 人工整理：5 家厂商的披露共 285 条（OpenAI 88、Anthropic 63、Google 71、Microsoft 29、Meta 34；威胁案例 247、自报事故 35、通告 3），安全评测文档 113 份（OpenAI 51、Anthropic 29、Google 33）。核对：207 个链接里 196 个返回 200，11 个（Meta 报告页、GitHub 限流）手动打开确认，没有死链；按固定种子各抽 10% 对照原文核对，Anthropic、Google、Microsoft 第一轮不合格（摘要超出原文、去掉了原文的"疑似"、只有月份的日期写成了 1 日、标题不是原文的名字），整份返工后重抽合格（Anthropic 返工两轮）。合计比设计估计的 150–250 条多，原因见整理报告。整理报告 `design/m8-curation-report.md`；`sources.yaml` 里 6 个来源的版本说明按实际收录范围更新，静态 JSON 随之重新生成。本步 knowledge 测试、静态 JSON 测试和 `--check` 通过 |
 | v0.2.17 | 2026-12-07 | S8.7a 审查后修复：新增 `build_catalog_files`，测试直接用登记表和整理数据重建 `sources.json`、`safety-cards.json` 并逐字节比较（原来只比 `sources.yaml` 的哈希，`safety_cards.yaml` 改了也发现不了；v0.2.14 那次提交的 `safety-cards.json` 就是用未提交的 YAML 生成的，v0.2.16 已一起提交）；Anthropic 的国家指数和职业大类份额只取最新月份，缺的值留空，不再用旧月份补。重新生成后 8 个文件字节不变。本步测试、`--check`、vitest 通过 |
 | v0.2.18 | 2026-12-07 | S8.6 后半（任务 9–11）：6 个新接口 `GET /sources`、`POST /usage/match`、`GET /disclosures`、`GET /disclosures/stats`、`GET /atlas/techniques`、`GET /organizations/{slug}/benchmarks`（都带署名）；4 个聊天工具（AI 使用情况、厂商披露、ATLAS 技术、公司评级），规划器按关键词加上，离线回答列出各类数据和署名，回答 prompt 写明这些不是事故、不能当事故 id 引用；容器把 4 个服务和来源登记表传给聊天；导出 `design/openapi-v0.3.0.json`，前端 schema 改读它并重新生成。本步 API、聊天、服务、容器测试 346 个通过，ruff、前端 typecheck / lint / test 通过 |
+| v0.2.19 | 2026-12-07 | S8.6 前半审查后加固：评估时外部数据（使用情况 / ATLAS / 厂商披露）查询失败的结果照常保存、能按 id 打开，但不进缓存、同样的输入下次会重新计算（原来一次临时故障会被复用到数据版本更新）；摘要 prompt 的测试改为逐字节比较有无外部服务两次的 prompt；README 写明 `causal_mix` 存进 MySQL 后键的顺序会变，前端要自己按比例排序；ATLAS 不触发的测试先断言前提。另修静态 JSON 测试的模块说明。本步服务、接口、静态 JSON 测试 271 个通过，ruff 通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -156,6 +157,7 @@
 - Ruling：4 个外部数据聊天工具只在服务和来源登记表都注入时注册；结果只放数据和署名，不算事故证据、不进被引用的事故 id，厂商披露不暴露内部 id — 外部数据不是 AIID 事故，披露是厂商自报 — 代价：回答里引用这些数据只能写标题和报告名，引用校验器检查不到。
 - Ruling：启发式规划器按关键词追加工具时保留追加的工具，基础动作截到 `max_actions` — 用户点名要的数据优先 — 代价：一个问题里意图多时可能少做一次语义检索。
 - Ruling：`design/openapi-v0.3.0.json` 现在导出时 `info.version` 还是分支版本，S8.9 改成 0.3.0 后用同一命令重新导出 — 版本号由主线统一管理 — 代价：中间状态文件名和 `info.version` 不一致。
+- Ruling：评估时外部数据查询失败的结果保存但不缓存、不复用 — 保存才能按 id 打开分享链接；不复用才不会让临时故障一直留着 — 代价：故障期间同样的输入每次都重新计算。
 
 ## 已知问题 / 待办
 - ~~待补测：S5.3 的 LLM 模式~~：已在 v0.1.1 完成。

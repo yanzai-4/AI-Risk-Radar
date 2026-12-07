@@ -86,6 +86,15 @@ ATLAS_TRIGGER_DOMAIN = "2. Privacy & Security"
 SEVERITY_SOURCE_ID = "mit_tracker"
 CAUSAL_SOURCE_ID = "mit_risk_repository"
 _SERVICE_ERRORS = (ExternalServiceError, OperationTimeoutError)
+#: Warning prefixes of failed external lookups; results carrying one are stored but never reused.
+_LOOKUP_FAILED_PREFIXES = tuple(
+    w.split("{code}")[0] for w in (WARN_USAGE_FAILED, WARN_ATLAS_FAILED, WARN_DISCLOSURES_FAILED)
+)
+
+
+def lookup_failed(warnings: Sequence[str]) -> bool:
+    """Return True when an optional external lookup failed while producing a result."""
+    return any(w.startswith(_LOOKUP_FAILED_PREFIXES) for w in warnings)
 
 
 class AssessmentResult(BaseModel):
@@ -307,9 +316,11 @@ class RiskAssessmentService:
             if found:
                 return cached
             result = self._reuse_or_compute(ctx)
-            if ctx.llm_requested and result.mode is AnswerMode.OFFLINE:
+            if (ctx.llm_requested and result.mode is AnswerMode.OFFLINE) or lookup_failed(
+                result.warnings
+            ):
                 _logger.debug(
-                    "offline fallback result not cached",
+                    "fallback result not cached",
                     extra=kv(assessment_id=result.assessment_id),
                 )
             else:
@@ -343,8 +354,12 @@ class RiskAssessmentService:
                 ctx.input_hash, ctx.data_version, ctx.model_version
             )
             if row is not None and (not ctx.llm_requested or row.mode == AnswerMode.LLM.value):
-                _logger.debug("stored assessment reused", extra=kv(assessment_id=row.assessment_id))
-                return AssessmentResult.model_validate(row.result)
+                stored = AssessmentResult.model_validate(row.result)
+                if not lookup_failed(stored.warnings):
+                    _logger.debug(
+                        "stored assessment reused", extra=kv(assessment_id=row.assessment_id)
+                    )
+                    return stored
         result = self._compute(ctx)
         with UnitOfWork(self._db) as uow:
             uow.assessments.save(

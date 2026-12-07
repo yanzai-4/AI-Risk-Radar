@@ -1,4 +1,4 @@
-"""Committed labs files agree with the registry: hash, source ids, size budget, file set."""
+"""Committed labs files match the registry and curated data: catalog bytes, ids, size, set."""
 
 from __future__ import annotations
 
