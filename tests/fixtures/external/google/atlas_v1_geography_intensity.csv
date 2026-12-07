@@ -1,0 +1,4 @@
+geo_id,geo_level,geo_name,work_share_pct,intensity_quintile,top_language_1,top_language_1_pct,top_language_2,top_language_2_pct,top_language_3,top_language_3_pct,top_occupation_1,top_occupation_1_pct,top_occupation_2,top_occupation_2_pct,top_occupation_3,top_occupation_3_pct
+AD,country,Andorra,9.76,1,,,,,,,,,,,,
+AE,country,United Arab Emirates,13.52,5,English,59.38,Arabic,25.68,Hindi,3.97,Business Operations Specialists,11.64,Computer Occupations,9.38,Information and Record Clerks,8.09
+XK,country,Kosovo,8.34,1,,,,,,,,,,,,

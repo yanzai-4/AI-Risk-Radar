@@ -30,6 +30,9 @@ each source into frames, and the frame/table contract the generic pipeline stage
     `display_frames`) shared by the backend usage stage and the static JSON builder.
 - Source packages (one per slice, documented below as they land): `incident_extras/`, `benchmarks/`, `atlas/`,
   `legal/`, `onet/`, `usage/`, `disclosures/`, `static/`.
+  - `onet/`: `OnetSource` (O*NET GWA / IWA / DWA reference, per-occupation normalised IWA weights) and
+    `OnetVectorRows` (IWA vectors); see `onet/README.md`.
+  - `usage/`: one `VendorUsageReader` per vendor and `UsageSource` (`load_usage`); see `usage/README.md`.
 
 ## Invariants
 - Pinned URLs and hashes live only in `core.config.ExternalSourcesSettings` (23 files: 20 pinned by sha256, three
@@ -47,4 +50,4 @@ each source into frames, and the frame/table contract the generic pipeline stage
   (not retried).
 - `ValueError` from `stable_point_id` for a blank key (a programming error).
 
-Last updated: v0.2.4
+Last updated: v0.2.7

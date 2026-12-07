@@ -1,0 +1,34 @@
+date_start,date_end,geo_id,geo_level,category_name,hierarchy_level,metric_id,value,node_name,node_external_id
+2026-04-01,2026-05-01,GLOBAL,global,onet,2,pct,11.28,Gather information from physical or electronic sources.,4.A.1.a.1.I04
+2026-04-01,2026-05-01,GLOBAL,global,onet,2,collaboration_bucket_automation_pct,59.81,Gather information from physical or electronic sources.,4.A.1.a.1.I04
+2026-04-01,2026-05-01,GLOBAL,global,onet,2,collaboration_bucket_augmentation_pct,40.19,Gather information from physical or electronic sources.,4.A.1.a.1.I04
+2026-04-01,2026-05-01,GLOBAL,global,onet,2,ai_autonomy_mean,2.66,Gather information from physical or electronic sources.,4.A.1.a.1.I04
+2026-04-01,2026-05-01,GLOBAL,global,onet,2,pct,0.02,Research healthcare issues.,4.A.1.a.1.I19
+2026-04-01,2026-05-01,GLOBAL,global,onet,2,collaboration_bucket_automation_pct,27.26,Research healthcare issues.,4.A.1.a.1.I19
+2026-05-01,2026-06-01,GLOBAL,global,onet,2,pct,4.1,Prepare informational or instructional materials.,4.A.3.b.6.I12
+2026-04-01,2026-05-01,GLOBAL,global,onet,2,artifact_image_or_graphic_pct,0.22,"Document technical designs, procedures, or activities.",4.A.3.b.6.I09
+2026-04-01,2026-05-01,GLOBAL,global,onet,2,pct,0.5,Unknown activity.,4.A.1.a.1.X99
+2026-04-01,2026-05-01,GLOBAL,global,onet,2,ai_autonomy_mean,n/a,Research healthcare issues.,4.A.1.a.1.I19
+2026-04-01,2026-05-01,MUS,country,onet,2,pct,10.73,Gather information from physical or electronic sources.,4.A.1.a.1.I04
+2026-04-01,2026-05-01,GLOBAL,global,onet,0,artifact_script_or_snippet_pct,0.0,"Write speeches, press releases, or other promotional materials to increase awareness of the causes, missions, or goals of organizations seeking funds.",18924
+2026-04-01,2026-05-01,GLOBAL,global,onet,3,pct,0.9,"Judging the Qualities of Objects, Services, or People",4.A.2.a.1
+2026-04-01,2026-05-01,GLOBAL,global,onet,3,pct,0.35,"Organizing, Planning, and Prioritizing Work",4.A.2.b.6
+2026-04-01,2026-05-01,GLOBAL,global,onet,3,pct,0.01,Repairing and Maintaining Mechanical Equipment,4.A.3.b.4
+2026-04-01,2026-05-01,GLOBAL,global,onet,3,ai_autonomy_mean,2.76,"Judging the Qualities of Objects, Services, or People",4.A.2.a.1
+2026-04-01,2026-05-01,GLOBAL,global,soc_occupation,1,pct,0.56,"Installation, Maintenance, and Repair",49
+2026-04-01,2026-05-01,GLOBAL,global,soc_occupation,1,collaboration_bucket_augmentation_pct,32.0,"Installation, Maintenance, and Repair",49
+2026-04-01,2026-05-01,GLOBAL,global,soc_occupation,1,pct,0.34,Protective Service,33
+2026-04-01,2026-05-01,GLOBAL,global,soc_occupation,1,pct,0.1,Unknown group,99
+2026-04-01,2026-05-01,MLT,country,overall,0,usage_per_capita_index,3.87,Overall,-
+2026-04-01,2026-05-01,UGA,country,overall,0,usage_per_capita_index,0.1,Overall,-
+2026-04-01,2026-05-01,US-FL,subregion,overall,0,usage_per_capita_index,1.04,Overall,-
+2026-04-01,2026-05-01,GLOBAL,global,overall,0,collaboration_bucket_augmentation_pct,51.02,Overall,-
+2026-04-01,2026-05-01,GLOBAL,global,overall,0,collaboration_bucket_automation_pct,48.98,Overall,-
+2026-04-01,2026-05-01,GLOBAL,global,overall,0,use_case_coursework_pct,15.99,Overall,-
+2026-04-01,2026-05-01,GLOBAL,global,overall,0,use_case_personal_pct,38.48,Overall,-
+2026-04-01,2026-05-01,GLOBAL,global,overall,0,use_case_work_pct,45.53,Overall,-
+2026-05-01,2026-06-01,GLOBAL,global,overall,0,collaboration_bucket_augmentation_pct,51.38,Overall,-
+2026-05-01,2026-06-01,GLOBAL,global,overall,0,collaboration_bucket_automation_pct,48.62,Overall,-
+2026-05-01,2026-06-01,GLOBAL,global,overall,0,use_case_coursework_pct,16.45,Overall,-
+2026-05-01,2026-06-01,GLOBAL,global,overall,0,use_case_personal_pct,40.2,Overall,-
+2026-05-01,2026-06-01,GLOBAL,global,overall,0,use_case_work_pct,43.36,Overall,-

@@ -19,6 +19,7 @@ Business layer used by the API and the chat agent. Services depend on Protocols 
 | `mitigations.py` | `MitigationService(db, embedder, store, cache, versions, *, per_domain, max_k)`: `recommend(text, risk_domains, *, actors=DEPLOYER_ACTORS, per_domain=None)`, `similar(text, *, risk_domain=None, actors=DEPLOYER_ACTORS, limit=None)`, `search(*, risk_domains, actors, query, cursor, limit)` -> `Page[MitigationRef]`. |
 | `organizations.py` | `OrganizationService(db, graph, cache, versions)`: `search(prefix, *, limit)`, `profile(slug)` -> `OrganizationProfile`. |
 | `analytics.py` | `AnalyticsService(db, cache, versions, registry, *, snapshot_date)`: trend / top organizations / risk distribution / label coverage / organization timeline as `AnalyticsTable`; `model_report()` -> `ModelReport`. |
+| `work_activities.py` | `WorkActivityMatcher(embedder, store, db, cache, versions, *, top_k, min_score)`: `match(text)` -> IWAs scoring >= `min_score`, best first (namespace `work_activities`, `WORK_ACTIVITY_NAMESPACE`; stale vector hits are skipped with a WARNING). `top_k` / `min_score` come from `ExternalSourcesSettings.work_activity_top_k` / `work_activity_min_score`; the 0.65 default was calibrated with `tools/calibrate_work_activities.py` (smallest threshold with no unrelated-text hits, plus 0.01). |
 
 ## Similar-incident search
 Text is whitespace-normalised and validated (blank, longer than `max_text_chars`, `k` outside `1..max_k`,
@@ -104,4 +105,4 @@ in the Markdown report's risk table and passed to the LLM summary prompt.
 The Markdown report adds a "Recommended mitigations (MIT AI Risk Mitigation Repository)" section per domain (name,
 id, actor, lifecycle stage, linked source reference) followed by the attribution line.
 
-Last updated: v0.2.4
+Last updated: v0.2.7

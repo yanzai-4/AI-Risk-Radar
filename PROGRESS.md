@@ -4,7 +4,7 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.2.6（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
+- **当前版本**：后端 v0.2.7（分支 `m8-vendor-data`），前端 web 1.4.1；线上仍是 v0.2.2 / web 1.4.1
 - **当前阶段**：M8 AI 厂商数据与外部数据源（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
 - **下一步**：S8.1 契约已完成；S8.2–S8.5 可以并行开始（按 `design/m8-plans/` 各分计划，子代理执行）；旧服务器的快照和临时 AMI 照原计划一周后删除
 
@@ -40,7 +40,7 @@
 | S8.1 | 契约：外部数据源配置、新表、DTO、`PinnedDownloader`、引用登记表、通用导入 / 索引阶段 | v0.2.4 | ✅ | 主线 |
 | S8.2 | 事故附加数据：OECD 链接、MIT Tracker 严重度、因果三维 / GMF / CSET 展示、`/analytics/causal` | — | ⬜ | 子代理 |
 | S8.3 | P1：FMTI、Epoch、FLI、机构对应表；MITRE ATLAS；Charlotin | v0.2.5 | ✅ | 子代理 ×2 |
-| S8.4 | 使用数据：O\*NET 参考表和索引；四家厂商的 reader；工作活动匹配阈值校准 | — | ⬜ | 子代理 |
+| S8.4 | 使用数据：O\*NET 参考表和索引；四家厂商的 reader；工作活动匹配阈值校准 | v0.2.7 | ✅ | 子代理 |
 | S8.5 | 人工整理：5 家厂商披露、安全评测目录；核对子代理抽样 | v0.2.6（代码） | 🔄 代码完成，整理进行中 | 子代理 |
 | S8.6 | 服务、评估集成、接口、报告、聊天工具 | — | ⬜ | 子代理 |
 | S8.7 | 静态 JSON 构建 + 前端（/sources、/labs/usage、/labs/disclosures 和现有页面改动） | — | ⬜ | 子代理 |
@@ -81,6 +81,7 @@
 | v0.2.4 | 2026-12-07 | M8 契约（S8.1）：MIT 风险子领域 24 个和 `normalize_risk_subdomain`；`domain/external.py` 的 DTO（事故链接 / 评级、因果 / GMF / CSET 标签、厂商披露、ATLAS、使用数据、公司评级）；帧规格支持浮点列；`PinnedDownloader`（固定 sha256 和快照两种模式，每个文件旁写来源记录），缓解措施下载改用它；`ExternalSourcesSettings` 23 个固定文件；11 张新表、帧规格和稳定的向量 id，`UnitOfWork.repo` 公开；通用导入阶段 `ExternalTableStage` 和索引阶段 `IndexCollectionStage`（缓解措施的索引阶段改为它的子类）；人工整理数据的模型和加载器（披露、安全评测、FLI、公司对应表和公司分组、国家别名）及空的初始文件；引用登记表 `sources.yaml`（32 个来源）和 `SourceCatalog`；服务缓存改用 `cache_version()`；容器新增下载器、登记表和三个向量库；导出脚本加上新的 collection 前缀；ingestion 别名加 `deepseek-ai → deepseek`。单元测试全部通过，ruff 通过 |
 | v0.2.5 | 2026-12-07 | S8.3 评级、ATLAS、法院案例：FMTI 三版的 reader（各版格式不同，May 2024 的领域归属先查 2023 版再查 2025 版）和评级记录；Epoch 重要模型 reader（多机构时取第一个能对上的公司，超长机构名截断并计数）；`fli_index.yaml` 填入 FLI 四个版本、30 个公司次的等级和分数；`BenchmarkSource`（导入阶段 `load_benchmarks` 用）；`BenchmarkRepository` 按公司家族查评级和模型统计；MITRE ATLAS v6 reader（337 个对象、1,302 条关系）、`AtlasRepository`、`AtlasVectorRows`；Charlotin 法院 AI 幻觉案例 reader（只给静态构建用，不读 Details 列）。用真实样本核对过 ATLAS 和 Charlotin 的数量。本步的单元测试和 ruff 通过 |
 | v0.2.6 | 2026-12-07 | S8.5 代码部分：`DisclosureSource`（导入阶段 `load_disclosures` 用，从人工整理的 YAML 生成 `vendor_disclosures` 表，带向量 id 和 MIT 风险领域）、`DisclosureRepository`（按厂商 / 类型 / 风险领域 / 全文筛选，按发布日期加 id 的字符串 cursor 分页，统计各类别数量和自报事故的披露间隔）、`DisclosureVectorRows`（向量文本 = 标题 + 摘要）。测试用自带的整理数据样本，不读正式 YAML。本步单元测试和 ruff 通过；5 家厂商的人工整理还在进行 |
+| v0.2.7 | 2026-12-07 | S8.4 使用数据：O\*NET 参考表（GWA / IWA / DWA）和每个职业归一化的 IWA 权重（`OnetSource`，导入阶段 `load_onet`）、IWA 向量（`OnetVectorRows`，`index_onet`）；四家厂商的使用数据 reader（OpenAI Signals 和职业转型表、Microsoft 工作活动和 AI Diffusion、Anthropic Economic Index v4–v6、Google 职业和地区表）和 `UsageSource`（`load_usage`）；`UsageRepository`；`WorkActivityMatcher`（任务文本匹配 IWA，阈值 0.65）；`geo_aliases.yaml` 补全国家别名；校准脚本 `tools/calibrate_work_activities.py`（用本地 bge-small 实测：无关文本零命中的最小阈值 0.64，加 0.01 得 0.65，和默认值一致）。用真实 O\*NET 和 Microsoft 文件核对：GWA 41、IWA 332、DWA 2,087，职业-活动 13,538 行，丢弃权重为 0 的 160 对。本步单元测试和 ruff 通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -128,6 +129,8 @@
 - Ruling：FMTI 2024 年 5 月版没有领域列，指标的领域先按 2023 年 10 月版对应、再按 2025 年 12 月版对应，两个改名的指标用别名表；仍对不上的指标只计入总分 — 两版的指标名大多相同 — 代价：极少数指标的领域分可能偏差。
 - Ruling：Epoch 的机构名超过 512 字符时截断并计入质量报告，不加宽列；多个机构时 `organization_slug` 取第一个能对上的 — 只有 1 行超长 — 代价：合作模型只归到一家公司。
 - Ruling：ATLAS 关系只存 achieves / mitigates / specializes / employs，不存 sequences — sequences 的来源是 ATLAS-matrix，只表示战术的列顺序，不是对象，存进来会产生悬空 id — 代价：需要战术列顺序时得从 YAML 重新读。
+- Ruling：OpenAI 的 IWA 使用占比只用美国 — Signals v3.0 的 IWA 表没有全球行，也没有可用来加权的消息量 — 代价：OpenAI 的活动指标代表美国 ChatGPT 用户，界面要写明。
+- Ruling：occupation_activities 的权重按职业归一化（每个职业和为 1），权重为 0 的 160 对丢弃 — 原始权重和从 13 到 2,610 不等，不归一化时任务多的职业在 top_occupations 里天然占优 — 代价：权重不再是 Microsoft 发布的原值。
 
 ## 已知问题 / 待办
 - ~~待补测：S5.3 的 LLM 模式~~：已在 v0.1.1 完成。

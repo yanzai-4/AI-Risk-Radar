@@ -1,0 +1,7 @@
+Element ID	IWA ID	DWA ID	DWA Title
+4.A.1.a.1	4.A.1.a.1.I04	4.A.1.a.1.I04.D01	Obtain property information.
+4.A.1.a.1	4.A.1.a.1.I04	4.A.1.a.1.I04.D02	Use databases to locate investigation details or other information.
+4.A.1.a.2	4.A.1.a.2.I01	4.A.1.a.2.I01.D01	Monitor broadcasting operations to ensure proper functioning.
+4.A.3.b.1	4.A.3.b.1.I01	4.A.3.b.1.I01.D01	Enter commands, instructions, or specifications into equipment.
+4.A.4.a.8	4.A.4.a.8.I03	4.A.4.a.8.I03.D01	Respond to customer problems or complaints.
+4.A.4.a.8	4.A.4.a.8.I03	4.A.4.a.8.I03.D02	Respond to customer inquiries.

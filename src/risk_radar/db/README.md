@@ -43,7 +43,10 @@ MySQL system of record (SQLite in unit tests): schema, audit trail, bulk snapsho
   `inactive_point_ids`, `by_point_ids` -> `DisclosureRef`, keyset `search` by vendors / kinds / MIT domains / full
   text on title+summary ordered by `published_date` then `id` descending with cursor `"<YYYY-MM-DD>:<id>"`, `count`
   with the same filters, `stats` -> `DisclosureStats`; unknown filter values or malformed cursors ->
-  `InputValidationError`).
+  `InputValidationError`), `UsageRepository` (via `uow.repo(...)`, active rows only: `onet_vector_rows`,
+  `onet_inactive_point_ids`, `activities_by_point_ids` -> `WorkActivityMatch` with score 0.0, `activity_metrics(iwa_codes)`
+  -> `VendorMetric`s per IWA, `top_occupations(iwa_codes, *, limit=5)` -> `(soc_major "NN-0000", weight)` pairs with
+  `limit` in 1..50, `occupation_metrics(soc_codes)` -> `OccupationUsage`).
 - M8 external tables (`models.py`, section "external sources"): `incident_links`, `incident_ratings`,
   `onet_activities`, `occupation_activities`, `usage_activity_metrics`, `usage_occupation_metrics`, `org_ratings`,
   `ai_models`, `atlas_objects`, `atlas_relations`, `vendor_disclosures`; frame specs live in
@@ -73,4 +76,4 @@ MySQL system of record (SQLite in unit tests): schema, audit trail, bulk snapsho
 - `IngestionLockedError` when an advisory lock is held; `ConfigurationError` for unsupported dialects or models;
   `DataQualityError` for records that do not fit the table; `DatabaseError` wraps SQLAlchemy failures.
 
-Last updated: v0.2.5
+Last updated: v0.2.7

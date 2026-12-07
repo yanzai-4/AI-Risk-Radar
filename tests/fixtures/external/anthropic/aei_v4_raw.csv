@@ -1,0 +1,10 @@
+geo_id,geography,date_start,date_end,platform_and_product,facet,level,variable,cluster_name,value
+GLOBAL,global,2025-11-13,2025-11-20,Claude AI (Free and Pro),collaboration,0,collaboration_pct,directive,31.726665833229156
+GLOBAL,global,2025-11-13,2025-11-20,Claude AI (Free and Pro),collaboration,0,collaboration_pct,feedback loop,13.628703587948493
+GLOBAL,global,2025-11-13,2025-11-20,Claude AI (Free and Pro),collaboration,0,collaboration_pct,learning,19.71576447055882
+GLOBAL,global,2025-11-13,2025-11-20,Claude AI (Free and Pro),collaboration,0,collaboration_pct,none,2.9611701462682833
+GLOBAL,global,2025-11-13,2025-11-20,Claude AI (Free and Pro),collaboration,0,collaboration_pct,task iteration,27.19599949993749
+GLOBAL,global,2025-11-13,2025-11-20,Claude AI (Free and Pro),use_case,0,use_case_pct,coursework,19.272409051131394
+GLOBAL,global,2025-11-13,2025-11-20,Claude AI (Free and Pro),use_case,0,use_case_pct,not_classified,0.015301912739092385
+GLOBAL,global,2025-11-13,2025-11-20,Claude AI (Free and Pro),use_case,0,use_case_pct,personal,34.68413551693962
+GLOBAL,global,2025-11-13,2025-11-20,Claude AI (Free and Pro),use_case,0,use_case_pct,work,46.0281535191899
