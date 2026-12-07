@@ -27,8 +27,25 @@ from risk_radar.core.resilience import RetryPolicy
 from risk_radar.db.audit import install_audit_hooks
 from risk_radar.db.bulk import BulkSynchronizer, SnapshotLoader
 from risk_radar.db.dialect import AdvisoryLocks
+from risk_radar.db.repositories.incident_extras import IncidentExtrasRepository
 from risk_radar.db.session import Database
-from risk_radar.external.base import PinnedDownloader
+from risk_radar.db.unit_of_work import UnitOfWork
+from risk_radar.external.atlas.reader import AtlasSource
+from risk_radar.external.atlas.vectors import AtlasVectorRows
+from risk_radar.external.base import (
+    ExternalTableSource,
+    PinnedDownloader,
+    VectorRowSource,
+    pinned_files,
+)
+from risk_radar.external.benchmarks.source import BenchmarkSource
+from risk_radar.external.disclosures.source import DisclosureSource
+from risk_radar.external.disclosures.vectors import DisclosureVectorRows
+from risk_radar.external.incident_extras.mit_tracker import MitTrackerSource
+from risk_radar.external.incident_extras.oecd import OecdLinksSource
+from risk_radar.external.onet.reference import OnetSource
+from risk_radar.external.onet.vectors import OnetVectorRows
+from risk_radar.external.usage.source import UsageSource, default_usage_readers
 from risk_radar.graph.base import (
     GraphSnapshot,
     GraphStore,
@@ -59,10 +76,13 @@ from risk_radar.ml.registry import ActiveModelHolder, ModelRegistry
 from risk_radar.ml.trainer import ModelTrainer
 from risk_radar.pipeline import (
     AcquireStage,
+    ExternalTableStage,
+    IndexCollectionStage,
     IndexVectorsStage,
     IngestionPipeline,
     LoadRelationalStage,
     PredictRisksStage,
+    Stage,
     SyncGraphStage,
     TrainModelStage,
 )
@@ -351,6 +371,11 @@ class Container:
         for namespace in DATA_NAMESPACES:
             self.cache.invalidate_namespace(namespace)
         _logger.info("data changed: caches invalidated", extra=kv(namespaces=len(DATA_NAMESPACES)))
+
+    def _active_incident_ids(self) -> set[int]:
+        """Return ids of active incidents (used to drop external rows for unknown incidents)."""
+        with UnitOfWork(self.db) as uow:
+            return uow.repo(IncidentExtrasRepository).active_incident_ids()
 
     # ------------------------------------------------------------- infrastructure
 
@@ -753,7 +778,7 @@ class Container:
 
     @property
     def pipeline(self) -> IngestionPipeline:
-        """Return the ingestion pipeline with all eight stages wired."""
+        """Return the ingestion pipeline with all eighteen stages wired."""
 
         def build() -> IngestionPipeline:
             """Wire the stages from the shared components."""
@@ -808,9 +833,45 @@ class Container:
                     embed_batch_size=self._settings.embedding.index_chunk_size,
                 ),
             ]
+            stages.extend(self._external_stages(changed))
             return IngestionPipeline(stages, self.db, AdvisoryLocks(self.db))
 
         return self._lazy("pipeline", build)
+
+    def _external_stages(self, changed: Callable[[], None]) -> list[Stage]:
+        """Return the ten M8 stages (external tables and their vector indexes) in run order."""
+        ext = self._settings.external
+        pins = pinned_files(ext)
+        downloader = self.external_downloader
+        batch = self._settings.embedding.index_chunk_size
+
+        def table(name: str, source: ExternalTableSource) -> ExternalTableStage:
+            """Wire one external table stage with a fresh bulk synchroniser."""
+            return ExternalTableStage(
+                name, source, BulkSynchronizer(self.db), on_data_changed=changed
+            )
+
+        def index(name: str, rows: VectorRowSource, store: VectorStore) -> IndexCollectionStage:
+            """Wire one vector index stage over the shared embedder."""
+            return IndexCollectionStage(
+                name, self.db, rows, self.embedder, store, embed_batch_size=batch
+            )
+
+        active = self._active_incident_ids
+        return [
+            table("load_incident_links", OecdLinksSource(downloader, pins["aiid_oecd"], active)),
+            table(
+                "load_incident_ratings", MitTrackerSource(downloader, pins["mit_tracker"], active)
+            ),
+            table("load_onet", OnetSource(downloader, ext)),
+            index("index_onet", OnetVectorRows(self.db), self.onet_vector_store),
+            table("load_usage", UsageSource(downloader, default_usage_readers(ext, self.curated))),
+            table("load_benchmarks", BenchmarkSource(downloader, ext, self.curated)),
+            table("load_atlas", AtlasSource(downloader, pins["mitre_atlas"])),
+            index("index_atlas", AtlasVectorRows(self.db), self.atlas_vector_store),
+            table("load_disclosures", DisclosureSource(self.curated, self.curated.org_map)),
+            index("index_disclosures", DisclosureVectorRows(self.db), self.disclosure_vector_store),
+        ]
 
     # ---------------------------------------------------------------- readiness
 

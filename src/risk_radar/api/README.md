@@ -15,8 +15,11 @@ HTTP API (FastAPI), composition root and command line.
   `settings.mitigation` / `settings.external`), `external_downloader` (`PinnedDownloader` into `data/raw/external`),
   `curated` (`CuratedLoader().load()`), `source_catalog` (`SourceCatalog`), `mitigation_service` (also injected into
   `assessments` and the chat tools), `agent_executor` (bounded `ThreadPoolExecutor`, prefix `agent-tool`), `chat_service`
-  (`risk_radar.agent.factory.build_chat_service`, imported lazily), `http_client`, `pipeline` (eight stages: the six AIID stages, then `load_mitigations`
-  (`MitigationWorkbookSource` into `data/raw/mit`) and `index_mitigations`).
+  (`risk_radar.agent.factory.build_chat_service`, imported lazily), `http_client`, `pipeline` (eighteen stages: the six
+  AIID stages, `load_mitigations` (`MitigationWorkbookSource` into `data/raw/mit`) and `index_mitigations`, then the ten
+  M8 stages `load_incident_links`, `load_incident_ratings`, `load_onet`, `index_onet`, `load_usage`, `load_benchmarks`,
+  `load_atlas`, `index_atlas`, `load_disclosures`, `index_disclosures`; the incident-extras sources keep only rows of
+  active incidents via the private `_active_incident_ids`).
 - Each component has its own creation lock (a short registry lock only hands out per-name locks), so a slow factory
   never blocks other components; failures are not cached.
 - `model_provider` (`RefreshingModelProvider`) is what services and `/ready` use: at most every 30 s it reads
@@ -85,4 +88,4 @@ HTTP API (FastAPI), composition root and command line.
 [--reload]` (uvicorn with the `create_app` factory), `doctor` (same checks as `/ready`). Exit codes: 0 success,
 1 domain error (message on stderr, details logged), 2 usage error. The container is always closed.
 
-Last updated: v0.2.8
+Last updated: v0.2.9

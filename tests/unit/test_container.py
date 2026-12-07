@@ -333,11 +333,33 @@ def test_lazy_graph_store_backoff_and_config_errors() -> None:
     assert len(calls) == 2
 
 
+def test_pipeline_has_all_stages_in_order(settings: Settings) -> None:
+    """The pipeline runs the 8 existing stages, then the 10 M8 stages in the planned order."""
+    container = Container(settings)
+    try:
+        container.db.create_schema()
+        names = list(container.pipeline.stage_names)
+    finally:
+        container.close()
+    assert names[8:] == [
+        "load_incident_links",
+        "load_incident_ratings",
+        "load_onet",
+        "index_onet",
+        "load_usage",
+        "load_benchmarks",
+        "load_atlas",
+        "index_atlas",
+        "load_disclosures",
+        "index_disclosures",
+    ]
+
+
 def test_mitigations_wiring(settings: Settings) -> None:
     """Mitigation stages run after predict_risks; its store and cache are wired separately."""
     container = Container(settings)
     container.db.create_schema()
-    assert container.pipeline.stage_names[-3:] == (
+    assert container.pipeline.stage_names[5:8] == (
         "predict_risks",
         "load_mitigations",
         "index_mitigations",

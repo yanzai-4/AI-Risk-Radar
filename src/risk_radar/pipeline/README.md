@@ -37,6 +37,20 @@ through the database, never through memory.
 | `load_mitigations` | workbook sha256 + `MITIGATION_CLEANING_VERSION` | `MitigationWorkbookSource.acquire` (once per run, cached in `ctx.state`) → `MitigationReader.read` → `BulkSynchronizer.sync(Mitigation, records, snapshot_id="mit-<data_version>")`; stats = `SyncStats` + quality report; notifies `on_data_changed` when rows were written. |
 | `index_mitigations` | run id of the latest successful `load_mitigations` + collection + embedding model + dimension | ensures the mitigation collection; embeds `name + ". " + definition` (batched) only for active rows whose `content_hash` differs from the stored payload hash; upserts points keyed by `point_id` with payload `mitigation_id`, `name`, `actor`, `content_hash` and `mit_risk_domain` (omitted when uncoded); soft-deletes points of soft-deleted mitigations. |
 
+### External stages (M8, after the mitigation stages)
+| Stage | Kind | Source / row source | Collection |
+|---|---|---|---|
+| `load_incident_links` | `ExternalTableStage` | `OecdLinksSource` (AIID's OECD map; active incidents only) | — |
+| `load_incident_ratings` | `ExternalTableStage` | `MitTrackerSource` (MIT AI Incident Tracker list snapshot; active incidents only) | — |
+| `load_onet` | `ExternalTableStage` | `OnetSource` (O*NET activities + normalised occupation weights) | — |
+| `index_onet` | `IndexCollectionStage` | `OnetVectorRows` (IWAs) | `onet__…` |
+| `load_usage` | `ExternalTableStage` | `UsageSource` over the four `default_usage_readers` | — |
+| `load_benchmarks` | `ExternalTableStage` | `BenchmarkSource` (FMTI, FLI, Epoch) | — |
+| `load_atlas` | `ExternalTableStage` | `AtlasSource` (MITRE ATLAS) | — |
+| `index_atlas` | `IndexCollectionStage` | `AtlasVectorRows` | `atlas__…` |
+| `load_disclosures` | `ExternalTableStage` | `DisclosureSource` (curated vendor disclosures) | — |
+| `index_disclosures` | `IndexCollectionStage` | `DisclosureVectorRows` | `disclosures__…` |
+
 The data version is `IngestionRunRepository.data_version()` (`<snapshot_id>:<run_id>` of the latest successful
 `load_relational`), so downstream stages re-run exactly when the relational load ran again. Service caches use
 `cache_version()` instead, which also changes after external loads; stage fingerprints never use it.
@@ -68,4 +82,4 @@ Stage errors propagate unchanged (domain errors from the injected collaborators)
 acquired CSV paths raises `DataQualityError`; invalid batch sizes or duplicate stage names raise
 `InputValidationError`; a held lock raises `IngestionLockedError`.
 
-Last updated: v0.2.4
+Last updated: v0.2.9
