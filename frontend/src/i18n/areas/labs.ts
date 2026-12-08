@@ -82,6 +82,7 @@ export const labs = {
   "fx.lineage.areas": "Where it's used",
   "fx.lineage.count": "{n} sources",
   "fx.lineage.hint": "Tap a source line to see its name; tap again to open its card",
+  "fx.lineage.hintClick": "Point at a source line to see its name; click it to open its card",
   "fx.lineage.tipSource": "Used in: {areas}",
   "fx.lineage.tipOpen": "Click to open its card",
   "fx.lineage.tipTap": "Tap again to open its card",

@@ -48,8 +48,10 @@ function layout(m, W, H, vertical) {
   if (!N) return g;
   if (!vertical) {
     const pad = 20, y0 = pad + 26, y1 = H - pad;
-    const groupW = Math.max(84, Math.min(110, W * 0.1)), nameW = Math.max(150, Math.min(420, W * 0.46));
-    const srcX = pad + groupW + nameW, areaLabW = Math.max(120, Math.min(170, W * 0.15)), areaX = W - pad - areaLabW - 14;
+    const groupW = Math.max(84, Math.min(110, W * 0.1)), areaLabW = Math.max(120, Math.min(170, W * 0.15));
+    // Name column grows with the stage but always leaves ~180 px for the bands.
+    const nameW = Math.max(150, Math.min(420, W * 0.46, W - 2 * pad - groupW - areaLabW - 19 - 180));
+    const srcX = pad + groupW + nameW, areaX = W - pad - areaLabW - 14;
     const ggap = 7, rowH = (y1 - y0 - ggap * (G - 1)) / N;
     let y = y0, prev = -1;
     m.sources.forEach((s, i) => {
@@ -96,7 +98,7 @@ function layout(m, W, H, vertical) {
       g.area[a.i] = [bx, areaY, bw, 7];
       // End labels align to their node's outer edge so they stay inside the stage without drifting off the node.
       const lw = unit * 2.6, last = m.areas.length - 1;
-      const lx = a.i === 0 ? ax : a.i === last ? ax + unit - lw : ax + unit / 2 - lw / 2;
+      const lx = a.i === 0 ? bx : a.i === last ? bx + bw - lw : ax + unit / 2 - lw / 2;
       g.areaLabel[a.i] = [lx, areaY + 12 + (a.i % 2) * 28, lw, 28];
       g.areaAlign[a.i] = a.i === 0 ? "left" : a.i === last ? "right" : "center";
       a.links.forEach((l, j) => (l.ba = [bx + (bw / k) * j, bx + (bw / k) * (j + 1)]));
@@ -217,7 +219,7 @@ export const lineage = {
       srcEls.forEach((e, i) => {
         if (!e.label) return;
         e.label.setAttribute("role", "link");
-        e.label.title = model.sources[i].name;
+        e.label.setAttribute("aria-label", model.sources[i].name);
       });
       if (!vertical) {
         model.groups.forEach((g) => div("gp", C.esc(g.label)));
@@ -310,11 +312,17 @@ export const lineage = {
         e.label?.classList.toggle("is-dim", !on);
         e.label?.classList.toggle("is-on", !!focus && focus.kind === "s" && focus.i === i);
       });
-      areaEls.forEach((e, i) => { const on = areaOn(i); e.node.classList.toggle("is-dim", !on); e.label.classList.toggle("is-dim", !on); });
+      areaEls.forEach((e, i) => {
+        const on = areaOn(i);
+        e.node.classList.toggle("is-dim", !on);
+        e.label.classList.toggle("is-dim", !on);
+        e.label.setAttribute("aria-pressed", String(pinned?.kind === "a" && pinned.i === i));
+      });
       if (cap) {
         const s = focus?.kind === "s" ? model.sources[focus.i] : null;
         const a = focus?.kind === "a" ? model.areas[focus.i] : null;
-        cap.innerHTML = s ? `${C.esc(s.name)} <i>· ${C.esc(model.groups[s.group].label)}</i>` : a ? `${C.esc(a.label)} <i>· ${C.esc(C.t("fx.lineage.count", { n: a.links.length }))}</i>` : `<i>${C.esc(C.t("fx.lineage.hint"))}</i>`;
+        const hint = matchMedia("(hover: none)").matches ? "fx.lineage.hint" : "fx.lineage.hintClick";
+        cap.innerHTML = s ? `${C.esc(s.name)} <i>· ${C.esc(model.groups[s.group].label)}</i>` : a ? `${C.esc(a.label)} <i>· ${C.esc(C.t("fx.lineage.count", { n: a.links.length }))}</i>` : `<i>${C.esc(C.t(hint))}</i>`;
       }
       if (reduced || loop?.paused) drawParticles(0);
     }
@@ -466,7 +474,7 @@ export const lineage = {
         if (f.kind === "s") opts.onPick?.(model.sources[f.i].id);
         else toggleArea(f);
         return;
-      } else if (ev.key === "Escape") { keyIdx = -1; clearKeyFocus(); pinned = null; onLeave(); return; }
+      } else if (ev.key === "Escape") { keyIdx = -1; tapped = -1; clearKeyFocus(); pinned = null; onLeave(); return; }
       else return;
       ev.preventDefault();
       const f = list[keyIdx];
@@ -508,7 +516,7 @@ export const lineage = {
     ro.observe(el);
 
     /** Pin a focus from outside; null clears. */
-    const pin = (f) => { pinned = f; setFocus(f, false); };
+    const pin = (f) => { pinned = f; tapped = -1; setFocus(f, false); };
 
     return {
       update(next = {}) {
