@@ -60,8 +60,8 @@
 }
 @media (max-width: 640px) {
   .dir-atlas .labs-rail { margin-inline: calc(-1 * var(--s-4)); }
-  /* Map box follows the Equal Earth aspect (~2.05:1) so no empty bands; 16 px fitBox padding included. */
-  .labs-stage:has(.usage-top) .labs-stage-fx { min-height: 0; height: auto; align-self: start; aspect-ratio: 1.85; }
+  /* Map box follows the drawn map aspect (~2.25:1) so no empty bands; 16 px fitBox padding included. */
+  .labs-stage:has(.usage-scale) .labs-stage-fx { min-height: 0; height: auto; align-self: start; aspect-ratio: 1.85; }
   .dir-atlas .labs-rail-in { width: max-content; min-width: 0; padding-inline: var(--s-4); }
   .dir-atlas .labs-rail ol { gap: var(--s-2); justify-content: flex-start; }
   .dir-atlas .labs-rail .at-rnode .at-rlbl { max-width: none; }
@@ -70,5 +70,5 @@
   .dir-atlas .labs-rail { transition-duration: 1ms; }
   .usage-top-bar > span, .usage-countries tbody tr { transition: none; }
 }
-[data-motion="reduced"] .dir-atlas .labs-rail { transition-duration: 1ms; }
+.dir-atlas[data-motion="reduced"] .labs-rail, [data-motion="reduced"] .labs-rail { transition-duration: 1ms; }
 [data-motion="reduced"] .usage-top-bar > span, [data-motion="reduced"] .usage-countries tbody tr { transition: none; }
