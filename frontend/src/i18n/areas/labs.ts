@@ -45,4 +45,8 @@ export const labs = {
   "sources.cat.reference": "Reference data",
   "sources.cat.methods": "Methods",
   "model.sourcesAll": "All {n} sources and how to cite them",
+  "labs.stage.chips": "Filters",
+  "labs.stage.stats": "Key numbers",
+  "labs.stage.none": "No data",
+  "labs.stage.details": "Details",
 } as const;

@@ -164,6 +164,32 @@ export type SafetyCardEntry = z.infer<typeof SafetyCardEntrySchema>;
 export const SafetyCardsFileSchema = labsFile(z.object({ cards: z.array(SafetyCardEntrySchema) }));
 export type SafetyCardsFile = z.infer<typeof SafetyCardsFileSchema>;
 
+/** Dot-grid world map (Natural Earth): land cells per ISO alpha-2 code plus label points for tiny units. */
+export const WorldDotsFileSchema = labsFile(
+  z.object({
+    grid: z.object({
+      step: z.number().positive(),
+      lon0: z.number(),
+      lat0: z.number(),
+      cols: z.number().int().positive(),
+      rows: z.number().int().positive(),
+    }),
+    countries: z.record(z.string().regex(/^[A-Z]{2}$/), z.array(z.number().int().nonnegative())),
+    unassigned: z.array(z.number().int().nonnegative()),
+    points: z.record(z.string().regex(/^[A-Z]{2}$/), z.tuple([z.number(), z.number()])),
+  }),
+);
+export type WorldDotsFile = z.infer<typeof WorldDotsFileSchema>;
+
+/** The 16 MITRE ATLAS tactics in matrix order. */
+export const AtlasTacticsFileSchema = labsFile(
+  z.object({
+    release: z.string(),
+    tactics: z.array(z.object({ id: z.string().regex(/^AML\.TA\d{4}$/), name: z.string() })).length(16),
+  }),
+);
+export type AtlasTacticsFile = z.infer<typeof AtlasTacticsFileSchema>;
+
 /** Every labs file by name (file name without `.json`). */
 export const LABS_FILES = {
   sources: SourcesFileSchema,
@@ -174,6 +200,8 @@ export const LABS_FILES = {
   "usage-occupations": UsageOccupationsFileSchema,
   "legal-ai-cases": LegalAiCasesFileSchema,
   "safety-cards": SafetyCardsFileSchema,
+  "world-dots": WorldDotsFileSchema,
+  "atlas-tactics": AtlasTacticsFileSchema,
 } as const;
 
 export type LabsFileName = keyof typeof LABS_FILES;

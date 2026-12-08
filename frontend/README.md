@@ -102,6 +102,11 @@ M8 pages and extensions:
   sends, probably because the console's custom headers take precedence. `buildUrl` repeats array query values
   (`vendor=openai&vendor=meta`, empty arrays dropped). Disclosures page with string keyset cursors
   (`"<YYYY-MM-DD>:<id>"`, `useDisclosurePages`, `collectKeyset`).
+- Labs visuals (M9) come from `features/labs`: `LabsStage` (full-bleed dark stage hero; the page mounts its effect on
+  the `host` ref with `useEffectFx`) with `StagePanel`, `StageChip`, `StageStats`; small SVG gauges in `Gauges.tsx`
+  (`Ring`, `HalfGauge`, `DotScale`, `SplitBar`; geometry in `gaugeGeometry.ts`); disclosure kind shapes in
+  `glyphs.ts` (`KIND_GLYPH`, `glyphPath`, `drawGlyph`); chart quality helpers in `chart.ts` (`labsBar`, `labsGlow`,
+  `labsArea`, `endDot`, `darkTip`, `reveal`). `company.*` texts live in `i18n/areas/company.ts`.
 - Assessment: `useCreateAssessment()` returns the mutation plus `progress` (0..1) and `phase` (rail stage). Drive
   the shell rail with `useRailControl({active, playing, onJump})` from `app/rail`.
 - Chat: `useChat().open({assessmentId?, prompt?})` from `app/chat`.

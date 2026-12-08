@@ -1,0 +1,61 @@
+/* LabsStage: full-bleed dark stage hero for the labs pages (look borrowed from the Trends stage and .at-sp). */
+.labs-stage {
+  position: relative;
+  left: 50%;
+  translate: -50% 0;
+  width: min(1440px, 100vw - 2 * var(--s-6));
+  margin-top: var(--s-5);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.labs-stage-inner {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  gap: var(--s-4);
+  max-width: 1200px;
+  min-height: var(--labs-stage-h, 560px);
+  margin-inline: auto;
+  padding: var(--s-6) var(--s-6) var(--s-5);
+}
+.labs-stage-head { max-width: 72ch; }
+.dir-atlas .labs-stage-chips { position: relative; z-index: 2; justify-content: flex-start; }
+.labs-stage-chip:focus-visible, .labs-stage-host:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.labs-stage-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); min-height: 0; }
+.labs-stage-body.has-panel { grid-template-columns: minmax(0, 1fr) 340px; }
+.labs-stage-fx { position: relative; min-height: 280px; }
+.labs-stage-host { position: absolute; inset: 0; border-radius: var(--r-md); }
+.labs-stage-overlay { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; color: var(--c-stage-muted); pointer-events: none; }
+.labs-stage-overlay > * { pointer-events: auto; }
+.dir-atlas .labs-stage-panel { position: relative; left: auto; top: auto; width: auto; max-height: none; z-index: 2; align-self: start; }
+.labs-stage-panel-title { margin: 0; color: var(--c-stage-muted); }
+.labs-stage-stats { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-6); margin: 0; padding-top: var(--s-4); border-top: var(--bw) solid var(--c-stage-line); }
+.labs-stage-stat { display: grid; gap: var(--s-1); }
+.labs-stage-stat dt { color: var(--c-stage-muted); }
+.labs-stage-stat dd { margin: 0; color: var(--c-stage-text); font: var(--w-strong) var(--t-lg) / 1.1 var(--f-mono); }
+.labs-stage-none { color: var(--c-stage-muted); }
+.labs-stage-foot { margin: 0; color: var(--c-stage-muted); }
+
+@media (max-width: 900px) {
+  .labs-stage-body.has-panel { grid-template-columns: minmax(0, 1fr); }
+  .labs-stage-fx { min-height: 320px; }
+}
+@media (max-width: 640px) {
+  .labs-stage { width: calc(100vw - 2 * var(--s-4)); }
+  .labs-stage-inner { min-height: var(--labs-stage-h-phone, 440px); padding: var(--s-5) var(--s-4) var(--s-4); }
+  .dir-atlas .labs-stage-chips, .labs-stage-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .labs-stage-chips > * { flex: none; }
+}
+
+/* Gauges (Gauges.tsx): one fill animation on entry, static under reduced motion. */
+.labs-gauge { display: inline-block; vertical-align: middle; }
+.labs-ring { position: relative; display: inline-grid; place-items: center; }
+.labs-ring > svg { position: absolute; inset: 0; }
+.labs-ring-center { position: relative; font: var(--w-strong) var(--t-sm) / 1 var(--f-mono); }
+.labs-half-value { fill: currentColor; font: var(--w-strong) var(--t-sm) / 1 var(--f-mono); }
+.labs-split { display: block; }
+.labs-gauge-fill { transition: stroke-dashoffset var(--m-reveal) var(--e-ui); }
+.labs-split-part { transition: width var(--m-reveal) var(--e-ui); }
+@media (prefers-reduced-motion: reduce) {
+  .labs-gauge-fill, .labs-split-part { transition: none; }
+}
+[data-motion="reduced"] .labs-gauge-fill, [data-motion="reduced"] .labs-split-part { transition: none; }
