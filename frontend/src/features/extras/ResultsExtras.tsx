@@ -150,8 +150,15 @@ function UsageBlock({ usage }: { usage: NonNullable<AssessmentResult["usage_cont
   );
 }
 
-/** Horizontal attack chain of the 16 ATLAS tactics; matched tactics glow, sized by their technique count. */
-function AtlasChainView({ steps, active, onActive }: { steps: ChainStep[]; active: string | null; onActive: (id: string | null) => void }) {
+/** Horizontal attack chain of the 16 ATLAS tactics; matched tactics glow, sized by their technique count. Click pins, hover/focus previews. */
+function AtlasChainView(props: {
+  steps: ChainStep[];
+  active: string | null;
+  pinned: string | null;
+  onPreview: (id: string | null) => void;
+  onPin: (id: string | null) => void;
+}) {
+  const { steps, active, pinned, onPreview, onPin } = props;
   const max = Math.max(1, ...steps.map((s) => s.count));
   return (
     <ol className="extras-chain">
@@ -161,13 +168,20 @@ function AtlasChainView({ steps, active, onActive }: { steps: ChainStep[]; activ
             type="button"
             className="extras-chain-node"
             disabled={!s.count}
-            aria-pressed={s.count ? active === s.id : undefined}
+            aria-pressed={s.count ? pinned === s.id : undefined}
+            onClick={() => onPin(pinned === s.id ? null : s.id)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                onPin(null);
+                onPreview(null);
+              }
+            }}
             aria-label={t("extras.atlas.node", { n: i + 1, name: s.name, count: s.count })}
             style={{ ["--w" as string]: s.count / max } as CSSProperties}
-            onMouseEnter={() => s.count && onActive(s.id)}
-            onMouseLeave={() => onActive(null)}
-            onFocus={() => s.count && onActive(s.id)}
-            onBlur={() => onActive(null)}
+            onMouseEnter={() => s.count && onPreview(s.id)}
+            onMouseLeave={() => onPreview(null)}
+            onFocus={() => s.count && onPreview(s.id)}
+            onBlur={() => onPreview(null)}
           >
             <span className="extras-chain-dot" aria-hidden="true">{s.count > 0 ? s.count : ""}</span>
           </button>
@@ -182,7 +196,9 @@ function AtlasChainView({ steps, active, onActive }: { steps: ChainStep[]; activ
 function AtlasBlock({ atlas }: { atlas: AtlasTechniqueRef[] }) {
   const file = useLabsFile("atlas-tactics");
   const chain = useMemo(() => atlasChain(file.data?.data.tactics ?? [], atlas), [file.data, atlas]);
-  const [active, setActive] = useState<string | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
+  const active = preview ?? pinned;
   const hl = new Set(chain.steps.find((s) => s.id === active)?.techniques ?? []);
   const matched = chain.steps.filter((s) => s.count).length;
   return (
@@ -193,7 +209,7 @@ function AtlasBlock({ atlas }: { atlas: AtlasTechniqueRef[] }) {
         {chain.steps.length > 0 && (
           <div className="extras-atlas-chain" role="group" tabIndex={0} aria-label={t("extras.atlas.chainLabel", { n: matched, total: chain.steps.length })}>
             <p className="ts-caption extras-atlas-cap">{t("extras.atlas.chain", { n: matched, total: chain.steps.length, release: file.data?.data.release ?? "" })}</p>
-            <AtlasChainView steps={chain.steps} active={active} onActive={setActive} />
+            <AtlasChainView steps={chain.steps} active={active} pinned={pinned} onPreview={setPreview} onPin={setPinned} />
           </div>
         )}
         <ul className="extras-tech" data-dim={active ? true : undefined}>

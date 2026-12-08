@@ -120,11 +120,14 @@ export function causalOption(m: CausalMatrix, partial: number | null): ChartInpu
     yAxis: { type: "value", minInterval: 1, splitNumber: 4 },
     series: m.values.map((v, i) => {
       const color = k.series[SERIES[Math.min(i, SERIES.length - 1)]];
-      const data = m.counts[i].map((n, j) => (Number(m.periods[j]) === partial ? { value: n, itemStyle: { decal: hatch(k) } } : n));
-      // Only the top segment of the stack gets the rounded data end.
       const bar = labsBar(color);
-      const radius = i === m.values.length - 1 ? bar.borderRadius : 0;
-      return { type: "bar", stack: "c", name: causalLabel(v), data, barWidth: "62%", itemStyle: { color: bar.color, borderRadius: radius, borderColor: k.gap, borderWidth: 0.5 }, emphasis: labsGlow(color), ...reveal(i) };
+      // Rounded data end only on the topmost non-zero segment of each column.
+      const data = m.counts[i].map((n, j) => {
+        const top = n > 0 && m.counts.slice(i + 1).every((row) => row[j] === 0);
+        const decal = Number(m.periods[j]) === partial ? { decal: hatch(k) } : {};
+        return top || decal.decal ? { value: n, itemStyle: { ...decal, ...(top ? { borderRadius: bar.borderRadius } : {}) } } : n;
+      });
+      return { type: "bar", stack: "c", name: causalLabel(v), data, barWidth: "62%", itemStyle: { color: bar.color, borderColor: k.gap, borderWidth: 0.5 }, emphasis: labsGlow(color), ...reveal(i) };
     }),
   });
 }
@@ -136,7 +139,6 @@ export function legalOption(s: LegalSeries): ChartInput {
     const soFar = (m: string) => (s.partial ? t("extras.trends.soFar", { v: m }) : m);
     const months = s.months.map((m, i) => (i === n - 1 ? soFar(m) : m));
     const lastAiid = s.aiid.findLastIndex((v) => v != null);
-    const { animationDelay: _delay, ...lineReveal } = reveal(2);
     const axisName = { nameTextStyle: { color: k.muted, fontSize: 11 }, nameGap: 8 };
     return {
       grid: { ...LABS_GRID, top: 56 },
@@ -169,23 +171,9 @@ export function legalOption(s: LegalSeries): ChartInput {
           yAxisIndex: 1,
           smooth: 0.25,
           lineStyle: { color: k.series[3], width: 2 },
-          symbol: "none",
-          itemStyle: { color: k.series[3] },
           areaStyle: labsArea(k.series[3]),
-          // A line reveals as one stroke: with any animationDelay its clip never finishes and the line stays hidden.
-          ...lineReveal,
-        },
-        // Glowing dot on the last labelled month, on its own series: ECharts' line entrance never finishes when a line
-        // with symbols ends in nulls, so the line itself draws no symbols.
-        {
-          type: "scatter",
-          data: s.aiid.map((v, i) => (i === lastAiid ? v : null)),
-          yAxisIndex: 1,
-          silent: true,
-          tooltip: { show: false },
-          z: 5,
           ...endDot(lastAiid + 1, k.series[3]),
-          ...reveal(3),
+          ...reveal(2),
         },
       ],
     };

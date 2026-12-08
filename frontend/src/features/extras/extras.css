@@ -13,7 +13,7 @@
 .extras-tag { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 2px var(--s-2); border-radius: var(--r-pill); border: var(--bw) solid var(--c-border); background: var(--c-surface-2); color: var(--c-text); font: var(--w-medium) var(--t-xs) / 1.3 var(--f-ui); }
 .extras-tag-k { color: var(--c-text-muted); }
 .extras-tag-link { border-color: var(--c-accent-line); background: var(--c-accent-soft); }
-.extras-tag-link a { color: var(--c-accent-ink); text-decoration: none; }
+.extras-tag-link a { color: var(--c-accent); text-decoration: none; }
 .extras-tag-link a:hover { text-decoration: underline; }
 .extras-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--s-2) var(--s-4); margin: 0; }
 .extras-dl dd { margin: 0; }
@@ -109,10 +109,13 @@
   .extras-chain-node { grid-row: 1; }
   .extras-chain-name, .extras-chain-step:nth-child(odd) .extras-chain-name { grid-row: 2; align-self: start; width: 100%; }
 }
-@media (max-width: 640px) {
-  .extras-atlas { padding: var(--s-4); }
+/* Usage rows put the visuals on their own line once a card is too narrow for three columns (below 1240 px). */
+@media (max-width: 1240px) {
   .extras-vrow { grid-template-columns: minmax(0, 1fr) auto; }
   .extras-vvis { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .extras-atlas { padding: var(--s-4); }
 }
 @media (prefers-reduced-motion: reduce) {
   .extras-bar-seg { animation: none; }
