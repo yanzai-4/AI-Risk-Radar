@@ -50,3 +50,9 @@ export function csetRows(c: IncidentDetail["cset"]): { key: (typeof CSET_FIELDS)
     return typeof v === "string" && v.trim() ? [{ key, value: v.trim() }] : [];
   });
 }
+
+/** Five severity cells, the first `level` filled; the level is rounded and clamped to 1-5 (NaN counts as 1). */
+export function severityCells(level: number): boolean[] {
+  const n = Number.isFinite(level) ? Math.min(5, Math.max(1, Math.round(level))) : 1;
+  return Array.from({ length: 5 }, (_, i) => i < n);
+}

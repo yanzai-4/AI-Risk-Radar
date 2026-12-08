@@ -71,3 +71,32 @@ describe("metrics", () => {
     expect(g.map((x) => [x.vendor, x.label])).toEqual([["anthropic", "API"], ["microsoft", "US Bing Copilot users"]]);
   });
 });
+
+describe("vendorVisuals", () => {
+  it("maps the saved assessment's metrics to share, split, arcs and dots per vendor dataset", async () => {
+    const { vendorVisuals } = await import("./results");
+    const saved = (await import("./assessment-e5f76a05.fixture.json")).default;
+    const groups = metricsByVendor(saved.metrics as VendorMetric[]);
+    const v = Object.fromEntries(groups.map((g) => [g.vendor, vendorVisuals(g.items)]));
+    // OpenAI: a 0-1 share shown as percent.
+    expect(v.openai).toEqual({ share: { metric: "share_of_work_messages", pct: 0.082 } });
+    // Anthropic (Claude.ai): pct share, automation/augmentation split, autonomy score on a 1-5 scale.
+    expect(v.anthropic).toEqual({
+      share: { metric: "pct", pct: 0.19 },
+      split: { automation: 47.21, augmentation: 52.79 },
+      dots: { metric: "ai_autonomy_mean", value: 2.53 },
+    });
+    // Microsoft: share of use, and completion / impact scope as 0-1 arcs.
+    expect(v.microsoft.share).toEqual({ metric: "share_user", pct: expect.closeTo(0.199, 3) });
+    expect(v.microsoft.arcs).toEqual([
+      { metric: "completion_user", value: expect.closeTo(0.537, 3) },
+      { metric: "impact_scope_user", value: expect.closeTo(0.601, 3) },
+    ]);
+  });
+
+  it("returns an empty object for unknown metrics and skips a split with one side missing", async () => {
+    const { vendorVisuals } = await import("./results");
+    expect(vendorVisuals([metric({ metric: "mystery", unit: "score", value: 3 })])).toEqual({});
+    expect(vendorVisuals([metric({ metric: "automation_pct", unit: "pct", value: 40 })])).toEqual({});
+  });
+});

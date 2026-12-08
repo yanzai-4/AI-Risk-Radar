@@ -1,19 +1,122 @@
-/* M8 extras on Incident, Results and Trends: neutral severity badge, label lists, results blocks. */
-.extras-sev { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 var(--s-2); border-radius: var(--r-pill); border: var(--bw) solid var(--c-border-strong); background: var(--c-surface-2); color: var(--c-text); font: var(--w-medium) var(--t-xs) / 1 var(--f-ui); white-space: nowrap; }
-.extras-sev .ic { width: 12px; height: 12px; }
+/* M8/M9 extras on Incident, Results and Trends: severity meter, uniform tags, results blocks (usage, ATLAS chain, vendor cases). */
+
+/* Severity meter: five neutral cells filled in the accent (never red: an AI rating, not a risk level). */
+.extras-sev { display: inline-flex; align-items: center; gap: var(--s-2); height: 24px; padding: 0 var(--s-2); border-radius: var(--r-pill); border: var(--bw) solid var(--c-border-strong); background: var(--c-surface-2); color: var(--c-text); font: var(--w-medium) var(--t-xs) / 1 var(--f-ui); white-space: nowrap; }
+.extras-sev:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.extras-sev-k { color: var(--c-text-muted); }
+.extras-sev-cells { display: inline-flex; gap: 2px; }
+.extras-sev-cell { width: 10px; height: 8px; border-radius: 2px; background: color-mix(in oklab, var(--c-text-muted) 22%, transparent); }
+.extras-sev-cell[data-on] { background: linear-gradient(180deg, var(--c-accent), color-mix(in oklab, var(--c-accent) 60%, var(--c-surface))); }
+
+/* Uniform small tags (OECD link, causal labels, GMF failures, CSET values, ATLAS tactics and fixes). */
+.extras-tags { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.extras-tag { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 2px var(--s-2); border-radius: var(--r-pill); border: var(--bw) solid var(--c-border); background: var(--c-surface-2); color: var(--c-text); font: var(--w-medium) var(--t-xs) / 1.3 var(--f-ui); }
+.extras-tag-k { color: var(--c-text-muted); }
+.extras-tag-link { border-color: var(--c-accent-line); background: var(--c-accent-soft); }
+.extras-tag-link a { color: var(--c-accent-ink); text-decoration: none; }
+.extras-tag-link a:hover { text-decoration: underline; }
 .extras-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--s-2) var(--s-4); margin: 0; }
 .extras-dl dd { margin: 0; }
-.extras-blocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
-.extras-card { display: grid; gap: var(--s-2); align-content: start; }
+.extras-dl > div { display: grid; gap: 4px; align-content: start; }
+.extras-dl-wide { grid-template-columns: minmax(0, 1fr); }
+
+/* Results blocks: stacked full-width sections, cards two-up inside. */
+.at-sec.extras-blocks.at-wrap { display: grid; gap: var(--s-7); }
+.extras-block { display: grid; gap: var(--s-3); min-width: 0; }
+.extras-block > p { margin: 0; }
+.extras-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.extras-card { display: grid; gap: var(--s-3); align-content: start; min-width: 0; }
 .extras-card p { margin: 0; }
-.extras-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
-.extras-list li { display: grid; gap: 2px; }
+
+/* Causes bars: gradient segments, rounded track, one entrance sweep. */
 .extras-bars { display: grid; gap: var(--s-3); }
-.extras-bar { display: grid; gap: 4px; }
-.extras-bar-track { display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: var(--c-surface-2); }
-.extras-bar-seg { height: 100%; background: var(--seg); }
+.extras-bar { display: grid; gap: 6px; }
+.extras-bar-track { display: flex; gap: 2px; height: 12px; border-radius: var(--r-pill); overflow: hidden; background: var(--c-surface-2); }
+.extras-bar-seg { height: 100%; background: linear-gradient(180deg, var(--seg), color-mix(in oklab, var(--seg) 60%, var(--c-surface))); transform-origin: left center; animation: extras-grow var(--m-reveal) var(--e-out) both; animation-delay: calc(var(--i, 0) * 30ms); }
+.extras-bar-seg:first-child { border-radius: var(--r-pill) 0 0 var(--r-pill); }
+.extras-bar-seg:last-child { border-radius: 0 var(--r-pill) var(--r-pill) 0; }
+.extras-bar-seg:only-child { border-radius: var(--r-pill); }
 .extras-bar-legend { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); }
+@keyframes extras-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Usage: one row per vendor dataset, visuals never share a scale across vendors. */
+.extras-act-head { display: grid; gap: 2px; padding-bottom: var(--s-2); border-bottom: var(--bw) solid var(--c-border); }
+.extras-vrows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.extras-vrow { display: grid; grid-template-columns: minmax(0, 10rem) 10rem minmax(0, 1fr); gap: var(--s-1) var(--s-3); align-items: center; }
+.extras-vname { display: grid; gap: 2px; }
+.extras-vshare { display: grid; gap: 0; }
+.extras-vshare b { font: var(--w-strong) var(--t-lg) / 1.1 var(--f-ui); font-variant-numeric: tabular-nums; color: var(--c-text); }
+.extras-vshare .ts-caption { white-space: nowrap; }
+.extras-vvis { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); min-width: 0; }
+.extras-vsplit { display: grid; gap: 4px; flex: 1 1 10rem; min-width: 8rem; }
+.extras-vsplit .labs-split { width: 100%; }
+.extras-vdots { display: inline-flex; align-items: center; gap: var(--s-2); }
+.extras-varc { display: inline-grid; justify-items: center; gap: 4px; text-align: center; }
+.extras-varc-v { font: var(--w-strong) 11px / 1 var(--f-mono); color: var(--c-text); }
+.extras-vdots .labs-dots { color: var(--c-text-muted); }
+
+/* ATLAS: dark strip with the 16-step chain, technique rows below on the same stage. */
+.extras-atlas { display: grid; gap: var(--s-4); padding: var(--s-5); }
+.extras-atlas-chain { display: grid; gap: var(--s-3); border-radius: var(--r-md); }
+.extras-atlas-chain:focus-visible { outline: 2px solid var(--c-glow); outline-offset: 4px; }
+.extras-atlas-cap { margin: 0; }
+.extras-chain { --node: 30px; --lab: 30px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); }
+/* Each step: label above (odd steps) or below (even steps) the node, so names get two columns of room. */
+.extras-chain-step { position: relative; display: grid; grid-template-rows: var(--lab) var(--node) var(--lab); justify-items: center; align-items: center; row-gap: 6px; }
+/* Thin link to the next step, drawn through the node centers. */
+.extras-chain-step:not(:last-child)::after { content: ""; position: absolute; top: calc(var(--lab) + 6px + var(--node) / 2); left: 50%; width: 100%; height: 1px; background: var(--c-stage-line); z-index: 0; }
+.extras-chain-step[data-on]:not(:last-child)::after { background: linear-gradient(90deg, color-mix(in oklab, var(--c-glow) 70%, transparent), var(--c-stage-line)); }
+.extras-chain-node { grid-row: 2; position: relative; z-index: 1; display: grid; place-items: center; width: var(--node); height: var(--node); padding: 0; border: 0; background: none; cursor: default; color: inherit; }
+.extras-chain-node:not(:disabled) { cursor: pointer; }
+.extras-chain-node:focus-visible { outline: 2px solid var(--c-glow); outline-offset: 2px; border-radius: 50%; }
+.extras-chain-dot { display: grid; place-items: center; width: 7px; height: 7px; border-radius: 50%; background: var(--c-stage); border: 1px solid color-mix(in oklab, var(--c-stage-muted) 70%, transparent); font: var(--w-strong) 10px / 1 var(--f-mono); color: var(--c-stage); transition: transform var(--m-base) var(--e-ui), box-shadow var(--m-base) var(--e-ui); }
+.extras-chain-step[data-on] .extras-chain-dot { width: calc(16px + var(--w) * 10px); height: calc(16px + var(--w) * 10px); border: 0; background: radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--c-glow) 40%, var(--c-stage-text)), var(--c-accent)); box-shadow: 0 0 0 4px color-mix(in oklab, var(--c-accent) 22%, transparent), 0 0 calc(10px + var(--w) * 16px) color-mix(in oklab, var(--c-accent) 80%, transparent); }
+.extras-chain-step[data-active] .extras-chain-dot { transform: scale(1.2); box-shadow: 0 0 0 5px color-mix(in oklab, var(--c-glow) 35%, transparent), 0 0 28px var(--c-glow); }
+.extras-chain-name { grid-row: 3; align-self: start; width: 200%; text-align: center; font: var(--w-regular) 11px / 1.25 var(--f-ui); color: var(--c-stage-muted); }
+.extras-chain-step:nth-child(odd) .extras-chain-name { grid-row: 1; align-self: end; }
+.extras-chain-step[data-on] .extras-chain-name { color: var(--c-stage-text); font-weight: var(--w-medium); }
+
+.extras-tech { list-style: none; margin: 0; padding: var(--s-4) 0 0; display: grid; gap: var(--s-2); border-top: var(--bw) solid var(--c-stage-line); }
+.extras-tech-row { display: grid; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-md); border: var(--bw) solid transparent; transition: opacity var(--m-base) var(--e-ui), border-color var(--m-base) var(--e-ui), background var(--m-base) var(--e-ui); }
+.extras-tech[data-dim] .extras-tech-row:not([data-hl]) { opacity: 0.4; }
+.extras-tech-row[data-hl] { border-color: color-mix(in oklab, var(--c-glow) 50%, transparent); background: color-mix(in oklab, var(--c-glow) 8%, transparent); }
+.extras-tech-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); font: var(--w-medium) var(--t-sm) / 1.4 var(--f-ui); }
+.extras-tech-title a { color: var(--c-stage-text); }
+.extras-tech-id { font: var(--w-regular) var(--t-xs) / 1 var(--f-mono); color: var(--c-stage-muted); }
+.extras-atlas .extras-tag { border-color: var(--c-stage-line); background: color-mix(in oklab, var(--c-stage-text) 5%, transparent); color: var(--c-stage-text); }
+.extras-atlas .extras-tag-k { color: var(--c-stage-muted); }
+.extras-atlas .extras-tag-tactic { border-color: color-mix(in oklab, var(--c-glow) 45%, transparent); color: var(--c-glow); }
+
+/* Vendor cases: match ring left, text right. */
+.extras-case { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); align-items: start; }
+.extras-case-pct { font: var(--w-strong) 15px / 1 var(--f-mono); color: var(--c-text); }
+.extras-case-pct small { font-size: 10px; color: var(--c-text-muted); }
+.extras-case-body { display: grid; gap: 4px; min-width: 0; }
+.extras-case-title { display: flex; align-items: baseline; gap: var(--s-2); font-weight: var(--w-medium); }
+.extras-case-self { justify-self: start; }
+.extras-glyph { flex: none; transform: translateY(1px); }
+.extras-case-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+
 .extras-sim-sev { margin-left: var(--s-1); }
+
 @media (max-width: 900px) {
-  .extras-blocks { grid-template-columns: minmax(0, 1fr); }
+  .extras-grid { grid-template-columns: minmax(0, 1fr); }
+  /* Phone and tablet: the chain wraps into a 4 x 4 grid read row by row. */
+  .extras-chain { --lab: 28px; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--s-3); }
+  .extras-chain-step { grid-template-rows: var(--node) var(--lab); }
+  .extras-chain-step:not(:last-child)::after { top: calc(var(--node) / 2); }
+  .extras-chain-step:nth-child(4n)::after { display: none; }
+  .extras-chain-node { grid-row: 1; }
+  .extras-chain-name, .extras-chain-step:nth-child(odd) .extras-chain-name { grid-row: 2; align-self: start; width: 100%; }
 }
+@media (max-width: 640px) {
+  .extras-atlas { padding: var(--s-4); }
+  .extras-vrow { grid-template-columns: minmax(0, 1fr) auto; }
+  .extras-vvis { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .extras-bar-seg { animation: none; }
+  .extras-chain-dot, .extras-tech-row { transition: none; }
+}
+[data-motion="reduced"] .extras-bar-seg { animation: none; }
+[data-motion="reduced"] .extras-chain-dot, [data-motion="reduced"] .extras-tech-row { transition: none; }

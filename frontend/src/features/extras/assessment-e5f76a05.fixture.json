@@ -1,0 +1,228 @@
+{
+  "atlas_techniques": [
+    {
+      "atlas_id": "AML.T0080.001",
+      "name": "AI Agent Context Poisoning: Thread",
+      "score": 0.674395,
+      "tactics": [
+        "Persistence"
+      ],
+      "platforms": [
+        "Generative AI",
+        "Agentic AI"
+      ],
+      "maturity": "Demonstrated",
+      "mitigations": [
+        {
+          "atlas_id": "AML.M0035",
+          "name": "AI Red Team",
+          "categories": [
+            "Policy",
+            "Technical - AI",
+            "Technical - Cyber"
+          ]
+        }
+      ]
+    },
+    {
+      "atlas_id": "AML.T0092",
+      "name": "Manipulate User LLM Chat History",
+      "score": 0.672702,
+      "tactics": [
+        "Defense Evasion"
+      ],
+      "platforms": [
+        "Generative AI",
+        "Agentic AI"
+      ],
+      "maturity": "Demonstrated",
+      "mitigations": []
+    },
+    {
+      "atlas_id": "AML.T0065",
+      "name": "LLM Prompt Crafting",
+      "score": 0.657972,
+      "tactics": [
+        "AI Attack Adaptation"
+      ],
+      "platforms": [
+        "Generative AI",
+        "Agentic AI"
+      ],
+      "maturity": "Realized",
+      "mitigations": []
+    },
+    {
+      "atlas_id": "AML.T0085",
+      "name": "Data from AI Services",
+      "score": 0.655265,
+      "tactics": [
+        "Collection"
+      ],
+      "platforms": [
+        "Generative AI",
+        "Agentic AI"
+      ],
+      "maturity": "Demonstrated",
+      "mitigations": [
+        {
+          "atlas_id": "AML.M0024",
+          "name": "AI Telemetry Logging",
+          "categories": [
+            "Technical - Cyber"
+          ]
+        },
+        {
+          "atlas_id": "AML.M0026",
+          "name": "Privileged AI Agent Permissions Configuration",
+          "categories": [
+            "Technical - Cyber"
+          ]
+        },
+        {
+          "atlas_id": "AML.M0027",
+          "name": "Single-User AI Agent Permissions Configuration",
+          "categories": [
+            "Technical - Cyber"
+          ]
+        },
+        {
+          "atlas_id": "AML.M0028",
+          "name": "AI Agent Tools Permissions Configuration",
+          "categories": [
+            "Technical - Cyber"
+          ]
+        },
+        {
+          "atlas_id": "AML.M0032",
+          "name": "Segmentation of AI Agent Components",
+          "categories": [
+            "Technical - Cyber"
+          ]
+        }
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "vendor": "anthropic",
+      "dataset": "1p_api",
+      "release": "2026-06-26",
+      "period_start": "2026-05-01",
+      "period_end": "2026-05-31",
+      "metric": "ai_autonomy_mean",
+      "value": 2.11,
+      "unit": "score"
+    },
+    {
+      "vendor": "anthropic",
+      "dataset": "1p_api",
+      "release": "2026-06-26",
+      "period_start": "2026-05-01",
+      "period_end": "2026-05-31",
+      "metric": "augmentation_pct",
+      "value": 11.58,
+      "unit": "pct"
+    },
+    {
+      "vendor": "anthropic",
+      "dataset": "1p_api",
+      "release": "2026-06-26",
+      "period_start": "2026-05-01",
+      "period_end": "2026-05-31",
+      "metric": "automation_pct",
+      "value": 88.42,
+      "unit": "pct"
+    },
+    {
+      "vendor": "anthropic",
+      "dataset": "1p_api",
+      "release": "2026-06-26",
+      "period_start": "2026-05-01",
+      "period_end": "2026-05-31",
+      "metric": "pct",
+      "value": 0.13,
+      "unit": "pct"
+    },
+    {
+      "vendor": "anthropic",
+      "dataset": "claude_ai",
+      "release": "2026-06-26",
+      "period_start": "2026-05-01",
+      "period_end": "2026-05-31",
+      "metric": "ai_autonomy_mean",
+      "value": 2.53,
+      "unit": "score"
+    },
+    {
+      "vendor": "anthropic",
+      "dataset": "claude_ai",
+      "release": "2026-06-26",
+      "period_start": "2026-05-01",
+      "period_end": "2026-05-31",
+      "metric": "augmentation_pct",
+      "value": 52.79,
+      "unit": "pct"
+    },
+    {
+      "vendor": "anthropic",
+      "dataset": "claude_ai",
+      "release": "2026-06-26",
+      "period_start": "2026-05-01",
+      "period_end": "2026-05-31",
+      "metric": "automation_pct",
+      "value": 47.21,
+      "unit": "pct"
+    },
+    {
+      "vendor": "anthropic",
+      "dataset": "claude_ai",
+      "release": "2026-06-26",
+      "period_start": "2026-05-01",
+      "period_end": "2026-05-31",
+      "metric": "pct",
+      "value": 0.19,
+      "unit": "pct"
+    },
+    {
+      "vendor": "microsoft",
+      "dataset": "copilot_conversations",
+      "release": "v1.1",
+      "period_start": "2024-01-01",
+      "period_end": "2024-09-30",
+      "metric": "completion_user",
+      "value": 0.5369774919614148,
+      "unit": "share"
+    },
+    {
+      "vendor": "microsoft",
+      "dataset": "copilot_conversations",
+      "release": "v1.1",
+      "period_start": "2024-01-01",
+      "period_end": "2024-09-30",
+      "metric": "impact_scope_user",
+      "value": 0.6012861736334405,
+      "unit": "share"
+    },
+    {
+      "vendor": "microsoft",
+      "dataset": "copilot_conversations",
+      "release": "v1.1",
+      "period_start": "2024-01-01",
+      "period_end": "2024-09-30",
+      "metric": "share_user",
+      "value": 0.001990848279270718,
+      "unit": "share"
+    },
+    {
+      "vendor": "openai",
+      "dataset": "signals_iwa_us",
+      "release": "v3.0",
+      "period_start": "2026-07-01",
+      "period_end": "2026-09-30",
+      "metric": "share_of_work_messages",
+      "value": 0.00082,
+      "unit": "share"
+    }
+  ]
+}

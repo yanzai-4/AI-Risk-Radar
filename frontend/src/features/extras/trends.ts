@@ -4,8 +4,8 @@ import { z } from "zod";
 import type { ChartInput } from "../../components";
 import type { LegalAiCasesFile } from "../../data/labsSchemas";
 import { t } from "../../i18n";
-import { alpha, barFill, stagger, type VizTokens } from "../../lib/viz/theme";
-import { LABS_GRID, lastLabel } from "../labs/chart";
+import { alpha, type VizTokens } from "../../lib/viz/theme";
+import { LABS_GRID, darkTip, endDot, labsArea, labsBar, labsGlow, lastLabel, reveal } from "../labs/chart";
 import type { TrendRow } from "../trends/data";
 import { causalLabel } from "./incident";
 
@@ -114,14 +114,17 @@ export function causalOption(m: CausalMatrix, partial: number | null): ChartInpu
   return (k) => ({
     grid: { ...LABS_GRID, top: 32 },
     legend: { top: 0, left: 0, itemWidth: 10, itemHeight: 10, icon: "roundRect", textStyle: { color: k.muted } },
-    tooltip: { trigger: "axis", confine: true, axisPointer: { type: "shadow" } },
+    tooltip: { ...darkTip(k), trigger: "axis", confine: true, axisPointer: { type: "shadow" } },
     // The partial year's label wraps to "2026\n(so far)"; containLabel in the grid leaves room for the second line.
     xAxis: { type: "category", data: m.periods.map((p) => (Number(p) === partial ? t("extras.trends.partialYear", { year: p }) : p)), axisLabel: { formatter: (v: string) => (v.length > 4 ? `${v.slice(0, 4)}\n${v.slice(5)}` : v), lineHeight: 14 } },
     yAxis: { type: "value", minInterval: 1, splitNumber: 4 },
     series: m.values.map((v, i) => {
       const color = k.series[SERIES[Math.min(i, SERIES.length - 1)]];
       const data = m.counts[i].map((n, j) => (Number(m.periods[j]) === partial ? { value: n, itemStyle: { decal: hatch(k) } } : n));
-      return { type: "bar", stack: "c", name: causalLabel(v), data, barWidth: "62%", itemStyle: { color: barFill(k, color), borderColor: k.gap, borderWidth: 0.5 }, emphasis: { focus: "series" }, ...stagger(24, 700) };
+      // Only the top segment of the stack gets the rounded data end.
+      const bar = labsBar(color);
+      const radius = i === m.values.length - 1 ? bar.borderRadius : 0;
+      return { type: "bar", stack: "c", name: causalLabel(v), data, barWidth: "62%", itemStyle: { color: bar.color, borderRadius: radius, borderColor: k.gap, borderWidth: 0.5 }, emphasis: labsGlow(color), ...reveal(i) };
     }),
   });
 }
@@ -132,18 +135,20 @@ export function legalOption(s: LegalSeries): ChartInput {
     const n = s.months.length;
     const soFar = (m: string) => (s.partial ? t("extras.trends.soFar", { v: m }) : m);
     const months = s.months.map((m, i) => (i === n - 1 ? soFar(m) : m));
+    const lastAiid = s.aiid.findLastIndex((v) => v != null);
+    const { animationDelay: _delay, ...lineReveal } = reveal(2);
     const axisName = { nameTextStyle: { color: k.muted, fontSize: 11 }, nameGap: 8 };
     return {
       grid: { ...LABS_GRID, top: 56 },
       legend: { top: 0, left: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: k.muted } },
-      tooltip: { trigger: "axis", confine: true },
+      tooltip: { ...darkTip(k), trigger: "axis", confine: true },
       xAxis: { type: "category", data: months, axisLabel: { hideOverlap: true } },
       yAxis: [
         { type: "value", minInterval: 1, splitNumber: 4, name: t("extras.trends.legal.courtAxis"), nameLocation: "end", ...axisName },
         { type: "value", minInterval: 1, splitNumber: 4, name: t("extras.trends.legal.aiidAxis"), nameLocation: "end", ...axisName, alignTicks: true, splitLine: { show: false } },
       ],
       series: [
-        { type: "bar", name: t("extras.trends.legal.court"), data: s.court, yAxisIndex: 0, barWidth: "62%", itemStyle: { color: barFill(k, k.series[2]) }, ...stagger(10, 600) },
+        { type: "bar", name: t("extras.trends.legal.court"), data: s.court, yAxisIndex: 0, barWidth: "62%", itemStyle: labsBar(k.series[2]), emphasis: labsGlow(k.series[2]), ...reveal(0) },
         // Last-bar callout on its own top-layer series so neither the bars nor the AIID line can cover it.
         {
           type: "scatter",
@@ -157,7 +162,31 @@ export function legalOption(s: LegalSeries): ChartInput {
           itemStyle: { opacity: 1 },
           label: { ...lastLabel(n, n ? soFar(String(s.court[n - 1])) : "", k), color: k.text, opacity: 1, backgroundColor: k.panel, padding: [2, 4], borderRadius: 3 },
         },
-        { type: "line", name: t("extras.trends.legal.aiid"), data: s.aiid, yAxisIndex: 1, symbol: "none", lineStyle: { color: k.series[3], width: 2 }, itemStyle: { color: k.series[3] } },
+        {
+          type: "line",
+          name: t("extras.trends.legal.aiid"),
+          data: s.aiid,
+          yAxisIndex: 1,
+          smooth: 0.25,
+          lineStyle: { color: k.series[3], width: 2 },
+          symbol: "none",
+          itemStyle: { color: k.series[3] },
+          areaStyle: labsArea(k.series[3]),
+          // A line reveals as one stroke: with any animationDelay its clip never finishes and the line stays hidden.
+          ...lineReveal,
+        },
+        // Glowing dot on the last labelled month, on its own series: ECharts' line entrance never finishes when a line
+        // with symbols ends in nulls, so the line itself draws no symbols.
+        {
+          type: "scatter",
+          data: s.aiid.map((v, i) => (i === lastAiid ? v : null)),
+          yAxisIndex: 1,
+          silent: true,
+          tooltip: { show: false },
+          z: 5,
+          ...endDot(lastAiid + 1, k.series[3]),
+          ...reveal(3),
+        },
       ],
     };
   };
