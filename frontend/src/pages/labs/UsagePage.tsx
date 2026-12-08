@@ -1,13 +1,14 @@
-// AI labs: how people use the vendors' AI (/labs/usage). Six sections from the static usage files: intro and key
-// numbers, activities, automation, work share, countries (searchable table + top 20, no map) and occupations.
-// Every chart has a caveat and its sources underneath.
+// AI labs: how people use the vendors' AI (/labs/usage). A dot-matrix world map stage and a section rail, then six
+// sections from the static usage files: intro, activities, automation, work share, countries (table + top 20) and
+// occupations. Every chart has a caveat and its sources underneath.
 import { Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLabsFile, useLabsSources } from "../../api/queries";
-import { DataTable, EmptyState, Kpi, Page, Segmented, Skeleton, type Column } from "../../components";
+import { DataTable, EmptyState, Page, Segmented, Skeleton, type Column } from "../../components";
 import { InlineError } from "../../features/explore/Bits";
 import { useErrorToast } from "../../features/explore/hooks";
 import { LabsTabs } from "../../features/labs/LabsTabs";
+import { SectionRail } from "../../features/labs/SectionRail";
 import { SourceNote } from "../../features/labs/SourceNote";
 import { isNarrow, pct1 } from "../../features/labs/chart";
 import { vendorName, vendorVar, type Vendor } from "../../features/labs/vendors";
@@ -43,7 +44,8 @@ import { RankRows } from "../../lib/viz/Rank";
 import { t } from "../../i18n";
 import { date, num } from "../../lib/risk";
 import "../../features/labs/labs.css";
-import "./usage.css";
+import { UsageStage } from "../../features/usage/UsageStage";
+import "../../features/usage/usage.css";
 
 const TOP_ACTIVITIES = 12;
 const SECTIONS = ["intro", "activities", "automation", "work", "countries", "occupations"] as const;
@@ -141,6 +143,32 @@ export default function UsagePage() {
   const [metric, setMetric] = useState<CountryMetric>("ms");
   const countries = useMemo(() => (geo.data ? countryRows(geo.data.data) : { rows: [], msPeriod: null }), [geo.data]);
   const found = useMemo(() => searchCountries(countries.rows, query), [countries.rows, query]);
+  const dots = useLabsFile("world-dots");
+  useErrorToast(dots.error === sources.error ? null : dots.error, dots.refetch);
+  // Map click: show the country's table row (clearing a search that hides it), scroll to it and flash it for 2 s.
+  const [flash, setFlash] = useState<string | null>(null);
+  /** Map pick: clear a search that hides the country, then flash its row. */
+  const pickCountry = (iso: string) => {
+    if (!found.some((r) => r.iso2 === iso)) setQuery("");
+    setFlash(iso);
+  };
+  useEffect(() => {
+    const name = flash ? countries.rows.find((r) => r.iso2 === flash)?.name : undefined;
+    if (!name) return;
+    const row = [...document.querySelectorAll<HTMLTableRowElement>("#countries .usage-countries tbody tr")].find((tr) => tr.cells[0]?.textContent === name);
+    if (!row) return;
+    row.scrollIntoView({ block: "center", behavior: document.querySelector('[data-motion="reduced"]') || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    row.classList.add("is-flash");
+    const id = window.setTimeout(() => {
+      row.classList.remove("is-flash");
+      setFlash(null);
+    }, 2000);
+    return () => {
+      window.clearTimeout(id);
+      row.classList.remove("is-flash");
+    };
+  }, [flash, countries.rows]);
+  const railSections = useMemo(() => SECTIONS.map((s) => ({ id: s, label: t(SECTION_TITLE[s]) })), []);
   const top20 = useMemo(() => topCountries(countries.rows, metric, 20), [countries.rows, metric]);
   const countryCols: Column<CountryRow>[] = [
     { id: "name", header: t("usage.col.country"), cell: (r) => r.name, sortValue: (r) => r.name },
@@ -161,16 +189,26 @@ export default function UsagePage() {
   return (
     <Page title={t("labs.title")} lead={t("usage.lead")}>
       <LabsTabs />
-      <nav className="usage-jump ts-body-sm" aria-label={t("usage.nav")}>
-        {SECTIONS.map((s) => <a key={s} href={`#${s}`}>{t(SECTION_TITLE[s])}</a>)}
-      </nav>
+      <UsageStage
+        geo={geo.data}
+        dots={dots.data}
+        rows={countries.rows}
+        loading={geo.isPending || dots.isPending}
+        error={geo.isError || dots.isError}
+        onRetry={() => {
+          void geo.refetch();
+          void dots.refetch();
+        }}
+        stats={[
+          { label: t("usage.intro.vendors"), value: act.isPending || work.isPending || auto.isPending || geo.isPending || occ.isPending ? undefined : withData.length },
+          { label: t("usage.intro.countries"), value: geo.isPending ? undefined : countries.rows.length },
+          { label: t("usage.intro.months"), value: work.isPending ? undefined : ws.openai.length },
+        ]}
+        onPick={pickCountry}
+      />
+      <SectionRail sections={railSections} label={t("usage.rail")} />
       <div className="labs-stack">
         <Section id="intro" body={t("usage.intro.body")}>
-          <div className="usage-kpis">
-            <Kpi label={t("usage.intro.vendors")} value={act.isPending || work.isPending || auto.isPending || geo.isPending || occ.isPending ? undefined : withData.length} />
-            <Kpi label={t("usage.intro.countries")} value={geo.isPending ? undefined : countries.rows.length} />
-            <Kpi label={t("usage.intro.months")} value={work.isPending ? undefined : ws.openai.length} />
-          </div>
           <ul className="usage-vendors">
             {coverage.map((c) => (
               <li key={c.vendor} className="panel panel-pad">

@@ -4,7 +4,7 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.3.6（分支 `m9-ui-polish`），前端 web 1.5.0；线上是 v0.3.0 / web 1.5.0（M8 已于 2026-12-08 上线，`main` 10413e9）
+- **当前版本**：后端 v0.3.7（分支 `m9-ui-polish`），前端 web 1.5.0；线上是 v0.3.0 / web 1.5.0（M8 已于 2026-12-08 上线，`main` 10413e9）
 - **当前阶段**：M9 M8 新界面的可视化升级与质感提升（设计见 `design/M9-UI-POLISH-DESIGN.md`）
 - **下一步**：按 `design/M9-IMPLEMENTATION-PLAN.md` 执行：先 U0（主线）和 U0b（构建脚本，子代理）并行，再并行做 U1–U5；旧服务器的快照和临时 AMI 照原计划一周后删除；上线前的线上库备份在 apps-1 `/var/backups/riskradar-pre-m8-20261208T032536Z.sql.gz`（仅 root 可读），确认无误后可删除
 
@@ -120,6 +120,7 @@
 | v0.3.4 | 2026-12-08 | M9 U0 前端共用部分：舞台外框 `LabsStage`（标题和说明在左上、特效区、右侧面板、胶囊、底部统计，样式沿用趋势页舞台）；SVG 小仪表 `Ring`、`HalfGauge`、`DotScale`、`SplitBar`；披露类型图形 `glyphs.ts`；图表质感辅助函数（渐变圆角柱、悬停发光、渐变面积、终点光点、深色提示框、一次性入场）；`world-dots.json` 和 `atlas-tactics.json` 的 zod schema（已提交的文件能解析，格子都在范围内，223 个国家都找得到）；`company.*` 的 29 条界面文字原样移到 `i18n/areas/company.ts`。和计划的两处不同：仪表的几何函数文件叫 `gaugeGeometry.ts`（Windows 上 `gauges.ts` 和 `Gauges.tsx` 被当成同一个文件），统计数字的格式用 NumberFlow 自己的 `Format` 类型。本步前端 typecheck、lint、test（185 个）通过 |
 | v0.3.5 | 2026-12-08 | M9 U0 审查后修复：小仪表的样式原来写在舞台的 CSS 里，没有舞台的页面（结果页、公司页）会显示错位，现在 `Gauges.tsx` 自己加载 `gauge-styles.css`；舞台内部改成纵向弹性布局，不传胶囊、统计或说明时不再错行；整屏宽改用百分比负外边距，放进 `.rr-page` 网格时不再把整页撑宽（1440 和 390 下页面宽度都等于视口宽度）；统计数字载入时从 0 滚到实际值（减少动态效果时直接显示）；图表辅助函数改用共用的 `reduced()`，深色提示框保留等宽数字和阴影，终点光点不会被 ECharts 抽样掉；手机上胶囊的焦点框不再被裁掉；分段条改成 HTML 条，圆角不再被拉伸；面板标题层级跟随舞台。外部数据包 README 改成 10 份静态文件、24 个固定文件（21 个固定 sha256）。本步前端 typecheck、lint、test（216 个）通过 |
 | v0.3.6 | 2026-12-08 | M9 U0 第二轮修复：统计数字在页面设了"减少动态效果"（`data-motion="reduced"`）时也直接显示，不再从 0 滚动；测试环境统一提供 `matchMedia` 的替身，用到 `reveal()` 或统计栏的测试不用各自再写。本步前端 typecheck、lint、test（218 个）通过 |
+| v0.3.7 | 2026-12-08 | M9 U1 `/labs/usage`：页首换成深色舞台，点阵世界地图（Equal Earth 投影，约 7,500 个光点）按所选指标发光：Microsoft 的 AI 使用率（可选时期，可从 2025 上半年播放到 2026 年第二季度）、Anthropic 使用指数、Google 工作占比、OpenAI 人均排名（只比最新一季）；右侧前 10 名面板，指向时地图上对应国家亮起（小国家加定位圈），点击跳到国家表的这一行；载入时从西向东扫亮一次；键盘 ←/→ 切换国家、Enter 跳转；底部统计数字滚动显示；舞台下面加章节轨道，滚动时当前章节亮起；页面图表套用共用的质感辅助函数。本步 `fx/geo`、`features/usage` 测试 33 个（新加 14 个，先失败后通过），lint 通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。

@@ -1,0 +1,70 @@
+/* /labs/usage: world-map stage (top-10 panel, period picker, scale), section rail, vendor coverage cards, country search, occupation heat table. */
+.usage-vendors { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-3); }
+.usage-vendors li { display: grid; gap: var(--s-1); align-content: start; }
+.usage-vendors p { margin: 0; }
+/* Grid items default to min-width:auto, so wide tables (countries, occupation heat) would widen the page; only their scrollers scroll. */
+.labs-stack:has(> #countries), .labs-stack:has(> #countries) > .labs-section { grid-template-columns: minmax(0, 1fr); }
+.labs-stack:has(> #countries) > .labs-section > *, .labs-stack:has(> #countries) .labs-grid > *, .usage-countries > * { min-width: 0; }
+.usage-countries { display: grid; gap: var(--s-2); align-content: start; grid-column: 1 / -1; min-width: 0; }
+.usage-countries .labs-scroll { max-width: 100%; overflow-x: auto; }
+.usage-countries table { min-width: 600px; }
+.usage-search { display: grid; gap: var(--s-1); }
+.usage-heat { width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 2px; font-size: var(--t-sm); }
+.usage-heat th, .usage-heat td { padding: var(--s-1) var(--s-2); text-align: left; vertical-align: top; }
+.usage-heat thead th { font-weight: var(--w-medium); }
+.usage-heat thead th > * { display: block; }
+.usage-heat tbody th { font-weight: var(--w-regular); }
+.usage-heat td { border-radius: var(--r-sm); background: color-mix(in oklab, var(--dot) var(--heat, 0%), var(--c-surface)); }
+.usage-countries tbody tr { transition: background var(--m-base) var(--e-ui), box-shadow var(--m-base) var(--e-ui); }
+.usage-countries tbody tr.is-flash { background: var(--c-accent-soft, color-mix(in oklab, var(--c-accent) 14%, var(--c-surface))); box-shadow: inset 3px 0 0 var(--c-accent); }
+
+/* Stage: top-10 panel */
+.usage-top { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; gap: 2px; }
+.usage-top button { display: grid; grid-template-columns: 1.5em minmax(0, 1fr) auto; grid-template-rows: auto 3px; column-gap: var(--s-2); row-gap: 5px; align-items: center; width: 100%; padding: 6px var(--s-2); border: 0; border-radius: var(--r-sm); background: transparent; color: var(--c-stage-text); font: var(--w-regular) var(--t-sm) / 1.2 var(--f-ui); text-align: left; cursor: pointer; transition: background var(--m-base) var(--e-ui); }
+.usage-top button:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 1px; }
+.usage-top li.is-hot button, .usage-top button:hover { background: color-mix(in oklab, var(--c-stage-text) 7%, transparent); }
+.usage-top-n { color: var(--c-stage-muted); font: var(--w-medium) var(--t-xs) / 1 var(--f-mono); }
+.usage-top-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.usage-top-v { font: var(--w-strong) var(--t-xs) / 1 var(--f-mono); }
+.usage-top-bar { grid-column: 2 / -1; height: 3px; border-radius: 2px; background: var(--c-stage-line); overflow: hidden; }
+.usage-top-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in oklab, var(--usage-c) 40%, transparent), var(--usage-c)); box-shadow: 0 0 8px color-mix(in oklab, var(--usage-c) 60%, transparent); transition: width var(--m-move) var(--e-ui); }
+.usage-top-empty { margin: var(--s-2) 0 0; color: var(--c-stage-muted); }
+.usage-scale { display: flex; align-items: center; gap: 4px; margin-top: var(--s-3); padding-top: var(--s-3); border-top: var(--bw) solid var(--c-stage-line); color: var(--c-stage-muted); }
+.usage-scale > span { margin: 0 4px; }
+.usage-scale > span:first-child { margin-left: 0; }
+.usage-scale i { width: 10px; height: 10px; border-radius: 50%; background: color-mix(in oklab, var(--usage-c) var(--mix), var(--c-stage-unlabeled)); }
+.usage-scale i.is-none { margin-left: var(--s-3); background: var(--c-stage-unlabeled); }
+
+/* Stage: Microsoft period picker + play */
+.usage-periods { display: inline-flex; align-items: center; gap: 2px; margin-left: var(--s-2); padding-left: var(--s-3); border-left: var(--bw) solid var(--c-stage-line); }
+.usage-periods .ic { width: 12px; height: 12px; }
+.usage-period { height: 28px; padding: 0 var(--s-2); border: var(--bw) solid transparent; border-radius: var(--r-pill); background: transparent; color: var(--c-stage-muted); font: var(--w-medium) var(--t-xs) / 1 var(--f-mono); cursor: pointer; white-space: nowrap; transition: color var(--m-base) var(--e-ui), border-color var(--m-base) var(--e-ui), background var(--m-base) var(--e-ui); }
+.usage-period:hover { color: var(--c-stage-text); }
+.usage-period[aria-pressed="true"] { color: var(--c-stage-text); border-color: var(--c-stage-line); background: var(--c-stage-2); }
+.usage-period:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+
+/* Map data table under the stage */
+.usage-map-table { margin-top: var(--s-3); }
+.usage-map-table summary { cursor: pointer; color: var(--c-text-muted); }
+.usage-map-table summary:hover { color: var(--c-text); }
+.usage-map-table[open] summary { margin-bottom: var(--s-2); }
+
+/* Section rail: the results-page rail look, sticky under the top bar, opaque (never translucent over the header). */
+.dir-atlas .labs-rail { position: sticky; top: calc(var(--lab-h, 44px) + 56px); z-index: 15; margin: var(--s-5) 0 0; background: var(--c-surface); border-bottom: var(--bw) solid var(--c-border); }
+.dir-atlas .labs-rail-in { width: 100%; min-width: 720px; }
+.labs-stack > .labs-section { scroll-margin-top: calc(var(--lab-h, 44px) + 56px + 44px + var(--s-4)); }
+.dir-atlas .labs-rail .at-rnode > button:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .usage-vendors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .dir-atlas .labs-rail { margin-inline: calc(-1 * var(--s-4)); }
+  .dir-atlas .labs-rail-in { width: max-content; min-width: 0; padding-inline: var(--s-4); }
+  .dir-atlas .labs-rail ol { gap: var(--s-2); justify-content: flex-start; }
+  .dir-atlas .labs-rail .at-rnode .at-rlbl { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .usage-top-bar > span, .usage-countries tbody tr { transition: none; }
+}
+[data-motion="reduced"] .usage-top-bar > span, [data-motion="reduced"] .usage-countries tbody tr { transition: none; }
