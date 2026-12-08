@@ -170,12 +170,6 @@ function AtlasChainView(props: {
             disabled={!s.count}
             aria-pressed={s.count ? pinned === s.id : undefined}
             onClick={() => onPin(pinned === s.id ? null : s.id)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") {
-                onPin(null);
-                onPreview(null);
-              }
-            }}
             aria-label={t("extras.atlas.node", { n: i + 1, name: s.name, count: s.count })}
             style={{ ["--w" as string]: s.count / max } as CSSProperties}
             onMouseEnter={() => s.count && onPreview(s.id)}
@@ -198,7 +192,9 @@ function AtlasBlock({ atlas }: { atlas: AtlasTechniqueRef[] }) {
   const chain = useMemo(() => atlasChain(file.data?.data.tactics ?? [], atlas), [file.data, atlas]);
   const [preview, setPreview] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
-  const active = preview ?? pinned;
+  // A pin from an earlier result is ignored when its tactic has no techniques now.
+  const pin = chain.steps.some((x) => x.id === pinned && x.count > 0) ? pinned : null;
+  const active = preview ?? pin;
   const hl = new Set(chain.steps.find((s) => s.id === active)?.techniques ?? []);
   const matched = chain.steps.filter((s) => s.count).length;
   return (
@@ -207,9 +203,16 @@ function AtlasBlock({ atlas }: { atlas: AtlasTechniqueRef[] }) {
       <p className="ts-body-sm at-muted">{t("extras.results.atlasBody")}</p>
       <div className="extras-atlas fx-stage">
         {chain.steps.length > 0 && (
-          <div className="extras-atlas-chain" role="group" tabIndex={0} aria-label={t("extras.atlas.chainLabel", { n: matched, total: chain.steps.length })}>
+          <div className="extras-atlas-chain" role="group"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setPinned(null);
+                setPreview(null);
+              }
+            }} aria-label={t("extras.atlas.chainLabel", { n: matched, total: chain.steps.length })}>
             <p className="ts-caption extras-atlas-cap">{t("extras.atlas.chain", { n: matched, total: chain.steps.length, release: file.data?.data.release ?? "" })}</p>
-            <AtlasChainView steps={chain.steps} active={active} pinned={pinned} onPreview={setPreview} onPin={setPinned} />
+            <AtlasChainView steps={chain.steps} active={active} pinned={pin} onPreview={setPreview} onPin={setPinned} />
           </div>
         )}
         <ul className="extras-tech" data-dim={active ? true : undefined}>

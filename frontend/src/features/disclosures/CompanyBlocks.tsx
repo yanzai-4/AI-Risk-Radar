@@ -1,6 +1,6 @@
 // Company page blocks: "Ratings" (FMTI, FLI AI Safety Index, Epoch AI model stats; shown only with data) and
 // "Vendor disclosures" for the five AI vendors (usage numbers, disclosed cases, case timeline, latest safety document).
-import { useCallback, useState, type KeyboardEvent } from "react";
+import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import { useDisclosurePages, useDisclosureStats, useLabsFile, useOrgBenchmarks } from "../../api/queries";
 import { ExternalLink, Skeleton } from "../../components";
@@ -290,7 +290,9 @@ function CaseTimeline({ vendor }: { vendor: Vendor }) {
   const [active, setActive] = useState<number | null>(null);
   const [now] = useState(() => new Date());
   const [width, setWidth] = useState(0);
+  const scroller = useRef<HTMLDivElement | null>(null);
   const box = useCallback((el: HTMLDivElement | null) => {
+    scroller.current = el;
     if (!el) return;
     setWidth(el.clientWidth);
     if (typeof ResizeObserver === "undefined") return;
@@ -324,7 +326,11 @@ function CaseTimeline({ vendor }: { vendor: Vendor }) {
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       e.preventDefault();
       const d = e.key === "ArrowRight" ? 1 : -1;
-      setActive((a) => (a == null ? (d > 0 ? 0 : marks.length - 1) : Math.min(marks.length - 1, Math.max(0, a + d))));
+      const next = active == null ? (d > 0 ? 0 : marks.length - 1) : Math.min(marks.length - 1, Math.max(0, active + d));
+      setActive(next);
+      const el = scroller.current;
+      const x = marks[next].x;
+      if (el && (x < el.scrollLeft || x > el.scrollLeft + el.clientWidth)) el.scrollLeft = x - el.clientWidth / 2;
     } else if (e.key === "Escape") setActive(null);
   };
   return (

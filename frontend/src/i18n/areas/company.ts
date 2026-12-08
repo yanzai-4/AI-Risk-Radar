@@ -33,7 +33,7 @@ export const company = {
   "company.vendor.casesLink": "See cases",
   "company.vendor.timeline": "Disclosed cases over time",
   "company.vendor.timelineLabel": "{n} disclosed cases by month, {from} to {to}",
-  "company.vendor.timelineHint": "Point at a mark to see the case.",
+  "company.vendor.timelineHint": "Point at a mark, or use ←/→, to see the case.",
   "company.vendor.latestCard": "Latest safety document",
   "company.vendor.noCard": "No safety document listed.",
 } as const;

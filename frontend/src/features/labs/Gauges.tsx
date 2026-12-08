@@ -4,7 +4,7 @@ import { arcPath, unit } from "./gaugeGeometry";
 import "./gauge-styles.css";
 
 /** True once the element has entered the viewport (immediately when IntersectionObserver is missing). */
-function useSeen<T extends Element>(): [React.RefObject<T | null>, boolean] {
+export function useSeen<T extends Element>(): [React.RefObject<T | null>, boolean] {
   const ref = useRef<T | null>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {

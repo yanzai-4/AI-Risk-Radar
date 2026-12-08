@@ -2,6 +2,7 @@
 import NumberFlow, { type Format } from "@number-flow/react";
 import { createContext, useContext, useEffect, useState, type CSSProperties, type JSX, type ReactNode, type RefObject } from "react";
 import { reduced } from "../../fx";
+import { useSeen } from "./Gauges";
 import { t } from "../../i18n";
 import "./labs-stage.css";
 
@@ -90,15 +91,21 @@ export function StageChip(props: {
   );
 }
 
-/** NumberFlow that starts at 0 and rolls to `value` after mount (shows the value at once under reduced motion). */
+/** NumberFlow that starts at 0 and rolls to `value` once it enters the viewport (shows the value at once under reduced motion). */
 export function RollIn({ value, format }: { value: number; format?: Format }): JSX.Element {
   const still = reduced(document.documentElement);
+  const [ref, seen] = useSeen<HTMLSpanElement>();
   const [shown, setShown] = useState(() => (still ? value : 0));
   useEffect(() => {
+    if (!seen) return;
     const id = window.setTimeout(() => setShown(value), 0);
     return () => window.clearTimeout(id);
-  }, [value]);
-  return <NumberFlow value={shown} locales="en-US" format={format} animated={!still} respectMotionPreference />;
+  }, [value, seen]);
+  return (
+    <span ref={ref}>
+      <NumberFlow value={shown} locales="en-US" format={format} animated={!still} respectMotionPreference />
+    </span>
+  );
 }
 
 /** Bottom strip of stage stats; each value rolls in with NumberFlow (static under reduced motion). */

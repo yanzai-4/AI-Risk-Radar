@@ -47,7 +47,8 @@
 .company-glyph { fill: var(--dot); opacity: 0.8; cursor: pointer; transition: opacity var(--m-base) var(--e-ui); }
 .company-glyph:hover, .company-glyph.is-on { opacity: 1; filter: drop-shadow(0 0 3px var(--dot)); }
 .company-timeline-scroll svg:focus { outline: none; }
-.company-timeline-scroll svg:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 4px; }
+.company-timeline-scroll:has(> svg:focus-visible) { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 4px; }
+.company-timeline-scroll svg:focus-visible .company-glyph.is-on { stroke: var(--c-focus); stroke-width: 1.5; }
 .company-legend { display: inline-flex; gap: var(--s-3); flex-wrap: wrap; }
 .company-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .company-legend path { fill: var(--dot); }
