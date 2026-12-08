@@ -25,7 +25,7 @@ describe("shapeBenchmarks", () => {
     } as OrgBenchmarks;
     const v = shapeBenchmarks(b);
     expect(v.fmti).toEqual([{ edition: "2023-10", rated: "OpenAI", total: 48, url: null }, { edition: "2025-12", rated: "OpenAI", total: 35, url: null }]);
-    expect(v.fmtiDomains).toEqual([{ name: "Model", value: 40 }]);
+    expect(fmtiEntities(v, b).map((e) => e.domains)).toEqual([[{ name: "Model", value: 40 }]]);
     expect(v.fmtiRated).toBe("OpenAI");
     expect(v.fli).toEqual({ edition: "2025-12", grade: "C+", score: 2.31, rated: "OpenAI", domains: [["Risk Assessment", "B-"]], url: null });
     expect(v.hasAny).toBe(true);
@@ -71,12 +71,12 @@ describe("shapeBenchmarks", () => {
       { edition: "2025-12", rated: "Google", total: 41, url: null },
       { edition: "2025-12", rated: "Google DeepMind", total: 38, url: null },
     ]);
-    expect(v.fmtiDomains).toEqual([{ name: "Model", value: 30 }]);
+    expect(fmtiEntities(v, b).map((e) => [e.rated, e.domains])).toEqual([["Google", [{ name: "Model", value: 44 }]], ["Google DeepMind", [{ name: "Model", value: 30 }]]]);
     expect(v.fli).toEqual({ edition: "2026-07", grade: "C-", score: null, rated: "Google DeepMind", domains: [["Risk Assessment", "C"]], url: null });
   });
 
   it("reports no data when ratings are empty and models are null", () => {
-    expect(shapeBenchmarks({ slug: "x", ratings: [], models: null, source_ids: [], attribution: [] } as OrgBenchmarks)).toEqual({ fmti: [], fmtiDomains: [], fmtiRated: null, fli: null, hasAny: false });
+    expect(shapeBenchmarks({ slug: "x", ratings: [], models: null, source_ids: [], attribution: [] } as OrgBenchmarks)).toEqual({ fmti: [], fmtiRated: null, fli: null, hasAny: false });
   });
 });
 
@@ -96,8 +96,8 @@ describe("rating links", () => {
 
 describe("formatFlop", () => {
   it("writes large compute as a power of ten", () => {
-    expect(formatFlop(3.84e25)).toBe("3.8 × 10^25");
-    expect(formatFlop(1e21)).toBe("1 × 10^21");
+    expect(formatFlop(3.84e25)).toBe("3.8 × 10²⁵");
+    expect(formatFlop(1e21)).toBe("1 × 10²¹");
   });
 });
 

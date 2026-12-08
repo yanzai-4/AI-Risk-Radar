@@ -91,7 +91,7 @@ export function StageChip(props: {
 }
 
 /** NumberFlow that starts at 0 and rolls to `value` after mount (shows the value at once under reduced motion). */
-function RollIn({ value, format }: { value: number; format?: Format }): JSX.Element {
+export function RollIn({ value, format }: { value: number; format?: Format }): JSX.Element {
   const still = reduced(document.documentElement);
   const [shown, setShown] = useState(() => (still ? value : 0));
   useEffect(() => {

@@ -9,10 +9,10 @@
 .company-grades { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
 .company-grades li {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: var(--s-1) var(--s-2);
-  border-radius: 6px; border: 1px solid color-mix(in oklab, var(--c-accent) calc(var(--g) * 1.6), var(--c-border));
+  border-radius: 6px; border: 1px solid color-mix(in oklab, var(--c-accent) calc(var(--g) * 1.5), var(--c-border));
   background: color-mix(in oklab, var(--c-accent) var(--g), transparent);
 }
-.company-grades li span { min-width: 0; }
+.company-grades li span { min-width: 0; color: var(--c-text); }
 .company-grades b { font: var(--w-strong) var(--t-sm) / 1 var(--f-mono); }
 
 .company-spark { margin: 0; display: grid; gap: 2px; }
@@ -46,8 +46,8 @@
 .company-timeline-scroll svg { display: block; overflow: visible; }
 .company-glyph { fill: var(--dot); opacity: 0.8; cursor: pointer; transition: opacity var(--m-base) var(--e-ui); }
 .company-glyph:hover, .company-glyph.is-on { opacity: 1; filter: drop-shadow(0 0 3px var(--dot)); }
-.company-glyph:focus { outline: none; }
-.company-glyph:focus-visible { stroke: var(--c-focus); stroke-width: 2; }
+.company-timeline-scroll svg:focus { outline: none; }
+.company-timeline-scroll svg:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 4px; }
 .company-legend { display: inline-flex; gap: var(--s-3); flex-wrap: wrap; }
 .company-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .company-legend path { fill: var(--dot); }

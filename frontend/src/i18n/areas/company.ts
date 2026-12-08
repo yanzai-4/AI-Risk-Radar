@@ -15,7 +15,7 @@ export const company = {
   "company.fli.domains": "Grades by area",
   "company.fmti.gaugeLabel": "Total score {score} of 100 ({edition})",
   "company.fmti.sparkLabel": "Total score by edition: {list}",
-  "company.epoch.computeScale": "Largest training run on a scale from 10^20 to 10^27 FLOP: {flop} FLOP",
+  "company.epoch.computeScale": "Largest training run on a scale from 10²⁰ to 10²⁷ FLOP: {flop} FLOP",
   "company.epoch.title": "Models (Epoch AI)",
   "company.epoch.notable": "Notable models",
   "company.epoch.frontier": "Frontier models",

@@ -7,7 +7,6 @@ import type { Vendor } from "../labs/vendors";
 /** Ratings ready for display: FMTI totals per edition and rated entity, latest FMTI domains, latest FLI edition. */
 export interface BenchmarkView {
   fmti: { edition: string; rated: string | null; total: number; url: string | null }[];
-  fmtiDomains: { name: string; value: number }[];
   fmtiRated: string | null;
   fli: { edition: string; grade: string; score: number | null; rated: string | null; domains: [string, string][]; url: string | null } | null;
   hasAny: boolean;
@@ -31,10 +30,6 @@ export function shapeBenchmarks(b: OrgBenchmarks): BenchmarkView {
     .filter((r) => r.metric === "total" && r.value_num != null)
     .map((r) => ({ edition: r.edition, rated: r.organization_key ?? null, total: r.value_num as number, url: r.url ?? null }))
     .sort((a, b2) => a.edition.localeCompare(b2.edition) || (a.rated ?? "").localeCompare(b2.rated ?? ""));
-  const last = fmti.at(-1);
-  const fmtiDomains = fmtiRows
-    .filter((r) => sameEntity(r, last?.edition, last?.rated) && r.metric.startsWith("domain:") && r.value_num != null)
-    .map((r) => ({ name: r.metric.slice("domain:".length), value: r.value_num as number }));
   const entities = [...new Set(fmti.map((r) => r.rated))];
   const fmtiRated = entities.length === 1 ? entities[0] : null;
   const fliRows = b.ratings.filter((r) => r.source === "fli_index");
@@ -54,20 +49,20 @@ export function shapeBenchmarks(b: OrgBenchmarks): BenchmarkView {
         url: gradeRow.url ?? null,
       }
     : null;
-  return { fmti, fmtiDomains, fmtiRated, fli, hasAny: fmti.length > 0 || fli != null || b.models != null };
+  return { fmti, fmtiRated, fli, hasAny: fmti.length > 0 || fli != null || b.models != null };
 }
 
-/** Compute in FLOP as "m × 10^e" with one decimal. */
+/** Compute in FLOP as "m × 10ᵉ" (Unicode superscript exponent) with one decimal. */
 export function formatFlop(x: number): string {
   const e = Math.floor(Math.log10(x));
   const m = Math.round((x / 10 ** e) * 10) / 10;
-  return `${m} × 10^${e}`;
+  return `${m} × 10${[...String(e)].map((d) => (d === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(d)])).join("")}`;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** "YYYY-MM-DD" -> "Mon YYYY". */
-const monthLabel = (iso: string): string => `${MONTHS[Number(iso.slice(5, 7)) - 1] ?? iso.slice(5, 7)} ${iso.slice(0, 4)}`;
+/** "YYYY-MM" or "YYYY-MM-DD" -> "Mon YYYY". */
+export const monthLabel = (iso: string): string => `${MONTHS[Number(iso.slice(5, 7)) - 1] ?? iso.slice(5, 7)} ${iso.slice(0, 4)}`;
 
 /** One usage number for the company page. */
 export interface UsageHighlight {

@@ -1,7 +1,6 @@
 // Company page blocks: "Ratings" (FMTI, FLI AI Safety Index, Epoch AI model stats; shown only with data) and
 // "Vendor disclosures" for the five AI vendors (usage numbers, disclosed cases, case timeline, latest safety document).
-import NumberFlow from "@number-flow/react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import { useDisclosurePages, useDisclosureStats, useLabsFile, useOrgBenchmarks } from "../../api/queries";
 import { ExternalLink, Skeleton } from "../../components";
@@ -10,7 +9,8 @@ import { date, num } from "../../lib/risk";
 import { InlineError } from "../explore/Bits";
 import { pct1 } from "../labs/chart";
 import { HalfGauge, Ring } from "../labs/Gauges";
-import { glyphPath } from "../labs/glyphs";
+import { glyphPath, KIND_GLYPH } from "../labs/glyphs";
+import { RollIn } from "../labs/LabsStage";
 import { AttributionNote, SourceNote } from "../labs/SourceNote";
 import { vendorName, vendorVar, type Vendor } from "../labs/vendors";
 import {
@@ -20,6 +20,7 @@ import {
   fmtiReportLinks,
   formatFlop,
   gradePosition,
+  monthLabel,
   shapeBenchmarks,
   usageHighlights,
   vendorSourceIds,
@@ -32,6 +33,9 @@ import "../labs/labs.css";
 import "./company.css";
 
 const ACCENT = "var(--c-accent)";
+
+/** Accent mix (%) of an FLI area chip per letter band: five visibly distinct steps, dark text readable on all. */
+const GRADE_TINT: Record<string, number> = { F: 6, D: 12, C: 19, B: 26, A: 32 };
 
 /** External ratings of a company; renders nothing when no source rates it, an inline error with retry on failure. */
 export function RatingsBlock({ slug, enabled }: { slug: string; enabled: boolean }) {
@@ -60,8 +64,8 @@ export function RatingsBlock({ slug, enabled }: { slug: string; enabled: boolean
           <div className="panel panel-pad explore-stack-sm company-card">
             <h3 className="ts-subheading">{t("company.epoch.title")}</h3>
             <dl className="company-stats">
-              <div><dt className="ts-caption ts-muted">{t("company.epoch.notable")}</dt><dd><NumberFlow value={m.notable_models} locales="en-US" respectMotionPreference /></dd></div>
-              <div><dt className="ts-caption ts-muted">{t("company.epoch.frontier")}</dt><dd><NumberFlow value={m.frontier_models} locales="en-US" respectMotionPreference /></dd></div>
+              <div><dt className="ts-caption ts-muted">{t("company.epoch.notable")}</dt><dd><RollIn value={m.notable_models} /></dd></div>
+              <div><dt className="ts-caption ts-muted">{t("company.epoch.frontier")}</dt><dd><RollIn value={m.frontier_models} /></dd></div>
             </dl>
             {m.latest_model && <p className="ts-caption">{t("company.epoch.latest", { name: m.latest_model, date: date(m.latest_model_date) })}</p>}
             {m.max_training_compute_flop != null && <ComputeScale flop={m.max_training_compute_flop} />}
@@ -170,7 +174,7 @@ function FliCard({ fli }: { fli: NonNullable<BenchmarkView["fli"]> }) {
       {fli.domains.length > 0 && (
         <ul className="company-grades" aria-label={t("company.fli.domains")}>
           {fli.domains.map(([name, grade]) => (
-            <li key={name} style={{ ["--g" as string]: `${Math.round(4 + (gradePosition(grade) ?? 0) * 22)}%` }}>
+            <li key={name} style={{ ["--g" as string]: `${GRADE_TINT[grade.trim().charAt(0).toUpperCase()] ?? 6}%` }}>
               <span className="ts-caption">{name}</span>
               <b className="tabular">{grade}</b>
             </li>
@@ -280,77 +284,92 @@ export function VendorBlock({ vendor }: { vendor: Vendor }) {
   );
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** Monthly glyph timeline of the vendor's disclosed cases (one request of up to 100); hover or focus names a case. */
+/** Monthly glyph timeline of the vendor's disclosed cases (one request of up to 100); hover, or focus with ←/→, names a case. */
 function CaseTimeline({ vendor }: { vendor: Vendor }) {
   const q = useDisclosurePages({ vendor: [vendor], limit: 100 });
-  const [hover, setHover] = useState<{ title: string; month: string } | null>(null);
-  const box = useRef<HTMLDivElement | null>(null);
-  const [width, setWidth] = useState(0);
+  const [active, setActive] = useState<number | null>(null);
   const [now] = useState(() => new Date());
-  useEffect(() => {
-    const el = box.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
+  const [width, setWidth] = useState(0);
+  const box = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return;
+    setWidth(el.clientWidth);
+    if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => setWidth(el.clientWidth));
     ro.observe(el);
     return () => ro.disconnect();
-  }, [q.isPending]);
+  }, []);
   if (q.isError) return <InlineError onRetry={() => void q.refetch()} />;
   if (q.isPending) return <Skeleton height="5rem" />;
   const months = vendorTimeline(q.data.pages.flatMap((p) => p.items), now);
   if (!months.length) return null;
-  const col = Math.max(10, Math.min(48, width / Math.max(1, months.length)));
   const r = 3.6;
   const step = 9;
-  const tall = Math.max(...months.map((m) => m.items.length), 1);
+  const col = Math.max(10, width / months.length);
+  const per = Math.max(1, Math.floor(col / step) - 1);
+  const tall = Math.max(...months.map((m) => Math.ceil(m.items.length / per)), 1);
   const base = 12 + tall * step;
   const W = months.length * col;
   const H = base + 20;
-  const label = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+  const marks = months.flatMap((m, i) =>
+    m.items.map((it, j) => ({
+      ...it,
+      month: m.month,
+      x: i * col + col / 2 + (j % per - (Math.min(per, m.items.length) - 1) / 2) * step,
+      y: base - 6 - Math.floor(j / per) * step,
+    })),
+  );
+  const on = active == null ? null : marks[active];
+  /** ←/→ move the active mark, Esc clears it. */
+  const onKey = (e: KeyboardEvent<SVGSVGElement>) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const d = e.key === "ArrowRight" ? 1 : -1;
+      setActive((a) => (a == null ? (d > 0 ? 0 : marks.length - 1) : Math.min(marks.length - 1, Math.max(0, a + d))));
+    } else if (e.key === "Escape") setActive(null);
+  };
   return (
     <div className="panel panel-pad explore-stack-sm company-timeline" style={{ ["--dot" as string]: vendorVar(vendor) }}>
       <div className="companies-sechead">
         <h3 className="ts-subheading">{t("company.vendor.timeline")}</h3>
         <span className="ts-caption ts-muted company-legend">
-          {(["threat_case", "self_incident", "notice"] as const).map((k, i) => (
+          {(["threat_case", "self_incident", "notice"] as const).map((k) => (
             <span key={k}>
-              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d={glyphPath((["circle", "diamond", "triangle"] as const)[i], 5, 5, 4)} /></svg>
+              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d={glyphPath(KIND_GLYPH[k], 5, 5, 4)} /></svg>
               {t(`disc.kind.${k}`)}
             </span>
           ))}
         </span>
       </div>
       <div ref={box} className="company-timeline-scroll">
-        <svg role="img" aria-label={t("company.vendor.timelineLabel", { n: num(months.reduce((a, m) => a + m.items.length, 0)), from: label(months[0].month), to: label(months.at(-1)!.month) })} viewBox={`0 0 ${W} ${H}`} width={W} height={H} onMouseLeave={() => setHover(null)}>
+        <svg
+          role="group"
+          tabIndex={0}
+          aria-label={t("company.vendor.timelineLabel", { n: num(marks.length), from: monthLabel(months[0].month), to: monthLabel(months.at(-1)!.month) })}
+          viewBox={`0 0 ${W} ${H}`}
+          width={W}
+          height={H}
+          onMouseLeave={() => setActive(null)}
+          onKeyDown={onKey}
+          onBlur={() => setActive(null)}
+        >
           <line x1={0} x2={W} y1={base} y2={base} className="company-scale-axis" />
-          {months.map((m, i) => (
-            <g key={m.month}>
-              {(m.month.endsWith("-01") || i === 0) && (
-                <>
-                  <line x1={i * col} x2={i * col} y1={base} y2={base + 5} className="company-scale-tick" />
-                  <text x={i * col} y={base + 16} className="company-scale-label">{m.month.slice(0, 4)}</text>
-                </>
-              )}
-              {m.items.map((it, j) => (
-                <path
-                  key={j}
-                  d={glyphPath(it.shape, i * col + col / 2, base - 6 - j * step, r)}
-                  className={hover?.title === it.title && hover.month === m.month ? "company-glyph is-on" : "company-glyph"}
-                  tabIndex={0}
-                  onMouseEnter={() => setHover({ title: it.title, month: m.month })}
-                  onFocus={() => setHover({ title: it.title, month: m.month })}
-                  onBlur={() => setHover(null)}
-                >
-                  <title>{`${it.title} (${label(m.month)})`}</title>
-                </path>
-              ))}
-            </g>
+          {months.map((m, i) =>
+            m.month.endsWith("-01") || i === 0 ? (
+              <g key={m.month}>
+                <line x1={i * col} x2={i * col} y1={base} y2={base + 5} className="company-scale-tick" />
+                <text x={i * col} y={base + 16} className="company-scale-label">{m.month.slice(0, 4)}</text>
+              </g>
+            ) : null,
+          )}
+          {marks.map((it, k) => (
+            <path key={k} d={glyphPath(it.shape, it.x, it.y, r)} className={k === active ? "company-glyph is-on" : "company-glyph"} onMouseEnter={() => setActive(k)}>
+              <title>{`${it.title} (${monthLabel(it.month)})`}</title>
+            </path>
           ))}
         </svg>
       </div>
       <p className="ts-caption company-timeline-tip" aria-live="polite">
-        {hover ? <><span className="ts-muted tabular">{label(hover.month)}</span> · {hover.title}</> : <span className="ts-muted">{t("company.vendor.timelineHint")}</span>}
+        {on ? <><span className="ts-muted tabular">{monthLabel(on.month)}</span> · {on.title}</> : <span className="ts-muted">{t("company.vendor.timelineHint")}</span>}
       </p>
     </div>
   );
