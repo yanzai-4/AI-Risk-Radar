@@ -92,12 +92,13 @@ export function StageChip(props: {
 
 /** NumberFlow that starts at 0 and rolls to `value` after mount (shows the value at once under reduced motion). */
 function RollIn({ value, format }: { value: number; format?: Format }): JSX.Element {
-  const [shown, setShown] = useState(() => (reduced() ? value : 0));
+  const still = reduced(document.documentElement);
+  const [shown, setShown] = useState(() => (still ? value : 0));
   useEffect(() => {
     const id = window.setTimeout(() => setShown(value), 0);
     return () => window.clearTimeout(id);
   }, [value]);
-  return <NumberFlow value={shown} locales="en-US" format={format} respectMotionPreference />;
+  return <NumberFlow value={shown} locales="en-US" format={format} animated={!still} respectMotionPreference />;
 }
 
 /** Bottom strip of stage stats; each value rolls in with NumberFlow (static under reduced motion). */

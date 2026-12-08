@@ -51,16 +51,15 @@ describe("endDot", () => {
 });
 
 describe("reveal", () => {
-  const motion = (reduce: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: reduce }));
+  const motion = () => vi.stubGlobal("matchMedia", () => ({ matches: true }));
   afterEach(() => vi.unstubAllGlobals());
 
   it("turns the entrance off under reduced motion", () => {
-    motion(true);
+    motion();
     expect(reveal(2)).toEqual({ animation: false });
   });
 
   it("delays later series by 30 ms each", () => {
-    motion(false);
     const r = reveal(2) as { animationDelay: (i: number) => number };
     expect(r.animationDelay(0)).toBe(60);
   });
