@@ -4,9 +4,9 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.3.0，前端 web 1.5.0，**M8 已上线**（2026-12-08，`main` 10413e9）
-- **当前阶段**：M8 AI 厂商数据与外部数据源已完成（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
-- **下一步**：无进行中的步骤；旧服务器的快照和临时 AMI 照原计划一周后删除；上线前的线上库备份在 apps-1 `/var/backups/riskradar-pre-m8-20261208T032536Z.sql.gz`（仅 root 可读），确认无误后可删除
+- **当前版本**：后端 v0.3.1（分支 `m9-ui-polish`），前端 web 1.5.0；线上是 v0.3.0 / web 1.5.0（M8 已于 2026-12-08 上线，`main` 10413e9）
+- **当前阶段**：M9 M8 新界面的可视化升级与质感提升（设计见 `design/M9-UI-POLISH-DESIGN.md`）
+- **下一步**：写 M9 实施计划，然后做 U0（主线），再并行做 U1–U5；旧服务器的快照和临时 AMI 照原计划一周后删除；上线前的线上库备份在 apps-1 `/var/backups/riskradar-pre-m8-20261208T032536Z.sql.gz`（仅 root 可读），确认无误后可删除
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -47,6 +47,14 @@
 | S8.8 | 集成验证、浏览器检查、独立审查（3 个 reviewer，复审都通过）、导出导入脚本适配 | v0.2.27 / v0.2.28 | ✅ | 主线 + reviewer ×3 |
 | S8.9 | 合并 `main` 上线、线上数据导入、冒烟检查 | v0.3.0 / web 1.5.0 | ✅ | 主线 |
 | J1 | 导入阶段接线：10 个 M8 阶段接到导入流程末尾，本地完整导入两次 | v0.2.9 | ✅ | 主线 |
+| M9.0 | M9 设计：范围、方案 A（每页一个舞台 + 全面提质感）、3 个舞台、老页面区块、数据和上线方式 | v0.3.1 | ✅ | 主线 |
+| M9.U0 | 共用：Natural Earth 登记和下载、`world-dots.json`、`atlas-tactics.json`、zod schema、图表质感辅助函数 | — | ⬜ | 主线 |
+| M9.U1 | `/labs/usage`：点阵世界地图舞台、章节轨道、图表提质感 | — | ⬜ | 子代理 |
+| M9.U2 | `/labs/disclosures`：案例光点群舞台、气泡矩阵、其余提质感 | — | ⬜ | 子代理 |
+| M9.U3 | `/sources`：数据流向图舞台、筛选、搜索、许可证徽章 | — | ⬜ | 子代理 |
+| M9.U4 | 结果页、事故页、趋势页的新区块 | — | ⬜ | 子代理 |
+| M9.U5 | 公司页：等级圆环、半圆仪表、算力刻度、厂商小时间线 | — | ⬜ | 子代理 |
+| M9.9 | 整体审查、浏览器检查、合并 `main` 上线（web 1.6.0） | — | ⬜ | 主线 + reviewer |
 
 ## 版本日志
 | 版本 | 日期 | 内容 |
@@ -106,6 +114,7 @@
 | v0.2.28 | 2026-12-07 | S8.8 复审（3 个 reviewer 都通过）后的小修：报告里很小的使用占比原来显示 0.0%，改为 3 位有效数字；评估的外部查询期限必须大于 0；公司页 FMTI 各版本的报告链接相同时只显示一个，只有 Microsoft 的公司页才下载国家使用数据；使用数据页 Microsoft 卡片两行分别写明 "US Bing Copilot users (Working with AI)" 和 "Countries (AI Diffusion)"；法院判决图最后一个月的 "(so far)" 标注加底色、画在柱子和折线上面（手机上原来被挡住一位数字）；ATLAS README 说明导入阶段的统一 WARNING。本地导出 `riskradar-data-20261207T233030Z.tar`（107 MB）里有 onet__ / atlas__ / disclosures__ 三组快照和 11 张新表。本步聊天、服务、接口、容器测试 368 个，ruff，前端 typecheck、lint、test（168 个）、build 通过；浏览器 1440 / 390 检查了趋势页法院判决图，1440 检查了公司页和使用数据页 |
 | v0.3.0 | 2026-12-07 | M8 里程碑：AI 厂商数据与外部数据源（P0 + P1 + P2）。版本号改为 0.3.0、前端 1.5.0；`design/openapi-v0.3.0.json` 用同一命令重新导出（`info.version` 为 0.3.0），前端 schema 重新生成（无变化）。另外加入用户在工作区的趋势页改动：手机上每年事故数图的峰值标注靠近右边时右对齐，不再显示 "(so far)" 标注。本步接口和容器测试 95 个，前端 typecheck、test（168 个）、build 通过；合并前单元测试 1,052 个、集成测试 25 个通过 |
 | v0.3.0（上线） | 2026-12-08 | S8.9：`m8-vendor-data` 用 `--no-ff` 合并进 `main`（10413e9，合并后的代码和测试过的分支完全一致），GitHub Actions 部署后端 0.3.0 成功，Amplify 构建 web 1.5.0。导入前先在 apps-1 用 mysqldump 备份了线上库；然后用 `import-data.sh` 导入本地导出的数据（MySQL 整库、5 组 Qdrant 集合、Neo4j、模型文件）。线上独有的 1 个聊天会话（4 条消息）用户表示补不补都可以，没有补回，它留在备份里。冒烟检查：`/ready` 全部正常，data_version 和本地一致；`/sources` 返回 32 个来源，`/disclosures` 共 285 条，`/organizations/openai/benchmarks` 返回 44 条评级，`/atlas/techniques`、`/usage/match` 有数据；两次完整评估成功（银行客服示例：ATLAS 4 条、厂商披露 5 条、使用情况 2 个活动、AI 摘要正常）；浏览器在 1440 打开 /labs/usage、/labs/disclosures、/sources 和结果页，显示 "Web 1.5.0 · API 0.3.0"。实测线上 `/data/**` 的响应头是 `max-age=0`，不是 `amplify.yml` 写的 `no-cache`，但浏览器同样每次重新验证，文档已按实测改正 |
+| v0.3.1 | 2026-12-08 | M9 设计：M8 新界面的可视化升级与质感提升。用户确认的范围是 3 个新页面加老页面里的新区块，方案是 A（每页一个深色舞台 + 全面提质感）；3 个舞台分别是点阵世界地图、案例光点群、数据流向图；老页面的区块改成攻击链、匹配度圆环、等级圆环、半圆仪表等小型可视化；新数据是 Natural Earth 点阵和 ATLAS 战术顺序。设计见 `design/M9-UI-POLISH-DESIGN.md`，只改了文档 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。

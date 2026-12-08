@@ -445,6 +445,16 @@ flowchart LR
 - 交付：在分支 `m8-vendor-data` 上逐步提交和推送，全部验收后合并 `main`，一次上线；线上数据由本地导出后导入 apps-1。
 - 实际交付（分支 v0.2.4–v0.2.26，详见 `PROGRESS.md` 版本日志和 Ruling）：新增 11 张表（事故交叉链接 1,166、事故严重度 1,832、O*NET 活动 2,460 和职业-活动 13,538、厂商使用指标 5,390 + 职业指标 519、公司评级 388、模型 1,103、ATLAS 337 个对象 / 1,302 条关系、厂商披露 285），3 组新向量集合（O*NET、ATLAS 248、披露 285），8 个静态 labs JSON；7 个新接口（`/sources`、`/disclosures`、`/disclosures/stats`、`/atlas/techniques`、`/organizations/{slug}/benchmarks`、`/usage/match`、`/analytics/causal`）和 4 个聊天工具；3 个新页面（`/labs/usage`、`/labs/disclosures`、`/sources`），结果页、事故页、公司页、趋势页、模型页补充了对应区块。整理数据 285 条披露、113 份安全评测文档，抽查报告见 `design/m8-curation-report.md`。回归：银行客服示例 M8 前后 `ranked_risks` 完全一致。
 
+### M9 M8 新界面的可视化升级与质感提升 → web 1.6.0
+- 设计权威：`design/M9-UI-POLISH-DESIGN.md`（用户在聊天里确认了范围、方案 A 和每一节）。
+- 范围：3 个新页面（`/labs/usage`、`/labs/disclosures`、`/sources`）和老页面里 M8 新加的区块（结果页、公司页、趋势页、事故页）。
+- 做法（用户选定方案 A）：
+  - 每个新页面开头放一个整屏宽的深色舞台，里面是用真实数据做的新特效：点阵世界地图、案例光点群、数据流向图；
+  - 其余图表按同一套质感规则提质感；
+  - 老页面的新区块改成小型可视化：ATLAS 攻击链、匹配度圆环、等级圆环、半圆仪表等。
+- 新数据：Natural Earth 1:50m（公共领域）在构建时转成点阵 `world-dots.json`；ATLAS 战术顺序 `atlas-tactics.json`。不加新依赖；线上不需要重新导入数据。
+- 交付：在分支 `m9-ui-polish` 上按 U0（主线：登记表、配置、静态文件、共用辅助函数）和 U1–U5（各页面，并行）分片，审查后合并 `main`。
+
 ## 7. 协作约定（摘要，细节见 `CLAUDE.md`）
 - 每个类、每个函数都要有一句英文 docstring。每个包都要有英文的 `README.md`，写明用途、主要类和 `Last updated: vX.Y.Z`。改了代码就要同步更新这些说明。
 - 每一步完成后：先运行这一步相关的测试和 ruff，再更新 `PROGRESS.md`，最后 commit，提交信息为 `vX.Y.Z 📌 …`。
