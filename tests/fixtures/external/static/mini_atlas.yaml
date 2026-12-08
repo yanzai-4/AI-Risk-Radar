@@ -1,0 +1,13 @@
+tactics:
+  AML.TA0001:
+    name: Initial Access
+  AML.TA0002:
+    name: Reconnaissance
+  AML.TA0003:
+    name: Resource Development
+relationships:
+  ATLAS-matrix:
+    sequences:
+      - {source: ATLAS-matrix, target: AML.TA0001, relationship-type: sequences, position: 3}
+      - {source: ATLAS-matrix, target: AML.TA0002, relationship-type: sequences, position: 1}
+      - {source: ATLAS-matrix, target: AML.TA0003, relationship-type: sequences, position: 2}

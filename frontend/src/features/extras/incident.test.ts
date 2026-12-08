@@ -37,3 +37,14 @@ describe("incident extras", () => {
     ]);
   });
 });
+
+describe("severityCells", () => {
+  it("fills the first `level` of 5 cells and clamps out-of-range levels", async () => {
+    const { severityCells } = await import("./incident");
+    expect(severityCells(3)).toEqual([true, true, true, false, false]);
+    expect(severityCells(0)).toEqual([true, false, false, false, false]);
+    expect(severityCells(9)).toEqual([true, true, true, true, true]);
+    expect(severityCells(2.6)).toEqual([true, true, true, false, false]);
+    expect(severityCells(Number.NaN)).toEqual([true, false, false, false, false]);
+  });
+});

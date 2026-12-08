@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { DisclosureRef } from "../../api/schemas";
 import type { SafetyCardEntry } from "../../data/labsSchemas";
 import {
+  bubbleSize,
   domainKeys,
+  lagBand,
+  monthSpan,
   heatCells,
-  contrast,
   latestCards,
-  rampColor,
-  readableOn,
   medianLag,
   parseDisclosureFilters,
   timelinePoints,
@@ -106,22 +106,25 @@ describe("charts", () => {
   });
 });
 
-describe("heatmap cell labels", () => {
-  it("picks the ramp step for a count", () => {
-    const ramp = ["#000001", "#000002", "#000003"];
-    expect(rampColor(ramp, 0, 10)).toBe("#000001");
-    expect(rampColor(ramp, 5, 10)).toBe("#000002");
-    expect(rampColor(ramp, 10, 10)).toBe("#000003");
-    expect(rampColor(ramp, 3, 0)).toBe("#000001");
+describe("bubble matrix and lag band", () => {
+  it("sizes bubbles by area: none at 0, 32 px at the max", () => {
+    expect(bubbleSize(0, 10)).toBe(0);
+    expect(bubbleSize(10, 10)).toBe(32);
+    expect(bubbleSize(2.5, 10)).toBeCloseTo(19, 9);
+    expect(bubbleSize(3, 0)).toBe(0);
   });
 
-  it("chooses the label color with more contrast against the cell", () => {
-    expect(readableOn("#0b2530", "#10202a", "#ffffff")).toBe("#ffffff");
-    expect(readableOn("#e8f4f6", "#10202a", "#ffffff")).toBe("#10202a");
+  it("counts calendar months covered by a date range, both ends included", () => {
+    expect(monthSpan("2025-03-31", "2025-03-01")).toBe(1);
+    expect(monthSpan("2024-11-15", "2026-02-02")).toBe(16);
+    expect(monthSpan("2026-02-02", "2024-11-15")).toBe(16);
   });
 
-  it("measures WCAG contrast", () => {
-    expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
-    expect(contrast("#777777", "#777777")).toBeCloseTo(1, 5);
+  it("finds the 25th-75th percentile band of the lags (null without data)", () => {
+    const lag = (lag_days: number) => ({ disclosure_id: String(lag_days), vendor: "openai", title: "t", incident_date: "2025-12-01", published_date: "2026-01-01", lag_days });
+    expect(lagBand([])).toBeNull();
+    expect(lagBand([lag(7)])).toEqual([7, 7]);
+    expect(lagBand([lag(40), lag(10), lag(30), lag(20), lag(50)])).toEqual([20, 40]);
+    expect(lagBand([lag(1), lag(2), lag(3), lag(4)])).toEqual([1.75, 3.25]);
   });
 });

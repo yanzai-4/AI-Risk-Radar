@@ -286,6 +286,13 @@ class ExternalSourcesSettings(BaseSettings):
         "2026.09",
         "935efa93e28294432d3e2f537eb94991ef8d1f8c58341cd360ea3321ddb66688",
     )
+    natural_earth: PinnedFileSettings = _pin(
+        "natural_earth",
+        f"{_GITHUB_RAW}/nvkelso/natural-earth-vector/v5.1.1/geojson/ne_50m_admin_0_map_units.geojson",
+        "ne_50m_admin_0_map_units.geojson",
+        "5.1.1",
+        "b8d421aca6e9e08e8cdf09cc26af111cc3e0deba4fe915611d58ade71e8a4db0",
+    )
     onet: PinnedFileSettings = _pin(
         "onet",
         "https://www.onetcenter.org/dl_files/database/db_30_2_text.zip",

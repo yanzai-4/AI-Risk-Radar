@@ -18,7 +18,7 @@ function load(name: LabsFileName): unknown {
 const names = Object.keys(LABS_FILES) as LabsFileName[];
 
 describe("committed labs files", () => {
-  it("has exactly the eight files", () => {
+  it("has exactly one file per schema", () => {
     expect(Object.keys(committed).map((k) => k.split("/").pop()).sort()).toEqual(names.map((n) => `${n}.json`).sort());
   });
 
@@ -43,6 +43,40 @@ describe("committed labs files", () => {
       const sum = Object.values(s.values).reduce((a, b) => a + b, 0);
       expect(Math.abs(sum - 1)).toBeLessThan(2e-3);
     }
+  });
+
+  it("world dots stay inside the grid and cover every usage country", () => {
+    const { data } = LABS_FILES["world-dots"].parse(load("world-dots"));
+    const cells = data.grid.cols * data.grid.rows;
+    for (const ids of [...Object.values(data.countries), data.unassigned]) for (const c of ids) expect(c).toBeLessThan(cells);
+    const geo = LABS_FILES["usage-geography"].parse(load("usage-geography"));
+    for (const c of geo.data.countries) expect(c.iso2 in data.countries || c.iso2 in data.points, c.iso2).toBe(true);
+  });
+
+  it("atlas tactics are unique", () => {
+    const { data } = LABS_FILES["atlas-tactics"].parse(load("atlas-tactics"));
+    expect(new Set(data.tactics.map((x) => x.id)).size).toBe(16);
+  });
+});
+
+describe("new labs schemas", () => {
+  const envelope = { schema_version: 1, registry_sha256: "a".repeat(64), source_ids: ["x"], inputs: {} };
+  const grid = { step: 1.5, lon0: -180, lat0: 90, cols: 240, rows: 100 };
+
+  it("parses a small world-dots file and rejects bad codes and negative cells", () => {
+    const ok = { ...envelope, data: { grid, countries: { DE: [1, 2] }, unassigned: [3], points: { GI: [-5.35, 36.14] } } };
+    expect(LABS_FILES["world-dots"].safeParse(ok).success).toBe(true);
+    expect(LABS_FILES["world-dots"].safeParse({ ...ok, data: { ...ok.data, countries: { de: [1] } } }).success).toBe(false);
+    expect(LABS_FILES["world-dots"].safeParse({ ...ok, data: { ...ok.data, unassigned: [-1] } }).success).toBe(false);
+  });
+
+  it("needs exactly 16 well-formed atlas tactics", () => {
+    const tactics = Array.from({ length: 16 }, (_, i) => ({ id: `AML.TA${String(i).padStart(4, "0")}`, name: `T${i}` }));
+    const ok = { ...envelope, data: { release: "2026.09", tactics } };
+    expect(LABS_FILES["atlas-tactics"].safeParse(ok).success).toBe(true);
+    expect(LABS_FILES["atlas-tactics"].safeParse({ ...ok, data: { ...ok.data, tactics: tactics.slice(1) } }).success).toBe(false);
+    const bad = [{ id: "TA0001", name: "x" }, ...tactics.slice(1)];
+    expect(LABS_FILES["atlas-tactics"].safeParse({ ...ok, data: { ...ok.data, tactics: bad } }).success).toBe(false);
   });
 });
 

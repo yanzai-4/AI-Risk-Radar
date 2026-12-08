@@ -45,9 +45,6 @@
 
 /* M8: Ratings and Vendor disclosures blocks. */
 .companies-ratings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); }
-.companies-grade { margin: 0; font: var(--w-display) var(--t-3xl) / 1 var(--f-mono); }
-.companies-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); margin: 0; }
-.companies-dl dd { margin: 0; }
 .companies-list { margin: 0; padding-left: 1.1em; }
 @media (max-width: 900px) {
   .companies-ratings { grid-template-columns: minmax(0, 1fr); }

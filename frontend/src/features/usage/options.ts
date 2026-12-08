@@ -1,8 +1,8 @@
 // ECharts option builders for /labs/usage. Each returns `(k: VizTokens) => option`; vendor colors are fixed.
 import type { ChartInput } from "../../components";
 import { t } from "../../i18n";
-import { barFill, stagger, type VizTokens } from "../../lib/viz/theme";
-import { LABS_GRID, lastLabel, pct1, simpleTip } from "../labs/chart";
+import type { VizTokens } from "../../lib/viz/theme";
+import { LABS_GRID, darkTip, endDot, labsArea, labsBar, labsGlow, lastLabel, pct1, reveal, simpleTip } from "../labs/chart";
 import { vendorColor, vendorName, type Vendor } from "../labs/vendors";
 import type { ActivityView, CountryMetric, CountryRow, anthropicAutomation, googleAutomation, openaiDoing, workShareSeries } from "./data";
 
@@ -33,6 +33,7 @@ export function activityOption(v: ActivityView, mode: "share" | "rank", narrow: 
     grid: { ...LABS_GRID, top: narrow ? 12 + 20 * v.vendors.length : 32 },
     legend: { top: 0, left: 0, orient: narrow ? "vertical" : "horizontal", itemGap: narrow ? 6 : 10, itemWidth: 10, itemHeight: 10, icon: "roundRect", textStyle: { color: k.muted } },
     tooltip: {
+      ...darkTip(k),
       trigger: "axis",
       confine: true,
       axisPointer: { type: "shadow" },
@@ -43,7 +44,7 @@ export function activityOption(v: ActivityView, mode: "share" | "rank", narrow: 
       mode === "share"
         ? { type: "value", name: t("usage.activities.axisShare"), nameLocation: "middle", nameGap: 24, axisLabel: { formatter: "{value}%" } }
         : { type: "value", min: 1, inverse: false, minInterval: 1, name: t("usage.activities.axisRank"), nameLocation: "middle", nameGap: 24 },
-    series: v.vendors.map((vendor) => {
+    series: v.vendors.map((vendor, i) => {
       const color = vendorColor(k, vendor);
       const data = v.rows.map((r) => {
         const cell = r.byVendor[vendor];
@@ -51,8 +52,8 @@ export function activityOption(v: ActivityView, mode: "share" | "rank", narrow: 
         return mode === "share" ? Math.round(cell.share * 1000) / 10 : cell.rank;
       });
       return mode === "share"
-        ? { type: "bar", name: activityVendorLabel(vendor, v.periods[vendor]?.dataset), data, barMaxWidth: 10, itemStyle: { color: barFill(k, color), borderRadius: [0, 2, 2, 0] }, emphasis: { focus: "series" }, ...stagger(20, 600) }
-        : { type: "scatter", name: activityVendorLabel(vendor, v.periods[vendor]?.dataset), data, symbolSize: 9, itemStyle: { color, borderColor: k.gap, borderWidth: 1 }, emphasis: { focus: "series" } };
+        ? { type: "bar", name: activityVendorLabel(vendor, v.periods[vendor]?.dataset), data, barMaxWidth: 10, itemStyle: labsBar(color, true), emphasis: labsGlow(color), ...reveal(i) }
+        : { type: "scatter", name: activityVendorLabel(vendor, v.periods[vendor]?.dataset), data, symbolSize: 9, itemStyle: { color, borderColor: k.gap, borderWidth: 1 }, emphasis: labsGlow(color), ...reveal(i) };
     }),
   });
 }
@@ -64,21 +65,23 @@ export function anthropicAutomationOption(rows: ReturnType<typeof anthropicAutom
     const labels = rows.map((r) =>
       narrow ? `${t(`usage.automation.sourceShort.${r.source}`)}\n${r.month.replace(" ", "\n")}` : `${src(r)}\n${r.month}`,
     );
-    const bar = (name: string, color: string, data: number[], opacity = 1) => ({
+    // Only the top segment of each stack gets the rounded data end.
+    const bar = (i: number, name: string, color: string, data: number[], opacity = 1) => ({
       type: "bar",
       stack: "a",
       name,
       data,
       barWidth: "56%",
-      itemStyle: { color: barFill(k, color), opacity, borderColor: k.gap, borderWidth: 0.5 },
-      emphasis: { focus: "series" },
-      ...stagger(30, 600),
+      itemStyle: { ...labsBar(color), ...(i === 0 ? { borderRadius: [0, 0, 0, 0] } : {}), opacity, borderColor: k.gap, borderWidth: 0.5 },
+      emphasis: labsGlow(color),
+      ...reveal(i),
     });
     const color = vendorColor(k, "anthropic");
     return {
       grid: { ...LABS_GRID, top: 32 },
       legend: { top: 0, left: 0, itemWidth: 10, itemHeight: 10, icon: "roundRect", textStyle: { color: k.muted } },
       tooltip: {
+        ...darkTip(k),
         trigger: "axis",
         confine: true,
         formatter: simpleTip(k, (p) => {
@@ -95,8 +98,8 @@ export function anthropicAutomationOption(rows: ReturnType<typeof anthropicAutom
       xAxis: { type: "category", data: labels, axisLabel: { interval: 0, lineHeight: 14 } },
       yAxis: PCT_AXIS,
       series: [
-        bar(t("usage.automation.automation"), color, rows.map((r) => r.automation)),
-        bar(t("usage.automation.augmentation"), color, rows.map((r) => r.augmentation), 0.45),
+        bar(0, t("usage.automation.automation"), color, rows.map((r) => r.automation)),
+        bar(1, t("usage.automation.augmentation"), color, rows.map((r) => r.augmentation), 0.45),
       ],
     };
   };
@@ -107,24 +110,24 @@ export function openaiDoingOption(d: ReturnType<typeof openaiDoing>): ChartInput
   return (k) => {
     const color = vendorColor(k, "openai");
     const lastOf = (xs: (number | null)[]) => [...xs].reverse().find((x) => x != null);
-    const line = (name: string, data: (number | null)[], dashed: boolean) => ({
+    const line = (i: number, name: string, data: (number | null)[], dashed: boolean) => ({
       type: "line",
       name,
       data,
       connectNulls: false,
-      symbol: "none",
+      ...endDot(data.length, color),
       lineStyle: { color, width: 2, type: dashed ? "dashed" : "solid" },
-      itemStyle: { color },
+      ...(dashed ? {} : { areaStyle: labsArea(color) }),
       label: lastLabel(data.length, lastOf(data) != null ? pct1(lastOf(data) ?? 0) : "", k),
-      ...stagger(0, 800),
+      ...reveal(i, true),
     });
     return {
       grid: { ...LABS_GRID, top: 36 },
       legend: { top: 0, left: 0, itemWidth: 14, itemHeight: 2, textStyle: { color: k.muted } },
-      tooltip: { trigger: "axis", confine: true, valueFormatter: (x: number | null) => (x == null ? "—" : pct1(x)) },
+      tooltip: { ...darkTip(k), trigger: "axis", confine: true, valueFormatter: (x: number | null) => (x == null ? "—" : pct1(x)) },
       xAxis: { type: "category", data: d.months, boundaryGap: false },
       yAxis: PCT_AXIS,
-      series: [line(t("usage.automation.work"), d.work, false), line(t("usage.automation.nonWork"), d.nonWork, true)],
+      series: [line(0, t("usage.automation.work"), d.work, false), line(1, t("usage.automation.nonWork"), d.nonWork, true)],
     };
   };
 }
@@ -135,7 +138,7 @@ function hbar(k: VizTokens, labels: string[], values: number[], color: string, f
   return {
     // Phones: a fixed right margin for the value labels (the 18% headroom is too few pixels on a ~166px plot).
     grid: { ...LABS_GRID, top: 8, right: narrow ? 44 : LABS_GRID.right },
-    tooltip: { trigger: "axis", confine: true, axisPointer: { type: "shadow" }, valueFormatter: (x: number) => fmt(x) },
+    tooltip: { ...darkTip(k), trigger: "axis", confine: true, axisPointer: { type: "shadow" }, valueFormatter: (x: number) => fmt(x) },
     yAxis: catAxis(labels, narrow),
     xAxis: { type: "value", max: max > 0 ? max * 1.18 : 1, axisLabel: { show: false }, splitLine: { show: false } },
     series: [
@@ -143,9 +146,10 @@ function hbar(k: VizTokens, labels: string[], values: number[], color: string, f
         type: "bar",
         data: values,
         barMaxWidth: 14,
-        itemStyle: { color: barFill(k, color), borderRadius: [0, 2, 2, 0] },
+        itemStyle: labsBar(color, true),
+        emphasis: labsGlow(color),
         label: { show: true, position: "right", distance: 4, fontSize: 11, fontFamily: k.mono, color: k.text, formatter: (p: { value: number }) => fmt(p.value) },
-        ...stagger(20, 600),
+        ...reveal(),
       },
     ],
   };
@@ -165,6 +169,7 @@ export function workShareOption(s: ReturnType<typeof workShareSeries>): ChartInp
       grid: { ...LABS_GRID, top: 36 },
       legend: { top: 0, left: 0, itemWidth: 10, itemHeight: 10, textStyle: { color: k.muted } },
       tooltip: {
+        ...darkTip(k),
         trigger: "item",
         confine: true,
         formatter: simpleTip(k, (p) => {
@@ -175,8 +180,8 @@ export function workShareOption(s: ReturnType<typeof workShareSeries>): ChartInp
       xAxis: { type: "time" },
       yAxis: PCT_AXIS,
       series: [
-        { type: "line", name: t("usage.workShare.openai"), data: s.openai, symbol: "none", lineStyle: { color: o, width: 2 }, itemStyle: { color: o }, label: lastLabel(s.openai.length, s.openai.length ? pct1(s.openai[s.openai.length - 1][1]) : "", k) },
-        { type: "scatter", name: t("usage.workShare.anthropic"), data: s.anthropic, symbolSize: 10, itemStyle: { color: a, borderColor: k.gap, borderWidth: 1 } },
+        { type: "line", name: t("usage.workShare.openai"), data: s.openai, ...endDot(s.openai.length, o), lineStyle: { color: o, width: 2 }, areaStyle: labsArea(o), label: lastLabel(s.openai.length, s.openai.length ? pct1(s.openai[s.openai.length - 1][1]) : "", k), ...reveal(0, true) },
+        { type: "scatter", name: t("usage.workShare.anthropic"), data: s.anthropic, symbolSize: 10, itemStyle: { color: a, borderColor: k.gap, borderWidth: 1 }, emphasis: labsGlow(a), ...reveal(1) },
       ],
     };
   };

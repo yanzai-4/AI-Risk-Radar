@@ -1,6 +1,5 @@
 // Text keys owned by the M8 additions to the Incident, Results and Trends pages.
 export const extras = {
-  "extras.severity": "Severity {n}/5 (AI-rated)",
   "extras.severity.tip": "Reference only: harm severity rated by an AI model (LLM) in the MIT AI Incident Tracker, not by people.",
   "extras.more": "More about this incident",
   "extras.oecd": "Also listed in the OECD AI Incidents Monitor",
@@ -35,6 +34,16 @@ export const extras = {
   "extras.results.atlas": "MITRE ATLAS techniques",
   "extras.results.atlasBody": "Attack techniques that match your description, because privacy and security ranks high.",
   "extras.results.atlasMitigations": "Mitigations",
+  "extras.usage.split": "Automates {a} · assists {b}",
+  "extras.usage.splitLabel": "Automation {a}, augmentation {b}",
+  "extras.usage.autonomy": "Autonomy {v} of 5",
+  "extras.atlas.chain": "Attack chain: {n} of {total} tactics matched (ATLAS {release})",
+  "extras.atlas.chainLabel": "MITRE ATLAS attack chain, {n} of {total} tactics matched",
+  "extras.atlas.node": "Step {n}, {name}: {count} matched techniques",
+  "extras.atlas.fix": "Fix",
+  "extras.severity.label": "Severity",
+  "extras.severity.value": "{n}/5 (AI-rated)",
+  "extras.severity.aria": "Severity {n} of 5, rated by an AI model",
   "extras.results.vendor": "Vendor-disclosed similar cases",
   "extras.results.vendorBody": "Self-reported by the vendors. Shown for context and not used in the score.",
   "extras.results.vendorMatch": "{pct}% match",

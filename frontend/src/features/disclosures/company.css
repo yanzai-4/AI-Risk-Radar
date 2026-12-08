@@ -1,0 +1,57 @@
+/* Company page rating and vendor visuals (CompanyBlocks.tsx): grade ring, FMTI gauge + sparkline, compute scale, case timeline. */
+.company-card { min-width: 0; }
+.company-grade { font: var(--w-display) var(--t-3xl) / 1 var(--f-mono); letter-spacing: -0.02em; }
+.company-fli-top, .company-fmti-top { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
+.company-fmti { display: grid; gap: var(--s-2); }
+.company-fmti + .company-fmti { padding-top: var(--s-3); border-top: 1px solid var(--c-border); }
+.company-fmti .labs-half-value { font-size: var(--t-xl); }
+
+.company-grades { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+.company-grades li {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: var(--s-1) var(--s-2);
+  border-radius: 6px; border: 1px solid color-mix(in oklab, var(--c-accent) calc(var(--g) * 1.5), var(--c-border));
+  background: color-mix(in oklab, var(--c-accent) var(--g), transparent);
+}
+.company-grades li span { min-width: 0; color: var(--c-text); }
+.company-grades b { font: var(--w-strong) var(--t-sm) / 1 var(--f-mono); }
+
+.company-spark { margin: 0; display: grid; gap: 2px; }
+.company-spark-mid { stroke: var(--c-grid); stroke-dasharray: 2 3; }
+.company-spark-line { fill: none; stroke: var(--c-accent); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
+.company-spark-dot { fill: var(--c-surface); stroke: var(--c-accent); stroke-width: 1.5; }
+.company-spark-end { fill: var(--c-accent); filter: drop-shadow(0 0 4px color-mix(in oklab, var(--c-accent) 70%, transparent)); }
+
+.company-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.company-bars li { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) 2.5ch; align-items: center; gap: var(--s-2); }
+.company-bars-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.company-bar { height: 8px; border-radius: 2px; background: color-mix(in oklab, currentColor 8%, transparent); overflow: hidden; }
+.company-bar > span {
+  display: block; height: 100%; border-radius: 0 3px 3px 0;
+  background: linear-gradient(to right, color-mix(in oklab, var(--c-accent) 40%, transparent), var(--c-accent));
+}
+.company-bars li > .tabular { text-align: right; }
+
+.company-stats { display: flex; gap: var(--s-5); margin: 0; }
+.company-stats dd { margin: 0; font: var(--w-display) var(--t-2xl) / 1.1 var(--f-mono); }
+.company-scale { display: block; max-width: 320px; overflow: visible; }
+.company-scale-axis { stroke: var(--c-border-strong); stroke-width: 2; stroke-linecap: round; }
+.company-scale-fill { stroke: var(--c-accent); stroke-width: 2; stroke-linecap: round; opacity: 0.6; }
+.company-scale-tick { stroke: var(--c-border-strong); }
+.company-scale-label { fill: var(--c-text-muted); font: 10px var(--f-mono); }
+.company-scale-mark { fill: var(--c-accent); stroke: var(--c-surface); stroke-width: 2; filter: drop-shadow(0 0 5px color-mix(in oklab, var(--c-accent) 70%, transparent)); }
+
+.company-timeline { color: var(--dot); }
+.company-timeline .ts-subheading { color: var(--c-text); }
+.company-timeline-scroll { overflow-x: auto; padding-bottom: var(--s-1); }
+.company-timeline-scroll svg { display: block; overflow: visible; }
+.company-glyph { fill: var(--dot); opacity: 0.8; cursor: pointer; transition: opacity var(--m-base) var(--e-ui); }
+.company-glyph:hover, .company-glyph.is-on { opacity: 1; filter: drop-shadow(0 0 3px var(--dot)); }
+.company-timeline-scroll svg:focus { outline: none; }
+.company-timeline-scroll:has(> svg:focus-visible) { outline: 2px solid var(--c-focus); outline-offset: 2px; border-radius: 4px; }
+.company-timeline-scroll svg:focus-visible .company-glyph.is-on { stroke: var(--c-focus); stroke-width: 1.5; }
+.company-legend { display: inline-flex; gap: var(--s-3); flex-wrap: wrap; }
+.company-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.company-legend path { fill: var(--dot); }
+.company-timeline-tip { min-height: 1.4em; color: var(--c-text); }
+@media (prefers-reduced-motion: reduce) { .company-glyph { transition: none; } }
+[data-motion="reduced"] .company-glyph { transition: none; }

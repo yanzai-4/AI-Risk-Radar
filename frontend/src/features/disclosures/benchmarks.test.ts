@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OrgBenchmarks } from "../../api/schemas";
 import type { UsageAutomationFile, UsageGeographyFile, UsageWorkShareFile } from "../../data/labsSchemas";
-import { fmtiReportLinks, formatFlop, shapeBenchmarks, usageHighlights, vendorSourceIds } from "./benchmarks";
+import { computeScale, fmtiEntities, fmtiReportLinks, formatFlop, gradePosition, shapeBenchmarks, usageHighlights, vendorSourceIds, vendorTimeline } from "./benchmarks";
 
 const r = (source: string, edition: string, metric: string, value_num: number | null, value_text: string | null = null, organization_key = "OpenAI", url: string | null = null) => ({ source, edition, metric, value_num, value_text, url, organization_key });
 
@@ -25,7 +25,7 @@ describe("shapeBenchmarks", () => {
     } as OrgBenchmarks;
     const v = shapeBenchmarks(b);
     expect(v.fmti).toEqual([{ edition: "2023-10", rated: "OpenAI", total: 48, url: null }, { edition: "2025-12", rated: "OpenAI", total: 35, url: null }]);
-    expect(v.fmtiDomains).toEqual([{ name: "Model", value: 40 }]);
+    expect(fmtiEntities(v, b).map((e) => e.domains)).toEqual([[{ name: "Model", value: 40 }]]);
     expect(v.fmtiRated).toBe("OpenAI");
     expect(v.fli).toEqual({ edition: "2025-12", grade: "C+", score: 2.31, rated: "OpenAI", domains: [["Risk Assessment", "B-"]], url: null });
     expect(v.hasAny).toBe(true);
@@ -71,12 +71,12 @@ describe("shapeBenchmarks", () => {
       { edition: "2025-12", rated: "Google", total: 41, url: null },
       { edition: "2025-12", rated: "Google DeepMind", total: 38, url: null },
     ]);
-    expect(v.fmtiDomains).toEqual([{ name: "Model", value: 30 }]);
+    expect(fmtiEntities(v, b).map((e) => [e.rated, e.domains])).toEqual([["Google", [{ name: "Model", value: 44 }]], ["Google DeepMind", [{ name: "Model", value: 30 }]]]);
     expect(v.fli).toEqual({ edition: "2026-07", grade: "C-", score: null, rated: "Google DeepMind", domains: [["Risk Assessment", "C"]], url: null });
   });
 
   it("reports no data when ratings are empty and models are null", () => {
-    expect(shapeBenchmarks({ slug: "x", ratings: [], models: null, source_ids: [], attribution: [] } as OrgBenchmarks)).toEqual({ fmti: [], fmtiDomains: [], fmtiRated: null, fli: null, hasAny: false });
+    expect(shapeBenchmarks({ slug: "x", ratings: [], models: null, source_ids: [], attribution: [] } as OrgBenchmarks)).toEqual({ fmti: [], fmtiRated: null, fli: null, hasAny: false });
   });
 });
 
@@ -96,8 +96,8 @@ describe("rating links", () => {
 
 describe("formatFlop", () => {
   it("writes large compute as a power of ten", () => {
-    expect(formatFlop(3.84e25)).toBe("3.8 × 10^25");
-    expect(formatFlop(1e21)).toBe("1 × 10^21");
+    expect(formatFlop(3.84e25)).toBe("3.8 × 10²⁵");
+    expect(formatFlop(1e21)).toBe("1 × 10²¹");
   });
 });
 
@@ -166,5 +166,78 @@ describe("fmtiReportLinks", () => {
       { key: "2025-12:Google DeepMind", label: "2025-12 · Google DeepMind", url: "https://b.org" },
     ]);
     expect(fmtiReportLinks([row("2023-10", null)], true)).toEqual([]);
+  });
+});
+
+describe("gradePosition", () => {
+  it("spaces 13 letter grades evenly from F (0) to A+ (1)", () => {
+    expect(gradePosition("A+")).toBe(1);
+    expect(gradePosition("F")).toBe(0);
+    expect(gradePosition("C")).toBeCloseTo(5 / 12);
+    expect(gradePosition(" b- ")).toBeCloseTo(7 / 12);
+  });
+  it("returns null for unknown grades", () => {
+    expect(gradePosition("E")).toBeNull();
+    expect(gradePosition("")).toBeNull();
+    expect(gradePosition("A++")).toBeNull();
+  });
+});
+
+describe("computeScale", () => {
+  it("places compute on a 1e20..1e27 log scale", () => {
+    expect(computeScale(1e20)).toBe(0);
+    expect(computeScale(1e27)).toBe(1);
+    expect(computeScale(5e25)).toBeCloseTo((Math.log10(5e25) - 20) / 7);
+  });
+  it("clamps out-of-range values and rejects missing or non-positive ones", () => {
+    expect(computeScale(1e15)).toBe(0);
+    expect(computeScale(1e30)).toBe(1);
+    expect(computeScale(null)).toBeNull();
+    expect(computeScale(0)).toBeNull();
+    expect(computeScale(-5)).toBeNull();
+  });
+});
+
+describe("vendorTimeline", () => {
+  const c = (kind: string, published_date: string, title = kind) => ({ kind, published_date, title });
+  it("buckets cases by month from the first case to the last, empty months included", () => {
+    const out = vendorTimeline([c("notice", "2025-03-09", "n"), c("threat_case", "2025-01-20", "a"), c("self_incident", "2025-01-02", "b")], new Date("2026-01-01"));
+    expect(out.map((m) => m.month)).toEqual(["2025-01", "2025-02", "2025-03"]);
+    expect(out[0].items).toEqual([{ shape: "diamond", title: "b" }, { shape: "circle", title: "a" }]);
+    expect(out[1].items).toEqual([]);
+    expect(out[2].items).toEqual([{ shape: "triangle", title: "n" }]);
+  });
+  it("crosses year ends, clamps dates after now and skips bad dates", () => {
+    const out = vendorTimeline([c("notice", "2024-12-31"), c("notice", "2027-05-01", "late"), c("notice", "bad")], new Date("2025-01-15T00:00:00Z"));
+    expect(out.map((m) => m.month)).toEqual(["2024-12", "2025-01"]);
+    expect(out[1].items.map((i) => i.title)).toEqual(["late"]);
+  });
+  it("returns nothing without cases and falls back to a circle for unknown kinds", () => {
+    expect(vendorTimeline([], new Date())).toEqual([]);
+    expect(vendorTimeline([c("other", "2025-02-01")], new Date("2026-01-01"))[0].items[0].shape).toBe("circle");
+  });
+});
+
+describe("fmtiEntities", () => {
+  it("groups FMTI editions per rated entity with that entity's latest domains", () => {
+    const b = {
+      slug: "google",
+      ratings: [
+        r("fmti", "2023-10", "total", 40, null, "Google"),
+        r("fmti", "2025-12", "total", 41, null, "Google"),
+        r("fmti", "2024-05", "total", 38, null, "Google DeepMind"),
+        r("fmti", "2025-12", "domain:Model", 44, null, "Google"),
+        r("fmti", "2023-10", "domain:Model", 10, null, "Google"),
+        r("fmti", "2024-05", "domain:Model", 30, null, "Google DeepMind"),
+      ],
+      models: null,
+      source_ids: [],
+      attribution: [],
+    } as OrgBenchmarks;
+    const g = fmtiEntities(shapeBenchmarks(b), b);
+    expect(g.map((e) => [e.rated, e.rows.map((x) => x.total), e.domains])).toEqual([
+      ["Google", [40, 41], [{ name: "Model", value: 44 }]],
+      ["Google DeepMind", [38], [{ name: "Model", value: 30 }]],
+    ]);
   });
 });

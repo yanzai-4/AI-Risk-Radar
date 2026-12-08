@@ -1,6 +1,6 @@
 # risk_radar.external.static
 
-Builds the eight static labs JSON files in `frontend/public/data/labs/` from the same readers the backend
+Builds the ten static labs JSON files in `frontend/public/data/labs/` from the same readers the backend
 uses (`external.usage` display frames, `onet.reference.read_gwas`, `legal.charlotin.read_cases`) and the curated
 catalogs (`knowledge/sources.yaml`, `knowledge/safety_cards.yaml`). Everything here is a pure function of
 already-read frames; `tools/build_vendor_static.py` does the wiring and the CLI.
@@ -10,7 +10,9 @@ already-read frames; `tools/build_vendor_static.py` does the wiring and the CLI.
 - `usage.py`: `activities_data`, `automation_data`, `work_share_data`, `geography_data`, `occupations_data`.
 - `legal.py`: `legal_data`, `TOP_OUTCOMES`.
 - `catalog.py`: `sources_data`, `safety_cards_data`.
-- `build.py`: `StaticInputs` (pinned paths/hashes, `catalog`, `curated`), `FILE_SOURCES`, `build_catalog_files`
+- `world_dots.py`: `read_map_units`, `rasterize`, `check_coverage`, `EXTRA_POINTS` (unreadable files and missing fields raise `DataQualityError`).
+- `atlas_tactics.py`: `tactic_order`, `EXPECTED_TACTICS`.
+- `build.py`: `StaticInputs` (pinned paths/hashes, `catalog`, `curated`, precomputed `world_dots` and `atlas_tactics`), `FILE_SOURCES`, `build_catalog_files`
   (`sources.json` and `safety-cards.json` from the registry and curated data only; also used by the committed-file
   test), `build_files`, `check_files`, `write_files`, `SIZE_BUDGET_BYTES`, `DEFAULT_OUT`.
 
@@ -40,10 +42,19 @@ curated YAML path to its hash).
 - `legal-ai-cases`: monthly decision totals and `last_decision_date` only (party, category and outcome breakdowns
   are not emitted because no page shows them).
 - `safety-cards`: sorted by vendor, newest first, then model.
+- `world-dots` (Natural Earth 1:50m Admin 0 Map Units 5.1.1): grid `step` 1.5, `lon0` -180, `lat0` 90, 240 x 100
+  cells (90N to 60S, no Antarctica); cell = `row * cols + col`. Each row is scanned at its centre latitude with
+  the even-odd rule over all rings of a unit, so holes are cut out. Units are processed sorted by `ISO_A2_EH`
+  (then file order, `-99` units last so coded units win shared cells) and a cell belongs to the first unit that claims it; units sharing a code merge. `-99` units
+  (Somaliland, N. Cyprus, Siachen) fill `unassigned`. A unit with no cell goes to `points` at
+  `LABEL_X`/`LABEL_Y` unless the label lies south of `lat_min` (Antarctica is not drawn). `EXTRA_POINTS` adds Gibraltar (GI) by hand: it is no separate unit at 1:50m but
+  `usage-geography` reports it. The build fails when any `usage-geography` `iso2` has neither cells nor a point.
+- `atlas-tactics`: the 16 ATLAS tactics in `relationships["ATLAS-matrix"]["sequences"]` `position` order, names
+  from `tactics[id].name`, `release` from the pinned version; any other count fails the build.
 
 ## Build, check and budget
-`build_files` raises `DataQualityError` when the eight files exceed `SIZE_BUDGET_BYTES` (1.5 MB).
+`build_files` raises `DataQualityError` when the ten files exceed `SIZE_BUDGET_BYTES` (1.5 MB).
 `check_files` lists files that are missing or differ plus stray `.json` files in the output directory;
 `tools/build_vendor_static.py --check` exits 1 when that list is not empty.
 
-Last updated: v0.2.27
+Last updated: v0.3.21

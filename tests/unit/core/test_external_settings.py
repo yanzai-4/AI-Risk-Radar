@@ -13,7 +13,7 @@ SNAPSHOT_FILES = {"mit_tracker", "charlotin", "epoch_notable"}
 def test_pins_are_well_formed_and_unique() -> None:
     """Every pinned file has an https URL, a unique file name and a hex hash or snapshot mode."""
     pinned = pinned_files(ExternalSourcesSettings(_env_file=None))
-    assert len(pinned) == 23
+    assert len(pinned) == 24
     assert len({p.filename for p in pinned.values()}) == len(pinned)
     for file_id, pin in pinned.items():
         assert pin.file_id == file_id

@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import type { SourceEntry } from "../../data/labsSchemas";
+import type * as Fx from "../../fx";
 import SourcesPage from "./SourcesPage";
 
 const onet: SourceEntry = {
@@ -20,6 +21,11 @@ const onet: SourceEntry = {
   attribution: "O*NET® is a trademark of USDOL/ETA.",
   used_for: ["x"],
 };
+
+// The canvas effect needs a real browser; the page itself is under test here.
+vi.mock("../../fx", async (importOriginal) => ({ ...(await importOriginal<typeof Fx>()), useEffectFx: () => ({ current: null }) }));
+// NumberFlow's custom element does not run in jsdom; the stat values render as plain text.
+vi.mock("@number-flow/react", () => ({ default: ({ value }: { value: number }) => <span>{value}</span> }));
 
 vi.mock("../../api/queries", () => ({
   useLabsSources: () => ({ data: { data: { sources: [onet] } }, isPending: false, isError: false, refetch: vi.fn() }),

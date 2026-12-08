@@ -1,12 +1,12 @@
 // Company page helpers: shape external ratings (FMTI, FLI) and pick a vendor's latest usage numbers.
 import type { OrgBenchmarks } from "../../api/schemas";
 import type { UsageAutomationFile, UsageGeographyFile, UsageWorkShareFile } from "../../data/labsSchemas";
+import { KIND_GLYPH, type GlyphShape } from "../labs/glyphs";
 import type { Vendor } from "../labs/vendors";
 
 /** Ratings ready for display: FMTI totals per edition and rated entity, latest FMTI domains, latest FLI edition. */
 export interface BenchmarkView {
   fmti: { edition: string; rated: string | null; total: number; url: string | null }[];
-  fmtiDomains: { name: string; value: number }[];
   fmtiRated: string | null;
   fli: { edition: string; grade: string; score: number | null; rated: string | null; domains: [string, string][]; url: string | null } | null;
   hasAny: boolean;
@@ -30,10 +30,6 @@ export function shapeBenchmarks(b: OrgBenchmarks): BenchmarkView {
     .filter((r) => r.metric === "total" && r.value_num != null)
     .map((r) => ({ edition: r.edition, rated: r.organization_key ?? null, total: r.value_num as number, url: r.url ?? null }))
     .sort((a, b2) => a.edition.localeCompare(b2.edition) || (a.rated ?? "").localeCompare(b2.rated ?? ""));
-  const last = fmti.at(-1);
-  const fmtiDomains = fmtiRows
-    .filter((r) => sameEntity(r, last?.edition, last?.rated) && r.metric.startsWith("domain:") && r.value_num != null)
-    .map((r) => ({ name: r.metric.slice("domain:".length), value: r.value_num as number }));
   const entities = [...new Set(fmti.map((r) => r.rated))];
   const fmtiRated = entities.length === 1 ? entities[0] : null;
   const fliRows = b.ratings.filter((r) => r.source === "fli_index");
@@ -53,20 +49,20 @@ export function shapeBenchmarks(b: OrgBenchmarks): BenchmarkView {
         url: gradeRow.url ?? null,
       }
     : null;
-  return { fmti, fmtiDomains, fmtiRated, fli, hasAny: fmti.length > 0 || fli != null || b.models != null };
+  return { fmti, fmtiRated, fli, hasAny: fmti.length > 0 || fli != null || b.models != null };
 }
 
-/** Compute in FLOP as "m × 10^e" with one decimal. */
+/** Compute in FLOP as "m × 10ᵉ" (Unicode superscript exponent) with one decimal. */
 export function formatFlop(x: number): string {
   const e = Math.floor(Math.log10(x));
   const m = Math.round((x / 10 ** e) * 10) / 10;
-  return `${m} × 10^${e}`;
+  return `${m} × 10${[...String(e)].map((d) => (d === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[Number(d)])).join("")}`;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** "YYYY-MM-DD" -> "Mon YYYY". */
-const monthLabel = (iso: string): string => `${MONTHS[Number(iso.slice(5, 7)) - 1] ?? iso.slice(5, 7)} ${iso.slice(0, 4)}`;
+/** "YYYY-MM" or "YYYY-MM-DD" -> "Mon YYYY". */
+export const monthLabel = (iso: string): string => `${MONTHS[Number(iso.slice(5, 7)) - 1] ?? iso.slice(5, 7)} ${iso.slice(0, 4)}`;
 
 /** One usage number for the company page. */
 export interface UsageHighlight {
@@ -127,4 +123,70 @@ export function fmtiReportLinks(rows: BenchmarkView["fmti"], oneEntity: boolean)
   const urls = new Set(linked.map((r) => r.url));
   if (urls.size === 1) return [{ key: linked[0].url, label: null, url: linked[0].url }];
   return linked.map((r) => ({ key: `${r.edition}:${r.rated ?? ""}`, label: oneEntity || !r.rated ? r.edition : `${r.edition} · ${r.rated}`, url: r.url }));
+}
+
+const GRADES = ["F", "D-", "D", "D+", "C-", "C", "C+", "B-", "B", "B+", "A-", "A", "A+"];
+
+/** Position of a letter grade on the A+ (1) .. F (0) scale, 13 even steps; null when unknown. */
+export function gradePosition(grade: string): number | null {
+  const i = GRADES.indexOf(grade.trim().toUpperCase());
+  return i < 0 ? null : i / (GRADES.length - 1);
+}
+
+/** Lowest and highest power of ten on the training compute scale. */
+export const COMPUTE_EXP = [20, 27] as const;
+
+/** Position of a FLOP count on the 1e20..1e27 log scale (0..1, clamped); null when missing or not positive. */
+export function computeScale(flop: number | null | undefined): number | null {
+  if (flop == null || !(flop > 0)) return null;
+  const [lo, hi] = COMPUTE_EXP;
+  return Math.min(1, Math.max(0, (Math.log10(flop) - lo) / (hi - lo)));
+}
+
+/** One month of a vendor's case timeline. */
+export interface TimelineMonth {
+  month: string;
+  items: { shape: GlyphShape; title: string }[];
+}
+
+/** "YYYY-MM" plus n months. */
+function addMonth(ym: string, n: number): string {
+  const t = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1 + n;
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}`;
+}
+
+/** A vendor's cases bucketed by publication month from the first to the last case (dates after `now` count as now). */
+export function vendorTimeline(cases: readonly { kind: string; title: string; published_date: string }[], now: Date): TimelineMonth[] {
+  const cap = now.toISOString().slice(0, 7);
+  const dated = cases
+    .filter((c) => /^\d{4}-\d{2}/.test(c.published_date))
+    .map((c) => ({ ym: c.published_date.slice(0, 7) > cap ? cap : c.published_date.slice(0, 7), d: c.published_date, c }))
+    .sort((a, b) => a.d.localeCompare(b.d));
+  if (!dated.length) return [];
+  const out: TimelineMonth[] = [];
+  const last = dated.at(-1)!.ym;
+  for (let ym = dated[0].ym; ym <= last; ym = addMonth(ym, 1)) out.push({ month: ym, items: [] });
+  const at = new Map(out.map((m) => [m.month, m]));
+  for (const { ym, c } of dated) at.get(ym)!.items.push({ shape: KIND_GLYPH[c.kind as keyof typeof KIND_GLYPH] ?? "circle", title: c.title });
+  return out;
+}
+
+/** FMTI scores of one rated entity: its editions in order and the area scores of its latest edition. */
+export interface FmtiEntity {
+  rated: string | null;
+  rows: BenchmarkView["fmti"];
+  domains: { name: string; value: number }[];
+}
+
+/** FMTI split per rated entity (entities in name order), so two family members never share a gauge or a line. */
+export function fmtiEntities(v: BenchmarkView, b: OrgBenchmarks): FmtiEntity[] {
+  const keys = [...new Set(v.fmti.map((r) => r.rated))].sort((a, c) => (a ?? "").localeCompare(c ?? ""));
+  return keys.map((rated) => {
+    const rows = v.fmti.filter((r) => r.rated === rated);
+    const last = rows.at(-1);
+    const domains = b.ratings
+      .filter((r) => r.source === "fmti" && sameEntity(r, last?.edition, rated) && r.metric.startsWith("domain:") && r.value_num != null)
+      .map((r) => ({ name: r.metric.slice("domain:".length), value: r.value_num as number }));
+    return { rated, rows, domains };
+  });
 }

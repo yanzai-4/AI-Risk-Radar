@@ -1,0 +1,20 @@
+{"type": "FeatureCollection", "features": [
+ {"type": "Feature", "properties": {"ISO_A2_EH": "AA", "NAME": "Square", "LABEL_X": 3.0, "LABEL_Y": 43.0},
+  "geometry": {"type": "Polygon", "coordinates": [
+   [[0, 40], [6, 40], [6, 46], [0, 46], [0, 40]],
+   [[1.6, 42], [3.1, 42], [3.1, 43.5], [1.6, 43.5], [1.6, 42]]]}},
+ {"type": "Feature", "properties": {"ISO_A2_EH": "BB", "NAME": "Islet", "LABEL_X": 10.15, "LABEL_Y": 20.55},
+  "geometry": {"type": "Polygon", "coordinates": [
+   [[10.0, 20.4], [10.3, 20.4], [10.3, 20.7], [10.0, 20.7], [10.0, 20.4]]]}},
+ {"type": "Feature", "properties": {"ISO_A2_EH": "-99", "NAME": "Disputed", "LABEL_X": 21.5, "LABEL_Y": 11.5},
+  "geometry": {"type": "Polygon", "coordinates": [
+   [[20, 10], [23, 10], [23, 13], [20, 13], [20, 10]]]}},
+ {"type": "Feature", "properties": {"ISO_A2_EH": "CC", "NAME": "Twin", "LABEL_X": 31.0, "LABEL_Y": 1.0},
+  "geometry": {"type": "MultiPolygon", "coordinates": [
+   [[[30, 0], [32, 0], [32, 2], [30, 2], [30, 0]]],
+   [[[40, 0], [42, 0], [42, 2], [40, 2], [40, 0]]]]}},
+ {"type": "Feature", "properties": {"ISO_A2_EH": "DD", "NAME": "Claimant", "LABEL_X": 20.7, "LABEL_Y": 11.5},
+  "geometry": {"type": "Polygon", "coordinates": [[[20, 10], [21.5, 10], [21.5, 13], [20, 13], [20, 10]]]}},
+ {"type": "Feature", "properties": {"ISO_A2_EH": "EE", "NAME": "Polar", "LABEL_X": 50.1, "LABEL_Y": -70.1},
+  "geometry": {"type": "Polygon", "coordinates": [[[50, -70.2], [50.2, -70.2], [50.2, -70], [50, -70], [50, -70.2]]]}}
+]}

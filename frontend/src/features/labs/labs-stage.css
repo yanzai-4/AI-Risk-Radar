@@ -1,0 +1,48 @@
+/* LabsStage: full-bleed dark stage hero for the labs pages (look borrowed from the Trends stage and .at-sp). */
+.labs-stage {
+  position: relative;
+  margin-inline: min(0px, calc(50% - min(720px, 50vw - var(--s-6))));
+  margin-top: var(--s-5);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.labs-stage-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  max-width: 1200px;
+  min-height: var(--labs-stage-h, 560px);
+  margin-inline: auto;
+  padding: var(--s-6) var(--s-6) var(--s-5);
+}
+.labs-stage-head { max-width: 72ch; }
+.dir-atlas .labs-stage-chips { position: relative; z-index: 2; justify-content: flex-start; }
+.labs-stage-chip:focus-visible, .labs-stage-host:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.labs-stage-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); min-height: 0; flex: 1 1 auto; }
+.labs-stage-body.has-panel { grid-template-columns: minmax(0, 1fr) 340px; }
+.labs-stage-fx { position: relative; min-height: 280px; }
+.labs-stage-host { position: absolute; inset: 0; border-radius: var(--r-md); }
+.labs-stage-overlay { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; color: var(--c-stage-muted); pointer-events: none; }
+.labs-stage-overlay > * { pointer-events: auto; }
+.dir-atlas .labs-stage-panel { position: relative; left: auto; top: auto; width: auto; max-height: none; z-index: 2; align-self: start; }
+.labs-stage-panel-title { margin: 0; color: var(--c-stage-muted); }
+.labs-stage-stats { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-6); margin: 0; padding-top: var(--s-4); border-top: var(--bw) solid var(--c-stage-line); }
+.labs-stage-stat { display: grid; gap: var(--s-1); }
+.labs-stage-stat dt { color: var(--c-stage-muted); }
+.labs-stage-stat dd { margin: 0; color: var(--c-stage-text); font: var(--w-strong) var(--t-lg) / 1.1 var(--f-mono); }
+.labs-stage-none { color: var(--c-stage-muted); }
+.labs-stage-foot { margin: 0; color: var(--c-stage-muted); }
+.labs-stage .fx-tip { background: color-mix(in oklab, var(--c-stage-2) 92%, transparent); color: var(--c-stage-text); border: var(--bw) solid var(--c-stage-line); backdrop-filter: blur(8px); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 900px) {
+  .labs-stage-body.has-panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .labs-stage-fx { min-height: 320px; }
+}
+@media (max-width: 640px) {
+  .labs-stage { margin-inline: min(0px, calc(50% - (50vw - var(--s-4)))); }
+  .labs-stage-inner { min-height: var(--labs-stage-h-phone, 440px); padding: var(--s-5) var(--s-4) var(--s-4); }
+  .dir-atlas .labs-stage-chips, .labs-stage-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 4px; margin: -4px; }
+  .labs-stage-chips > * { flex: none; }
+}
+.labs-stage-chip { position: relative; }
+.labs-stage-chip::after { content: ""; position: absolute; inset: -4px -2px; }

@@ -90,3 +90,33 @@ export function metricsByVendor(metrics: readonly VendorMetric[]): VendorMetricG
   };
   return [...groups.values()].sort((a, b) => pos(a.vendor) - pos(b.vendor) || a.vendor.localeCompare(b.vendor) || a.dataset.localeCompare(b.dataset));
 }
+
+/** Mini visuals of one vendor dataset: share of use in percent, automation/augmentation split, 0-1 arcs, 1-5 autonomy dots. */
+export interface VendorVisuals {
+  share?: { metric: string; pct: number };
+  split?: { automation: number; augmentation: number };
+  arcs?: { metric: string; value: number }[];
+  dots?: { metric: string; value: number };
+}
+
+const SHARE_METRICS = ["pct", "share_user", "share_of_work_messages"];
+const ARC_METRICS = ["completion_user", "impact_scope_user"];
+
+/** Sort one dataset's metrics into mini visuals by metric id and unit (unknown metrics are left to the text line). */
+export function vendorVisuals(items: readonly VendorMetric[]): VendorVisuals {
+  const out: VendorVisuals = {};
+  const get = (id: string) => items.find((m) => m.metric === id);
+  const share = SHARE_METRICS.map(get).find((m) => m != null);
+  if (share) out.share = { metric: share.metric, pct: share.unit === "share" ? share.value * 100 : share.value };
+  const auto = get("automation_pct");
+  const aug = get("augmentation_pct");
+  if (auto && aug) out.split = { automation: auto.value, augmentation: aug.value };
+  const arcs = ARC_METRICS.flatMap((id) => {
+    const m = get(id);
+    return m && m.unit === "share" ? [{ metric: id, value: m.value }] : [];
+  });
+  if (arcs.length) out.arcs = arcs;
+  const autonomy = get("ai_autonomy_mean");
+  if (autonomy) out.dots = { metric: autonomy.metric, value: autonomy.value };
+  return out;
+}

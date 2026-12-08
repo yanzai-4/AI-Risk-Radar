@@ -13,9 +13,11 @@ from pathlib import Path
 
 from risk_radar.container import Container
 from risk_radar.core.config import Settings
+from risk_radar.external.atlas.reader import load_atlas_yaml
 from risk_radar.external.base import pinned_files
 from risk_radar.external.legal.charlotin import read_cases
 from risk_radar.external.onet.reference import read_gwas
+from risk_radar.external.static.atlas_tactics import tactic_order
 from risk_radar.external.static.build import (
     DEFAULT_OUT,
     StaticInputs,
@@ -23,6 +25,7 @@ from risk_radar.external.static.build import (
     check_files,
     write_files,
 )
+from risk_radar.external.static.world_dots import rasterize, read_map_units
 from risk_radar.external.usage.source import default_usage_readers
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,11 +39,15 @@ def collect(container: Container, settings: Settings) -> StaticInputs:
     wanted = {p.file_id: p for r in readers for p in r.pins()}
     wanted["onet"] = pins["onet"]
     wanted["charlotin"] = pins["charlotin"]
+    wanted["natural_earth"] = pins["natural_earth"]
+    wanted["mitre_atlas"] = pins["mitre_atlas"]
     acquired = {
         fid: container.external_downloader.acquire(pin) for fid, pin in sorted(wanted.items())
     }
     paths = {fid: got.path for fid, got in acquired.items()}
     cases, _quality = read_cases(paths["charlotin"])
+    world_dots = rasterize(read_map_units(paths["natural_earth"]))
+    atlas = load_atlas_yaml(paths["mitre_atlas"])
     return StaticInputs(
         catalog=container.source_catalog,
         curated=curated,
@@ -51,6 +58,8 @@ def collect(container: Container, settings: Settings) -> StaticInputs:
             fid: (wanted[fid].source_id, got.sha256, wanted[fid].version)
             for fid, got in acquired.items()
         },
+        world_dots=world_dots,
+        atlas_tactics=tactic_order(atlas),
     )
 
 

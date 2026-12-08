@@ -1,0 +1,13 @@
+/* Gauges (Gauges.tsx): one fill animation on entry, static under reduced motion. */
+.labs-gauge { display: inline-block; vertical-align: middle; }
+.labs-ring { position: relative; display: inline-grid; place-items: center; }
+.labs-ring > svg { position: absolute; inset: 0; }
+.labs-ring-center { position: relative; font: var(--w-strong) var(--t-sm) / 1 var(--f-mono); }
+.labs-half-value { fill: currentColor; font: var(--w-strong) var(--t-sm) / 1 var(--f-mono); }
+.labs-split { display: flex; width: 100%; height: 10px; border-radius: 2px; overflow: hidden; background: color-mix(in oklab, currentColor 10%, transparent); }
+.labs-split-part { height: 100%; transition: width var(--m-reveal) var(--e-ui); }
+.labs-gauge-fill { transition: stroke-dashoffset var(--m-reveal) var(--e-ui); }
+@media (prefers-reduced-motion: reduce) {
+  .labs-gauge-fill, .labs-split-part { transition: none; }
+}
+[data-motion="reduced"] .labs-gauge-fill, [data-motion="reduced"] .labs-split-part { transition: none; }
