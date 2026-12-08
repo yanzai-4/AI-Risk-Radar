@@ -4,9 +4,9 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.3.0，前端 web 1.5.0（M8 里程碑，合并 `main` 上线中）；上线前线上是 v0.2.2 / web 1.4.1
-- **当前阶段**：M8 AI 厂商数据与外部数据源（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
-- **下一步**：S8.9 上线（版本 0.3.0 / web 1.5.0、合并 `main`、线上数据导入、冒烟检查）；旧服务器的快照和临时 AMI 照原计划一周后删除
+- **当前版本**：后端 v0.3.0，前端 web 1.5.0，**M8 已上线**（2026-12-08，`main` 10413e9）
+- **当前阶段**：M8 AI 厂商数据与外部数据源已完成（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
+- **下一步**：无进行中的步骤；旧服务器的快照和临时 AMI 照原计划一周后删除；上线前的线上库备份在 apps-1 `/var/backups/riskradar-pre-m8-20261208T032536Z.sql.gz`（仅 root 可读），确认无误后可删除
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -45,7 +45,7 @@
 | S8.6 | 服务、评估集成、接口、报告、聊天工具 | v0.2.15 / v0.2.18 | ✅ | 子代理 + 主线（容器） |
 | S8.7 | 静态 JSON 构建 + 前端（/sources、/labs/usage、/labs/disclosures 和现有页面改动） | v0.2.14（S8.7a）/ v0.2.20（S8.7b） | ✅ | 子代理 ×5 |
 | S8.8 | 集成验证、浏览器检查、独立审查（3 个 reviewer，复审都通过）、导出导入脚本适配 | v0.2.27 / v0.2.28 | ✅ | 主线 + reviewer ×3 |
-| S8.9 | 合并 `main` 上线、线上数据导入、冒烟检查 | v0.3.0 / web 1.5.0 | ⬜ | 主线 |
+| S8.9 | 合并 `main` 上线、线上数据导入、冒烟检查 | v0.3.0 / web 1.5.0 | ✅ | 主线 |
 | J1 | 导入阶段接线：10 个 M8 阶段接到导入流程末尾，本地完整导入两次 | v0.2.9 | ✅ | 主线 |
 
 ## 版本日志
@@ -105,6 +105,7 @@
 | v0.2.27 | 2026-12-07 | S8.8 整体审查后修复（数据、服务、前端三个 reviewer 共 13 个 Important）：厂商披露和 ATLAS 的相似度阈值原来 0.55，低于嵌入模型的噪声，无关描述（天气预报、配送机器人）也会配上 5 条"相似"案例，用真实集合校准后改为 0.66 / 0.65；AI 写的聊天回答漏掉的署名行现在由程序补上；Markdown 报告的使用数据改用和聊天同一个选取规则（每家最新一期的使用占比，按月份和数据集标注）；评估里三个外部查询并行、共用 30 秒期限，超时算查询失败、不缓存；保存的评估只留最新一期使用指标；事故详情、相似检索、因果分析三个接口补上署名文字。Anthropic v4/v5 的自动化比例改成和 v6 相同的口径（不含无法分类的对话，两者和为 100）；Microsoft Working with AI 标明只含美国 Bing Copilot 用户；OpenAI 工作占比是全球数据、国家排名是人均排名，文案改正；FMTI 的 "Stability" 和 "Stability AI" 合并成一个被评实体。署名：改动过的 CC BY 数据在署名里写明 "adapted by AI Risk Radar"，网站页脚和 /sources 加统一说明，/sources 每张卡片显示完整署名（含 O*NET 商标声明），Anthropic 经济指数的许可链接指向发布说明；AIID–OECD 对应表注明 Apache 2.0。前端：法院判决图的 AIID 线在人工标注截止后停止（原来补 0），原因随时间的图把 2026 标为 "(so far)"，只有 MIT 严重度的事故页也显示来源，Microsoft 公司页显示 AI Diffusion 使用数据，FLI / FMTI 评级链接到报告，静态 JSON 去掉从不显示的字段（189 KB → 149 KB），`/data/**` 加 `Cache-Control: no-cache`。导入阶段有修复或丢弃数据时记一条 WARNING；导出脚本缺任何一组向量集合就报错。本步单元测试 1,049 个、ruff、`build_vendor_static.py --check`、前端 typecheck、lint、test（166 个）、build 通过；本地重新导入（usage、benchmarks 两个阶段重跑）；浏览器检查了 /sources、事故页、两个公司页、趋势页、使用数据页、结果页（1440）和三个新页面（390） |
 | v0.2.28 | 2026-12-07 | S8.8 复审（3 个 reviewer 都通过）后的小修：报告里很小的使用占比原来显示 0.0%，改为 3 位有效数字；评估的外部查询期限必须大于 0；公司页 FMTI 各版本的报告链接相同时只显示一个，只有 Microsoft 的公司页才下载国家使用数据；使用数据页 Microsoft 卡片两行分别写明 "US Bing Copilot users (Working with AI)" 和 "Countries (AI Diffusion)"；法院判决图最后一个月的 "(so far)" 标注加底色、画在柱子和折线上面（手机上原来被挡住一位数字）；ATLAS README 说明导入阶段的统一 WARNING。本地导出 `riskradar-data-20261207T233030Z.tar`（107 MB）里有 onet__ / atlas__ / disclosures__ 三组快照和 11 张新表。本步聊天、服务、接口、容器测试 368 个，ruff，前端 typecheck、lint、test（168 个）、build 通过；浏览器 1440 / 390 检查了趋势页法院判决图，1440 检查了公司页和使用数据页 |
 | v0.3.0 | 2026-12-07 | M8 里程碑：AI 厂商数据与外部数据源（P0 + P1 + P2）。版本号改为 0.3.0、前端 1.5.0；`design/openapi-v0.3.0.json` 用同一命令重新导出（`info.version` 为 0.3.0），前端 schema 重新生成（无变化）。另外加入用户在工作区的趋势页改动：手机上每年事故数图的峰值标注靠近右边时右对齐，不再显示 "(so far)" 标注。本步接口和容器测试 95 个，前端 typecheck、test（168 个）、build 通过；合并前单元测试 1,052 个、集成测试 25 个通过 |
+| v0.3.0（上线） | 2026-12-08 | S8.9：`m8-vendor-data` 用 `--no-ff` 合并进 `main`（10413e9，合并后的代码和测试过的分支完全一致），GitHub Actions 部署后端 0.3.0 成功，Amplify 构建 web 1.5.0。导入前先在 apps-1 用 mysqldump 备份了线上库；然后用 `import-data.sh` 导入本地导出的数据（MySQL 整库、5 组 Qdrant 集合、Neo4j、模型文件）。线上独有的 1 个聊天会话（4 条消息）用户表示补不补都可以，没有补回，它留在备份里。冒烟检查：`/ready` 全部正常，data_version 和本地一致；`/sources` 返回 32 个来源，`/disclosures` 共 285 条，`/organizations/openai/benchmarks` 返回 44 条评级，`/atlas/techniques`、`/usage/match` 有数据；两次完整评估成功（银行客服示例：ATLAS 4 条、厂商披露 5 条、使用情况 2 个活动、AI 摘要正常）；浏览器在 1440 打开 /labs/usage、/labs/disclosures、/sources 和结果页，显示 "Web 1.5.0 · API 0.3.0"。实测线上 `/data/**` 的响应头是 `max-age=0`，不是 `amplify.yml` 写的 `no-cache`，但浏览器同样每次重新验证，文档已按实测改正 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -179,7 +180,7 @@
 - Ruling：改动过的 CC BY 数据在署名行末尾写 "adapted by AI Risk Radar"（Charlotin 写 "counted by month"，Epoch 写 "aggregated per company"），页脚和 /sources 再加一句统一说明 — CC BY 4.0 要求注明修改 — 代价：署名行更长。
 - Ruling：Anthropic 经济指数的许可按发布说明写 "CC BY"，链接指向固定版本的 `data_documentation.md`，并注明数据集卡片写的是 MIT — 两处说法不一致，取对数据本身的说明 — 代价：没有 CC 版本号。
 - Ruling：MIT Tracker、Charlotin、Epoch 三个快照式来源仍不固定 sha256 — 线上导入的是导出的数据库，不重新下载；固定哈希会让新克隆的仓库第一次导入就失败 — 代价：新克隆重新下载时会拿到不同的数据，`--check` 可能报静态文件过期。
-- Ruling：静态 labs JSON 的 `?v=registry_sha256` 保留，新鲜度靠 `amplify.yml` 给 `/data/**` 的 `Cache-Control: no-cache` — 这个版本号只随登记表变化，只改数据时不变 — 代价：每次打开页面浏览器都要用 ETag 验证一次。
+- Ruling：静态 labs JSON 的 `?v=registry_sha256` 保留，新鲜度靠响应头 — 这个版本号只随登记表变化，只改数据时不变；线上实测 `/data/**` 是 `max-age=0, s-maxage=31536000`（`amplify.yml` 里的 `no-cache` 没有生效，应该是控制台的自定义响应头优先），浏览器照样每次重新验证，Amplify 每次部署让 CDN 失效 — 代价：每次打开页面浏览器都要用 ETag 验证一次；以后改 Amplify 响应头要在控制台改。
 - Ruling：Google 的 broad 职业不加职业名 — Google 文件没有名称列，O*NET 只有细分职业代码，20 个 broad 代码一个都对不上 — 代价：这些行只显示代码和大类名。
 - Ruling：各来源自己的 "rows repaired or dropped" WARNING 保留，导入阶段另记一条统一的 WARNING — 静态构建也用这些来源，那条路径没有导入阶段 — 代价：导入日志里同一件事会出现两条。
 

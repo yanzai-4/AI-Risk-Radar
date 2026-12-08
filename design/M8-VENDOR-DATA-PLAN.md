@@ -239,7 +239,7 @@ tools/build_vendor_static.py  静态 JSON 构建脚本（§5）
 
 国家代码统一用 alpha-2。Microsoft 用的是经济体名称，AEI 用的是 alpha-3。对应关系写成一份显式的小表 `knowledge/geo_aliases.yaml`（经济体名称和 alpha-3 → alpha-2，约一两百行，不新增依赖）；另有一份显式的忽略清单，只放 "World"、地区合计这类汇总行。构建时遇到既不在对应表也不在忽略清单里的名称，直接报 `DataQualityError` 并停止，不会让对不上的国家悄悄从图表里消失。
 
-前端用手写的 zod schema（`frontend/src/data/labsSchemas.ts`）校验。vitest 会用这些 schema 解析已提交的 JSON，所以构建脚本的输出和前端 schema 不一致时测试会失败。数据用 react-query 按页面懒加载，URL 带 `?v=<sources.json 里的 registry_sha256>`。这个值只随 `sources.yaml` 变化，只改数据时不变，所以新鲜度靠 `amplify.yml` 给 `/data/**` 加的 `Cache-Control: no-cache`（浏览器每次用 ETag 重新验证；Amplify 每次部署会让 CDN 缓存失效）。
+前端用手写的 zod schema（`frontend/src/data/labsSchemas.ts`）校验。vitest 会用这些 schema 解析已提交的 JSON，所以构建脚本的输出和前端 schema 不一致时测试会失败。数据用 react-query 按页面懒加载，URL 带 `?v=<sources.json 里的 registry_sha256>`。这个值只随 `sources.yaml` 变化，只改数据时不变，所以新鲜度靠响应头：线上实测 `/data/**` 返回 `Cache-Control: public, max-age=0, s-maxage=31536000`（浏览器每次用 ETag 重新验证；Amplify 每次部署会让 CDN 缓存失效）。`amplify.yml` 里给 `/data/**` 加的 `no-cache` 线上没有生效，应该是控制台的自定义响应头优先。
 
 ### 5.3 署名只有一套
 

@@ -96,8 +96,10 @@ M8 pages and extensions:
   with a next-step action.
 - Static labs files (`public/data/labs/*.json`) only through `useLabsSources()` / `useLabsFile(name)`; every file
   after `sources.json` is fetched with `?v=<registry_sha256>`. The version only changes with `sources.yaml`, so
-  freshness after a data-only rebuild comes from the `Cache-Control: no-cache` header on `/data/**` in
-  `amplify.yml` (browsers revalidate by ETag). `buildUrl` repeats array query values
+  freshness after a data-only rebuild comes from the headers: production serves `/data/**` with
+  `Cache-Control: public, max-age=0, s-maxage=31536000` (measured 2026-12-08; browsers revalidate by ETag and
+  each Amplify deploy invalidates the CDN). The `/data/**` `no-cache` entry in `amplify.yml` is not what production
+  sends, probably because the console's custom headers take precedence. `buildUrl` repeats array query values
   (`vendor=openai&vendor=meta`, empty arrays dropped). Disclosures page with string keyset cursors
   (`"<YYYY-MM-DD>:<id>"`, `useDisclosurePages`, `collectKeyset`).
 - Assessment: `useCreateAssessment()` returns the mutation plus `progress` (0..1) and `phase` (rail stage). Drive
