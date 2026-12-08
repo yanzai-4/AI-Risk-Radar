@@ -32,6 +32,7 @@
 .labs-stage-stat dd { margin: 0; color: var(--c-stage-text); font: var(--w-strong) var(--t-lg) / 1.1 var(--f-mono); }
 .labs-stage-none { color: var(--c-stage-muted); }
 .labs-stage-foot { margin: 0; color: var(--c-stage-muted); }
+.labs-stage .fx-tip { background: color-mix(in oklab, var(--c-stage-2) 92%, transparent); color: var(--c-stage-text); border: var(--bw) solid var(--c-stage-line); backdrop-filter: blur(8px); font-variant-numeric: tabular-nums; }
 
 @media (max-width: 900px) {
   .labs-stage-body.has-panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }

@@ -34,7 +34,7 @@ export function simpleTip(k: VizTokens, fmt: (p: Record<string, unknown>) => { t
     const { title, rows } = fmt(p);
     const line = (l: string, r: string) =>
       `<div style="display:flex;justify-content:space-between;gap:16px"><span>${esc(l)}</span><b style="font-family:${k.mono};font-weight:600">${esc(r)}</b></div>`;
-    return `<div style="color:${k.muted};margin-bottom:4px">${esc(title)}</div>${rows.map(([l, r]) => line(l, r)).join("")}`;
+    return `<div style="color:inherit;opacity:.72;margin-bottom:4px">${esc(title)}</div>${rows.map(([l, r]) => line(l, r)).join("")}`;
   };
 }
 

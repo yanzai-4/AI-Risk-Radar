@@ -37,6 +37,8 @@ export const worlddots = {
     // Countries: index 0 = no country (unassigned cells); 1.. = ISO codes of the dots file.
     const g = o.dots.grid;
     const isos = [""].concat(Object.keys(o.dots.countries).sort(), Object.keys(o.dots.points).filter((k) => !o.dots.countries[k]).sort());
+    /** True when country index c has a geography row (a name): only those take hover, click and keyboard focus. */
+    const live = (c) => c > 0 && o.names?.[isos[c]] != null;
     const idxOf = new Map(isos.map((k, i) => [k, i]));
     const cellCountry = [];
     const cellIds = [];
@@ -104,17 +106,18 @@ export const worlddots = {
         const [x, y] = f.project(lon, lat);
         return { c: idxOf.get(iso), x, y };
       });
-      // Hover grid: each bin holds the country whose dot covers it (points win so small states stay reachable).
+      // Hover grid: each bin holds the country whose dot covers it. Label points take their own bin plus empty bins around
+      // it, so small states stay reachable without stealing hover from the land around them (Italy around San Marino).
       const bin = Math.max(3, Math.round(spacing));
       const gw = Math.ceil(W / bin) + 1, gh = Math.ceil(H / bin) + 1;
       const hit = new Int16Array(gw * gh).fill(-1);
-      const put = (x, y, c, rad) => {
+      const put = (x, y, c, rad, soft = false) => {
         const x0 = Math.max(0, Math.floor((x - rad) / bin)), x1 = Math.min(gw - 1, Math.floor((x + rad) / bin));
         const y0 = Math.max(0, Math.floor((y - rad) / bin)), y1 = Math.min(gh - 1, Math.floor((y + rad) / bin));
-        for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) hit[yy * gw + xx] = c;
+        for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) if (!soft || hit[yy * gw + xx] < 0) hit[yy * gw + xx] = c;
       };
-      for (let i = 0; i < cellIds.length; i++) if (cellCountry[i]) put(xs[i], ys[i], cellCountry[i], spacing / 2);
-      for (const p of pts) put(p.x, p.y, p.c, Math.max(spacing, r * 4));
+      for (let i = 0; i < cellIds.length; i++) if (live(cellCountry[i])) put(xs[i], ys[i], cellCountry[i], spacing / 2);
+      for (const p of pts) if (live(p.c)) { put(p.x, p.y, p.c, Math.max(spacing, r * 4), true); put(p.x, p.y, p.c, 0); }
       // Anchor per country (mean of its dots) for the keyboard tooltip.
       const sum = isos.map(() => [0, 0, 0]);
       for (let i = 0; i < cellIds.length; i++) { const s = sum[cellCountry[i]]; s[0] += xs[i]; s[1] += ys[i]; s[2]++; }
@@ -287,7 +290,7 @@ export const worlddots = {
         kick();
       }
     };
-    const onBlur = () => { if (focus != null) { focus = null; hl = null; tip.removeAttribute("data-show"); kick(); } };
+    const onBlur = () => { if (focus != null) { focus = null; hl = null; tip.removeAttribute("data-show"); o.onHover?.(null); kick(); } };
 
     el.addEventListener("pointermove", onMove);
     el.addEventListener("pointerleave", onLeave);

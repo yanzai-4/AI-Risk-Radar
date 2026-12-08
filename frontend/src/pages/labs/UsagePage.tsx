@@ -4,6 +4,7 @@
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useLabsFile, useLabsSources } from "../../api/queries";
+import { reduced } from "../../fx";
 import { DataTable, EmptyState, Page, Segmented, Skeleton, type Column } from "../../components";
 import { InlineError } from "../../features/explore/Bits";
 import { useErrorToast } from "../../features/explore/hooks";
@@ -149,6 +150,7 @@ export default function UsagePage() {
   const [flash, setFlash] = useState<string | null>(null);
   /** Map pick: clear a search that hides the country, then flash its row. */
   const pickCountry = (iso: string) => {
+    if (!countries.rows.some((r) => r.iso2 === iso)) return;
     if (!found.some((r) => r.iso2 === iso)) setQuery("");
     setFlash(iso);
   };
@@ -157,7 +159,7 @@ export default function UsagePage() {
     if (!name) return;
     const row = [...document.querySelectorAll<HTMLTableRowElement>("#countries .usage-countries tbody tr")].find((tr) => tr.cells[0]?.textContent === name);
     if (!row) return;
-    row.scrollIntoView({ block: "center", behavior: document.querySelector('[data-motion="reduced"]') || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    row.scrollIntoView({ block: "center", behavior: reduced(row) ? "auto" : "smooth" });
     row.classList.add("is-flash");
     const id = window.setTimeout(() => {
       row.classList.remove("is-flash");

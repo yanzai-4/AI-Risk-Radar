@@ -116,7 +116,7 @@ export function UsageStage(props: {
     [countries],
   );
   const opts = useMemo(() => {
-    if (!dots) return null;
+    if (!dots || !geo) return null;
     const vals: Record<string, { bin: number | null; top: boolean }> = {};
     const format: Record<string, string> = {};
     for (const [iso, b] of bins) {
@@ -134,7 +134,7 @@ export function UsageStage(props: {
       onPick: (iso: string) => pick.current(iso),
       onHover: (iso: string | null) => setHot(iso),
     };
-  }, [dots, bins, text, measure, names, order]);
+  }, [dots, geo, bins, text, measure, names, order]);
   const fx = useEffectFx("worlddots", host, opts, [dots]);
 
   /** Light one country on the map from the panel (null clears). */
@@ -148,18 +148,13 @@ export function UsageStage(props: {
   // Play: one Microsoft period every 900 ms, stopping at the last one.
   useEffect(() => {
     if (!playing) return;
-    const id = window.setInterval(() => {
-      setPeriod((p) => {
-        const i = periods.indexOf(p ?? periods.at(-1) ?? "");
-        if (i >= periods.length - 1) {
-          setPlaying(false);
-          return p;
-        }
-        return periods[i + 1];
-      });
+    const i = periods.indexOf(msPeriod ?? "");
+    const id = window.setTimeout(() => {
+      if (i < 0 || i >= periods.length - 1) setPlaying(false);
+      else setPeriod(periods[i + 1]);
     }, PLAY_MS);
-    return () => window.clearInterval(id);
-  }, [playing, periods]);
+    return () => window.clearTimeout(id);
+  }, [playing, periods, msPeriod]);
 
   /** Start or pause playback (restarting from the first period; reduced motion jumps to the last). */
   const togglePlay = () => {
@@ -175,11 +170,11 @@ export function UsageStage(props: {
   const measureName = t(`usage.stage.measure.${measure}`);
   const tableRows = useMemo(
     () =>
-      order.map((iso) => ({
+      order.map((iso, i) => ({
         iso,
         name: names[iso] ?? iso,
         text: text(iso) ?? "—",
-        rank: order.indexOf(iso) + 1,
+        rank: i + 1,
       })),
     [order, names, text],
   );
@@ -278,7 +273,7 @@ export function UsageStage(props: {
         lead={t("usage.stage.lead")}
         label={t("usage.stage.label", { measure: measureName, n: withData })}
         host={host}
-        height={{ desktop: 620, phone: 420 }}
+        height={{ desktop: 620, phone: 300 }}
         chips={
           <>
             {WORLD_MEASURES.map((m) => (

@@ -50,9 +50,9 @@
 .usage-map-table[open] summary { margin-bottom: var(--s-2); }
 
 /* Section rail: the results-page rail look, sticky under the top bar, opaque (never translucent over the header). */
-.dir-atlas .labs-rail { position: sticky; top: calc(var(--lab-h, 44px) + 56px); z-index: 15; margin: var(--s-5) 0 0; background: var(--c-surface); border-bottom: var(--bw) solid var(--c-border); }
+.dir-atlas .labs-rail { position: sticky; top: calc(var(--lab-h, 0px) + var(--head-h)); transition: top var(--m-panel) var(--e-out); z-index: 15; margin: var(--s-5) 0 0; background: var(--c-surface); border-bottom: var(--bw) solid var(--c-border); }
 .dir-atlas .labs-rail-in { width: 100%; min-width: 720px; }
-.labs-stack > .labs-section { scroll-margin-top: calc(var(--lab-h, 44px) + 56px + 44px + var(--s-4)); }
+.labs-stack > .labs-section { scroll-margin-top: 44px; }
 .dir-atlas .labs-rail .at-rnode > button:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 
 @media (max-width: 900px) {
@@ -60,11 +60,15 @@
 }
 @media (max-width: 640px) {
   .dir-atlas .labs-rail { margin-inline: calc(-1 * var(--s-4)); }
+  /* Map box follows the Equal Earth aspect (~2.05:1) so no empty bands; 16 px fitBox padding included. */
+  .labs-stage:has(.usage-top) .labs-stage-fx { min-height: 0; height: auto; align-self: start; aspect-ratio: 1.85; }
   .dir-atlas .labs-rail-in { width: max-content; min-width: 0; padding-inline: var(--s-4); }
   .dir-atlas .labs-rail ol { gap: var(--s-2); justify-content: flex-start; }
   .dir-atlas .labs-rail .at-rnode .at-rlbl { max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .dir-atlas .labs-rail { transition-duration: 1ms; }
   .usage-top-bar > span, .usage-countries tbody tr { transition: none; }
 }
+[data-motion="reduced"] .dir-atlas .labs-rail { transition-duration: 1ms; }
 [data-motion="reduced"] .usage-top-bar > span, [data-motion="reduced"] .usage-countries tbody tr { transition: none; }

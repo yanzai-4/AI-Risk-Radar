@@ -1,6 +1,7 @@
 // Sticky section rail for long labs pages: the results-page pipeline rail look, one node per section, current lit.
 // Styles live with the page that uses it (features/usage/usage.css: .labs-rail).
 import { useEffect, useRef, useState, type JSX } from "react";
+import { reduced } from "../../fx";
 
 /** Rail of in-page section links; the section in view lights up (IntersectionObserver) and a click scrolls to it. */
 export function SectionRail({ sections, label }: { sections: readonly { id: string; label: string }[]; label: string }): JSX.Element {
@@ -33,7 +34,7 @@ export function SectionRail({ sections, label }: { sections: readonly { id: stri
   const jump = (id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
-    el.scrollIntoView({ behavior: document.querySelector('[data-motion="reduced"]') || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    el.scrollIntoView({ behavior: reduced(el) ? "auto" : "smooth", block: "start" });
     setCurrent(id);
   };
   return (
