@@ -69,12 +69,10 @@ export function layoutSwarm(items: readonly SwarmItem[], o: SwarmOptions): Swarm
   return out;
 }
 
-/** Ids of the cases sharing the hit case's lane and time (its pile), in id order; [] when the id is unknown. */
-export function pileOf(items: readonly SwarmItem[], id: string): string[] {
+/** Ids of the hit case's pile (same lane and time, id order) when any of them overflowed; else just the case; [] if unknown. */
+export function pileOf(items: readonly (SwarmItem & { overflow: boolean })[], id: string): string[] {
   const hit = items.find((it) => it.id === id);
   if (!hit) return [];
-  return items
-    .filter((it) => it.lane === hit.lane && it.t === hit.t)
-    .map((it) => it.id)
-    .sort();
+  const group = items.filter((it) => it.lane === hit.lane && it.t === hit.t);
+  return group.some((it) => it.overflow) ? group.map((it) => it.id).sort() : [id];
 }

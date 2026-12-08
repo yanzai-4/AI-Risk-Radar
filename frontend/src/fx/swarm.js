@@ -3,7 +3,7 @@
 // opts: { items: [{ id, t, lane, shape, title, date, kindLabel, domainLabel, domain }], lanes: [{ vendor, label, color }],
 // from, to (ms), onPick(ids) (one id, or every id of a hit pile of same-day cases), onHover(id | null), onClear() (Esc) };
 // instance.highlightDomain(domain | null).
-import { layoutSwarm } from "../features/disclosures/swarm";
+import { layoutSwarm, pileOf } from "../features/disclosures/swarm";
 import { drawGlyph } from "../features/labs/glyphs";
 import * as C from "../lib/risk";
 
@@ -21,7 +21,7 @@ export const swarm = {
     el.appendChild(tip);
     el.tabIndex = 0;
 
-    let pal, lay, pts = [], order = [], piles = [], sprites = [], still = null;
+    let pal, lay, flat = [], index = new Map(), pts = [], order = [], piles = [], sprites = [], still = null;
     let hover = -1, focus = -1;
     // Domain highlight cross-fades from `prevDim` to `dim` over FADE seconds.
     let dim = null, prevDim = null, fadeAt = -1, now = performance.now() / 1000;
@@ -81,6 +81,8 @@ export const swarm = {
         const it = byId.get(p.id);
         return { ...p, x: p.x + pad.l, y: pad.t + it.lane * laneH + labelH + (p.y - it.lane * dotH), it };
       });
+      flat = pts.map((p) => ({ id: p.id, t: p.it.t, lane: p.it.lane, overflow: p.overflow }));
+      index = new Map(pts.map((p, i) => [p.id, i]));
       order = pts.map((_, i) => i).sort((a, b) => pts[a].it.t - pts[b].it.t || (pts[a].id < pts[b].id ? -1 : 1));
       const n = Math.max(1, order.length);
       order.forEach((pi, k) => { pts[pi].t0 = (k / n) * (REVEAL - DROP); pts[pi].k = k; });
@@ -291,10 +293,9 @@ export const swarm = {
       tip.style.top = `${above >= 4 ? above : p.y + 14}px`;
     }
 
-    /** Indices of the cases sharing case i's lane and publish date (its pile), i included. */
+    /** Indices of case i's pile when its day overflowed (pileOf), else [i]. */
     function pileAt(i) {
-      const p = pts[i];
-      return pts.flatMap((q, j) => (q.it.lane === p.it.lane && q.it.t === p.it.t ? [j] : []));
+      return pileOf(flat, pts[i].id).map((id) => index.get(id));
     }
 
     /** Nearest case within reach of (x, y), or -1. */

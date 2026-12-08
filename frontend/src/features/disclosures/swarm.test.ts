@@ -76,15 +76,17 @@ describe("layoutSwarm", () => {
 });
 
 describe("pileOf", () => {
-  it("groups a hit case with every case on the same lane and time, in id order", () => {
-    const src = [
-      { id: "b", t: 5, lane: 0 },
-      { id: "a", t: 5, lane: 0 },
-      { id: "c", t: 5, lane: 1 },
-      { id: "d", t: 6, lane: 0 },
+  it("returns the whole same-lane same-time pile only when it overflowed, else just the case", () => {
+    const pts = [
+      { id: "b", t: 5, lane: 0, overflow: false },
+      { id: "a", t: 5, lane: 0, overflow: true },
+      { id: "c", t: 5, lane: 1, overflow: false },
+      { id: "e", t: 5, lane: 1, overflow: false },
+      { id: "d", t: 6, lane: 0, overflow: false },
     ];
-    expect(pileOf(src, "b")).toEqual(["a", "b"]);
-    expect(pileOf(src, "d")).toEqual(["d"]);
-    expect(pileOf(src, "zz")).toEqual([]);
+    expect(pileOf(pts, "b")).toEqual(["a", "b"]);
+    expect(pileOf(pts, "c")).toEqual(["c"]);
+    expect(pileOf(pts, "d")).toEqual(["d"]);
+    expect(pileOf(pts, "zz")).toEqual([]);
   });
 });
