@@ -3,7 +3,7 @@
 .sources-group { display: grid; gap: var(--s-3); }
 .sources-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
 .sources-item { display: grid; gap: var(--s-2); align-content: start; scroll-margin-top: 96px; }
-.sources-item:target { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.sources-item:target, .sources-item.is-target { outline: 2px solid var(--c-accent); outline-offset: 2px; }
 .sources-item-head { display: flex; align-items: start; justify-content: space-between; gap: var(--s-2); }
 .sources-item-head h3 { margin: 0; }
 .sources-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0; }
@@ -19,7 +19,8 @@
 .sources-sp p { margin: 0; }
 .sources-sp-name { color: var(--c-stage-text); font: var(--w-strong) var(--t-lg) / 1.25 var(--f-ui); }
 .sources-sp-muted { color: var(--c-stage-muted); }
-.labs-stage-panel .ts-body-sm { color: var(--c-stage-text); }
+/* Narrower side panel here so the lineage label column can show full source names. */
+.labs-stage:has(.sources-sp) .labs-stage-body.has-panel { grid-template-columns: minmax(0, 1fr) 260px; }
 
 /* Table form of the stage data and the filter row */
 .sources-table summary { cursor: pointer; color: var(--c-text-muted); width: fit-content; }
@@ -49,7 +50,10 @@
   .sources-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .sources-chips > * { flex: none; }
 }
-/* Phone: the vertical lineage needs more height than the stage default (stage total stays 640 px). */
+/* Phone: the vertical lineage needs a taller effect area than the stage default, so the stage grows past its 640 px minimum. */
 @media (max-width: 640px) {
-  .labs-stage:has(.fxl) .labs-stage-fx { min-height: 440px; }
+  .labs-stage:has(.sources-sp) .labs-stage-fx { min-height: 440px; }
+}
+@media (max-width: 900px) {
+  .labs-stage:has(.sources-sp) .labs-stage-body.has-panel { grid-template-columns: minmax(0, 1fr); }
 }

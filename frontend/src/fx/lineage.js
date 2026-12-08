@@ -16,18 +16,17 @@ const CSS = `
 .fxl .hd{position:absolute;color:var(--c-stage-muted);font-size:12px;font-weight:500;white-space:nowrap}
 .fxl .ar{white-space:normal;display:grid;gap:2px}
 .fxl .ar b{font-weight:500;font-size:13px;line-height:16px}
-.fxl .ar i{font-style:normal;color:var(--c-stage-muted);font-size:11px;line-height:13px;font-family:var(--f-mono)}
+.fxl .ar i{font-style:normal;color:var(--c-stage-muted);font-size:12px;line-height:15px;font-variant-numeric:tabular-nums}
 .fxl.is-v .ar{text-align:center;gap:0}
 .fxl.is-v .ar b{font-size:11px;line-height:13px;white-space:nowrap}
-.fxl.is-v .ar i{font-size:10px;line-height:12px}
-.fxl .cap{position:absolute;color:var(--c-stage-text);font-size:12px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fxl.is-v .ar i{font-size:11px;line-height:13px}
+.fxl .cap{position:absolute;color:var(--c-stage-text);font-size:12px;line-height:16px;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .fxl .cap i{font-style:normal;color:var(--c-stage-muted)}
 .fxl .lb.is-focus,.fxl .lb:focus-visible{outline:1px solid var(--c-glow);outline-offset:2px;border-radius:3px}
 `;
 
 const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 const smooth = (t) => t * t * (3 - 2 * t);
-const REVEAL = 0.6;
 
 /** Flatten opts into ordered sources (with group), areas and per-node link lists. */
 function modelOf(opts) {
@@ -44,12 +43,12 @@ function modelOf(opts) {
 
 /** Geometry: node rects, label boxes and link slices [ap, a0, a1, bp, b0, b1] in flow/cross axes. */
 function layout(m, W, H, vertical) {
-  const g = { src: [], area: [], link: {}, group: [], srcLabel: [], areaLabel: [], hd: [] };
+  const g = { src: [], area: [], link: {}, group: [], srcLabel: [], areaLabel: [], areaAlign: [], hd: [] };
   const N = m.sources.length, G = m.groups.length, L = Math.max(1, m.links.length);
   if (!N) return g;
   if (!vertical) {
     const pad = 20, y0 = pad + 26, y1 = H - pad;
-    const groupW = Math.max(90, Math.min(130, W * 0.12)), nameW = Math.max(140, Math.min(260, W * 0.27));
+    const groupW = Math.max(84, Math.min(110, W * 0.1)), nameW = Math.max(150, Math.min(420, W * 0.46));
     const srcX = pad + groupW + nameW, areaLabW = Math.max(120, Math.min(170, W * 0.15)), areaX = W - pad - areaLabW - 14;
     const ggap = 7, rowH = (y1 - y0 - ggap * (G - 1)) / N;
     let y = y0, prev = -1;
@@ -95,8 +94,11 @@ function layout(m, W, H, vertical) {
       const ax = x0 + a.i * (unit + agap);
       const k = Math.max(1, a.links.length), bw = Math.min(unit, Math.max(10, k * 2.6)), bx = ax + (unit - bw) / 2;
       g.area[a.i] = [bx, areaY, bw, 7];
-      const lw = unit * 2.6, lx = Math.max(2, Math.min(W - 2 - lw, ax + unit / 2 - lw / 2));
+      // End labels align to their node's outer edge so they stay inside the stage without drifting off the node.
+      const lw = unit * 2.6, last = m.areas.length - 1;
+      const lx = a.i === 0 ? ax : a.i === last ? ax + unit - lw : ax + unit / 2 - lw / 2;
       g.areaLabel[a.i] = [lx, areaY + 12 + (a.i % 2) * 28, lw, 28];
+      g.areaAlign[a.i] = a.i === 0 ? "left" : a.i === last ? "right" : "center";
       a.links.forEach((l, j) => (l.ba = [bx + (bw / k) * j, bx + (bw / k) * (j + 1)]));
     });
     m.links.forEach((l) => (g.link[l.key] = [top + 10, l.sa[0], l.sa[1], areaY, l.ba[0], l.ba[1]]));
@@ -145,7 +147,7 @@ export const lineage = {
 
     /** Read stage colors and pre-render one glow sprite per area color. */
     function readColors() {
-      pal = { glow: kit.color("--c-glow"), line: kit.color("--c-stage-line"), muted: kit.color("--c-stage-muted"), area: [] };
+      pal = { glow: kit.color("--c-glow"), area: [] };
       for (let i = 1; i <= 7; i++) pal.area.push(kit.color(`--c-stage-series-${i}`));
       sprites = pal.area.map((c) => {
         const s = document.createElement("canvas");
@@ -212,7 +214,11 @@ export const lineage = {
         e.label.setAttribute("role", "button");
         e.label.setAttribute("aria-label", `${model.areas[i].label}, ${C.t("fx.lineage.count", { n: model.areas[i].links.length })}`);
       });
-      srcEls.forEach((e, i) => e.label?.setAttribute("role", "link") || e.label?.setAttribute("aria-label", model.sources[i].name));
+      srcEls.forEach((e, i) => {
+        if (!e.label) return;
+        e.label.setAttribute("role", "link");
+        e.label.title = model.sources[i].name;
+      });
       if (!vertical) {
         model.groups.forEach((g) => div("gp", C.esc(g.label)));
         [C.t("fx.lineage.sources"), C.t("fx.lineage.areas")].forEach((txt) => div("hd", C.esc(txt)));
@@ -264,11 +270,15 @@ export const lineage = {
     function writeGeometry() {
       const rect = (n, r) => { n.setAttribute("x", r[0]); n.setAttribute("y", r[1]); n.setAttribute("width", r[2]); n.setAttribute("height", r[3]); };
       srcEls.forEach((e, i) => { rect(e.node, geo.src[i]); place(e.label, geo.srcLabel[i]); });
-      areaEls.forEach((e, i) => { rect(e.node, geo.area[i]); place(e.label, geo.areaLabel[i], false); });
+      areaEls.forEach((e, i) => {
+        rect(e.node, geo.area[i]);
+        place(e.label, geo.areaLabel[i], false);
+        e.label.style.textAlign = geo.areaAlign[i] || "";
+      });
       for (const k in bands) bands[k].el.setAttribute("d", bandPath(geo.link[k], vertical));
       html.querySelectorAll(".gp").forEach((n, i) => place(n, geo.group[i]));
       html.querySelectorAll(".hd").forEach((n, i) => { const p = geo.hd[i]; if (p) { n.style.left = `${p[0]}px`; n.style.top = `${p[1]}px`; } });
-      if (cap) place(cap, [14, 14, W - 28, 18]);
+      if (cap) place(cap, [14, 8, W - 28, 32]);
     }
 
     /** Grow bands from the flow start (left or top) and fade nodes/labels in as the edge passes them. */
@@ -348,11 +358,13 @@ export const lineage = {
       ctx.globalCompositeOperation = "source-over";
     }
 
+    /** Reveal length in seconds from the --m-reveal token (fallback 600 ms). */
+    const revealS = (parseFloat(getComputedStyle(el).getPropertyValue("--m-reveal")) || 600) / 1000;
     /** Frame: reveal once, then fade particles in and stream them. */
     const frame = (t, dt) => {
       if (reduced) { rev = 1; writeReveal(); drawParticles(0); return; }
       if (revStart == null) revStart = t;
-      if (rev < 1) { rev = Math.min(1, (t - revStart) / REVEAL); writeReveal(); }
+      if (rev < 1) { rev = Math.min(1, (t - revStart) / revealS); writeReveal(); }
       if (rev >= 1 && partAlpha < 1) partAlpha = Math.min(1, partAlpha + dt / 0.5);
       drawParticles(dt);
     };
@@ -369,7 +381,7 @@ export const lineage = {
       if (f.kind === "s") {
         const s = model.sources[f.i];
         const names = s.links.map((l) => model.areas[l.a].label).join(", ");
-        return `<b>${C.esc(s.name)}</b><br>${C.esc(model.groups[s.group].label)}<br>${C.esc(C.t("fx.lineage.tipSource", { areas: names }))}<br>${C.esc(C.t("fx.lineage.tipOpen"))}`;
+        return `<b>${C.esc(s.name)}</b><br>${C.esc(model.groups[s.group].label)}<br>${C.esc(C.t("fx.lineage.tipSource", { areas: names }))}<br>${C.esc(C.t(touch ? "fx.lineage.tipTap" : "fx.lineage.tipOpen"))}`;
       }
       const a = model.areas[f.i];
       return `<b>${C.esc(a.label)}</b><br>${C.esc(C.t("fx.lineage.count", { n: a.links.length }))}`;
@@ -390,20 +402,54 @@ export const lineage = {
       geo.src.forEach((r, i) => { const dd = Math.abs(r[0] + r[2] / 2 - x); if (dd < d) { d = dd; best = i; } });
       return best >= 0 && d < 12 ? { kind: "s", i: best } : null;
     }
+    let touch = false, tapped = -1;
+    const onDown = (ev) => { touch = ev.pointerType === "touch"; };
     const onMove = (ev) => {
+      if (ev.pointerType === "touch") return;
       const r = el.getBoundingClientRect();
       const x = ev.clientX - r.left, y = ev.clientY - r.top;
       const f = hit(ev) || nearSource(x, y);
       setFocus(f || pinned, true);
       if (f) showTip(f, x, y);
       else hideTip();
-      el.style.cursor = f?.kind === "s" ? "pointer" : "";
+      el.style.cursor = f ? "pointer" : "";
     };
-    const onLeave = () => { setFocus(pinned, true); hideTip(); el.style.cursor = ""; };
+    const onLeave = (ev) => {
+      if (ev?.pointerType === "touch") return;
+      setFocus(pinned, true);
+      hideTip();
+      el.style.cursor = "";
+    };
+    /** Pin or unpin an area's flows (click, tap or Enter on an area). */
+    const toggleArea = (f) => {
+      pinned = pinned?.kind === "a" && pinned.i === f.i ? null : f;
+      setFocus(pinned, true);
+    };
     const onClick = (ev) => {
       const r = el.getBoundingClientRect();
-      const f = hit(ev) || nearSource(ev.clientX - r.left, ev.clientY - r.top);
-      if (f?.kind === "s") opts.onPick?.(model.sources[f.i].id);
+      const x = ev.clientX - r.left, y = ev.clientY - r.top;
+      const f = hit(ev) || nearSource(x, y);
+      if (f?.kind === "s") {
+        // Touch has no hover: the first tap shows the name, a second tap on the same source opens its card.
+        if (touch && tapped !== f.i) {
+          tapped = f.i;
+          pinned = f;
+          setFocus(f, true);
+          showTip(f, x, y);
+          return;
+        }
+        tapped = -1;
+        opts.onPick?.(model.sources[f.i].id);
+      } else if (f) {
+        tapped = -1;
+        toggleArea(f);
+        if (touch) showTip(f, x, y);
+      } else if (touch) {
+        tapped = -1;
+        pinned = null;
+        setFocus(null, true);
+        hideTip();
+      }
     };
     /** Keyboard order: sources then areas. */
     const items = () => [...model.sources.map((_, i) => ({ kind: "s", i })), ...model.areas.map((a) => ({ kind: "a", i: a.i }))];
@@ -415,7 +461,10 @@ export const lineage = {
       else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") keyIdx = (keyIdx - 1 + list.length) % list.length;
       else if (ev.key === "Enter" || ev.key === " ") {
         const f = list[keyIdx];
-        if (f?.kind === "s") { opts.onPick?.(model.sources[f.i].id); ev.preventDefault(); }
+        if (!f) return;
+        ev.preventDefault();
+        if (f.kind === "s") opts.onPick?.(model.sources[f.i].id);
+        else toggleArea(f);
         return;
       } else if (ev.key === "Escape") { keyIdx = -1; clearKeyFocus(); pinned = null; onLeave(); return; }
       else return;
@@ -432,6 +481,7 @@ export const lineage = {
     root.addEventListener("pointermove", onMove);
     root.addEventListener("pointerleave", onLeave);
     root.addEventListener("click", onClick);
+    root.addEventListener("pointerdown", onDown);
     el.addEventListener("keydown", onKey);
     el.addEventListener("blur", onBlur);
 
@@ -483,6 +533,7 @@ export const lineage = {
         root.removeEventListener("pointermove", onMove);
         root.removeEventListener("pointerleave", onLeave);
         root.removeEventListener("click", onClick);
+        root.removeEventListener("pointerdown", onDown);
         el.removeEventListener("keydown", onKey);
         el.removeEventListener("blur", onBlur);
         [style, root, tip, box.canvas].forEach((n) => n.remove());

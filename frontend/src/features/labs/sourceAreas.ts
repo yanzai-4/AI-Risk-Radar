@@ -6,13 +6,14 @@ export const AREAS = ["assess", "trends", "companies", "labs", "library", "chat"
 /** One product area. */
 export type Area = (typeof AREAS)[number];
 
-const VENDOR_CASES: Area[] = ["assess", "companies", "labs"];
-const USAGE: Area[] = ["assess", "labs"];
+/** Vendor usage and disclosure data: results page, company vendor block, AI labs pages and chat tools. */
+const VENDOR: Area[] = ["assess", "companies", "labs", "chat"];
+const RATINGS: Area[] = ["companies", "chat"];
 
-/** Source id -> areas it feeds (from its `used_for` and where the UI shows its data). New sources must be added here. */
+/** Source id -> areas that show its data (SourceNote ids, chat tool attribution); reference rows by `used_for` only. */
 export const SOURCE_AREAS: Readonly<Record<string, readonly Area[]>> = {
-  aiid: ["assess", "trends", "library", "chat"],
-  mit_risk_repository: ["assess", "trends", "library", "chat"],
+  aiid: ["assess", "trends", "companies", "library", "chat"],
+  mit_risk_repository: ["assess", "trends", "companies", "labs", "library", "chat"],
   mit_mitigations: ["assess", "library", "chat"],
   gmf: ["library"],
   cset_harm: ["library"],
@@ -20,28 +21,28 @@ export const SOURCE_AREAS: Readonly<Record<string, readonly Area[]>> = {
   oecd_aim: ["library"],
   mit_tracker: ["assess", "library"],
   charlotin: ["trends"],
-  fmti: ["companies"],
-  fli_index: ["companies"],
-  epoch: ["companies"],
+  fmti: RATINGS,
+  fli_index: RATINGS,
+  epoch: RATINGS,
   mitre_atlas: ["assess", "chat"],
-  onet: USAGE,
-  anthropic_aei: USAGE,
-  openai_signals: USAGE,
+  onet: ["assess", "labs", "chat"],
+  anthropic_aei: VENDOR,
+  openai_signals: VENDOR,
   openai_jobs: ["labs"],
-  google_atlas: USAGE,
-  ms_working_with_ai: USAGE,
-  ms_ai_diffusion: ["labs"],
-  disclosures_openai: VENDOR_CASES,
-  disclosures_anthropic: VENDOR_CASES,
-  disclosures_google: VENDOR_CASES,
-  disclosures_microsoft: VENDOR_CASES,
-  disclosures_meta: VENDOR_CASES,
-  safety_cards: ["companies"],
+  google_atlas: VENDOR,
+  ms_working_with_ai: ["assess", "labs", "chat"],
+  ms_ai_diffusion: ["companies", "labs"],
+  disclosures_openai: VENDOR,
+  disclosures_anthropic: VENDOR,
+  disclosures_google: VENDOR,
+  disclosures_microsoft: VENDOR,
+  disclosures_meta: VENDOR,
+  safety_cards: ["companies", "labs"],
   intl_ai_safety_report: ["trends"],
   stanford_ai_index: ["trends"],
   aiid_editors: ["trends"],
-  bge: ["assess", "library", "chat"],
-  tsne: ["library"],
+  bge: ["assess", "chat"],
+  tsne: ["assess", "companies"],
   sklearn: ["assess"],
   natural_earth: ["labs"],
 };

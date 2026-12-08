@@ -29,9 +29,9 @@ async function copy(text: string) {
 const areaNames = (id: string) => (SOURCE_AREAS[id] ?? []).map((a) => t(`sources.area.${a}`)).join(", ");
 
 /** One source card: name, provider, version, license, uses, citation and copy buttons. */
-function SourceCard({ s, onHover }: { s: SourceEntry; onHover: (id: string | null) => void }) {
+function SourceCard({ s, target, onHover }: { s: SourceEntry; target: boolean; onHover: (id: string | null) => void }) {
   return (
-    <article id={s.id} className="sources-item panel panel-pad" onPointerEnter={() => onHover(s.id)} onPointerLeave={() => onHover(null)}>
+    <article id={s.id} className={`sources-item panel panel-pad${target ? " is-target" : ""}`} onPointerEnter={() => onHover(s.id)} onPointerLeave={() => onHover(null)}>
       <div className="sources-item-head">
         <h3 className="ts-subheading">{s.name}</h3>
         <LicenseBadge license={s.license} />
@@ -67,24 +67,26 @@ function SourceCard({ s, onHover }: { s: SourceEntry; onHover: (id: string | nul
 function SourcePanel({ s }: { s: SourceEntry | undefined }) {
   return (
     <StagePanel title={t("sources.stage.panel")}>
-      {s ? (
-        <div className="sources-sp">
-          <p className="sources-sp-name">{s.name}</p>
-          <p className="ts-caption sources-sp-muted">{t(`sources.cat.${s.category}`)} · {areaNames(s.id)}</p>
-          <LicenseBadge license={s.license} />
-          <p className="ts-caption sources-sp-muted">{s.license}</p>
-          <p className="ts-body-sm">{s.attribution}</p>
-        </div>
-      ) : (
-        <p className="ts-body-sm sources-sp-muted">{t("sources.stage.pick")}</p>
-      )}
+      <div className="sources-sp">
+        {s ? (
+          <>
+            <p className="sources-sp-name">{s.name}</p>
+            <p className="ts-caption sources-sp-muted">{t(`sources.cat.${s.category}`)} · {areaNames(s.id)}</p>
+            <LicenseBadge license={s.license} />
+            <p className="ts-caption sources-sp-muted">{s.license}</p>
+            <p className="ts-body-sm">{s.attribution}</p>
+          </>
+        ) : (
+          <p className="ts-body-sm sources-sp-muted">{t("sources.stage.pick")}</p>
+        )}
+      </div>
     </StagePanel>
   );
 }
 
 const TABLE_COLUMNS: Column<SourceEntry>[] = [
   { id: "name", header: t("sources.stage.colSource"), cell: (s) => s.name, sortValue: (s) => s.name },
-  { id: "category", header: t("sources.stage.colCategory"), cell: (s) => t(`sources.cat.${s.category}`), sortValue: (s) => s.category },
+  { id: "category", header: t("sources.stage.colCategory"), cell: (s) => t(`sources.cat.${s.category}`), sortValue: (s) => t(`sources.cat.${s.category}`) },
   { id: "areas", header: t("sources.stage.colAreas"), cell: (s) => areaNames(s.id) },
 ];
 
@@ -92,6 +94,7 @@ const TABLE_COLUMNS: Column<SourceEntry>[] = [
 export default function SourcesPage() {
   const q = useLabsSources();
   const { hash } = useLocation();
+  const targetId = decodeURIComponent(hash.slice(1));
   const navigate = useNavigate();
   const entries = useMemo(() => q.data?.data.sources ?? [], [q.data]);
   const groups = useMemo(() => groupSources(entries), [entries]);
@@ -186,7 +189,7 @@ export default function SourcesPage() {
               <section key={g.category} aria-labelledby={`sources-${g.category}`} className="sources-group">
                 <h2 id={`sources-${g.category}`} className="ts-heading">{t(`sources.cat.${g.category}`)}</h2>
                 <div className="sources-grid">
-                  {g.items.map((s) => <SourceCard key={s.id} s={s} onHover={hoverCard} />)}
+                  {g.items.map((s) => <SourceCard key={s.id} s={s} target={s.id === targetId} onHover={hoverCard} />)}
                 </div>
               </section>
             ))
