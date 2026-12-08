@@ -1,6 +1,7 @@
 // Shared bits for the AI labs and extras charts: narrow-screen check, grid, a last-point callout that stays inside the
 // plot (right-aligned), and a plain tooltip.
 import { esc } from "../../lib/risk";
+import { reduced } from "../../fx";
 import { alpha, stagger, vGradient, type VizTokens } from "../../lib/viz/theme";
 
 /** True on phone-width screens (read once per render; charts rebuild on navigation). */
@@ -37,11 +38,6 @@ export function simpleTip(k: VizTokens, fmt: (p: Record<string, unknown>) => { t
   };
 }
 
-/** True when the user (system setting or a `data-motion="reduced"` ancestor of the root) asked for less motion. */
-const reducedMotion = (): boolean =>
-  (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches) ||
-  (typeof document !== "undefined" && document.querySelector('[data-motion="reduced"]') !== null);
-
 /** Read one CSS custom property from the document root (empty outside a browser). */
 const rootVar = (name: string): string =>
   typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -69,6 +65,7 @@ export function labsArea(color: string): { color: object } {
 export function endDot(n: number, color: string): Record<string, unknown> {
   return {
     showSymbol: true,
+    showAllSymbol: true,
     symbol: "circle",
     symbolSize: (_v: unknown, p: { dataIndex: number }) => (n > 0 && p.dataIndex === n - 1 ? 8 : 0),
     itemStyle: { color, shadowBlur: 10, shadowColor: alpha(color, 0.8) },
@@ -83,13 +80,13 @@ export function darkTip(k: VizTokens): Record<string, unknown> {
     borderColor: rootVar("--c-stage-line"),
     borderWidth: 1,
     textStyle: { color: rootVar("--c-stage-text"), fontFamily: k.font, fontSize: 12 },
-    extraCssText: "backdrop-filter:blur(8px);border-radius:8px",
+    extraCssText: "backdrop-filter:blur(8px);border-radius:8px;font-variant-numeric: tabular-nums;box-shadow: var(--shadow-pop)",
   };
 }
 
 /** One-time entrance: 600 ms cubicOut, series i starts 30·i ms later, items 8 ms apart (off under reduced motion). */
 export function reveal(i = 0): Record<string, unknown> {
-  if (reducedMotion()) return { animation: false };
+  if (typeof document !== "undefined" && reduced(document.documentElement)) return { animation: false };
   const base = stagger(8, 600);
   return { ...base, animationDelay: (j: number) => i * 30 + base.animationDelay(j) };
 }

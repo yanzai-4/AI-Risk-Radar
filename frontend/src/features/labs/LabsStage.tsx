@@ -1,8 +1,12 @@
 // Full-bleed dark stage hero for the labs pages plus its parts: side panel, toggle chip and NumberFlow stat strip.
 import NumberFlow, { type Format } from "@number-flow/react";
-import type { CSSProperties, JSX, ReactNode, RefObject } from "react";
+import { createContext, useContext, useEffect, useState, type CSSProperties, type JSX, type ReactNode, type RefObject } from "react";
+import { reduced } from "../../fx";
 import { t } from "../../i18n";
 import "./labs-stage.css";
+
+/** Heading level of the enclosing LabsStage (panels sit one level below it). */
+const StageLevel = createContext<1 | 2>(2);
 
 /** Full-bleed dark stage hero for labs pages: heading + lead top-left, effect host, optional side panel, chip row, stat strip. */
 export function LabsStage(props: {
@@ -22,6 +26,7 @@ export function LabsStage(props: {
   const Heading = level === 1 ? "h1" : "h2";
   const vars = { "--labs-stage-h": `${height.desktop}px`, "--labs-stage-h-phone": `${height.phone}px` } as CSSProperties;
   return (
+    <StageLevel.Provider value={level}>
     <section className="fx-stage labs-stage" style={vars}>
       <div className="labs-stage-inner">
         <div className="at-trends-head labs-stage-head">
@@ -44,14 +49,16 @@ export function LabsStage(props: {
         {footnote && <p className="ts-caption labs-stage-foot">{footnote}</p>}
       </div>
     </section>
+    </StageLevel.Provider>
   );
 }
 
 /** Dark side panel matching the results-page stage panel (.at-sp look). */
 export function StagePanel({ title, children }: { title: string; children: ReactNode }): JSX.Element {
+  const Heading = useContext(StageLevel) === 1 ? "h2" : "h3";
   return (
     <aside className="at-sp labs-stage-panel">
-      <h3 className="ts-label labs-stage-panel-title">{title}</h3>
+      <Heading className="ts-label labs-stage-panel-title">{title}</Heading>
       {children}
     </aside>
   );
@@ -83,6 +90,16 @@ export function StageChip(props: {
   );
 }
 
+/** NumberFlow that starts at 0 and rolls to `value` after mount (shows the value at once under reduced motion). */
+function RollIn({ value, format }: { value: number; format?: Format }): JSX.Element {
+  const [shown, setShown] = useState(() => (reduced() ? value : 0));
+  useEffect(() => {
+    const id = window.setTimeout(() => setShown(value), 0);
+    return () => window.clearTimeout(id);
+  }, [value]);
+  return <NumberFlow value={shown} locales="en-US" format={format} respectMotionPreference />;
+}
+
 /** Bottom strip of stage stats; each value rolls in with NumberFlow (static under reduced motion). */
 export function StageStats({ items }: { items: { label: string; value: number | undefined; format?: Format }[] }): JSX.Element {
   return (
@@ -94,7 +111,7 @@ export function StageStats({ items }: { items: { label: string; value: number | 
             {it.value == null ? (
               <span className="labs-stage-none">{t("labs.stage.none")}</span>
             ) : (
-              <NumberFlow value={it.value} locales="en-US" format={it.format} respectMotionPreference />
+              <RollIn value={it.value} format={it.format} />
             )}
           </dd>
         </div>

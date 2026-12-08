@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { endDot, labsBar, lastLabel, pct1, reveal } from "./chart";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { darkTip, endDot, labsBar, lastLabel, pct1, reveal } from "./chart";
 import type { VizTokens } from "../../lib/viz/theme";
 
 const k = { text: "#111111", muted: "#666666", mono: "monospace", font: "sans-serif" } as VizTokens;
@@ -51,8 +51,30 @@ describe("endDot", () => {
 });
 
 describe("reveal", () => {
+  const motion = (reduce: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: reduce }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("turns the entrance off under reduced motion", () => {
+    motion(true);
+    expect(reveal(2)).toEqual({ animation: false });
+  });
+
   it("delays later series by 30 ms each", () => {
+    motion(false);
     const r = reveal(2) as { animationDelay: (i: number) => number };
     expect(r.animationDelay(0)).toBe(60);
+  });
+});
+
+describe("endDot and darkTip", () => {
+  it("never samples the last dot away", () => {
+    expect(endDot(3, "#0d7480").showAllSymbol).toBe(true);
+  });
+
+  it("keeps the theme tooltip's tabular numbers and pop shadow", () => {
+    const css = String(darkTip(k).extraCssText);
+    expect(css).toContain("font-variant-numeric: tabular-nums");
+    expect(css).toContain("var(--shadow-pop)");
+    expect(css).toContain("backdrop-filter:blur(8px)");
   });
 });

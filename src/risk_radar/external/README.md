@@ -62,11 +62,12 @@ each source into frames, and the frame/table contract the generic pipeline stage
     see `legal/README.md`.
   - `disclosures/`: `DisclosureSource` (`load_disclosures` -> `vendor_disclosures` from the curated YAML) and
     `DisclosureVectorRows` (`index_disclosures`); see `disclosures/README.md`.
-  - `static/`: pure aggregations of the shared readers' frames into the eight deterministic labs JSON files
-    (`frontend/public/data/labs/`, built by `tools/build_vendor_static.py`); see `static/README.md`.
+  - `static/`: pure aggregations of the shared readers' frames into the ten deterministic labs JSON files
+    (`frontend/public/data/labs/`, built by `tools/build_vendor_static.py`), including the Natural Earth dot map
+    `world-dots.json` and the ATLAS tactic order `atlas-tactics.json`; see `static/README.md`.
 
 ## Invariants
-- Pinned URLs and hashes live only in `core.config.ExternalSourcesSettings` (23 files: 20 pinned by sha256, three
+- Pinned URLs and hashes live only in `core.config.ExternalSourcesSettings` (24 files: 21 pinned by sha256, three
   rolling sources in snapshot mode: `mit_tracker`, `charlotin`, `epoch_notable`); downloads land in
   `data/raw/external/` (`Container.external_downloader`).
 - Readers never call the network; only `PinnedDownloader` does, with a timeout and `RetryPolicy`.
@@ -81,4 +82,4 @@ each source into frames, and the frame/table contract the generic pipeline stage
   (not retried).
 - `ValueError` from `stable_point_id` for a blank key (a programming error).
 
-Last updated: v0.2.14
+Last updated: v0.3.5

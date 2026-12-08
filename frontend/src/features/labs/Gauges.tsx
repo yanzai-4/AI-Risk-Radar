@@ -1,6 +1,7 @@
 // Small SVG gauges for light cards and stages: ring, half gauge, dot scale and split bar. Fill animates once on entry.
 import { useEffect, useRef, useState, type JSX, type ReactNode } from "react";
 import { arcPath, unit } from "./gaugeGeometry";
+import "./gauge-styles.css";
 
 /** True once the element has entered the viewport (immediately when IntersectionObserver is missing). */
 function useSeen<T extends Element>(): [React.RefObject<T | null>, boolean] {
@@ -95,20 +96,14 @@ export function DotScale({ value, max = 5, color, label }: { value: number; max?
 
 /** Horizontal split bar of parts (values are shares that sum to <= 100); each part titled for hover. */
 export function SplitBar({ parts, label }: { parts: { value: number; color: string; label: string }[]; label: string }): JSX.Element {
-  const [ref, seen] = useSeen<SVGSVGElement>();
+  const [ref, seen] = useSeen<HTMLSpanElement>();
   const starts = parts.map((_, i) => parts.slice(0, i).reduce((a, p) => a + Math.max(0, p.value), 0));
   return (
-    <svg ref={ref} role="img" aria-label={label} className="labs-gauge labs-split" width="100%" height={10} viewBox="0 0 100 10" preserveAspectRatio="none">
-      <rect width={100} height={10} rx={2} fill="currentColor" fillOpacity={0.1} />
+    <span ref={ref} role="img" aria-label={label} className="labs-gauge labs-split">
       {parts.map((p, i) => {
-        const x = Math.min(100, starts[i]);
-        const w = Math.max(0, Math.min(p.value, 100 - x));
-        return (
-          <rect key={p.label} x={x} width={seen ? w : 0} height={10} fill={p.color} className="labs-split-part">
-            <title>{p.label}</title>
-          </rect>
-        );
+        const w = Math.max(0, Math.min(p.value, 100 - Math.min(100, starts[i])));
+        return <span key={i} title={p.label} className="labs-split-part" style={{ width: seen ? `${w}%` : 0, background: p.color }} />;
       })}
-    </svg>
+    </span>
   );
 }
