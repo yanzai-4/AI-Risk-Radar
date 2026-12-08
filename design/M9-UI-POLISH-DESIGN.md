@@ -108,10 +108,10 @@
 
 | 文件 | 内容 | 来源 | 预计大小 |
 |---|---|---|---|
-| `world-dots.json` | 格子参数（`step` 1.5、`lon0` -180、`lat0` 90、`cols` 240、`rows` 100）、每个国家（ISO alpha-2）的格子编号列表、没落进格子的小国家的标注点 | Natural Earth 1:50m Admin 0 Countries v5.1.1 GeoJSON，固定 sha256 | 40–80 KB |
-| `atlas-tactics.json` | 16 个战术的 `atlas_id` 和名称，按 ATLAS 矩阵的列顺序 | 已固定的 MITRE ATLAS 2026.09 YAML（`matrices[0].tactics`） | < 2 KB |
+| `world-dots.json` | 格子参数（`step` 1.5、`lon0` -180、`lat0` 90、`cols` 240、`rows` 100）、每个国家（ISO alpha-2）的格子编号列表、没落进格子的小国家的标注点 | Natural Earth 1:50m Admin 0 Map Units v5.1.1 GeoJSON，固定 sha256（用 Map Units 而不是 Countries：Countries 把法国的海外省并进法国，有 7 个有数据的地区找不到；Map Units 只缺 Gibraltar） | 40–80 KB |
+| `atlas-tactics.json` | 16 个战术的 `atlas_id` 和名称，按 ATLAS 矩阵的列顺序 | 已固定的 MITRE ATLAS 2026.09 YAML（`relationships["ATLAS-matrix"]["sequences"]` 的 `position`） | < 2 KB |
 
-- **点阵的生成**：按纬度逐行扫描：每一行算出各国多边形和这条纬线的交点，按奇偶规则填格子。国家代码优先用 `ISO_A2_EH`，其次 `ISO_A2`；都没有的计入质量报告。小国家没有任何格子时，用它的 `LABEL_X` / `LABEL_Y` 作为单独的点。`usage-geography.json` 里有数据、但地图上找不到的国家，构建时记一条 WARNING，并在测试里列出。
+- **点阵的生成**：按纬度逐行扫描：每一行算出各单元多边形和这条纬线的交点，按奇偶规则填格子。单元按 `ISO_A2_EH` 合并（例如 GB 的 4 个单元合成 GB）；代码为 `-99` 的单元（Somaliland、N. Cyprus、Siachen Glacier）的格子记为"无国家"。小单元没有任何格子时，用它的 `LABEL_X` / `LABEL_Y` 作为单独的点；Gibraltar 不在 1:50m 数据里，用一张明确的补点表补上。`usage-geography.json` 里有数据、但地图上仍然找不到的国家，构建时报错并停止。
 - **登记表**：`sources.yaml` 增加 `natural_earth`（category `methods`，许可为公共领域，署名为 "Made with Natural Earth."），用于 "world map on the AI usage page"。改了登记表要重新生成全部 labs 文件（`registry_sha256` 会变）。
 - **下载**：Natural Earth 的地址和 sha256 加到 `core/config.py` 的外部来源配置里，走现有的 `PinnedDownloader`（有超时和重试）。这是共享契约，由主线改。
 - **前端**：`labsSchemas.ts` 增加两份文件的 zod schema，`LABS_FILES` 增加两项；vitest 用 schema 解析已提交的文件。

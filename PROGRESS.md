@@ -6,7 +6,7 @@
 ## 当前状态
 - **当前版本**：后端 v0.3.1（分支 `m9-ui-polish`），前端 web 1.5.0；线上是 v0.3.0 / web 1.5.0（M8 已于 2026-12-08 上线，`main` 10413e9）
 - **当前阶段**：M9 M8 新界面的可视化升级与质感提升（设计见 `design/M9-UI-POLISH-DESIGN.md`）
-- **下一步**：写 M9 实施计划，然后做 U0（主线），再并行做 U1–U5；旧服务器的快照和临时 AMI 照原计划一周后删除；上线前的线上库备份在 apps-1 `/var/backups/riskradar-pre-m8-20261208T032536Z.sql.gz`（仅 root 可读），确认无误后可删除
+- **下一步**：按 `design/M9-IMPLEMENTATION-PLAN.md` 执行：先 U0（主线）和 U0b（构建脚本，子代理）并行，再并行做 U1–U5；旧服务器的快照和临时 AMI 照原计划一周后删除；上线前的线上库备份在 apps-1 `/var/backups/riskradar-pre-m8-20261208T032536Z.sql.gz`（仅 root 可读），确认无误后可删除
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -115,6 +115,7 @@
 | v0.3.0 | 2026-12-07 | M8 里程碑：AI 厂商数据与外部数据源（P0 + P1 + P2）。版本号改为 0.3.0、前端 1.5.0；`design/openapi-v0.3.0.json` 用同一命令重新导出（`info.version` 为 0.3.0），前端 schema 重新生成（无变化）。另外加入用户在工作区的趋势页改动：手机上每年事故数图的峰值标注靠近右边时右对齐，不再显示 "(so far)" 标注。本步接口和容器测试 95 个，前端 typecheck、test（168 个）、build 通过；合并前单元测试 1,052 个、集成测试 25 个通过 |
 | v0.3.0（上线） | 2026-12-08 | S8.9：`m8-vendor-data` 用 `--no-ff` 合并进 `main`（10413e9，合并后的代码和测试过的分支完全一致），GitHub Actions 部署后端 0.3.0 成功，Amplify 构建 web 1.5.0。导入前先在 apps-1 用 mysqldump 备份了线上库；然后用 `import-data.sh` 导入本地导出的数据（MySQL 整库、5 组 Qdrant 集合、Neo4j、模型文件）。线上独有的 1 个聊天会话（4 条消息）用户表示补不补都可以，没有补回，它留在备份里。冒烟检查：`/ready` 全部正常，data_version 和本地一致；`/sources` 返回 32 个来源，`/disclosures` 共 285 条，`/organizations/openai/benchmarks` 返回 44 条评级，`/atlas/techniques`、`/usage/match` 有数据；两次完整评估成功（银行客服示例：ATLAS 4 条、厂商披露 5 条、使用情况 2 个活动、AI 摘要正常）；浏览器在 1440 打开 /labs/usage、/labs/disclosures、/sources 和结果页，显示 "Web 1.5.0 · API 0.3.0"。实测线上 `/data/**` 的响应头是 `max-age=0`，不是 `amplify.yml` 写的 `no-cache`，但浏览器同样每次重新验证，文档已按实测改正 |
 | v0.3.1 | 2026-12-08 | M9 设计：M8 新界面的可视化升级与质感提升。用户确认的范围是 3 个新页面加老页面里的新区块，方案是 A（每页一个深色舞台 + 全面提质感）；3 个舞台分别是点阵世界地图、案例光点群、数据流向图；老页面的区块改成攻击链、匹配度圆环、等级圆环、半圆仪表等小型可视化；新数据是 Natural Earth 点阵和 ATLAS 战术顺序。设计见 `design/M9-UI-POLISH-DESIGN.md`，只改了文档 |
+| v0.3.2 | 2026-12-08 | M9 实施计划 `design/M9-IMPLEMENTATION-PLAN.md`：全局约束、文件归属、8 个共用接口（两份静态文件的格式、前端 schema、图表辅助函数、舞台外框、小型仪表、披露类型图形、特效约定）和 U0 / U0b / U1–U5 / M9.9 的步骤。设计文档改为用 Natural Earth 的 Map Units（Countries 把法国海外省并进法国，7 个有数据的地区找不到；Map Units 只缺 Gibraltar），战术顺序改为从 `relationships["ATLAS-matrix"]["sequences"]` 读。只改了文档 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
