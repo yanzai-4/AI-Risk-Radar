@@ -17,6 +17,7 @@ const loaders = {
   ticker: () => import("./ticker.js").then((m) => m.ticker as FxDef),
   backdrop: () => import("./backdrop").then((m) => m.backdrop),
   worlddots: () => import("./worlddots.js").then((m) => m.worlddots as FxDef),
+  swarm: () => import("./swarm.js").then((m) => m.swarm as FxDef),
 } as const;
 
 /** Name of an available effect. */

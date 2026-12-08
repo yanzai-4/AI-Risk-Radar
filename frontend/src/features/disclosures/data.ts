@@ -2,6 +2,7 @@
 import type { DisclosureQuery } from "../../api/queries";
 import type { DisclosureRef, DisclosureStats } from "../../api/schemas";
 import type { SafetyCardEntry } from "../../data/labsSchemas";
+import { domainIndex } from "../../lib/risk";
 import { DOMAIN_LABELS } from "../explore/model";
 import { isVendor, VENDORS, type Vendor } from "../labs/vendors";
 
@@ -58,7 +59,7 @@ export function toDisclosureQuery(f: DisclosureFilters, limit: number): Disclosu
 export function timelinePoints(items: DisclosureRef[]) {
   return items
     .filter((d): d is DisclosureRef & { vendor: Vendor } => isVendor(d.vendor))
-    .map((d) => ({ vendor: d.vendor, kind: d.kind, date: d.published_date, title: d.title, id: d.disclosure_id }))
+    .map((d) => ({ vendor: d.vendor, kind: d.kind, date: d.published_date, title: d.title, id: d.disclosure_id, domain: domainIndex(d.mit_risk_domain) }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 }
 
@@ -97,26 +98,28 @@ export function latestCards(cards: SafetyCardEntry[]): SafetyCardEntry[] {
   return [...cards].sort((a, b) => VENDORS.indexOf(a.vendor) - VENDORS.indexOf(b.vendor) || b.published_date.localeCompare(a.published_date));
 }
 
-/** Ramp step for a count on a linear 0..max scale (the heatmap's visualMap). */
-export function rampColor(ramp: readonly string[], value: number, max: number): string {
-  if (max <= 0) return ramp[0];
-  return ramp[Math.round((Math.min(value, max) / max) * (ramp.length - 1))];
+/** Value at quantile q (0..1) of ascending numbers, linear interpolation between ranks. */
+function quantile(sorted: number[], q: number): number {
+  const pos = (sorted.length - 1) * q;
+  const lo = Math.floor(pos);
+  return sorted[lo] + (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]) * (pos - lo);
 }
 
-/** Relative luminance of a #rrggbb color (WCAG). */
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+/** 25th-75th percentile band of the disclosure lags in days (null without data). */
+export function lagBand(lags: DisclosureStats["lags"]): [number, number] | null {
+  if (!lags.length) return null;
+  const xs = lags.map((l) => l.lag_days).sort((a, b) => a - b);
+  return [quantile(xs, 0.25), quantile(xs, 0.75)];
 }
 
-/** WCAG contrast ratio of two #rrggbb colors. */
-export function contrast(a: string, b: string): number {
-  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
+/** Bubble diameter in px for a count, area proportional to the count: 6 + 26 * sqrt(count / max); 0 draws nothing. */
+export function bubbleSize(count: number, max: number): number {
+  if (count <= 0 || max <= 0) return 0;
+  return 6 + 26 * Math.sqrt(Math.min(count, max) / max);
 }
 
-/** Of two label colors, the one that reads better on the background. */
-export const readableOn = (bg: string, a: string, b: string): string => (contrast(bg, a) >= contrast(bg, b) ? a : b);
+/** Calendar months covered by two ISO dates (either order), both ends included. */
+export function monthSpan(a: string, b: string): number {
+  const m = (d: string) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7));
+  return Math.abs(m(a) - m(b)) + 1;
+}

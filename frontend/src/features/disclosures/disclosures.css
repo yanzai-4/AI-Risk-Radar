@@ -1,0 +1,29 @@
+/* /labs/disclosures: stage legend, self-reported caveat, safety-card grid, tags, picked case, case filters and table cells. */
+.disc-caveat { margin-top: var(--s-3); display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.disc-legend { display: inline-flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin-right: var(--s-4); color: var(--c-stage-text); }
+.disc-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.disc-self { margin-left: var(--s-1); border-color: var(--c-stage-line); color: var(--c-stage-muted); }
+.disc-glyph { flex: none; }
+.disc-kind { display: inline-flex; align-items: center; gap: 6px; }
+.disc-tags { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.disc-tag { display: inline-flex; align-items: center; gap: 5px; padding: 0 var(--s-2); border-radius: var(--r-pill); background: var(--c-surface-2); border: var(--bw) solid var(--c-border); font: var(--w-medium) var(--t-xs) / 1.7 var(--f-ui); color: var(--c-text-muted); white-space: nowrap; }
+.disc-tag-level { max-width: 100%; white-space: normal; border-radius: var(--r-sm); color: var(--c-text); }
+.disc-card, .disc-picked { border-left: 3px solid var(--vendor, var(--c-border-strong)); }
+.disc-picked { display: grid; gap: var(--s-2); scroll-margin-top: 96px; }
+.disc-picked:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.disc-picked p, .disc-picked-title { margin: 0; }
+.disc-picked-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.disc-picked-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.disc-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
+.disc-cards li { min-width: 0; display: grid; gap: var(--s-1); align-content: start; }
+.disc-cards p { margin: 0; }
+.disc-card-head { display: flex; justify-content: space-between; gap: var(--s-2); white-space: nowrap; }
+.disc-filters { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: end; }
+.disc-field { display: grid; gap: var(--s-1); }
+.disc-field-grow { flex: 1 1 16rem; }
+.disc-chips { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.disc-case { display: grid; gap: 2px; min-width: 14rem; }
+.disc-nowrap { white-space: nowrap; }
+@media (max-width: 900px) {
+  .disc-cards { grid-template-columns: minmax(0, 1fr); }
+}
