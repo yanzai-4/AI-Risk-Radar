@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutSwarm, type SwarmItem } from "./swarm";
+import { layoutSwarm, pileOf, type SwarmItem } from "./swarm";
 
 const OPTS = { width: 1000, laneHeight: 80, r: 4, gap: 1, from: 0, to: 100 };
 
@@ -72,5 +72,19 @@ describe("layoutSwarm", () => {
     const t0 = performance.now();
     layoutSwarm(src, OPTS);
     expect(performance.now() - t0).toBeLessThan(200);
+  });
+});
+
+describe("pileOf", () => {
+  it("groups a hit case with every case on the same lane and time, in id order", () => {
+    const src = [
+      { id: "b", t: 5, lane: 0 },
+      { id: "a", t: 5, lane: 0 },
+      { id: "c", t: 5, lane: 1 },
+      { id: "d", t: 6, lane: 0 },
+    ];
+    expect(pileOf(src, "b")).toEqual(["a", "b"]);
+    expect(pileOf(src, "d")).toEqual(["d"]);
+    expect(pileOf(src, "zz")).toEqual([]);
   });
 });

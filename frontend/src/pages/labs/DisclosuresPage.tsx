@@ -2,8 +2,7 @@
 // risk domain, a click opens the case below), vendor x category bubbles and disclosure lags from the API; safety
 // documents from the static catalog; a case table whose filters live in the URL.
 // Every case is labeled self-reported and never feeds the risk score.
-import { FilterX, Search } from "lucide-react";
-import { X } from "lucide-react";
+import { FilterX, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { useAllDisclosures, useDisclosurePages, useDisclosureStats, useLabsFile } from "../../api/queries";
@@ -90,11 +89,19 @@ export default function DisclosuresPage() {
   const [hover, setHover] = useState<number | null>(null);
   const [pinned, setPinned] = useState<number | null>(null);
   const lit = hover ?? pinned;
-  const [picked, setPicked] = useState<string | null>(null);
-  const pickedCase = useMemo(() => (picked ? all.data?.items.find((d) => d.disclosure_id === picked) ?? null : null), [picked, all.data]);
+  // A pick is one case or a pile of same-day cases; `seq` re-runs scroll + focus when the same pick repeats.
+  const [picked, setPicked] = useState<{ ids: string[]; seq: number } | null>(null);
+  const pickedCases = useMemo(() => {
+    if (!picked) return [];
+    const byId = new Map((all.data?.items ?? []).map((d) => [d.disclosure_id, d]));
+    return picked.ids.flatMap((id) => byId.get(id) ?? []);
+  }, [picked, all.data]);
+  const pickedCase = pickedCases.length === 1 ? pickedCases[0] : null;
+  const pile = pickedCases.length > 1 ? pickedCases : null;
   const pickedRef = useRef<HTMLDivElement>(null);
   const swarmHost = useRef<HTMLDivElement>(null);
-  const onPick = useCallback((id: string) => setPicked(id), []);
+  const onPick = useCallback((ids: string[]) => setPicked((p) => ({ ids, seq: (p?.seq ?? 0) + 1 })), []);
+  const onClear = useCallback(() => setPinned(null), []);
   const swarmOpts = useMemo(() => {
     if (!points.length) return null;
     const first = points[0].date, last = points[points.length - 1].date;
@@ -116,17 +123,19 @@ export default function DisclosuresPage() {
         domain: p.domain,
       })),
       onPick,
+      onClear,
     };
-  }, [points, onPick]);
+  }, [points, onPick, onClear]);
   const swarm = useEffectFx("swarm", swarmHost, swarmOpts);
   useEffect(() => {
     (swarm.current?.highlightDomain as ((d: number | null) => void) | undefined)?.(lit);
   }, [lit, swarm]);
   useEffect(() => {
-    if (!pickedCase) return;
-    document.getElementById("cases")?.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
+    if (!picked) return;
+    const cases = document.getElementById("cases");
+    cases?.scrollIntoView({ block: "start", behavior: reduced(cases) ? "auto" : "smooth" });
     pickedRef.current?.focus({ preventScroll: true });
-  }, [pickedCase]);
+  }, [picked]);
 
   // Charts
   const [heatMode, setHeatMode] = useState<"domain" | "category">("domain");
@@ -210,7 +219,6 @@ export default function DisclosuresPage() {
           <StageChip
             key={d}
             label={t(`domain.${d}.short`)}
-            dot={`var(--c-stage-series-${d})`}
             pressed={pinned === d}
             onHover={(on) => setHover(on ? d : null)}
             onClick={() => setPinned((p) => (p === d ? null : d))}
@@ -290,7 +298,11 @@ export default function DisclosuresPage() {
               title={t("disc.lag.title")}
               option={stats.data?.lags.length ? lagOption(stats.data.lags, band, median, narrow) : null}
               label={t("disc.lag.title")}
-              summary={median != null && stats.data ? t("disc.lag.summary", { days: Math.round(median), n: num(stats.data.lags.length) }) : undefined}
+              summary={
+                median != null && stats.data
+                  ? `${t("disc.lag.summary", { days: Math.round(median), n: num(stats.data.lags.length) })}${narrow && band ? ` ${t("disc.lag.bandSummary", { lo: Math.round(band[0]), hi: Math.round(band[1]) })}` : ""}`
+                  : undefined
+              }
               height={320}
               loading={stats.isPending}
               error={stats.isError}
@@ -366,6 +378,28 @@ export default function DisclosuresPage() {
           <header>
             <h2 id="cases-h" className="ts-heading">{t("disc.table.title")}</h2>
           </header>
+          {pile && (
+            <div ref={pickedRef} tabIndex={-1} className="panel panel-pad disc-picked" style={isVendor(pile[0].vendor) ? { ["--vendor" as string]: vendorVar(pile[0].vendor) } : undefined} aria-live="polite">
+              <div className="disc-picked-head">
+                <span className="ts-label">{t("disc.pile.tip", { n: num(pile.length), date: date(pile[0].published_date) })}</span>
+                <IconButton variant="quiet" icon={X} label={t("disc.picked.close")} onClick={() => setPicked(null)} />
+              </div>
+              <div className="disc-picked-meta ts-caption">
+                <VendorTag vendor={pile[0].vendor} />
+                <span className="labs-self">{t("labs.selfReported")}</span>
+              </div>
+              <ul className="disc-pile">
+                {pile.map((d) => (
+                  <li key={d.disclosure_id}>
+                    <button type="button" className="disc-pile-item" onClick={() => setPicked((p) => ({ ids: [d.disclosure_id], seq: (p?.seq ?? 0) + 1 }))}>
+                      <KindGlyph kind={d.kind} color={isVendor(d.vendor) ? vendorVar(d.vendor) : undefined} />
+                      <span>{d.title}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {pickedCase && (
             <div ref={pickedRef} tabIndex={-1} className="panel panel-pad disc-picked" style={isVendor(pickedCase.vendor) ? { ["--vendor" as string]: vendorVar(pickedCase.vendor) } : undefined} aria-live="polite">
               <div className="disc-picked-head">

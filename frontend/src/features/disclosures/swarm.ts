@@ -7,7 +7,7 @@ export interface SwarmItem {
   lane: number;
 }
 
-/** Placed case; `overflow` marks points that found no free slot and sit on the lane centre. */
+/** Placed case; `overflow` marks points that found no free slot and sit on top of a nearby placed point. */
 export interface SwarmPoint {
   id: string;
   x: number;
@@ -67,4 +67,14 @@ export function layoutSwarm(items: readonly SwarmItem[], o: SwarmOptions): Swarm
     out.push({ id: it.id, x, y: near.length ? near[n % near.length].y : cy, overflow: true });
   }
   return out;
+}
+
+/** Ids of the cases sharing the hit case's lane and time (its pile), in id order; [] when the id is unknown. */
+export function pileOf(items: readonly SwarmItem[], id: string): string[] {
+  const hit = items.find((it) => it.id === id);
+  if (!hit) return [];
+  return items
+    .filter((it) => it.lane === hit.lane && it.t === hit.t)
+    .map((it) => it.id)
+    .sort();
 }

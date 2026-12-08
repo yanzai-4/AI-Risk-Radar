@@ -1,7 +1,8 @@
 // Effect "swarm": every vendor-disclosed case as one glowing glyph on its vendor's lane, x = publish date, stacked by a
 // deterministic beeswarm so same-day cases never overlap. Shape = kind (glyphs.ts), color = vendor.
 // opts: { items: [{ id, t, lane, shape, title, date, kindLabel, domainLabel, domain }], lanes: [{ vendor, label, color }],
-// from, to (ms), onPick(id), onHover(id | null) }; instance.highlightDomain(domain | null).
+// from, to (ms), onPick(ids) (one id, or every id of a hit pile of same-day cases), onHover(id | null), onClear() (Esc) };
+// instance.highlightDomain(domain | null).
 import { layoutSwarm } from "../features/disclosures/swarm";
 import { drawGlyph } from "../features/labs/glyphs";
 import * as C from "../lib/risk";
@@ -26,10 +27,10 @@ export const swarm = {
     let dim = null, prevDim = null, fadeAt = -1, now = performance.now() / 1000;
     let revealed = reduced;
 
+    /** Read stage colors (text, lines, one color set per lane) from the tokens. */
     function readColors() {
       pal = {
         text: kit.color("--c-stage-text"), muted: kit.color("--c-stage-muted"), line: kit.color("--c-stage-line"),
-        band: kit.color("--c-stage-text", 0.03),
         lanes: o.lanes.map((l) => [kit.color(l.color), kit.color(l.color, 0.35), kit.color(l.color, 0)]),
       };
       const mono = getComputedStyle(el).getPropertyValue("--f-mono").trim() || "monospace";
@@ -61,6 +62,7 @@ export const swarm = {
       lay.R = R;
     }
 
+    /** Size lanes and radius to the box, run the beeswarm and order cases for the reveal and keyboard. */
     function layout() {
       const W = box.width, H = box.height;
       const narrow = W < 640;
@@ -102,11 +104,13 @@ export const swarm = {
     // Piled (overflow) cases add only a faint layer so a crowded column does not bloom into a blob.
     const domAlpha = (p, d) => (p.overflow ? 0.18 : 1) * (d == null || p.it.domain === d ? 1 : DIM);
 
+    /** Current opacity of a case while the domain highlight cross-fades. */
     function alphaOf(p) {
       const k = fadeAt < 0 ? 1 : Math.min(1, (now - fadeAt) / FADE);
       return domAlpha(p, prevDim) + (domAlpha(p, dim) - domAlpha(p, prevDim)) * k;
     }
 
+    /** Blit a case's pre-rendered sprite at (x, y) with opacity a. */
     function sprite(p, x, y, a, scale = 1) {
       const s = sprites[p.it.lane]?.[p.it.shape] ?? sprites[p.it.lane]?.circle;
       if (!s) return;
@@ -200,6 +204,7 @@ export const swarm = {
       }
     }
 
+    /** Cache the settled swarm into an offscreen canvas. */
     function renderStill() {
       still = document.createElement("canvas");
       still.width = box.canvas.width;
@@ -214,6 +219,7 @@ export const swarm = {
       }
     }
 
+    /** Outline ring and drop line for the hovered or focused case. */
     function ring(i) {
       if (i < 0 || !pts[i]) return;
       const p = pts[i];
@@ -230,6 +236,7 @@ export const swarm = {
       ctx.stroke();
     }
 
+    /** Frame: chrome, then the reveal or the cached still, then the hover highlight. */
     function draw(t) {
       now = performance.now() / 1000;
       const T = reduced ? 1e9 : t;
@@ -262,17 +269,32 @@ export const swarm = {
       ctx.globalAlpha = 1;
     }
 
-    function showTip(i) {
+    /** Show the tooltip for case i (a pile summary when several cases share its spot); -1 hides it. */
+    function showTip(i, single = false) {
       if (i < 0 || !pts[i]) { tip.removeAttribute("data-show"); return; }
       const p = pts[i], it = p.it;
       const lane = o.lanes[it.lane];
-      tip.innerHTML = `<div style="color:${pal.muted}">${C.esc(lane?.label ?? "")} · ${C.esc(it.date)}</div><strong>${C.esc(it.title)}</strong><div>${C.esc(it.kindLabel)} · ${C.esc(it.domainLabel)}</div>`;
+      const pile = single ? [i] : pileAt(i);
+      const head = `<div style="color:${pal.muted}">${C.esc(lane?.label ?? "")} · ${C.esc(it.date)}</div>`;
+      if (pile.length > 1) {
+        const titles = pile.slice(0, 3).map((j) => `<div>${C.esc(pts[j].it.title)}</div>`).join("");
+        const more = pile.length > 3 ? `<div style="color:${pal.muted}">${C.esc(C.t("disc.pile.more", { k: pile.length - 3 }))}</div>` : "";
+        tip.innerHTML = `${head}<strong>${C.esc(C.t("disc.pile.tip", { n: C.num(pile.length), date: it.date }))}</strong>${titles}${more}`;
+      } else {
+        tip.innerHTML = `${head}<strong>${C.esc(it.title)}</strong><div>${C.esc(it.kindLabel)} · ${C.esc(it.domainLabel)}</div>`;
+      }
       tip.style.maxWidth = `${Math.min(320, lay.W - 16)}px`;
       tip.setAttribute("data-show", "");
       const tw = tip.offsetWidth, th = tip.offsetHeight;
       tip.style.left = `${Math.max(4, Math.min(lay.W - tw - 4, p.x - tw / 2))}px`;
       const above = p.y - th - 14;
       tip.style.top = `${above >= 4 ? above : p.y + 14}px`;
+    }
+
+    /** Indices of the cases sharing case i's lane and publish date (its pile), i included. */
+    function pileAt(i) {
+      const p = pts[i];
+      return pts.flatMap((q, j) => (q.it.lane === p.it.lane && q.it.t === p.it.t ? [j] : []));
     }
 
     /** Nearest case within reach of (x, y), or -1. */
@@ -285,11 +307,13 @@ export const swarm = {
       return best;
     }
 
+    /** Set the hovered case, update cursor, tooltip and onHover. */
     function setHover(i) {
       if (i === hover) return;
       hover = i;
       el.style.cursor = i >= 0 ? "pointer" : "";
-      showTip(i >= 0 ? i : focus);
+      if (i >= 0) showTip(i);
+      else showTip(focus, true);
       o.onHover?.(i >= 0 ? pts[i].id : null);
       L.redraw();
     }
@@ -302,7 +326,7 @@ export const swarm = {
     const onClick = (e) => {
       const r = el.getBoundingClientRect();
       const i = hit(e.clientX - r.left, e.clientY - r.top);
-      if (i >= 0) o.onPick?.(pts[i].id);
+      if (i >= 0) o.onPick?.(pileAt(i).map((j) => pts[j].id));
     };
     const onKey = (e) => {
       if (!order.length) return;
@@ -310,15 +334,16 @@ export const swarm = {
         e.preventDefault();
         const k = focus < 0 ? (e.key === "ArrowRight" ? 0 : order.length - 1) : Math.max(0, Math.min(order.length - 1, pts[focus].k + (e.key === "ArrowRight" ? 1 : -1)));
         focus = order[k];
-        showTip(focus);
+        showTip(focus, true);
         L.redraw();
       } else if (e.key === "Enter" && focus >= 0) {
         e.preventDefault();
-        o.onPick?.(pts[focus].id);
+        o.onPick?.([pts[focus].id]);
       } else if (e.key === "Escape") {
         focus = -1;
         showTip(-1);
         highlightDomain(null);
+        o.onClear?.();
       }
     };
     const onBlur = () => { focus = -1; showTip(hover); L.redraw(); };
@@ -339,6 +364,7 @@ export const swarm = {
     });
     ro.observe(el);
 
+    /** Light up one MIT risk domain (others dimmed); null clears. */
     function highlightDomain(d) {
       const next = d ?? null;
       if (next === dim) return;

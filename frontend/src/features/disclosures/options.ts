@@ -103,12 +103,14 @@ export function lagOption(lags: DisclosureStats["lags"], band: [number, number] 
         emphasis: labsGlow(c),
         data: lags.filter((l) => isVendor(l.vendor) && l.vendor === v).map((l) => ({ value: [l.published_date, l.lag_days], title: l.title, vendor: v })),
         ...reveal(i),
+        // Phones move the band text into the chart summary; the label would sit on the diamonds.
         ...(i === 0 && band
           ? {
               markArea: {
                 silent: true,
                 itemStyle: { color: alpha(k.accent, 0.1) },
                 label: {
+                  show: !narrow,
                   position: "insideTopRight",
                   offset: [0, -18],
                   color: k.muted,
