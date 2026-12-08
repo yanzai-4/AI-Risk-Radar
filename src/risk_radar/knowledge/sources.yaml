@@ -372,3 +372,15 @@ sources:
     citation: "Pedregosa, F., Varoquaux, G., Gramfort, A., et al. (2011). Scikit-learn: Machine Learning in Python. Journal of Machine Learning Research, 12, 2825-2830."
     attribution: "The risk model is trained with scikit-learn (Pedregosa et al., 2011)."
     used_for: [risk model]
+  - id: natural_earth
+    category: methods
+    name: Natural Earth (1:50m Admin 0 map units)
+    provider: Natural Earth
+    version: "5.1.1"
+    retrieved: 2026-12-08
+    license: Public domain
+    license_url: https://www.naturalearthdata.com/about/terms-of-use/
+    url: https://www.naturalearthdata.com/
+    citation: "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com."
+    attribution: "Made with Natural Earth."
+    used_for: [world map on the AI usage page]

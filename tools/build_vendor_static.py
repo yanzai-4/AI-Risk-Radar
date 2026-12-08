@@ -8,14 +8,19 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import sys
+import time
 from pathlib import Path
+
+import yaml
 
 from risk_radar.container import Container
 from risk_radar.core.config import Settings
 from risk_radar.external.base import pinned_files
 from risk_radar.external.legal.charlotin import read_cases
 from risk_radar.external.onet.reference import read_gwas
+from risk_radar.external.static.atlas_tactics import tactic_order
 from risk_radar.external.static.build import (
     DEFAULT_OUT,
     StaticInputs,
@@ -23,6 +28,7 @@ from risk_radar.external.static.build import (
     check_files,
     write_files,
 )
+from risk_radar.external.static.world_dots import rasterize
 from risk_radar.external.usage.source import default_usage_readers
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,11 +42,17 @@ def collect(container: Container, settings: Settings) -> StaticInputs:
     wanted = {p.file_id: p for r in readers for p in r.pins()}
     wanted["onet"] = pins["onet"]
     wanted["charlotin"] = pins["charlotin"]
+    wanted["natural_earth"] = pins["natural_earth"]
+    wanted["mitre_atlas"] = pins["mitre_atlas"]
     acquired = {
         fid: container.external_downloader.acquire(pin) for fid, pin in sorted(wanted.items())
     }
     paths = {fid: got.path for fid, got in acquired.items()}
     cases, _quality = read_cases(paths["charlotin"])
+    started = time.perf_counter()
+    world_dots = rasterize(json.loads(paths["natural_earth"].read_text(encoding="utf-8")))
+    print(f"rasterised world dots in {time.perf_counter() - started:.2f}s")
+    atlas = yaml.safe_load(paths["mitre_atlas"].read_text(encoding="utf-8"))
     return StaticInputs(
         catalog=container.source_catalog,
         curated=curated,
@@ -51,6 +63,8 @@ def collect(container: Container, settings: Settings) -> StaticInputs:
             fid: (wanted[fid].source_id, got.sha256, wanted[fid].version)
             for fid, got in acquired.items()
         },
+        world_dots=world_dots,
+        atlas_tactics=tactic_order(atlas),
     )
 
 

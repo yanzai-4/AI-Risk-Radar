@@ -58,3 +58,23 @@ def test_catalog_check_detects_an_edited_copy(tmp_path: Path) -> None:
     text = (tmp_path / "safety-cards.json").read_text(encoding="utf-8")
     (tmp_path / "safety-cards.json").write_text(text.replace("e", "E", 1), encoding="utf-8")
     assert _stale_catalog_files(tmp_path) == ["safety-cards.json"]
+
+
+def _owner(lon: float, lat: float) -> str | None:
+    """Return the country owning the committed dot-map cell under (lon, lat), if any."""
+    dots = json.loads((LABS / "world-dots.json").read_text(encoding="utf-8"))["data"]
+    grid = dots["grid"]
+    col = int((lon - grid["lon0"]) // grid["step"])
+    row = int((grid["lat0"] - lat) // grid["step"])
+    cell = row * grid["cols"] + col
+    return next((code for code, cells in dots["countries"].items() if cell in cells), None)
+
+
+def test_committed_world_dots_place_known_landmarks() -> None:
+    """Berlin is DE, Sydney is AU, the mid-Atlantic is sea; SG and GI are on the map."""
+    assert _owner(13.4, 52.5) == "DE"
+    assert _owner(151.2, -33.9) == "AU"
+    assert _owner(-30.0, 30.0) is None
+    dots = json.loads((LABS / "world-dots.json").read_text(encoding="utf-8"))["data"]
+    for code in ("SG", "GI"):
+        assert code in dots["countries"] or code in dots["points"], code

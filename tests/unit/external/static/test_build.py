@@ -1,4 +1,4 @@
-"""Build orchestration: eight deterministic files, inputs per file, check and size budget."""
+"""Build orchestration: ten deterministic files, inputs per file, check, budget, coverage."""
 
 from __future__ import annotations
 
@@ -22,10 +22,19 @@ FILES = {
     "google_atlas": ("google_atlas", "d" * 64, "v1.0"),
     "onet": ("onet", "e" * 64, "30.2"),
     "charlotin": ("charlotin", "f" * 64, "snapshot"),
+    "natural_earth": ("natural_earth", "1" * 64, "5.1.1"),
+    "mitre_atlas": ("mitre_atlas", "2" * 64, "2026.09"),
 }
+DOTS = {
+    "grid": {"step": 1.5, "lon0": -180, "lat0": 90, "cols": 240, "rows": 100},
+    "countries": {"US": [4000]},
+    "unassigned": [],
+    "points": {"AD": [1.5, 42.5], "MT": [14.4, 35.9]},
+}
+TACTICS = {"tactics": [{"id": "AML.TA0002", "name": "Reconnaissance"}]}
 
 
-def _inputs(frames) -> StaticInputs:
+def _inputs(frames, world_dots: dict | None = None) -> StaticInputs:
     """Return inputs over the in-memory vendor frames and the packaged registry."""
     curated = CuratedLoader().load()
     cases = pd.DataFrame(
@@ -44,6 +53,8 @@ def _inputs(frames) -> StaticInputs:
         },
         legal_cases=cases,
         files=FILES,
+        world_dots=DOTS if world_dots is None else world_dots,
+        atlas_tactics=TACTICS,
     )
 
 
@@ -85,3 +96,16 @@ def test_size_budget(frames, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(build, "SIZE_BUDGET_BYTES", 100)
     with pytest.raises(DataQualityError):
         build_files(_inputs(frames))
+
+
+def test_atlas_tactics_carry_the_pinned_release(frames) -> None:
+    """atlas-tactics.json takes its release from the pinned file version."""
+    doc = json.loads(build_files(_inputs(frames))["atlas-tactics.json"])
+    assert doc["data"] == {"release": "2026.09", **TACTICS}
+    assert doc["inputs"] == {"mitre_atlas": "2" * 64}
+
+
+def test_uncovered_geography_country_fails(frames) -> None:
+    """A usage-geography country missing from the dot map stops the build."""
+    with pytest.raises(DataQualityError):
+        build_files(_inputs(frames, {**DOTS, "countries": {}, "points": {}}))

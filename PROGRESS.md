@@ -4,7 +4,7 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.3.1（分支 `m9-ui-polish`），前端 web 1.5.0；线上是 v0.3.0 / web 1.5.0（M8 已于 2026-12-08 上线，`main` 10413e9）
+- **当前版本**：后端 v0.3.3（分支 `m9-ui-polish`），前端 web 1.5.0；线上是 v0.3.0 / web 1.5.0（M8 已于 2026-12-08 上线，`main` 10413e9）
 - **当前阶段**：M9 M8 新界面的可视化升级与质感提升（设计见 `design/M9-UI-POLISH-DESIGN.md`）
 - **下一步**：按 `design/M9-IMPLEMENTATION-PLAN.md` 执行：先 U0（主线）和 U0b（构建脚本，子代理）并行，再并行做 U1–U5；旧服务器的快照和临时 AMI 照原计划一周后删除；上线前的线上库备份在 apps-1 `/var/backups/riskradar-pre-m8-20261208T032536Z.sql.gz`（仅 root 可读），确认无误后可删除
 
@@ -116,6 +116,7 @@
 | v0.3.0（上线） | 2026-12-08 | S8.9：`m8-vendor-data` 用 `--no-ff` 合并进 `main`（10413e9，合并后的代码和测试过的分支完全一致），GitHub Actions 部署后端 0.3.0 成功，Amplify 构建 web 1.5.0。导入前先在 apps-1 用 mysqldump 备份了线上库；然后用 `import-data.sh` 导入本地导出的数据（MySQL 整库、5 组 Qdrant 集合、Neo4j、模型文件）。线上独有的 1 个聊天会话（4 条消息）用户表示补不补都可以，没有补回，它留在备份里。冒烟检查：`/ready` 全部正常，data_version 和本地一致；`/sources` 返回 32 个来源，`/disclosures` 共 285 条，`/organizations/openai/benchmarks` 返回 44 条评级，`/atlas/techniques`、`/usage/match` 有数据；两次完整评估成功（银行客服示例：ATLAS 4 条、厂商披露 5 条、使用情况 2 个活动、AI 摘要正常）；浏览器在 1440 打开 /labs/usage、/labs/disclosures、/sources 和结果页，显示 "Web 1.5.0 · API 0.3.0"。实测线上 `/data/**` 的响应头是 `max-age=0`，不是 `amplify.yml` 写的 `no-cache`，但浏览器同样每次重新验证，文档已按实测改正 |
 | v0.3.1 | 2026-12-08 | M9 设计：M8 新界面的可视化升级与质感提升。用户确认的范围是 3 个新页面加老页面里的新区块，方案是 A（每页一个深色舞台 + 全面提质感）；3 个舞台分别是点阵世界地图、案例光点群、数据流向图；老页面的区块改成攻击链、匹配度圆环、等级圆环、半圆仪表等小型可视化；新数据是 Natural Earth 点阵和 ATLAS 战术顺序。设计见 `design/M9-UI-POLISH-DESIGN.md`，只改了文档 |
 | v0.3.2 | 2026-12-08 | M9 实施计划 `design/M9-IMPLEMENTATION-PLAN.md`：全局约束、文件归属、8 个共用接口（两份静态文件的格式、前端 schema、图表辅助函数、舞台外框、小型仪表、披露类型图形、特效约定）和 U0 / U0b / U1–U5 / M9.9 的步骤。设计文档改为用 Natural Earth 的 Map Units（Countries 把法国海外省并进法国，7 个有数据的地区找不到；Map Units 只缺 Gibraltar），战术顺序改为从 `relationships["ATLAS-matrix"]["sequences"]` 读。只改了文档 |
+| v0.3.3 | 2026-12-08 | M9 U0 数据部分：外部来源配置加 Natural Earth 1:50m Admin 0 Map Units v5.1.1（固定 sha256），来源登记表加 `natural_earth`（公共领域，"Made with Natural Earth."），共 33 个来源；静态构建新增 `world-dots.json`（1.5° 点阵，159 个国家有格子，88 个小国家用标注点，GI 来自补点表，南纬 60° 以南的点不画，代码为 -99 的单元最后处理，真实国家优先拿格子；Cyprus 唯一一个格子中心落在北塞浦路斯，所以它用标注点）和 `atlas-tactics.json`（16 个战术，按矩阵顺序），usage-geography 里的 223 个国家都在地图上，缺了会报错停止构建；全部 labs 文件重新生成（共 190,661 字节，其余 8 份只有 `registry_sha256` 变了）。本步静态构建、配置、登记表测试 111 个，ruff，`--check` 通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
