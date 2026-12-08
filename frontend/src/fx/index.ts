@@ -18,6 +18,7 @@ const loaders = {
   backdrop: () => import("./backdrop").then((m) => m.backdrop),
   worlddots: () => import("./worlddots.js").then((m) => m.worlddots as FxDef),
   swarm: () => import("./swarm.js").then((m) => m.swarm as FxDef),
+  lineage: () => import("./lineage.js").then((m) => m.lineage as FxDef),
 } as const;
 
 /** Name of an available effect. */

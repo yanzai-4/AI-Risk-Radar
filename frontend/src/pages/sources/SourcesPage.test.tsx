@@ -21,6 +21,9 @@ const onet: SourceEntry = {
   used_for: ["x"],
 };
 
+// The canvas effect needs a real browser; the page itself is under test here.
+vi.mock("../../fx", () => ({ useEffectFx: () => ({ current: null }), reduced: () => true }));
+
 vi.mock("../../api/queries", () => ({
   useLabsSources: () => ({ data: { data: { sources: [onet] } }, isPending: false, isError: false, refetch: vi.fn() }),
 }));
