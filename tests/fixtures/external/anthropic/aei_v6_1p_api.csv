@@ -1,0 +1,8 @@
+date_start,date_end,geo_id,geo_level,category_name,hierarchy_level,metric_id,value,node_name,node_external_id
+2026-05-01,2026-06-01,GLOBAL,global,onet,2,pct,0.24,"Document technical designs, procedures, or activities.",4.A.3.b.6.I09
+2026-05-01,2026-06-01,GLOBAL,global,onet,2,collaboration_bucket_augmentation_pct,4.59,Gather information from physical or electronic sources.,4.A.1.a.1.I04
+2026-05-01,2026-06-01,GLOBAL,global,onet,3,pct,0.63,"Inspecting Equipment, Structures, or Materials",4.A.1.b.2
+2026-05-01,2026-06-01,GLOBAL,global,onet,3,pct,1.81,Interpreting the Meaning of Information for Others,4.A.4.a.1
+2026-04-01,2026-05-01,GLOBAL,global,overall,0,use_case_work_pct,82.19,Overall,-
+2026-04-01,2026-05-01,GLOBAL,global,overall,0,use_case_personal_pct,14.7,Overall,-
+2026-04-01,2026-05-01,GLOBAL,global,overall,0,usage_per_capita_index,1.0,Overall,-

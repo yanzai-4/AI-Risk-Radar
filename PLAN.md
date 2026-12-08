@@ -14,8 +14,8 @@
 | 要解决的问题 | 他们不知道"同类系统过去出过什么事"。AIID 自带的搜索只支持关键词，用户得先知道该搜什么 |
 | 输入 | 一段英文的系统描述，或一个公司名，或一个自然语言问题（交给聊天助手） |
 | 输出 | 最相似的历史事故（附原文链接）、风险领域的概率、风险子领域分布、检查清单、可导出的报告、有引用的对话回答 |
-| 数据 | AI Incident Database 快照，固定为 `backup-20261123100712`。共 1,834 个事故、8,191 篇报道，其中 1,498 个事故有 MIT 风险标签 |
-| 本阶段范围 | **后端 + 数据库**（M0 到 M5）。前端在 M6 单独做 |
+| 数据 | AI Incident Database 快照，固定为 `backup-20261123100712`。共 1,834 个事故、8,191 篇报道，其中 1,498 个事故有 MIT 风险标签。M5.5 接入 MIT 缓解措施库；M8 接入外部数据源和 5 家 AI 厂商的公开数据（见 `design/M8-VENDOR-DATA-PLAN.md`） |
+| 本阶段范围 | **后端 + 数据库**（M0 到 M5）。前端在 M6 单独做；M7 上线；M8 扩充数据源 |
 
 ## 2. 技术选型与决策
 
@@ -434,6 +434,17 @@ flowchart LR
 - **S6.2 起（v0.2.0）**：实现阶段，按拍板的风格把五个库搬进 React，再搭页面；需要的后端改动（见 UX 计划第 6 节）一并完成。
 - **S6.3 打磨和安全（v0.2.1，web 1.0.0）**：按顺序做 unslop、make-interfaces-feel-better、web-design-guidelines 三轮打磨；用 security-guidance 做安全审查，再做模拟攻击测试；在手机、iPad、笔记本、超宽屏四种宽度下检查所有页面。前端版本号单独维护，在 `frontend/package.json` 里，交付版本为 1.0.0。
 
+### M8 AI 厂商数据与外部数据源 → v0.3.0 / web 1.5.0
+- 设计权威：`design/M8-VENDOR-DATA-PLAN.md`（数据源清单、表结构、导入阶段、接口、页面、整理规则、步骤 S8.0–S8.9）。
+- 范围：
+  - P0：补全引用，新增 /sources 页面；展示 MIT 因果三维、GMF、CSETv1；加 OECD AIM 交叉链接。
+  - P1：法院 AI 幻觉案例、FMTI、FLI、Epoch、MITRE ATLAS、MIT Tracker 严重度。
+  - P2：OpenAI、Anthropic、Google、Microsoft、Meta 的四类公开数据：使用 / 经济、威胁报告、自报事故、安全评测目录（透明度统计在审阅时去掉）。
+- 架构（用户选定方案 C）：凡是要和事故、评估、检索、聊天、公司实体关联的数据走后端（MySQL + Qdrant）；只用来展示的汇总数据在构建时生成静态 JSON，随前端发布。两条路径共用 `external/` 的 reader；署名只有一份登记表 `knowledge/sources.yaml`。
+- 风险评分不变：厂商披露和外部数据都不参与评分，也不进 LLM 摘要。
+- 交付：在分支 `m8-vendor-data` 上逐步提交和推送，全部验收后合并 `main`，一次上线；线上数据由本地导出后导入 apps-1。
+- 实际交付（分支 v0.2.4–v0.2.26，详见 `PROGRESS.md` 版本日志和 Ruling）：新增 11 张表（事故交叉链接 1,166、事故严重度 1,832、O*NET 活动 2,460 和职业-活动 13,538、厂商使用指标 5,390 + 职业指标 519、公司评级 388、模型 1,103、ATLAS 337 个对象 / 1,302 条关系、厂商披露 285），3 组新向量集合（O*NET、ATLAS 248、披露 285），8 个静态 labs JSON；7 个新接口（`/sources`、`/disclosures`、`/disclosures/stats`、`/atlas/techniques`、`/organizations/{slug}/benchmarks`、`/usage/match`、`/analytics/causal`）和 4 个聊天工具；3 个新页面（`/labs/usage`、`/labs/disclosures`、`/sources`），结果页、事故页、公司页、趋势页、模型页补充了对应区块。整理数据 285 条披露、113 份安全评测文档，抽查报告见 `design/m8-curation-report.md`。回归：银行客服示例 M8 前后 `ranked_risks` 完全一致。
+
 ## 7. 协作约定（摘要，细节见 `CLAUDE.md`）
 - 每个类、每个函数都要有一句英文 docstring。每个包都要有英文的 `README.md`，写明用途、主要类和 `Last updated: vX.Y.Z`。改了代码就要同步更新这些说明。
 - 每一步完成后：先运行这一步相关的测试和 ruff，再更新 `PROGRESS.md`，最后 commit，提交信息为 `vX.Y.Z 📌 …`。
@@ -449,3 +460,5 @@ flowchart LR
 | 报道内容的版权 | 不存、不展示报道正文，只给链接；数据集按 CC BY-SA 4.0 署名 |
 | 报道偏差、2026 年数据不完整 | 在统计接口里返回 `partial_period_end` 和标签覆盖率，前端需要标注出来 |
 | `openai.lib._pydantic.to_strict_json_schema` 是私有 API | 只在 `llm/schema.py` 一处调用，并有测试；升级 SDK 后如果它变了，测试会失败 |
+| 外部数据的许可和署名（M8） | 唯一登记表 `knowledge/sources.yaml` 同时生成接口的 `attribution` 字段和静态的 `sources.json`，测试校验两边一致；厂商报告只存事实、短标题、自己写的摘要和链接 |
+| 厂商使用数据口径不同（M8） | 只并排展示，不合成指标，也不和事故数算相关性；每个图注明口径和局限 |

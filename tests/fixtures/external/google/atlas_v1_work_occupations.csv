@@ -1,0 +1,10 @@
+geographic_region,soc_code,percentage_of_total,non_negligible_ai_use,intensive_ai_use,saturation_tier,full_automation_pct,non_routine_cognitive_pct
+GLOBAL,15-0000,,46.36,30.26,,15.94,89.45
+GLOBAL,43-0000,,38.45,23.87,,30.3,6.23
+US,15-0000,,,,,20.43,87.94
+US,43-0000,,,,,35.65,6.26
+GLOBAL,15-1250,7.07,63.95,48.3,5.0,,
+GLOBAL,43-4050,0.76,84.62,61.54,5.0,,
+US,15-1250,9.22,,,,,
+US,43-4050,0.88,,,,,
+GLOBAL,99-0000,,10.0,5.0,,1.0,1.0

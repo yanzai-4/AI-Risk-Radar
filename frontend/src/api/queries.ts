@@ -1,7 +1,8 @@
 // TanStack Query hooks and query keys for every endpoint. Pages read data only through these hooks.
-import { keepPreviousData, QueryClient, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, QueryClient, useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
+import { fetchLabsFile, type LabsFile, type LabsFileName } from "../data/labsSchemas";
 import { ApiError, apiRequest } from "./client";
 import * as S from "./schemas";
 import { deferred } from "../lib/idle";
@@ -34,6 +35,18 @@ export interface AnalyticsFilters {
   include_predicted?: boolean;
 }
 
+/** Filters accepted by GET /disclosures (list values repeat the parameter). */
+export interface DisclosureQuery {
+  vendor?: string[];
+  kind?: string[];
+  risk_domain?: string[];
+  query?: string;
+  limit?: number;
+}
+
+/** MIT causal dimensions accepted by GET /analytics/causal. */
+export type CausalDimension = "entity" | "intent" | "timing";
+
 /** Query key factory: one place for every cache key (use for invalidation and prefetch). */
 export const qk = {
   health: () => ["health"] as const,
@@ -55,6 +68,13 @@ export const qk = {
   model: () => ["models", "active"] as const,
   assessment: (id: string) => ["assessments", id] as const,
   report: (id: string) => ["assessments", id, "report"] as const,
+  labsSources: () => ["labs", "sources"] as const,
+  labsFile: (name: string, version: string | undefined) => ["labs", name, version] as const,
+  disclosures: (q: DisclosureQuery) => ["disclosures", "list", q] as const,
+  disclosuresAll: () => ["disclosures", "all"] as const,
+  disclosureStats: () => ["disclosures", "stats"] as const,
+  orgBenchmarks: (slug: string) => ["organizations", "benchmarks", slug] as const,
+  causal: (dimension: CausalDimension, granularity: string) => ["analytics", "causal", dimension, granularity] as const,
   chatMessages: (sessionId: string) => ["chat", sessionId, "messages"] as const,
 };
 
@@ -409,4 +429,102 @@ export const useSendChatMessage = (sessionId: string | null) =>
 export const useDeleteChatSession = () =>
   useMutation<void, ApiError, string>({
     mutationFn: (id) => apiRequest<void>(`/chat/sessions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  });
+
+/** Static sources.json (registry, its hash versions every other labs file). Never stale within a page load. */
+export const useLabsSources = () =>
+  useQuery({ queryKey: qk.labsSources(), queryFn: ({ signal }) => fetchLabsFile("sources", { signal }), staleTime: Infinity });
+
+/** One static labs file, fetched with ?v=<registry_sha256> once sources.json is known (served `no-cache`); `enabled: false` skips the file. */
+export function useLabsFile<N extends Exclude<LabsFileName, "sources">>(name: N, { enabled = true }: { enabled?: boolean } = {}) {
+  const sources = useLabsSources();
+  const version = sources.data?.registry_sha256;
+  const file = useQuery({
+    queryKey: qk.labsFile(name, version),
+    queryFn: ({ signal }) => fetchLabsFile(name, { version, signal }) as Promise<LabsFile<N>>,
+    enabled: enabled && !!version,
+    staleTime: Infinity,
+  });
+  return {
+    data: file.data,
+    isPending: sources.isPending || (enabled && !!version && file.isPending),
+    isError: sources.isError || file.isError,
+    error: sources.error ?? file.error,
+    refetch: () => (sources.isError ? sources.refetch() : file.refetch()),
+  };
+}
+
+/** Load every keyset page (string cursors) up to `maxPages`, concatenating the items in order. */
+export async function collectKeyset<T>(
+  load: (cursor: string | null) => Promise<{ items: T[]; next_cursor?: string | null }>,
+  maxPages: number,
+): Promise<T[]> {
+  const items: T[] = [];
+  let cursor: string | null = null;
+  for (let n = 0; n < maxPages; n++) {
+    const page = await load(cursor);
+    items.push(...page.items);
+    cursor = page.next_cursor ?? null;
+    if (cursor == null) break;
+  }
+  return items;
+}
+
+/** Attribution lines of every page, first-seen order, duplicates removed. */
+export const mergeAttribution = (pages: readonly { attribution: readonly string[] }[]): string[] => [
+  ...new Set(pages.flatMap((p) => p.attribution)),
+];
+
+/** GET /disclosures as keyset pages (newest first); `fetchNextPage` loads the next cursor. */
+export const useDisclosurePages = (q: DisclosureQuery) =>
+  useInfiniteQuery({
+    queryKey: qk.disclosures(q),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, signal }) =>
+      apiRequest("/disclosures", { schema: S.DisclosurePageOutSchema, query: { ...q, cursor: pageParam }, signal }),
+    getNextPageParam: (last) => last.next_cursor ?? null,
+    select: (data) => ({ ...data, attribution: mergeAttribution(data.pages) }),
+    placeholderData: keepPreviousData,
+  });
+
+/** Every disclosure (for the timeline), at most 20 pages of 100, plus the attribution lines. */
+export const useAllDisclosures = () =>
+  useQuery({
+    queryKey: qk.disclosuresAll(),
+    queryFn: async ({ signal }) => {
+      const pages: { attribution: string[] }[] = [];
+      const items = await collectKeyset(async (cursor) => {
+        const page = await apiRequest("/disclosures", { schema: S.DisclosurePageOutSchema, query: { limit: 100, cursor }, signal });
+        pages.push(page);
+        return page;
+      }, 20);
+      return { items, attribution: mergeAttribution(pages) };
+    },
+    staleTime: 30 * MIN,
+  });
+
+/** GET /disclosures/stats. */
+export const useDisclosureStats = () =>
+  useQuery({
+    queryKey: qk.disclosureStats(),
+    queryFn: ({ signal }) => apiRequest("/disclosures/stats", { schema: S.DisclosureStatsOutSchema, signal }),
+    staleTime: 30 * MIN,
+  });
+
+/** GET /organizations/{slug}/benchmarks (only once the company is known to exist). */
+export const useOrgBenchmarks = (slug: string, enabled: boolean) =>
+  useQuery({
+    queryKey: qk.orgBenchmarks(slug),
+    queryFn: ({ signal }) => apiRequest(`/organizations/${encodeURIComponent(slug)}/benchmarks`, { schema: S.OrgBenchmarksOutSchema, signal }),
+    enabled,
+    staleTime: 30 * MIN,
+  });
+
+/** GET /analytics/causal: incidents per period and causal label for one dimension. */
+export const useCausalTrend = (dimension: CausalDimension, granularity: "year" | "month" = "year") =>
+  useQuery({
+    queryKey: qk.causal(dimension, granularity),
+    queryFn: ({ signal }) =>
+      apiRequest("/analytics/causal", { schema: S.AnalyticsOutSchema, query: { dimension, granularity }, signal, callClass: "slow" }),
+    placeholderData: keepPreviousData,
   });

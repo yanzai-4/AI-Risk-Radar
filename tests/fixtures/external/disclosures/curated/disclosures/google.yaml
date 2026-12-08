@@ -1,0 +1,15 @@
+version: 1
+vendor: google
+entries:
+  - disclosure_id: google-2025-promptflux
+    kind: threat_case
+    title: "PROMPTFLUX"
+    summary: "A VBScript dropper called the Gemini API while running to have its own source code rewritten and obfuscated, then saved the new version for persistence."
+    category_vendor: Malware
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2025-11-05
+    report_title: "GTIG AI Threat Tracker: Advances in Threat Actor Usage of AI Tools"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools
+    page_ref: "PROMPTFLUX"
+    models: [Gemini]

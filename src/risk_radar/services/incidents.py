@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from risk_radar.cache.service import CacheService
 from risk_radar.core.errors import InputValidationError
 from risk_radar.core.logging import get_logger, kv
+from risk_radar.db.repositories.incident_extras import IncidentExtrasRepository
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
+from risk_radar.domain.enums import RiskLabelSource, TaxonomyNamespace
 from risk_radar.domain.models import (
     AuditEntry,
     IncidentDetail,
@@ -14,6 +18,9 @@ from risk_radar.domain.models import (
     Page,
     SearchFilters,
 )
+from risk_radar.external.incident_extras.mit_tracker import RATING_SOURCE
+from risk_radar.external.incident_extras.oecd import LINK_SOURCE
+from risk_radar.external.incident_extras.taxonomy import cset_labels, gmf_labels
 from risk_radar.services.versions import DataVersionProvider
 
 _logger = get_logger(__name__)
@@ -42,12 +49,25 @@ class IncidentService:
         self._max_page_size = max_page_size
 
     def get_detail(self, incident_id: int) -> IncidentDetail:
-        """Return the full incident view (cached per data version) or raise NotFoundError."""
+        """Return the full incident view with external extras (cached) or raise NotFoundError."""
 
         def load() -> IncidentDetail:
-            """Read the detail from MySQL."""
+            """Read the detail plus links, ratings, causal and published taxonomy labels."""
             with UnitOfWork(self._db) as uow:
-                return uow.incidents.detail(incident_id)
+                detail = uow.incidents.detail(incident_id)
+                extras = uow.repo(IncidentExtrasRepository)
+                ids = [incident_id]
+                taxonomies = extras.published_taxonomies(incident_id)
+                gmf = taxonomies.get(TaxonomyNamespace.GMF.value)
+                cset = taxonomies.get(TaxonomyNamespace.CSET_V1.value)
+                return replace(
+                    detail,
+                    links=extras.links_for(ids).get(incident_id, ()),
+                    ratings=extras.ratings_for(ids).get(incident_id, ()),
+                    causal=extras.causal_for(ids).get(incident_id),
+                    gmf=None if gmf is None else gmf_labels(gmf),
+                    cset=None if cset is None else cset_labels(cset),
+                )
 
         return self._cache.get_or_compute(
             DETAIL_NAMESPACE,
@@ -122,3 +142,20 @@ class IncidentService:
         """Return the latest audit entries of an incident, newest first."""
         with UnitOfWork(self._db) as uow:
             return uow.audit.history(INCIDENT_TABLE, f"incident_id={incident_id}", limit=limit)
+
+
+def incident_source_ids(detail: IncidentDetail) -> tuple[str, ...]:
+    """Return the registry ids (knowledge/sources.yaml) of every source an incident detail shows."""
+    ids = ["aiid"]
+    risk = detail.summary.risk
+    if detail.causal is not None or (risk is not None and risk.source == RiskLabelSource.HUMAN):
+        ids.append("mit_risk_repository")
+    if detail.gmf is not None:
+        ids.append("gmf")
+    if detail.cset is not None:
+        ids.append("cset_harm")
+    if any(link.source == LINK_SOURCE for link in detail.links):
+        ids.extend(("aiid_oecd", "oecd_aim"))
+    if any(rating.source == RATING_SOURCE for rating in detail.ratings):
+        ids.append("mit_tracker")
+    return tuple(ids)

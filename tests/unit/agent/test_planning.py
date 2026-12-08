@@ -173,7 +173,7 @@ def test_heuristic_plan_adds_mitigation_search(fakes, question: str) -> None:
 
 
 def test_heuristic_mitigation_route_respects_limits(fakes) -> None:
-    """No route without the tool or keyword; max_actions keeps mitigation_search last."""
+    """No route without the tool or keyword; max_actions keeps one base action first."""
     with_tool = ToolRegistry(
         [
             fakes.StaticTool("semantic_search"),
@@ -187,7 +187,7 @@ def test_heuristic_mitigation_route_respects_limits(fakes) -> None:
     capped = HeuristicPlanner(with_tool, max_actions=2).plan("mitigate #5", []).plan
     assert [a.tool for a in capped.actions] == ["incident_lookup", "mitigation_search"]
     one = HeuristicPlanner(with_tool, max_actions=1).plan("mitigate bias", []).plan
-    assert [a.tool for a in one.actions] == ["mitigation_search"]
+    assert [a.tool for a in one.actions] == ["semantic_search"]
     without = ToolRegistry([fakes.StaticTool("semantic_search")])
     plan = HeuristicPlanner(without, max_actions=3).plan("mitigate bias", []).plan
     assert [a.tool for a in plan.actions] == ["semantic_search"]

@@ -43,6 +43,8 @@ body { background: var(--c-bg); color: var(--c-text); font: var(--w-regular) var
 .rr-version.is-down .rr-version-dot { background: var(--c-critical); }
 .rr-version.is-checking .rr-version-dot { background: var(--c-border-strong); }
 .rr-footer { padding: var(--s-5) var(--s-6) var(--s-7); color: var(--c-text-muted); font-size: var(--t-xs); border-top: var(--bw) solid var(--c-border); background: var(--c-surface); }
+.rr-footer-in { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); align-items: center; width: min(1200px, 100%); margin-inline: auto; }
+.rr-footer a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* First-load splash */
 /* Splash: the mark is the progress (lit ring segments); a sweep breathes over the unlit ones while waiting. */

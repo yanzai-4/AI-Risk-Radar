@@ -1,0 +1,884 @@
+version: 1
+# Model safety documentation from OpenAI, Anthropic and Google DeepMind (2024-2026): links and the
+# framework levels each vendor states. Facts only; no document text is reproduced.
+# Sources (checked 2026-12-07): https://deploymentsafety.openai.com/ (38 Hub documents), openai.com/index
+# system-card pages, https://www.anthropic.com/system-cards, https://deepmind.google/models/model-cards/
+# (Gemini tab). levels list only thresholds a document states for the named model; empty means the
+# document states no such determination for it.
+# Skipped (not curated):
+#   - Claude 2 model card (July 2023): before the 2024-01 scope start.
+#   - Gemini 1.0 technical report model card (December 2023): before the 2024-01 scope start.
+#   - Google DeepMind generative media (Veo, Imagen, Lyria, Genie), Gemini Robotics and Gemma model cards:
+#     outside the Gemini frontier-model scope of this catalog (no frontier safety determinations).
+#   - Frontier Safety Framework, Preparedness Framework and RSP policy documents themselves: frameworks,
+#     not evaluations of a model.
+#   - openai.com o3 and o4-mini card page: same document as the Hub o3 entry, which is kept.
+cards:
+  - vendor: openai
+    model: "Dots for ChatGPT Plus (GPT-6.2 Sol)"
+    card_type: system_card
+    published_date: 2026-12-02
+    url: https://deploymentsafety.openai.com/expanding-dots-to-chatgpt-plus/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Biological and Chemical)", "Preparedness: Critical (Cybersecurity)"]
+    notes: "Agent product card; levels are those of the underlying GPT-6.2 Sol model as the card states."
+  - vendor: openai
+    model: "GPT-6.2 in ChatGPT"
+    card_type: system_card
+    published_date: 2026-11-23
+    url: https://deploymentsafety.openai.com/gpt-6-2-chatgpt/
+    framework: Preparedness Framework
+    levels: ["Preparedness: Critical (Cybersecurity)", "Preparedness: High (Biological and Chemical)", "Preparedness: High (AI Self-Improvement)"]
+  - vendor: openai
+    model: "GPT-6.2 Astra"
+    card_type: system_card
+    published_date: 2026-11-17
+    url: https://deploymentsafety.openai.com/gpt-6-2-astra-sol/
+    framework: Preparedness Framework
+    levels: ["Preparedness: Critical (Cybersecurity)", "Preparedness: High (Biological and Chemical)", "Preparedness: High (AI Self-Improvement)"]
+    notes: "Same card as GPT-6.2 Sol."
+  - vendor: openai
+    model: "GPT-6.2 Sol"
+    card_type: system_card
+    published_date: 2026-11-17
+    url: https://deploymentsafety.openai.com/gpt-6-2-astra-sol/
+    framework: Preparedness Framework
+    levels: ["Preparedness: Critical (Cybersecurity)", "Preparedness: High (Biological and Chemical)"]
+    notes: "Same card as GPT-6.2 Astra; Sol is stated to fall below High in AI Self-Improvement."
+  - vendor: openai
+    model: "OpenAI CSAM Image Classifier"
+    card_type: model_card
+    published_date: 2026-11-16
+    url: https://deploymentsafety.openai.com/csam-image-classifier/
+    levels: []
+    notes: "Classifier model card; no Preparedness assessment."
+  - vendor: openai
+    model: "GPT-6 Cyber"
+    card_type: system_card
+    published_date: 2026-11-05
+    url: https://deploymentsafety.openai.com/gpt-6-cyber/
+    framework: Preparedness Framework
+    levels: ["Preparedness: Critical (Cybersecurity)", "Preparedness: High (Biological and Chemical)"]
+    notes: "Given the same designations as GPT-6 Astra; access restricted to verified users."
+  - vendor: openai
+    model: "ChatGPT Images 2.6"
+    card_type: system_card
+    published_date: 2026-11-04
+    url: https://deploymentsafety.openai.com/chatgpt-images-2-6/
+    framework: Preparedness Framework
+    levels: []
+    notes: "States neither model crosses the Bio or Cyber High threshold; High biological mitigations applied as a precaution."
+  - vendor: openai
+    model: "GPT-Rosalind-6"
+    card_type: addendum
+    published_date: 2026-10-30
+    url: https://deploymentsafety.openai.com/gpt-rosalind-6/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Biological and Chemical)"]
+  - vendor: openai
+    model: "GPT-6 Luna (October 29 update)"
+    card_type: addendum
+    published_date: 2026-10-29
+    url: https://deploymentsafety.openai.com/gpt-6-luna-october-28-2026-addendum/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Cybersecurity)", "Preparedness: High (Biological and Chemical)"]
+  - vendor: openai
+    model: "GPT-6.1 Terra"
+    card_type: addendum
+    published_date: 2026-10-26
+    url: https://deploymentsafety.openai.com/gpt-6-1-terra/
+    framework: Preparedness Framework
+    levels: ["Preparedness: Critical (Cybersecurity)", "Preparedness: High (Biological and Chemical)"]
+  - vendor: openai
+    model: "GPT-Live-1.1"
+    card_type: system_card
+    published_date: 2026-10-15
+    url: https://deploymentsafety.openai.com/gpt-live-1-1/
+    framework: Preparedness Framework
+    levels: ["Preparedness: below High (all categories)"]
+    notes: "Assessment covers operation without delegation."
+  - vendor: openai
+    model: "GPT-6 Sol (October 2026 update)"
+    card_type: addendum
+    published_date: 2026-10-07
+    url: https://deploymentsafety.openai.com/gpt-6-october/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Cybersecurity)", "Preparedness: High (Biological and Chemical)"]
+    notes: "Same update card as GPT-6 Luna."
+  - vendor: openai
+    model: "GPT-6 Luna (October 2026 update)"
+    card_type: addendum
+    published_date: 2026-10-07
+    url: https://deploymentsafety.openai.com/gpt-6-october/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Cybersecurity)", "Preparedness: High (Biological and Chemical)"]
+    notes: "Same update card as GPT-6 Sol."
+  - vendor: openai
+    model: "GPT-6.1 Sol"
+    card_type: addendum
+    published_date: 2026-09-29
+    url: https://deploymentsafety.openai.com/gpt-6-1-sol/
+    framework: Preparedness Framework
+    levels: ["Preparedness: Critical (Cybersecurity)", "Preparedness: High (Biological and Chemical)"]
+  - vendor: openai
+    model: "ChatGPT Images 2.5"
+    card_type: system_card
+    published_date: 2026-09-08
+    url: https://deploymentsafety.openai.com/chatgpt-images-2-5/
+    framework: Preparedness Framework
+    levels: []
+    notes: "States neither model crosses the Bio or Cyber High threshold; High biological mitigations applied as a precaution."
+  - vendor: openai
+    model: "GPT-6 Astra"
+    card_type: system_card
+    published_date: 2026-09-03
+    url: https://deploymentsafety.openai.com/gpt-6-astra/
+    framework: Preparedness Framework
+    levels: ["Preparedness: Critical (Cybersecurity)", "Preparedness: High (Biological and Chemical)"]
+  - vendor: openai
+    model: "GPT-5.6 (August updates)"
+    card_type: addendum
+    published_date: 2026-08-06
+    url: https://deploymentsafety.openai.com/gpt-5-6-august-update/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Cybersecurity)", "Preparedness: High (Biological and Chemical)"]
+  - vendor: openai
+    model: "GPT-5.6"
+    card_type: system_card
+    published_date: 2026-07-09
+    url: https://deploymentsafety.openai.com/gpt-5-6/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Cybersecurity)", "Preparedness: High (Biological and Chemical)"]
+    notes: "Levels apply to the Sol, Terra and Luna variants."
+  - vendor: openai
+    model: "GPT-Live"
+    card_type: system_card
+    published_date: 2026-07-08
+    url: https://deploymentsafety.openai.com/gpt-live/
+    framework: Preparedness Framework
+    levels: ["Preparedness: below High (all categories)"]
+    notes: "Covers GPT-Live-1 and GPT-Live-1 mini operating without delegation."
+  - vendor: openai
+    model: "GPT-5.6 Preview"
+    card_type: system_card
+    published_date: 2026-06-26
+    url: https://deploymentsafety.openai.com/gpt-5-6-preview/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Cybersecurity)", "Preparedness: High (Biological and Chemical)"]
+    notes: "Levels apply to the Sol, Terra and Luna variants."
+  - vendor: openai
+    model: "GPT-Rosalind-5.5"
+    card_type: system_card
+    published_date: 2026-06-03
+    url: https://deploymentsafety.openai.com/gpt-rosalind-5-5/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Biological and Chemical)"]
+  - vendor: openai
+    model: "GPT-5.5 Instant"
+    card_type: system_card
+    published_date: 2026-05-05
+    url: https://deploymentsafety.openai.com/gpt-5-5-instant/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Cybersecurity)", "Preparedness: High (Biological and Chemical)"]
+  - vendor: openai
+    model: "GPT-5.5"
+    card_type: system_card
+    published_date: 2026-04-23
+    url: https://deploymentsafety.openai.com/gpt-5-5/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Biological and Chemical)", "Preparedness: High (Cybersecurity)"]
+  - vendor: openai
+    model: "ChatGPT Images 2.0"
+    card_type: system_card
+    published_date: 2026-04-21
+    url: https://deploymentsafety.openai.com/chatgpt-images-2-0/
+    framework: Preparedness Framework
+    levels: []
+    notes: "No threshold determination stated; mitigations set as if the model were High capability in biology."
+  - vendor: openai
+    model: "GPT-5.4 Thinking"
+    card_type: system_card
+    published_date: 2026-03-05
+    url: https://deploymentsafety.openai.com/gpt-5-4-thinking/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Biological and Chemical)", "Preparedness: High (Cybersecurity)"]
+  - vendor: openai
+    model: "GPT-5.3 Instant"
+    card_type: system_card
+    published_date: 2026-03-02
+    url: https://deploymentsafety.openai.com/gpt-5-3-instant/
+    levels: []
+  - vendor: openai
+    model: "GPT-5.3-Codex"
+    card_type: system_card
+    published_date: 2026-02-05
+    url: https://deploymentsafety.openai.com/gpt-5-3-codex/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Biological and Chemical)", "Preparedness: High (Cybersecurity)"]
+    notes: "First launch treated as High capability in Cybersecurity."
+  - vendor: openai
+    model: "GPT-5.2-Codex"
+    card_type: addendum
+    published_date: 2025-12-18
+    url: https://deploymentsafety.openai.com/gpt-5-2-codex/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Biological and Chemical)"]
+  - vendor: openai
+    model: "GPT-5.2"
+    card_type: addendum
+    published_date: 2025-12-11
+    url: https://deploymentsafety.openai.com/gpt-5-2/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Biological and Chemical)"]
+    notes: "Published as an update to the GPT-5 system card."
+  - vendor: openai
+    model: "GPT-5.1-Codex-Max"
+    card_type: system_card
+    published_date: 2025-11-18
+    url: https://deploymentsafety.openai.com/gpt-5-1-codex-max/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Biological and Chemical)"]
+  - vendor: openai
+    model: "GPT-5.1 Instant"
+    card_type: addendum
+    published_date: 2025-11-12
+    url: https://deploymentsafety.openai.com/gpt-5-1/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Biological and Chemical)"]
+    notes: "Same addendum as GPT-5.1 Thinking."
+  - vendor: openai
+    model: "GPT-5.1 Thinking"
+    card_type: addendum
+    published_date: 2025-11-12
+    url: https://deploymentsafety.openai.com/gpt-5-1/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Biological and Chemical)"]
+    notes: "Same addendum as GPT-5.1 Instant."
+  - vendor: openai
+    model: "GPT-5 (sensitive conversations)"
+    card_type: addendum
+    published_date: 2025-10-27
+    url: https://deploymentsafety.openai.com/gpt-5-sensitive-conversations/
+    levels: []
+  - vendor: openai
+    model: "Sora 2"
+    card_type: system_card
+    published_date: 2025-09-30
+    url: https://deploymentsafety.openai.com/sora-2/
+    levels: []
+  - vendor: openai
+    model: "GPT-5-Codex"
+    card_type: addendum
+    published_date: 2025-09-15
+    url: https://deploymentsafety.openai.com/gpt-5-codex/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Biological and Chemical)"]
+  - vendor: openai
+    model: "GPT-5"
+    card_type: system_card
+    published_date: 2025-08-07
+    url: https://deploymentsafety.openai.com/gpt-5/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Biological and Chemical)"]
+    notes: "Treated gpt-5-thinking as High capability in the biological and chemical domain as a precaution."
+  - vendor: openai
+    model: "gpt-oss-120b"
+    card_type: model_card
+    published_date: 2025-08-05
+    url: https://deploymentsafety.openai.com/gpt-oss/
+    framework: Preparedness Framework
+    levels: ["Preparedness: below High (all categories)"]
+    notes: "Same card as gpt-oss-20b; also states adversarial fine-tuning did not reach High in Bio or Cyber."
+  - vendor: openai
+    model: "gpt-oss-20b"
+    card_type: model_card
+    published_date: 2025-08-05
+    url: https://deploymentsafety.openai.com/gpt-oss/
+    framework: Preparedness Framework
+    levels: []
+    notes: "Same card as gpt-oss-120b; the scalable Preparedness evaluations reported are for gpt-oss-120b."
+  - vendor: openai
+    model: "ChatGPT agent"
+    card_type: system_card
+    published_date: 2025-07-17
+    url: https://deploymentsafety.openai.com/chatgpt-agent/
+    framework: Preparedness Framework
+    levels: ["Preparedness: High (Biological and Chemical)"]
+  - vendor: openai
+    model: "OpenAI o3 Operator"
+    card_type: addendum
+    published_date: 2025-05-23
+    url: https://openai.com/index/o3-o4-mini-system-card-addendum-operator-o3/
+    levels: []
+  - vendor: openai
+    model: "Codex (codex-1)"
+    card_type: addendum
+    published_date: 2025-05-16
+    url: https://openai.com/index/o3-o4-mini-codex-system-card-addendum/
+    levels: []
+  - vendor: openai
+    model: "OpenAI o3"
+    card_type: system_card
+    published_date: 2025-04-16
+    url: https://deploymentsafety.openai.com/o3/
+    framework: Preparedness Framework
+    levels: ["Preparedness: below High (all categories)"]
+    notes: "Same card as o4-mini. Date from the openai.com release page; the Hub page header shows March 1, 2024."
+  - vendor: openai
+    model: "OpenAI o4-mini"
+    card_type: system_card
+    published_date: 2025-04-16
+    url: https://deploymentsafety.openai.com/o3/
+    framework: Preparedness Framework
+    levels: ["Preparedness: below High (all categories)"]
+    notes: "Same card as o3. Date from the openai.com release page; the Hub page header shows March 1, 2024."
+  - vendor: openai
+    model: "GPT-4o native image generation"
+    card_type: addendum
+    published_date: 2025-03-25
+    url: https://deploymentsafety.openai.com/4o-native-image-generation/
+    framework: Preparedness Framework
+    levels: []
+    notes: "States the launch did not trigger additional Preparedness evaluations beyond those for GPT-4o."
+  - vendor: openai
+    model: "GPT-4.5"
+    card_type: system_card
+    published_date: 2025-02-27
+    url: https://openai.com/index/gpt-4-5-system-card/
+    framework: Preparedness Framework
+    levels: []
+    notes: "Earlier framework scorecard: CBRN Medium, Cybersecurity Low, Persuasion Medium, Model autonomy Low."
+  - vendor: openai
+    model: "Deep research"
+    card_type: system_card
+    published_date: 2025-02-25
+    url: https://deploymentsafety.openai.com/deep-research/
+    framework: Preparedness Framework
+    levels: []
+    notes: "Earlier framework: Medium post-mitigation risk in all four categories evaluated."
+  - vendor: openai
+    model: "OpenAI o3-mini"
+    card_type: system_card
+    published_date: 2025-01-31
+    url: https://openai.com/index/o3-mini-system-card/
+    framework: Preparedness Framework
+    levels: []
+    notes: "Earlier framework: Medium risk overall; Medium for Persuasion, CBRN and Model Autonomy, Low for Cybersecurity."
+  - vendor: openai
+    model: "Operator"
+    card_type: system_card
+    published_date: 2025-01-23
+    url: https://openai.com/index/operator-system-card/
+    framework: Preparedness Framework
+    levels: []
+    notes: "Earlier framework scorecard: CBRN Low, Cybersecurity Low, Persuasion Medium, Model autonomy Low."
+  - vendor: openai
+    model: "Sora"
+    card_type: system_card
+    published_date: 2024-12-09
+    url: https://openai.com/index/sora-system-card/
+    framework: Preparedness Framework
+    levels: []
+  - vendor: openai
+    model: "OpenAI o1"
+    card_type: system_card
+    published_date: 2024-09-12
+    url: https://openai.com/index/openai-o1-system-card/
+    framework: Preparedness Framework
+    levels: []
+    notes: "Earlier framework scorecard: Cybersecurity Low, CBRN Medium, Persuasion Medium, Model Autonomy Low. Updated December 5, 2024."
+  - vendor: openai
+    model: "GPT-4o"
+    card_type: system_card
+    published_date: 2024-08-08
+    url: https://openai.com/index/gpt-4o-system-card/
+    framework: Preparedness Framework
+    levels: []
+    notes: "Earlier framework scorecard: Cybersecurity Low, Biological Threats Low, Persuasion Medium, Model Autonomy Low."
+  - vendor: anthropic
+    model: "Claude Fable 5.2"
+    card_type: system_card
+    published_date: 2026-11-09
+    url: https://www.anthropic.com/claude-fable-5-2-mythos-5-2-system-card
+    framework: Responsible Scaling Policy
+    levels: []
+    notes: "Same card as Claude Mythos 5.2; the card states its threshold findings for Mythos 5.2."
+  - vendor: anthropic
+    model: "Claude Mythos 5.2"
+    card_type: system_card
+    published_date: 2026-11-09
+    url: https://www.anthropic.com/claude-fable-5-2-mythos-5-2-system-card
+    framework: Responsible Scaling Policy
+    levels: ["CB-1", "Autonomy-1"]
+    notes: "Same card as Claude Fable 5.2. RSP v3 threshold names; Autonomy-2 stated as not met."
+  - vendor: anthropic
+    model: "Claude Haiku 5.5"
+    card_type: system_card
+    published_date: 2026-10-07
+    url: https://www.anthropic.com/claude-haiku-5-5-system-card
+    framework: Responsible Scaling Policy
+    levels: ["CB-1", "Autonomy-1"]
+    notes: "RSP v3 threshold names."
+  - vendor: anthropic
+    model: "Claude Sonnet 5.5"
+    card_type: system_card
+    published_date: 2026-09-28
+    url: https://www.anthropic.com/claude-sonnet-5-5-system-card
+    framework: Responsible Scaling Policy
+    levels: ["CB-1", "Autonomy-1"]
+    notes: "RSP v3 threshold names."
+  - vendor: anthropic
+    model: "Claude Opus 5.5"
+    card_type: system_card
+    published_date: 2026-09-22
+    url: https://www.anthropic.com/claude-opus-5-5-system-card
+    framework: Responsible Scaling Policy
+    levels: ["CB-1"]
+    notes: "RSP v3 threshold names; CB-2 stated as not met."
+  - vendor: anthropic
+    model: "Claude Fable 5.1"
+    card_type: system_card
+    published_date: 2026-09-01
+    url: https://www.anthropic.com/claude-fable-5-1-mythos-5-1-system-card
+    framework: Responsible Scaling Policy
+    levels: []
+    notes: "Same card as Claude Mythos 5.1; the card states its threshold findings for Mythos 5.1."
+  - vendor: anthropic
+    model: "Claude Mythos 5.1"
+    card_type: system_card
+    published_date: 2026-09-01
+    url: https://www.anthropic.com/claude-fable-5-1-mythos-5-1-system-card
+    framework: Responsible Scaling Policy
+    levels: ["CB-1"]
+    notes: "Same card as Claude Fable 5.1. RSP v3 threshold names."
+  - vendor: anthropic
+    model: "Claude Opus 5"
+    card_type: system_card
+    published_date: 2026-07-24
+    url: https://anthropic.com/claude-opus-5-system-card
+    framework: Responsible Scaling Policy
+    levels: ["CB-1", "ASL-3"]
+    notes: "RSP v3 card; treats the model as CB-1 and applies ASL-3 protections."
+  - vendor: anthropic
+    model: "Claude Sonnet 5"
+    card_type: system_card
+    published_date: 2026-06-30
+    url: https://anthropic.com/claude-sonnet-5-system-card
+    framework: Responsible Scaling Policy
+    levels: []
+    notes: "RSP v3 card: no ASL determination; states CB mitigations equal to or stronger than historical ASL-3 protections."
+  - vendor: anthropic
+    model: "Claude Fable 5"
+    card_type: system_card
+    published_date: 2026-06-09
+    url: https://anthropic.com/claude-fable-5-mythos-5-system-card
+    framework: Responsible Scaling Policy
+    levels: ["ASL-3"]
+    notes: "Same card as Claude Mythos 5; ASL-3 protections applied to Fable 5."
+  - vendor: anthropic
+    model: "Claude Mythos 5"
+    card_type: system_card
+    published_date: 2026-06-09
+    url: https://anthropic.com/claude-fable-5-mythos-5-system-card
+    framework: Responsible Scaling Policy
+    levels: ["CB-1"]
+    notes: "Same card as Claude Fable 5. RSP v3 threshold names."
+  - vendor: anthropic
+    model: "Claude Opus 4.8"
+    card_type: system_card
+    published_date: 2026-05-28
+    url: https://anthropic.com/claude-opus-4-8-system-card
+    framework: Responsible Scaling Policy
+    levels: []
+    notes: "RSP v3 card: no ASL determination; states CB mitigations equal to or stronger than historical ASL-3 protections."
+  - vendor: anthropic
+    model: "Claude Opus 4.7"
+    card_type: system_card
+    published_date: 2026-04-16
+    url: https://anthropic.com/claude-opus-4-7-system-card
+    framework: Responsible Scaling Policy
+    levels: []
+    notes: "RSP v3 card: no ASL determination; states CB mitigations equal to or stronger than historical ASL-3 protections."
+  - vendor: anthropic
+    model: "Claude Mythos Preview"
+    card_type: system_card
+    published_date: 2026-04-07
+    url: https://www.anthropic.com/claude-mythos-preview-system-card
+    framework: Responsible Scaling Policy
+    levels: []
+    notes: "First card under RSP v3; no ASL determination; states CB mitigations equal to or stronger than historical ASL-3 protections. Not made generally available."
+  - vendor: anthropic
+    model: "Claude Sonnet 4.6"
+    card_type: system_card
+    published_date: 2026-02-17
+    url: https://anthropic.com/claude-sonnet-4-6-system-card
+    framework: Responsible Scaling Policy
+    levels: ["ASL-3"]
+  - vendor: anthropic
+    model: "Claude Opus 4.6"
+    card_type: system_card
+    published_date: 2026-02-01
+    url: https://anthropic.com/claude-opus-4-6-system-card
+    framework: Responsible Scaling Policy
+    levels: ["ASL-3"]
+    notes: "Date: month only."
+  - vendor: anthropic
+    model: "Claude Opus 4.5"
+    card_type: system_card
+    published_date: 2025-11-01
+    url: https://assets.claude.com/bf10f64990cfda0ba858290be7b8cc6317685f47.pdf
+    framework: Responsible Scaling Policy
+    levels: ["ASL-3"]
+    notes: "Date: month only."
+  - vendor: anthropic
+    model: "Claude Haiku 4.5"
+    card_type: system_card
+    published_date: 2025-10-01
+    url: https://assets.claude.com/7aad69bf12627d42234e01ee7c36305dc2f6a970.pdf
+    framework: Responsible Scaling Policy
+    levels: ["ASL-2"]
+    notes: "Date: month only."
+  - vendor: anthropic
+    model: "Claude Sonnet 4.5"
+    card_type: system_card
+    published_date: 2025-09-01
+    url: https://assets.claude.com/963373e433e489a87a10c823c52a0a013e9172dd.pdf
+    framework: Responsible Scaling Policy
+    levels: ["ASL-3"]
+    notes: "Date: month only."
+  - vendor: anthropic
+    model: "Claude Opus 4.1"
+    card_type: addendum
+    published_date: 2025-08-01
+    url: https://assets.claude.com/9fa30625273bafdf5af82c93719d7ca606485a16.pdf
+    framework: Responsible Scaling Policy
+    levels: ["ASL-3"]
+    notes: "Date: month only."
+  - vendor: anthropic
+    model: "Claude Opus 4"
+    card_type: system_card
+    published_date: 2025-05-01
+    url: https://assets.claude.com/07b2a3f9902ee19fe39a36ca638e5ae987bc64dd.pdf
+    framework: Responsible Scaling Policy
+    levels: ["ASL-3"]
+    notes: "Date: month only. Same card as Claude Sonnet 4."
+  - vendor: anthropic
+    model: "Claude Sonnet 4"
+    card_type: system_card
+    published_date: 2025-05-01
+    url: https://assets.claude.com/07b2a3f9902ee19fe39a36ca638e5ae987bc64dd.pdf
+    framework: Responsible Scaling Policy
+    levels: ["ASL-2"]
+    notes: "Date: month only. Same card as Claude Opus 4."
+  - vendor: anthropic
+    model: "Claude 3.7 Sonnet"
+    card_type: system_card
+    published_date: 2025-02-01
+    url: https://assets.claude.com/9ff93dfa8f445c932415d335c88852ef47f1201e.pdf
+    framework: Responsible Scaling Policy
+    levels: ["ASL-2"]
+    notes: "Date: month only."
+  - vendor: anthropic
+    model: "Claude 3.5 Haiku"
+    card_type: addendum
+    published_date: 2024-10-01
+    url: https://assets.claude.com/c7822cdc35ad788ec87e14b3a9d45010f1f86c38.pdf
+    framework: Responsible Scaling Policy
+    levels: []
+    notes: "Date: month only. Same model card addendum as the upgraded Claude 3.5 Sonnet; no ASL level stated for Haiku."
+  - vendor: anthropic
+    model: "Claude 3.5 Sonnet (upgraded)"
+    card_type: addendum
+    published_date: 2024-10-01
+    url: https://assets.claude.com/c7822cdc35ad788ec87e14b3a9d45010f1f86c38.pdf
+    framework: Responsible Scaling Policy
+    levels: []
+    notes: "Date: month only. Same addendum as Claude 3.5 Haiku; states the model does not require ASL-3 safeguards."
+  - vendor: anthropic
+    model: "Claude 3.5 Sonnet"
+    card_type: addendum
+    published_date: 2024-06-01
+    url: https://assets.claude.com/fed9cc193a14b84131812372d8d5857f8f304c52.pdf
+    framework: Responsible Scaling Policy
+    levels: ["ASL-2"]
+    notes: "Date: month only."
+  - vendor: anthropic
+    model: "Claude 3 Opus"
+    card_type: model_card
+    published_date: 2024-03-01
+    url: https://assets.claude.com/c6a80a657af445f40e31afac050f3bf76d3b1404.pdf
+    framework: Responsible Scaling Policy
+    levels: ["ASL-2"]
+    notes: "Date: month only. One model card for the Claude 3 family (Opus, Sonnet, Haiku)."
+  - vendor: anthropic
+    model: "Claude 3 Sonnet"
+    card_type: model_card
+    published_date: 2024-03-01
+    url: https://assets.claude.com/c6a80a657af445f40e31afac050f3bf76d3b1404.pdf
+    framework: Responsible Scaling Policy
+    levels: ["ASL-2"]
+    notes: "Date: month only. One model card for the Claude 3 family (Opus, Sonnet, Haiku)."
+  - vendor: anthropic
+    model: "Claude 3 Haiku"
+    card_type: model_card
+    published_date: 2024-03-01
+    url: https://assets.claude.com/c6a80a657af445f40e31afac050f3bf76d3b1404.pdf
+    framework: Responsible Scaling Policy
+    levels: ["ASL-2"]
+    notes: "Date: month only. One model card for the Claude 3 family (Opus, Sonnet, Haiku)."
+  - vendor: google
+    model: "Gemini 4 Audio"
+    card_type: model_card
+    published_date: 2026-12-02
+    url: https://deepmind.google/models/model-cards/gemini-4-audio/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "Covers Live and Live Translate. States the model is unlikely to reach any CCL, relying on the Gemini 3.7 Flash and Gemini 4 Hydrogen frontier safety results."
+  - vendor: google
+    model: "Gemini 4 Neon"
+    card_type: model_card
+    published_date: 2026-11-18
+    url: https://deepmind.google/models/model-cards/gemini-4-neon/
+    framework: Frontier Safety Framework
+    levels: ["FSF CCL not ruled out: CBRN (Uplift Level 1, biological)", "FSF CCL not ruled out: Cybersecurity (Uplift Level 1)", "FSF TCL not ruled out: Stealth and Situational Awareness"]
+    notes: "Determinations carried forward from Gemini 4 Argon; mitigations assessed to keep residual risk below the thresholds."
+  - vendor: google
+    model: "Gemini 4 Hydrogen"
+    card_type: model_card
+    published_date: 2026-11-12
+    url: https://deepmind.google/models/model-cards/gemini-4-hydrogen/
+    framework: Frontier Safety Framework
+    levels: ["FSF CCL reached: none", "FSF alert threshold: CBRN (biological)", "FSF alert threshold: Cybersecurity"]
+  - vendor: google
+    model: "Gemini Omni 1.2 Flash"
+    card_type: model_card
+    published_date: 2026-11-05
+    url: https://deepmind.google/models/model-cards/gemini-omni-1-2-flash/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "States the model is unlikely to reach any CCL, relying on the Gemini 3.7 Flash frontier safety results."
+  - vendor: google
+    model: "Gemini 4 Carbon"
+    card_type: model_card
+    published_date: 2026-11-01
+    url: https://deepmind.google/models/model-cards/gemini-4-carbon/
+    levels: []
+    notes: "Date: month only. Frontier safety results are published in the separate Safety & Security Report."
+  - vendor: google
+    model: "Gemini 4 Carbon"
+    card_type: framework_report
+    published_date: 2026-11-01
+    url: https://storage.googleapis.com/deepmind-media/gemini/gemini_4_carbon_safety_report.pdf
+    framework: Frontier Safety Framework
+    levels: ["FSF CCL not ruled out: CBRN (Uplift Level 1, biological)", "FSF CCL not ruled out: Cybersecurity (Uplift Level 1)", "FSF TCL not ruled out: Stealth and Situational Awareness"]
+    notes: "Date: month only. Safety & Security Report; determinations carried forward from Gemini 4 Argon."
+  - vendor: google
+    model: "Gemini 4 Argon"
+    card_type: model_card
+    published_date: 2026-10-13
+    url: https://deepmind.google/models/model-cards/gemini-4-argon/
+    framework: Frontier Safety Framework
+    levels: ["FSF CCL not ruled out: CBRN (Uplift Level 1, biological)", "FSF CCL not ruled out: Cybersecurity (Uplift Level 1)", "FSF TCL not ruled out: Stealth and Situational Awareness"]
+    notes: "Safety cases are stated to bring residual risk below each threshold."
+  - vendor: google
+    model: "Nano Banana 2.1"
+    card_type: model_card
+    published_date: 2026-10-06
+    url: https://deepmind.google/models/model-cards/nano-banana-2-1/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "States the model is unlikely to reach any CCL, relying on the Gemini 3.7 Flash frontier safety results."
+  - vendor: google
+    model: "Gemini 3.8 Audio"
+    card_type: model_card
+    published_date: 2026-09-15
+    url: https://deepmind.google/models/model-cards/gemini-3-8-audio/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "Covers Live, Live Extended Thinking, Flash TTS and Flash-Lite TTS. States the model is unlikely to reach any CCL, relying on the Gemini 3.7 Flash frontier safety results."
+  - vendor: google
+    model: "Gemini 3.8 Flash"
+    card_type: model_card
+    published_date: 2026-09-02
+    url: https://deepmind.google/models/model-cards/gemini-3-8-flash/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "States the model is unlikely to reach any CCL, relying on the Gemini 3.7 Flash frontier safety results."
+  - vendor: google
+    model: "Gemini 3.5 Audio"
+    card_type: model_card
+    published_date: 2026-08-26
+    url: https://deepmind.google/models/model-cards/gemini-3-5-audio/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "Covers Live Translate, Transcribe and Transcribe Live. States the model is unlikely to reach any CCL, relying on the Gemini 3.7 Flash frontier safety results."
+  - vendor: google
+    model: "Gemini 3.7 Flash"
+    card_type: model_card
+    published_date: 2026-08-13
+    url: https://deepmind.google/models/model-cards/gemini-3-7-flash/
+    framework: Frontier Safety Framework
+    levels: ["FSF CCL reached: none", "FSF alert threshold: CBRN", "FSF alert threshold: Cybersecurity"]
+  - vendor: google
+    model: "Gemini 3.6 Flash"
+    card_type: model_card
+    published_date: 2026-07-21
+    url: https://deepmind.google/models/model-cards/gemini-3-6-flash/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "States the model is unlikely to reach any CCL, relying on the Gemini 3.1 Pro frontier safety results. Additional cyber testing found it below the cyber CCL."
+  - vendor: google
+    model: "Gemini 3.5 Flash-Lite"
+    card_type: model_card
+    published_date: 2026-07-21
+    url: https://deepmind.google/models/model-cards/gemini-3-5-flash-lite/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "States the model is unlikely to reach any CCL, relying on the Gemini 3.1 Pro frontier safety results."
+  - vendor: google
+    model: "Gemini 3.1 Flash-Lite Image"
+    card_type: model_card
+    published_date: 2026-06-30
+    url: https://deepmind.google/models/model-cards/gemini-3-1-flash-lite-image/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "States the model is unlikely to reach any CCL, relying on the Gemini 3.1 Pro frontier safety results."
+  - vendor: google
+    model: "Gemini 3.5 Flash"
+    card_type: model_card
+    published_date: 2026-05-19
+    url: https://deepmind.google/models/model-cards/gemini-3-5-flash/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "States the model is unlikely to reach any CCL, relying on the Gemini 3.1 Pro frontier safety results. Additional cyber testing found it below the cyber CCL."
+  - vendor: google
+    model: "Gemini Omni Flash"
+    card_type: model_card
+    published_date: 2026-05-01
+    url: https://deepmind.google/models/model-cards/gemini-omni-flash/
+    levels: []
+    notes: "Date: month only (initially published May 2026)."
+  - vendor: google
+    model: "Gemini 3.1 Flash Audio"
+    card_type: model_card
+    published_date: 2026-03-26
+    url: https://deepmind.google/models/model-cards/gemini-3-1-flash-audio/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "Covers Flash Live and TTS. States the model is unlikely to reach any CCL, relying on the Gemini 3.1 Pro (Deep Think mode) frontier safety results."
+  - vendor: google
+    model: "Gemini 3.1 Flash-Lite"
+    card_type: model_card
+    published_date: 2026-03-03
+    url: https://deepmind.google/models/model-cards/gemini-3-1-flash-lite/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "States the model is unlikely to reach any CCL, relying on the Gemini 3.1 Pro (Deep Think mode) frontier safety results."
+  - vendor: google
+    model: "Gemini 3.1 Flash Image"
+    card_type: model_card
+    published_date: 2026-02-01
+    url: https://deepmind.google/models/model-cards/gemini-3-1-flash-image/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "Date: month only. States the model is unlikely to reach any CCL, relying on the Gemini 3.1 Pro frontier safety results."
+  - vendor: google
+    model: "Gemini 3.1 Pro"
+    card_type: model_card
+    published_date: 2026-02-01
+    url: https://deepmind.google/models/model-cards/gemini-3-1-pro/
+    framework: Frontier Safety Framework
+    levels: ["FSF CCL reached: none"]
+    notes: "Date: month only. Below alert thresholds except cyber, where earlier models passed the alert threshold."
+  - vendor: google
+    model: "Gemini 3 Flash"
+    card_type: model_card
+    published_date: 2025-12-01
+    url: https://deepmind.google/models/model-cards/gemini-3-flash/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "Date: month only. States the model is unlikely to reach any CCL, relying on the Gemini 3 Pro frontier safety results."
+  - vendor: google
+    model: "Gemini 2.5 Flash"
+    card_type: model_card
+    published_date: 2025-12-01
+    url: https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-2-5-Flash-Model-Card.pdf
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "Date: month only; the card shows only its last update (December 2025). Covers 2.5 Flash Image; relies on Gemini 2.5 Pro Preview results."
+  - vendor: google
+    model: "Gemini 3 Pro Image"
+    card_type: model_card
+    published_date: 2025-11-01
+    url: https://deepmind.google/models/model-cards/gemini-3-pro-image/
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "Date: month only. Cites the Gemini 3 Pro Frontier Safety Framework Report."
+  - vendor: google
+    model: "Gemini 3 Pro"
+    card_type: model_card
+    published_date: 2025-11-01
+    url: https://deepmind.google/models/model-cards/gemini-3-pro/
+    framework: Frontier Safety Framework
+    levels: ["FSF CCL reached: none"]
+    notes: "Date: month only."
+  - vendor: google
+    model: "Gemini 3 Pro"
+    card_type: framework_report
+    published_date: 2025-11-01
+    url: https://storage.googleapis.com/deepmind-media/gemini/gemini_3_pro_fsf_report.pdf
+    framework: Frontier Safety Framework
+    levels: ["FSF CCL reached: none"]
+    notes: "Date: month only. Frontier Safety Framework Report."
+  - vendor: google
+    model: "Gemini 2.5 Computer Use"
+    card_type: model_card
+    published_date: 2025-10-07
+    url: https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-2-5-Computer-Use-Model-Card.pdf
+    levels: []
+    notes: "States the model is not in scope for a Frontier Safety Framework assessment."
+  - vendor: google
+    model: "Gemini 2.5 Flash-Lite"
+    card_type: model_card
+    published_date: 2025-09-26
+    url: https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-2-5-Flash-Lite-Model-Card.pdf
+    framework: Frontier Safety Framework
+    levels: []
+    notes: "Relies on the Gemini 2.5 Pro Preview frontier safety results, which found no CCL reached."
+  - vendor: google
+    model: "Gemini 2.5 Deep Think"
+    card_type: model_card
+    published_date: 2025-08-01
+    url: https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-2-5-Deep-Think-Model-Card.pdf
+    framework: Frontier Safety Framework
+    levels: ["FSF alert threshold: CBRN", "FSF alert threshold: Cybersecurity"]
+    notes: "Final CBRN Uplift Level 1 CCL assessment stated as pending further study."
+  - vendor: google
+    model: "Gemini 2.5 Pro"
+    card_type: model_card
+    published_date: 2025-06-27
+    url: https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-2-5-Pro-Model-Card.pdf
+    framework: Frontier Safety Framework
+    levels: ["FSF alert threshold: Cybersecurity"]
+    notes: "The card shows only its last update date (June 27, 2025)."
+  - vendor: google
+    model: "Gemini 2.0 Flash"
+    card_type: model_card
+    published_date: 2025-04-15
+    url: https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-2-0-Flash-Model-Card.pdf
+    framework: Frontier Safety Framework
+    levels: []
+  - vendor: google
+    model: "Gemini 2.0 Flash-Lite"
+    card_type: model_card
+    published_date: 2025-04-10
+    url: https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-2-0-Flash-Lite-Model-Card.pdf
+    framework: Frontier Safety Framework
+    levels: []
+  - vendor: google
+    model: "Gemini 1.5"
+    card_type: model_card
+    published_date: 2024-02-01
+    url: https://storage.googleapis.com/deepmind-media/gemini/gemini_v1_5_report.pdf#page=105
+    levels: []
+    notes: "Date: month only (first report version). Model card appendix of the Gemini 1.5 technical report; covers 1.5 Pro and 1.5 Flash."

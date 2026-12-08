@@ -1,0 +1,15 @@
+/* AI labs shared layout: section stack, intro, caveat notes under charts, vendor dots, two-column grids. */
+.labs-stack { display: grid; gap: var(--s-7); margin-top: var(--s-5); }
+.labs-section { display: grid; gap: var(--s-4); scroll-margin-top: 96px; }
+.labs-section > header { display: grid; gap: var(--s-1); max-width: 72ch; }
+.labs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.labs-note { display: block; margin: var(--s-2) 0 0; color: var(--c-text-muted); max-width: 90ch; }
+.labs-note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.labs-note + .labs-note { margin-top: var(--s-1); }
+.labs-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--dot, var(--c-text-muted)); flex: none; }
+.labs-vendor { display: inline-flex; align-items: center; gap: var(--s-1); white-space: nowrap; }
+.labs-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.labs-self { display: inline-flex; align-items: center; gap: var(--s-1); padding: 0 var(--s-2); border-radius: var(--r-pill); border: var(--bw) solid var(--c-border-strong); font: var(--w-medium) var(--t-xs) / 1.6 var(--f-ui); color: var(--c-text-muted); }
+@media (max-width: 900px) {
+  .labs-grid { grid-template-columns: minmax(0, 1fr); }
+}

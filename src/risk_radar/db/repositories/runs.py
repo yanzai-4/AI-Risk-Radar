@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from risk_radar.core.clock import utc_now
 from risk_radar.core.context import new_id
 from risk_radar.core.errors import ConflictError, NotFoundError
+from risk_radar.core.hashing import fingerprint
 from risk_radar.db.audit import json_safe
 from risk_radar.db.models import IngestionRun
 from risk_radar.domain.enums import RunStatus
@@ -19,6 +20,19 @@ from risk_radar.domain.enums import RunStatus
 LOAD_RELATIONAL_STAGE = "load_relational"
 
 EMPTY_DATA_VERSION = "empty"
+
+#: Stages besides load_relational whose successful runs change data served from MySQL.
+#: They feed the cache version only; stage fingerprints keep using `data_version()`.
+EXTRA_DATA_STAGES: tuple[str, ...] = (
+    "load_mitigations",
+    "load_incident_links",
+    "load_incident_ratings",
+    "load_onet",
+    "load_usage",
+    "load_benchmarks",
+    "load_atlas",
+    "load_disclosures",
+)
 
 
 class IngestionRunRepository:
@@ -105,3 +119,12 @@ class IngestionRunRepository:
         """Return '<snapshot_id>:<run_id>' of the latest relational load, or 'empty'."""
         run = self.latest_success(LOAD_RELATIONAL_STAGE)
         return EMPTY_DATA_VERSION if run is None else f"{run.snapshot_id}:{run.run_id}"
+
+    def cache_version(self) -> str:
+        """Return the data version plus a short hash of the latest runs of the other data stages."""
+        base = self.data_version()
+        extra = [
+            run.run_id for run in map(self.latest_success, EXTRA_DATA_STAGES) if run is not None
+        ]
+        # 8 hex chars keep '<14-digit snapshot>:<uuid>+<hash>' at 60 chars (columns are 64 wide).
+        return base if not extra else f"{base}+{fingerprint(extra)[:8]}"

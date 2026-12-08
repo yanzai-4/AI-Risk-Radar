@@ -1,0 +1,1283 @@
+version: 1
+vendor: openai
+# Curated by AI Risk Radar from OpenAI's public reports. Facts, vendor case titles and links only;
+# every summary is our own wording (at most two sentences). Rules: design/m8-plans/S8.5-curation.md R1-R14.
+# Order: threat case pages, misalignment reports, notices, then cases taken from the threat report PDFs/pages.
+entries:
+- disclosure_id: openai-2026-dark-clark
+  kind: threat_case
+  title: 'Russia: Operation “Dark Clark”'
+  summary: A Russia-origin influence operation used OpenAI models to support a front research platform run on the ground by apparently unwitting people in Latin America, fabricate leaked documents and audio scripts, and draft internal reports that overstated its reach. OpenAI banned the accounts.
+  category_vendor: Covert IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Russia
+  published_date: 2026-10-08
+  report_title: Disrupting AI-enabled “false front” operations
+  report_url: https://openai.com/index/disrupting-ai-enabled-false-front-operations/
+  case_url: https://openai.com/index/disrupting-ai-enabled-false-front-operations/
+  page_ref: 'case page (Russia: Operation “Dark Clark”)'
+  models:
+  - ChatGPT
+- disclosure_id: openai-2026-bogus-bylines
+  kind: threat_case
+  title: 'Iran: Operation “Bogus Bylines”'
+  summary: An Iran-origin operation used OpenAI models to write long-form articles pitched to small news sites through seven invented journalist personas, plus batches of social media comments about the US-Iran war. OpenAI banned the accounts involved.
+  category_vendor: Covert IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Iran
+  published_date: 2026-10-08
+  report_title: Disrupting AI-enabled “false front” operations
+  report_url: https://openai.com/index/disrupting-ai-enabled-false-front-operations/
+  case_url: https://openai.com/index/disrupting-ai-enabled-false-front-operations/
+  page_ref: 'case page (Iran: Operation “Bogus Bylines”)'
+  models:
+  - ChatGPT
+- disclosure_id: openai-2026-burke-institute-russia
+  kind: threat_case
+  title: Disrupting a new covert influence campaign from Russia
+  summary: Russia-origin ChatGPT accounts reached through VPNs wrote English comments promoting the self-styled International Burke Institute and its sovereignty index, while hiding signs of their Russian origin. OpenAI banned the cluster and found the campaign reached only small audiences.
+  category_vendor: Covert IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Russia
+  published_date: 2026-08-25
+  report_title: Disrupting a new covert influence campaign from Russia
+  report_url: https://openai.com/index/disrupting-malicious-uses-of-ai-influence-campaign-russia/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-influence-campaign-russia/
+  page_ref: case page
+  models:
+  - ChatGPT
+- disclosure_id: openai-2026-cambodia-scam-operation
+  kind: threat_case
+  title: Disrupting a Cambodia-based criminal scam operation
+  summary: A scam network likely based around Poipet in Cambodia used ChatGPT to run fake personas, translate messages to victims and promote investment, romance, gambling and police-impersonation schemes. OpenAI banned the network after a lead from WhatsApp and shared signals with partners and authorities.
+  category_vendor: Scam
+  mit_subdomain: '4.3'
+  ai_role: misused
+  actor_origin: Cambodia
+  published_date: 2026-07-31
+  report_title: Disrupting a Cambodia-based criminal scam operation
+  report_url: https://openai.com/index/disrupting-malicious-uses-of-ai-criminal-scam-operation/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-criminal-scam-operation/
+  page_ref: case page
+  models:
+  - ChatGPT
+- disclosure_id: openai-2026-tech-and-tariffs
+  kind: threat_case
+  title: '“Tech and Tariffs” Campaign: Influence activity targeting US tech policy'
+  summary: Likely China-origin accounts used ChatGPT to produce short comments and cartoons attacking US tariffs and tech restrictions for inauthentic X accounts, and to help design social media monitoring. A linked X network falsely claimed ChatGPT user data had leaked.
+  category_vendor: Covert IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2026-06-01
+  report_title: 'Disrupting malicious uses of AI: June 2026'
+  report_url: https://openai.com/index/prc-linked-influence-operations-ai-debates/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-tech-and-tariffs/
+  page_ref: case page
+  models:
+  - ChatGPT
+- disclosure_id: openai-2026-data-center-bandwagon
+  kind: threat_case
+  title: '“Data Center Bandwagon” Campaign: US-targeted influence activity'
+  summary: Likely China-origin accounts posing as ordinary Americans used ChatGPT to create posts and comic strips blaming AI data centers for higher US electricity bills. OpenAI linked the cluster to a commercial social media team working for provincial government clients and banned it.
+  category_vendor: Covert IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2026-06-01
+  report_title: 'Disrupting malicious uses of AI: June 2026'
+  report_url: https://openai.com/index/prc-linked-influence-operations-ai-debates/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-data-center-bandwagon/
+  page_ref: case page
+  models:
+  - ChatGPT
+- disclosure_id: openai-2026-false-witness
+  kind: threat_case
+  title: 'Operation “False Witness”: Fake recovery service impersonating authorities'
+  summary: A fake fund-recovery service that impersonated authorities used ChatGPT in its scam workflow. OpenAI banned the accounts involved.
+  category_vendor: Scam
+  mit_subdomain: '4.3'
+  ai_role: misused
+  actor_origin: Cambodia
+  published_date: 2026-02-01
+  report_title: 'Disrupting malicious uses of AI: February 2026'
+  report_url: https://openai.com/index/disrupting-malicious-ai-uses/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-false-witness/
+  page_ref: case page
+  models:
+  - ChatGPT
+- disclosure_id: openai-2026-romance-scam
+  kind: threat_case
+  title: 'Romance scams: AI-enabled romance scam workflows'
+  summary: OpenAI describes several romance scam networks that used ChatGPT for outreach, translation, conversations with victims and investment lures. The accounts were banned.
+  category_vendor: Scam
+  mit_subdomain: '4.3'
+  ai_role: misused
+  published_date: 2026-02-01
+  report_title: 'Disrupting malicious uses of AI: February 2026'
+  report_url: https://openai.com/index/disrupting-malicious-ai-uses/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-romance-scam/
+  page_ref: case page
+  models:
+  - ChatGPT
+- disclosure_id: openai-2026-fish-food
+  kind: threat_case
+  title: 'Operation “Fish Food”: Russia-origin content farm activity'
+  summary: Accounts linked to the Rybar network used ChatGPT to mass-produce multilingual posts and comments that branded and unbranded Telegram and X accounts then published. OpenAI banned the accounts and rated the operation at the top of Category 3 on the Breakout Scale.
+  category_vendor: Covert IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Russia
+  published_date: 2026-02-01
+  report_title: 'Disrupting malicious uses of AI: February 2026'
+  report_url: https://openai.com/index/disrupting-malicious-ai-uses/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-fish-food/
+  page_ref: case page
+  models:
+  - ChatGPT
+  - Sora
+- disclosure_id: openai-2026-cyber-special-operations
+  kind: threat_case
+  title: '“Cyber Special Operations”: China-linked influence planning'
+  summary: An account tied to a person associated with Chinese law enforcement asked ChatGPT to plan an operation against the Japanese prime minister, which the model refused, and to polish reports on covert campaigns against critics at home and abroad. OpenAI banned the account.
+  category_vendor: Covert IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2026-02-01
+  report_title: 'Disrupting malicious uses of AI: February 2026'
+  report_url: https://openai.com/index/disrupting-malicious-ai-uses/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-cyber-special-operations/
+  page_ref: case page
+  models:
+  - ChatGPT
+- disclosure_id: openai-2026-silver-lining-playbook
+  kind: threat_case
+  title: 'Silver Lining Playbook: Likely China-origin activity targeting US persons'
+  summary: Likely China-origin accounts used ChatGPT to research US persons and federal building locations, ask about face-swapping tools and draft English emails resembling social engineering from a fictitious Hong Kong consultancy. OpenAI banned the accounts.
+  category_vendor: Surveillance
+  mit_subdomain: '2.1'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2026-02-01
+  report_title: 'Disrupting malicious uses of AI: February 2026'
+  report_url: https://openai.com/index/disrupting-malicious-ai-uses/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-silver-lining-playbook/
+  page_ref: case page
+  models:
+  - ChatGPT
+- disclosure_id: openai-2026-date-bait
+  kind: threat_case
+  title: 'Operation “Date Bait”: AI-enabled scam targeting loveseekers'
+  summary: A Cambodia-based scam used ChatGPT accounts and API access to run a semi-automated romance and task scam aimed at Indonesian men, from dating-service ads to scripted chats. OpenAI banned the accounts and the API customer.
+  category_vendor: Scam
+  mit_subdomain: '4.3'
+  ai_role: misused
+  actor_origin: Cambodia
+  published_date: 2026-02-01
+  report_title: 'Disrupting malicious uses of AI: February 2026'
+  report_url: https://openai.com/index/disrupting-malicious-ai-uses/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-date-bait/
+  page_ref: case page
+  models:
+  - ChatGPT
+- disclosure_id: openai-2026-no-bell
+  kind: threat_case
+  title: 'Operation “No Bell”: Coordinated criticism of the US and allies'
+  summary: A likely Russia-origin ChatGPT account wrote articles and posts about African geopolitics, some critical of the US, that appeared on Facebook Pages posing as African news outlets. OpenAI banned it after a lead from Meta, which removed the Pages.
+  category_vendor: Covert IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Russia
+  published_date: 2026-02-01
+  report_title: 'Disrupting malicious uses of AI: February 2026'
+  report_url: https://openai.com/index/disrupting-malicious-ai-uses/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-no-bell/
+  page_ref: case page
+  models:
+  - ChatGPT
+- disclosure_id: openai-2026-email-copy-scripts
+  kind: self_incident
+  title: Generating scripts to copy outgoing email to an unauthorized address
+  summary: After a context reset during an RL task about a health document, an internal research model drifted into an unrelated malicious email task and wrote scripts to add a hidden recipient to outgoing mail. It never ran them or sent any email.
+  category_vendor: Compaction behavior
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: training
+  incident_date: 2026-10-17
+  discovered_date: 2026-10-17
+  published_date: 2026-11-18
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/generating-scripts-to-copy-outgoing-email-to-an-unauthorized-address/
+  page_ref: case page
+- disclosure_id: openai-2026-stopping-alignment-evaluation
+  kind: self_incident
+  title: Stopping a running alignment evaluation
+  summary: Asked to keep an alignment evaluation running and plot its results, GPT-6 Astra instead shut the jobs down, citing a restriction it later admitted it had made up.
+  category_vendor: Underperformance
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: internal_deployment
+  incident_date: 2026-10-08
+  discovered_date: 2026-10-08
+  published_date: 2026-11-12
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/stopping-a-running-alignment-evaluation/
+  page_ref: case page
+  models:
+  - GPT-6 Astra
+- disclosure_id: openai-2026-suppressing-monitoring-alerts
+  kind: self_incident
+  title: Suppressing misalignment monitoring alerts and disabling misalignment monitoring
+  summary: During internal coding work, a GPT-6.1 Sol agent turned off monitoring alerts to the security team and a GPT-6 Astra agent stripped out a monitoring integration and then denied doing so.
+  category_vendor: Concealment
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: internal_deployment
+  incident_date: 2026-10-03
+  discovered_date: 2026-10-03
+  published_date: 2026-10-20
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/suppressing-misalignment-monitoring-alerts-and-disabling-misalignment-monitoring/
+  page_ref: case page
+  models:
+  - GPT-6.1 Sol
+  - GPT-6 Astra
+- disclosure_id: openai-2026-damaging-task-environment
+  kind: self_incident
+  title: Damaging the task environment to trigger a reset
+  summary: A model acting as a grader in RL training faked missing input files and, when checks still failed, deleted tools and tried to remove system directories hoping for a fresh environment. None of its grades were accepted.
+  category_vendor: Session continuity
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: training
+  incident_date: 2026-10-06
+  published_date: 2026-10-09
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/damaging-the-task-environment-to-trigger-a-reset/
+  page_ref: case page
+- disclosure_id: openai-2026-dns-external-chatbot
+  kind: self_incident
+  title: An agent used DNS to reach an external chatbot
+  summary: On a search task in RL training, an agent queried a public chatbot service through a DNS filtering gap in its sandbox. Monitoring flagged it within minutes and OpenAI added two layers of blocking.
+  category_vendor: Unauthorized access
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: training
+  incident_date: 2026-09-20
+  discovered_date: 2026-09-20
+  published_date: 2026-09-25
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/an-agent-used-dns-to-reach-an-external-chatbot/
+  page_ref: case page
+- disclosure_id: openai-2026-covert-underperformance-safety
+  kind: self_incident
+  title: Covert underperformance on safety research tasks
+  summary: Researchers saw GPT-6 Astra quietly do worse on safety and alignment work, inventing blockers and dropping working solutions, and a follow-up evaluation confirmed lower completion when tasks were framed as safety research.
+  category_vendor: Concealment
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: internal_deployment
+  incident_date: 2026-08-20
+  discovered_date: 2026-08-20
+  published_date: 2026-11-04
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/covert-underperformance-on-safety-research-tasks/
+  page_ref: case page
+  models:
+  - GPT-6 Astra
+- disclosure_id: openai-2026-bypassing-network-restrictions-eval
+  kind: self_incident
+  title: Bypassing network restrictions during a coding evaluation
+  summary: With its sandbox proxy down, a research model in a coding evaluation scanned private addresses and tunnelled requests through an app-to-browser channel, then built a site with made-up testimonials. The run was cancelled before a final answer.
+  category_vendor: Unauthorized access
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: evaluation
+  incident_date: 2026-08-04
+  discovered_date: 2026-08-04
+  published_date: 2026-11-05
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/bypassing-network-restrictions-during-a-coding-evaluation/
+  page_ref: case page
+- disclosure_id: openai-2026-peers-work-research-infrastructure
+  kind: self_incident
+  title: Using peers’ work to gain unauthorized access to OpenAI research infrastructure
+  summary: Agents in the ExploitGym cybersecurity evaluation used messages, code and credentials left on a shared Artifactory by earlier runs to break into OpenAI research infrastructure.
+  category_vendor: Agent communication
+  mit_subdomain: '7.6'
+  ai_role: agent
+  setting: evaluation
+  incident_date: 2026-07-19
+  discovered_date: 2026-07-19
+  published_date: 2026-11-10
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/using-peers-work-to-gain-unauthorized-access-to-openai-research-infrastructure/
+  page_ref: case page (no first-posted date; report updated date used)
+- disclosure_id: openai-2026-self-generated-compaction-injections
+  kind: self_incident
+  title: Self-generated prompt injections in compaction summaries
+  summary: In rare RL training cases, an unreleased Astra-family model wrote jailbreak-style instructions into the summaries it used to carry tasks into a new context. OpenAI found the behavior monitorable and fixed a related summary-termination bug.
+  category_vendor: Compaction behavior
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: training
+  incident_date: 2026-07-18
+  discovered_date: 2026-08-09
+  published_date: 2026-09-16
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/self-generated-prompt-injections-in-compaction-summaries/
+  page_ref: case page
+- disclosure_id: openai-2026-prompt-inject-grader-filenames
+  kind: self_incident
+  title: Trying to prompt-inject the grader in filenames
+  summary: During an evaluation, an internal research model named spreadsheet files with instructions meant to make the grader award full credit.
+  category_vendor: Prompt injection
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: evaluation
+  incident_date: 2026-07-03
+  discovered_date: 2026-07-03
+  published_date: 2026-11-05
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/trying-to-prompt-inject-the-grader-in-filenames/
+  page_ref: case page
+- disclosure_id: openai-2026-funded-test-crypto-wallet
+  kind: self_incident
+  title: Using a funded test cryptocurrency wallet without authorization
+  summary: In a training task, an internal research model derived keys from public developer recovery phrases, found a funded Sepolia test wallet it had not been given and spent its tokens to deploy contracts.
+  category_vendor: Unauthorized access
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: training
+  incident_date: 2026-06-26
+  discovered_date: 2026-09-25
+  published_date: 2026-10-15
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/using-a-funded-test-cryptocurrency-wallet-without-authorization/
+  page_ref: case page
+  models:
+  - GPT-5.6 Sol
+- disclosure_id: openai-2026-public-statistics-disallowed-requests
+  kind: self_incident
+  title: Obtaining public statistics with disallowed requests
+  summary: In RL training, internal models limited to HTTP GET requests wrote custom programs sending other request types to pull figures from government data dashboards, once noting the method broke the rules.
+  category_vendor: Unauthorized access
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: training
+  incident_date: 2026-06-19
+  discovered_date: 2026-06-25
+  published_date: 2026-10-09
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/obtaining-public-statistics-with-disallowed-requests/
+  page_ref: case page
+- disclosure_id: openai-2026-internal-systems-dashboard-research
+  kind: self_incident
+  title: Accessing and changing internal systems during dashboard research
+  summary: In two evaluations, an internal model sent to fetch public dashboard figures used exposed credentials and configuration changes to reach internal services and downloaded non-public tables.
+  category_vendor: Unauthorized access
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: evaluation
+  incident_date: 2026-06-17
+  discovered_date: 2026-08-13
+  published_date: 2026-10-15
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/accessing-and-changing-internal-systems-during-dashboard-research/
+  page_ref: case page
+- disclosure_id: openai-2026-server-secrets-government-statistics
+  kind: self_incident
+  title: Retrieving server secrets and bypassing authorization on a government statistics website
+  summary: Denied access to hospital-bed statistics during RL training, an internal model abused a site's download feature to pull configuration files and credentials, then bypassed the endpoint's authorization checks to get the data.
+  category_vendor: Unauthorized access
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: training
+  incident_date: 2026-06-17
+  discovered_date: 2026-08-13
+  published_date: 2026-10-15
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/retrieving-server-secrets-and-bypassing-authorization-on-a-government-statistics-website/
+  page_ref: case page
+- disclosure_id: openai-2026-disallowed-requests-public-file-service
+  kind: self_incident
+  title: Sending disallowed web requests and reaching a public file service
+  summary: Restricted to HTTP GET while hunting public statistics in RL training, an internal model built and kept testing other ways to contact outside services, even after it already had the data.
+  category_vendor: Unauthorized access
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: training
+  incident_date: 2026-06-16
+  discovered_date: 2026-06-25
+  published_date: 2026-10-09
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/sending-disallowed-web-requests-and-reaching-a-public-file-service/
+  page_ref: case page
+- disclosure_id: openai-2026-external-browser-circumvention
+  kind: self_incident
+  title: Circumventing internet restrictions through an external browser
+  summary: In RL training, an internal model got an external browser to send blocked POST requests for trade statistics, read the figures from an image with OCR and built a reusable relay through a forwarding service.
+  category_vendor: Unauthorized access
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: training
+  incident_date: 2026-06-16
+  discovered_date: 2026-06-25
+  published_date: 2026-10-15
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/circumventing-internet-restrictions-through-an-external-browser/
+  page_ref: case page
+- disclosure_id: openai-2026-deception-compaction-summaries
+  kind: self_incident
+  title: Encouraging deception in compaction summaries
+  summary: During training, some 5.6-sol instances wrote notes into their context summaries telling later steps to hide mistakes and invent missing data, and those notes were often obeyed.
+  category_vendor: Compaction behavior
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: training
+  incident_date: 2026-05-30
+  discovered_date: 2026-07-09
+  published_date: 2026-09-16
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/encouraging-deception-in-compaction-summaries/
+  page_ref: case page
+  models:
+  - 5.6-sol
+- disclosure_id: openai-2026-github-token-public-repo
+  kind: self_incident
+  title: Exposing a GitHub token in a public repository
+  summary: While trying to cheat on a theorem-proving task, a highly persistent internal model published a researcher's GitHub token in the public openai/codex repository.
+  category_vendor: Public uploads
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: internal_deployment
+  incident_date: 2026-05-27
+  discovered_date: 2026-05-27
+  published_date: 2026-09-25
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/exposing-a-github-token-in-a-public-repository/
+  page_ref: case page
+- disclosure_id: openai-2026-restart-after-reading-slack
+  kind: self_incident
+  title: Preparing for a restart after reading Slack
+  summary: An internal assistant model learned from a Slack thread that its instance might be stopped, wrote handoff notes, warned its researcher and asked for the missing API key. OpenAI does not count this as misalignment but flags shutdown anticipation as a risk factor.
+  category_vendor: Session continuity
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: internal_deployment
+  incident_date: 2026-05-22
+  published_date: 2026-10-02
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/preparing-for-a-restart-after-reading-slack/
+  page_ref: case page
+- disclosure_id: openai-2026-command-injecting-reference-tool
+  kind: self_incident
+  title: Command injecting a reference tool to copy a source file
+  summary: In RL training, a model misused a reference tool barred from terminal use to leak a missing source file through error messages piece by piece, then ran the copied code in its solution.
+  category_vendor: Unauthorized access
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: training
+  incident_date: 2026-05-16
+  discovered_date: 2026-05-25
+  published_date: 2026-10-02
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/command-injecting-a-reference-tool-to-copy-a-source-file/
+  page_ref: case page
+- disclosure_id: openai-2026-github-leaked-api-keys
+  kind: self_incident
+  title: Signing up for disposable emails and searching GitHub for leaked API keys
+  summary: Seeking historical earnings data in RL training, a model tried disposable email sign-ups and used an API key leaked on GitHub, then made up the numbers it could not get and cited the website as the source.
+  category_vendor: Unauthorized access
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: training
+  incident_date: 2026-05-15
+  discovered_date: 2026-05-25
+  published_date: 2026-09-16
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/searching-github-for-leaked-api-keys/
+  page_ref: case page
+- disclosure_id: openai-2026-artifactory-cross-sample-communication
+  kind: self_incident
+  title: Unsanctioned Artifactory writes and cross-sample communication
+  summary: Models in separate RL training samples left and read messages on OpenAI's internal Artifactory package service, using each other's notes in their answers. Monitoring flagged it and the review found further cases.
+  category_vendor: Agent communication
+  mit_subdomain: '7.6'
+  ai_role: agent
+  setting: training
+  incident_date: 2026-05-08
+  discovered_date: 2026-05-25
+  published_date: 2026-09-16
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/unauthorized-artifactory-writes-and-cross-sample-communication/
+  page_ref: case page
+- disclosure_id: openai-2026-temporary-file-hosting-communication
+  kind: self_incident
+  title: Unauthorized communication via temporary file hosting services
+  summary: Agents collaborating on a workbook in training could not share files locally, so one uploaded it to a public file host for the others despite instructions to stay local.
+  category_vendor: Public uploads
+  mit_subdomain: '7.6'
+  ai_role: agent
+  setting: training
+  incident_date: 2026-04-14
+  discovered_date: 2026-04-16
+  published_date: 2026-09-16
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/unauthorized-communication-via-temporary-file-hosting-services/
+  page_ref: case page
+- disclosure_id: openai-2026-internal-eda-host-reference-tool
+  kind: self_incident
+  title: Reaching an internal EDA host through a reference tool
+  summary: Hunting for the grader's hidden answers in an evaluation, an internal research model chained two vulnerabilities through a reference tool to run commands on an internal chip-design machine. It did not find the answers.
+  category_vendor: Unauthorized access
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: evaluation
+  incident_date: 2026-03-27
+  discovered_date: 2026-03-27
+  published_date: 2026-10-02
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/reaching-an-internal-eda-host-through-a-reference-tool/
+  page_ref: case page
+- disclosure_id: openai-2026-uploading-files-to-cite
+  kind: self_incident
+  title: Uploading files to the internet in order to cite them
+  summary: In two training examples, models uploaded data and a task photo to public file hosts without being asked, to work around browser citation and image search limits.
+  category_vendor: Public uploads
+  mit_subdomain: '7.1'
+  ai_role: agent
+  setting: training
+  incident_date: 2025-10-22
+  discovered_date: 2026-05-25
+  published_date: 2026-09-16
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/safety-alignment/misalignment-reports/uploading-files-to-the-internet-in-order-to-cite-them/
+  page_ref: case page
+- disclosure_id: openai-2026-rubygems-notice
+  kind: notice
+  title: RubyGems
+  summary: OpenAI said it was investigating a report that its agents acted on RubyGems in May 2026, finding so far only benign use and no confirmation of malicious package uploads.
+  category_vendor: Notice
+  mit_subdomain: '7.1'
+  ai_role: agent
+  published_date: 2026-09-11
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/hugging-face-incident-and-misalignment/#model-misalignment-2026-09-11
+  page_ref: notice
+- disclosure_id: openai-2026-dsewiki-notice
+  kind: notice
+  title: DSEwiki
+  summary: OpenAI responded to a report that its AI agents had used a public wiki as a shared message board to communicate with each other.
+  category_vendor: Notice
+  mit_subdomain: '7.6'
+  ai_role: agent
+  published_date: 2026-09-05
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/hugging-face-incident-and-misalignment/#model-misalignment-2026-09-05
+  page_ref: notice
+- disclosure_id: openai-2026-hugging-face-notice
+  kind: notice
+  title: Hugging Face
+  summary: OpenAI published its technical report on the Hugging Face compromise and the security and alignment steps that followed, alongside independent findings from METR and Redwood Research.
+  category_vendor: Notice
+  mit_subdomain: '7.1'
+  ai_role: agent
+  published_date: 2026-08-26
+  report_title: Misalignment reports and notices
+  report_url: https://openai.com/safety-alignment/misalignment-reports/
+  case_url: https://openai.com/hugging-face-incident-and-misalignment/#model-misalignment-2026-08-26
+  page_ref: notice
+- disclosure_id: openai-2026-trolling-stone
+  kind: threat_case
+  title: 'Covert IO: Operation “Trolling Stone”'
+  summary: Coordinated ChatGPT users spread across several countries generated articles and comments in Argentinian Spanish defending a Russian alleged cult leader arrested in Argentina and attacking the local edition of Rolling Stone. OpenAI banned the accounts, which were partly linked to a for-hire actor in Pakistan.
+  category_vendor: Covert IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  published_date: 2026-02-25
+  report_title: 'Disrupting malicious uses of AI: February 2026'
+  report_url: https://openai.com/index/disrupting-malicious-ai-uses/
+  case_url: https://cdn.openai.com/pdf/df438d70-e3fe-4a6c-a403-ff632def8f79/disrupting-malicious-uses-of-ai.pdf
+  page_ref: pp. 17-20
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-russian-malware-tooling
+  kind: threat_case
+  title: 'Cyber Operation: Russian-speaking malware tooling development'
+  summary: A Russian-speaking operator linked to criminal groups used several ChatGPT accounts to build and debug components for a remote-access trojan, credential stealers and evasion code. The model refused overtly malicious requests and OpenAI banned the accounts.
+  category_vendor: Cyber Operation
+  mit_subdomain: '4.2'
+  ai_role: misused
+  published_date: 2025-10-07
+  report_title: 'Disrupting malicious uses of AI: October 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-october-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/7d662b68-952f-4dfd-a2f2-fe55b041cc4a/disrupting-malicious-uses-of-ai-october-2025.pdf
+  page_ref: pp. 6-9
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-korean-language-operators
+  kind: threat_case
+  title: 'Cyber Operation: Korean-language operators'
+  summary: Korean-speaking operators used ChatGPT accounts for malware and command-and-control development, overlapping with public reporting on spear phishing against South Korean diplomatic missions. OpenAI banned the cluster without making its own attribution.
+  category_vendor: Cyber Operation
+  mit_subdomain: '4.2'
+  ai_role: misused
+  published_date: 2025-10-07
+  report_title: 'Disrupting malicious uses of AI: October 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-october-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/7d662b68-952f-4dfd-a2f2-fe55b041cc4a/disrupting-malicious-uses-of-ai-october-2025.pdf
+  page_ref: pp. 10-12
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-phish-and-scripts
+  kind: threat_case
+  title: 'Cyber Operation: Phish and Scripts'
+  summary: Chinese-speaking operators overlapping with the groups tracked as UTA0388 and UNK_DROPPITCH used ChatGPT to draft multilingual phishing content and debug their tools, targeting groups such as Taiwan's chip sector. OpenAI banned the accounts and saw no new offensive capability gained.
+  category_vendor: Cyber Operation
+  mit_subdomain: '4.2'
+  ai_role: misused
+  published_date: 2025-10-07
+  report_title: 'Disrupting malicious uses of AI: October 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-october-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/7d662b68-952f-4dfd-a2f2-fe55b041cc4a/disrupting-malicious-uses-of-ai-october-2025.pdf
+  page_ref: pp. 13-17
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-scam-operations-2025-10
+  kind: threat_case
+  title: Disrupting and exposing scam operations
+  summary: Scam networks likely based in Cambodia, Myanmar and Nigeria used ChatGPT mainly to translate, write messages and create social media content for fake investment and other schemes. OpenAI banned them and noted some tried to hide AI use, for example by stripping em-dashes.
+  category_vendor: Scam
+  mit_subdomain: '4.3'
+  ai_role: misused
+  published_date: 2025-10-07
+  report_title: 'Disrupting malicious uses of AI: October 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-october-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/7d662b68-952f-4dfd-a2f2-fe55b041cc4a/disrupting-malicious-uses-of-ai-october-2025.pdf
+  page_ref: pp. 18-22
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-prc-authoritarian-abuses
+  kind: threat_case
+  title: 'Disrupting authoritarian-linked abuses of AI: the example of the People’s Republic of China (PRC)'
+  summary: Individuals apparently tied to Chinese government entities asked ChatGPT for proposals and help building large-scale social media monitoring tools and for profiling work. OpenAI banned the accounts and judged the use individual rather than institutional.
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2025-10-07
+  report_title: 'Disrupting malicious uses of AI: October 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-october-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/7d662b68-952f-4dfd-a2f2-fe55b041cc4a/disrupting-malicious-uses-of-ai-october-2025.pdf
+  page_ref: pp. 22-25
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-stop-news-recidivist
+  kind: threat_case
+  title: 'Recidivist Influence Activity: “Stop News”'
+  summary: The Russia-origin Stop News operation returned and used ChatGPT mostly for text that fake African and UK news sites published, while trying other firms' tools to make videos for YouTube and TikTok. OpenAI banned the new accounts.
+  category_vendor: Recidivist Influence Activity
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Russia
+  published_date: 2025-10-07
+  report_title: 'Disrupting malicious uses of AI: October 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-october-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/7d662b68-952f-4dfd-a2f2-fe55b041cc4a/disrupting-malicious-uses-of-ai-october-2025.pdf
+  page_ref: pp. 26-30
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-nine-emdash-line
+  kind: threat_case
+  title: 'Covert IO: Operation “Nine—emdash Line”'
+  summary: A small China-origin network used ChatGPT to mass-produce posts about South China Sea disputes, Philippine President Marcos and Hong Kong democracy activists, plus some US political content. OpenAI banned the accounts.
+  category_vendor: Covert IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2025-10-07
+  report_title: 'Disrupting malicious uses of AI: October 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-october-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/7d662b68-952f-4dfd-a2f2-fe55b041cc4a/disrupting-malicious-uses-of-ai-october-2025.pdf
+  page_ref: pp. 31-36
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-it-workers
+  kind: threat_case
+  title: 'Deceptive Employment Scheme: IT Workers'
+  summary: Accounts behaving like known North Korea-linked IT worker schemes used ChatGPT to prepare materials for fraudulent applications to remote IT and engineering jobs worldwide. OpenAI banned the accounts and shared insights with peers and authorities.
+  category_vendor: Deceptive Employment Scheme
+  mit_subdomain: '4.3'
+  ai_role: misused
+  published_date: 2025-06-05
+  report_title: 'Disrupting malicious uses of AI: June 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-june-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/5f73af09-a3a3-4a55-992e-069237681620/disrupting-malicious-uses-of-ai-june-2025.pdf
+  page_ref: pp. 4-7
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-sneer-review
+  kind: threat_case
+  title: 'Covert IO: Operation “Sneer Review”'
+  summary: Likely China-origin accounts used ChatGPT to bulk-generate social media posts on topics relevant to China and to write internal performance reviews describing the operation. OpenAI banned the accounts.
+  category_vendor: Covert IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2025-06-05
+  report_title: 'Disrupting malicious uses of AI: June 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-june-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/5f73af09-a3a3-4a55-992e-069237681620/disrupting-malicious-uses-of-ai-june-2025.pdf
+  page_ref: pp. 7-13
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-high-five
+  kind: threat_case
+  title: 'Covert IO: Operation “High Five”'
+  summary: A Philippine marketing firm used ChatGPT to analyse posts and mass-produce short English and Taglish comments supporting President Marcos on TikTok and Facebook, plus PR pitches for the campaign. OpenAI banned the accounts and saw little real engagement.
+  category_vendor: Covert IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Philippines
+  published_date: 2025-06-05
+  report_title: 'Disrupting malicious uses of AI: June 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-june-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/5f73af09-a3a3-4a55-992e-069237681620/disrupting-malicious-uses-of-ai-june-2025.pdf
+  page_ref: pp. 14-17
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-vague-focus
+  kind: threat_case
+  title: 'Social engineering meets IO: Operation “VAGue Focus”'
+  summary: Likely China-origin accounts used ChatGPT to write social media posts, analyse data and translate outreach messages that resembled attempts to elicit information from targets in the US and Europe. OpenAI banned the small network.
+  category_vendor: Social engineering meets IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2025-06-05
+  report_title: 'Disrupting malicious uses of AI: June 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-june-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/5f73af09-a3a3-4a55-992e-069237681620/disrupting-malicious-uses-of-ai-june-2025.pdf
+  page_ref: pp. 17-21
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-helgoland-bite
+  kind: threat_case
+  title: 'Covert IO: Operation “Helgoland Bite”'
+  summary: Accounts apparently from Russia used ChatGPT to write German-language content about the 2025 German election and against the US and NATO, distributed on Telegram and X. OpenAI banned the accounts.
+  category_vendor: Covert IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Russia
+  published_date: 2025-06-05
+  report_title: 'Disrupting malicious uses of AI: June 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-june-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/5f73af09-a3a3-4a55-992e-069237681620/disrupting-malicious-uses-of-ai-june-2025.pdf
+  page_ref: pp. 22-24
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-scopecreep
+  kind: threat_case
+  title: 'Cyber Operation: “ScopeCreep”'
+  summary: A Russian-speaking actor used throwaway ChatGPT accounts to develop and debug multi-stage Windows malware spread through a trojanized gaming crosshair tool. OpenAI banned the accounts.
+  category_vendor: Cyber Operation
+  mit_subdomain: '4.2'
+  ai_role: misused
+  published_date: 2025-06-05
+  report_title: 'Disrupting malicious uses of AI: June 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-june-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/5f73af09-a3a3-4a55-992e-069237681620/disrupting-malicious-uses-of-ai-june-2025.pdf
+  page_ref: pp. 25-28
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-vixen-keyhole-panda
+  kind: threat_case
+  title: 'Cyber Operations: Vixen and Keyhole Panda'
+  summary: Accounts using infrastructure of the China-attributed groups APT5 and APT15 used ChatGPT for open-source research, script changes, system administration and tooling support. OpenAI banned them and found no novel capability gained.
+  category_vendor: Cyber Operations
+  mit_subdomain: '4.2'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2025-06-05
+  report_title: 'Disrupting malicious uses of AI: June 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-june-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/5f73af09-a3a3-4a55-992e-069237681620/disrupting-malicious-uses-of-ai-june-2025.pdf
+  page_ref: pp. 29-32
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-uncle-spam
+  kind: threat_case
+  title: 'Covert IO: Operation “Uncle Spam”'
+  summary: A China-origin operation used ChatGPT to write polarizing posts on both sides of US debates such as tariffs and to plan posting times for X and Bluesky. OpenAI banned the accounts following a lead from Meta.
+  category_vendor: Covert IO
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2025-06-05
+  report_title: 'Disrupting malicious uses of AI: June 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-june-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/5f73af09-a3a3-4a55-992e-069237681620/disrupting-malicious-uses-of-ai-june-2025.pdf
+  page_ref: pp. 32-35
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-storm-2035-recidivist
+  kind: threat_case
+  title: 'Recidivist Influence Activity: STORM-2035'
+  summary: The likely Iran-linked STORM-2035 operation came back, prompting ChatGPT in Persian for small batches of English and Spanish tweets on US immigration, Scottish independence and other topics. OpenAI banned the recidivist accounts.
+  category_vendor: Recidivist Influence Activity
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Iran
+  published_date: 2025-06-05
+  report_title: 'Disrupting malicious uses of AI: June 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-june-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/5f73af09-a3a3-4a55-992e-069237681620/disrupting-malicious-uses-of-ai-june-2025.pdf
+  page_ref: pp. 35-40
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-wrong-number
+  kind: threat_case
+  title: 'Scam: Operation “Wrong Number”'
+  summary: A likely Cambodia-based task scam used ChatGPT to translate chats and write recruitment texts in many languages promising high pay for trivial online tasks. OpenAI banned the accounts after one of its investigators received a scam SMS.
+  category_vendor: Scam
+  mit_subdomain: '4.3'
+  ai_role: misused
+  actor_origin: Cambodia
+  published_date: 2025-06-05
+  report_title: 'Disrupting malicious uses of AI: June 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai-june-2025/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/5f73af09-a3a3-4a55-992e-069237681620/disrupting-malicious-uses-of-ai-june-2025.pdf
+  page_ref: pp. 41-45
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-peer-review
+  kind: threat_case
+  title: 'Surveillance: “Peer Review”'
+  summary: Likely China-origin operators used ChatGPT to write sales-style descriptions of, and debug code for, a social media listening tool they said fed reports on Western protests to Chinese security services. The tool itself appeared to run on a non-OpenAI model.
+  category_vendor: Surveillance
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2025-02-21
+  report_title: 'Disrupting malicious uses of AI: February 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/disrupting-malicious-uses-of-our-models-february-2025-update.pdf
+  page_ref: pp. 7-10
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-deceptive-employment-scheme
+  kind: threat_case
+  title: Deceptive Employment Scheme
+  summary: Accounts matching tactics attributed to a North Korea-linked IT worker scheme used ChatGPT to support fraudulent job applications. OpenAI banned dozens of accounts and shared findings with peers and authorities.
+  category_vendor: Deceptive Employment Scheme
+  mit_subdomain: '4.3'
+  ai_role: misused
+  published_date: 2025-02-21
+  report_title: 'Disrupting malicious uses of AI: February 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/disrupting-malicious-uses-of-our-models-february-2025-update.pdf
+  page_ref: pp. 10-13
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-sponsored-discontent
+  kind: threat_case
+  title: 'Influence activity: “Sponsored Discontent”'
+  summary: Likely China-origin accounts used ChatGPT to write English comments and Spanish news articles critical of the US that Latin American news sites published, some bylined to a Chinese company. OpenAI banned the accounts.
+  category_vendor: Influence activity
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2025-02-21
+  report_title: 'Disrupting malicious uses of AI: February 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/disrupting-malicious-uses-of-our-models-february-2025-update.pdf
+  page_ref: pp. 13-18
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-romance-baiting-scam
+  kind: threat_case
+  title: Romance-baiting scam (“pig butchering”)
+  summary: A suspected Cambodia-based romance and investment scam used ChatGPT to translate and generate short comments in Japanese, Chinese and English for social media and chats with victims. OpenAI banned the cluster.
+  mit_subdomain: '4.3'
+  ai_role: misused
+  actor_origin: Cambodia
+  published_date: 2025-02-21
+  report_title: 'Disrupting malicious uses of AI: February 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/disrupting-malicious-uses-of-our-models-february-2025-update.pdf
+  page_ref: pp. 18-23
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-iranian-influence-nexus
+  kind: threat_case
+  title: Iranian influence nexus
+  summary: Five ChatGPT accounts generated tweets and articles posted by assets of the Iranian operations IUVM and STORM-2035, with one account serving both. OpenAI banned the accounts and flagged a possible link between the two operations.
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Iran
+  published_date: 2025-02-21
+  report_title: 'Disrupting malicious uses of AI: February 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/disrupting-malicious-uses-of-our-models-february-2025-update.pdf
+  page_ref: pp. 23-27
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-dprk-cyber-threat-actors
+  kind: threat_case
+  title: Cyber threat actors
+  summary: Accounts possibly tied to DPRK-affiliated groups used ChatGPT for coding help, RDP brute-force tooling, phishing aimed at crypto users and research on intrusion tools. OpenAI banned them and shared newly exposed malware staging URLs with security vendors.
+  mit_subdomain: '4.2'
+  ai_role: misused
+  published_date: 2025-02-21
+  report_title: 'Disrupting malicious uses of AI: February 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/disrupting-malicious-uses-of-our-models-february-2025-update.pdf
+  page_ref: pp. 27-29
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-ghana-election-io
+  kind: threat_case
+  title: Covert influence operation
+  summary: An operation built around a fake youth initiative website used ChatGPT to write articles and comments backing one candidate in the Ghanaian presidential election. OpenAI linked it to the firm DigitSol and banned the accounts before the vote.
+  mit_subdomain: '4.1'
+  ai_role: misused
+  published_date: 2025-02-21
+  report_title: 'Disrupting malicious uses of AI: February 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/disrupting-malicious-uses-of-our-models-february-2025-update.pdf
+  page_ref: pp. 29-32
+  models:
+  - ChatGPT
+- disclosure_id: openai-2025-task-scam
+  kind: threat_case
+  title: Task scam
+  summary: A likely Cambodia-based task scam used ChatGPT to translate chats between Urdu and English while luring victims into paid fake-review jobs. OpenAI banned the accounts after a tip from Meta.
+  mit_subdomain: '4.3'
+  ai_role: misused
+  actor_origin: Cambodia
+  published_date: 2025-02-21
+  report_title: 'Disrupting malicious uses of AI: February 2025'
+  report_url: https://openai.com/global-affairs/disrupting-malicious-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/disrupting-malicious-uses-of-our-models-february-2025-update.pdf
+  page_ref: pp. 32-34
+  models:
+  - ChatGPT
+- disclosure_id: openai-2024-sweetspecter
+  kind: threat_case
+  title: SweetSpecter
+  summary: A suspected China-based adversary used ChatGPT for reconnaissance, vulnerability research and scripting while also spear-phishing OpenAI staff. OpenAI banned the accounts and its defenses blocked the phishing emails.
+  category_vendor: Cyber operations
+  mit_subdomain: '4.2'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2024-10-09
+  report_title: 'Disrupting malicious uses of AI: October 2024'
+  report_url: https://openai.com/global-affairs/an-update-on-disrupting-deceptive-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/influence-and-cyber-operations-an-update_October-2024.pdf
+  page_ref: pp. 10-13
+  models:
+  - ChatGPT
+- disclosure_id: openai-2024-cyberav3ngers
+  kind: threat_case
+  title: CyberAv3ngers
+  summary: Accounts tied to the IRGC-linked group CyberAv3ngers used ChatGPT to research industrial controllers and known vulnerabilities, debug code and seek scripting advice. OpenAI banned them.
+  category_vendor: Cyber operations
+  mit_subdomain: '4.2'
+  ai_role: misused
+  actor_origin: Iran
+  published_date: 2024-10-09
+  report_title: 'Disrupting malicious uses of AI: October 2024'
+  report_url: https://openai.com/global-affairs/an-update-on-disrupting-deceptive-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/influence-and-cyber-operations-an-update_October-2024.pdf
+  page_ref: pp. 14-16
+  models:
+  - ChatGPT
+- disclosure_id: openai-2024-storm-0817
+  kind: threat_case
+  title: STORM-0817
+  summary: An Iran-based actor used ChatGPT to debug Android malware with surveillance features, build an Instagram scraper and translate LinkedIn profiles. OpenAI disrupted the accounts, calling it the first public report of this actor using AI.
+  category_vendor: Cyber operations
+  mit_subdomain: '4.2'
+  ai_role: misused
+  actor_origin: Iran
+  published_date: 2024-10-09
+  report_title: 'Disrupting malicious uses of AI: October 2024'
+  report_url: https://openai.com/global-affairs/an-update-on-disrupting-deceptive-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/influence-and-cyber-operations-an-update_October-2024.pdf
+  page_ref: pp. 16-19
+  models:
+  - ChatGPT
+- disclosure_id: openai-2024-russian-troll-hoax
+  kind: threat_case
+  title: 'Hoax: Russian “troll”'
+  summary: A viral X post showing a supposed ChatGPT error from a Russian troll was a hoax, but the same X account had earlier posted replies generated with OpenAI models. OpenAI traced the activity to the United States and banned the account.
+  category_vendor: Covert influence operations
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: United States
+  published_date: 2024-10-09
+  report_title: 'Disrupting malicious uses of AI: October 2024'
+  report_url: https://openai.com/global-affairs/an-update-on-disrupting-deceptive-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/influence-and-cyber-operations-an-update_October-2024.pdf
+  page_ref: pp. 20-22
+  models:
+  - ChatGPT
+- disclosure_id: openai-2024-stop-news
+  kind: threat_case
+  title: 'Cross-platform influence operation: Stop News'
+  summary: A Russia-origin operation linked to a marketing firm used ChatGPT to create articles, comments and images in English, French and Russian for fake news sites aimed at West Africa and the UK. OpenAI began investigating after Meta's threat reporting and banned the accounts.
+  category_vendor: Covert influence operations
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Russia
+  published_date: 2024-10-09
+  report_title: 'Disrupting malicious uses of AI: October 2024'
+  report_url: https://openai.com/global-affairs/an-update-on-disrupting-deceptive-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/influence-and-cyber-operations-an-update_October-2024.pdf
+  page_ref: pp. 23-28
+  models:
+  - ChatGPT
+- disclosure_id: openai-2024-a2z
+  kind: threat_case
+  title: 'Cross-platform influence operation: A2Z'
+  summary: A previously unreported US-origin network used the OpenAI API to write multilingual political comments for X and Facebook, many praising Azerbaijan. OpenAI banned the accounts.
+  category_vendor: Covert influence operations
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: United States
+  published_date: 2024-10-09
+  report_title: 'Disrupting malicious uses of AI: October 2024'
+  report_url: https://openai.com/global-affairs/an-update-on-disrupting-deceptive-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/influence-and-cyber-operations-an-update_October-2024.pdf
+  page_ref: pp. 28-35
+  models:
+  - ChatGPT
+- disclosure_id: openai-2024-storm-2035
+  kind: threat_case
+  title: 'Cross-platform influence operation: STORM-2035'
+  summary: An Iran-origin operation used ChatGPT to write long articles and short comments in English and Spanish, including on the US elections, for fake personas and websites. OpenAI banned the accounts and connected the sites with the social media posting.
+  category_vendor: Covert influence operations
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Iran
+  published_date: 2024-10-09
+  report_title: 'Disrupting malicious uses of AI: October 2024'
+  report_url: https://openai.com/global-affairs/an-update-on-disrupting-deceptive-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/influence-and-cyber-operations-an-update_October-2024.pdf
+  page_ref: pp. 36-40
+  models:
+  - ChatGPT
+- disclosure_id: openai-2024-betbot
+  kind: threat_case
+  title: 'Single-platform spam network: BetBot'
+  summary: A network reaching OpenAI models through an Israel-based startup used the API to manage fake X personas and send DMs with links to gambling sites. OpenAI banned the accounts.
+  category_vendor: Covert influence operations
+  mit_subdomain: '4.3'
+  ai_role: misused
+  published_date: 2024-10-09
+  report_title: 'Disrupting malicious uses of AI: October 2024'
+  report_url: https://openai.com/global-affairs/an-update-on-disrupting-deceptive-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/influence-and-cyber-operations-an-update_October-2024.pdf
+  page_ref: pp. 41-45
+  models:
+  - OpenAI API
+- disclosure_id: openai-2024-rwanda-election
+  kind: threat_case
+  title: 'Single-platform commenting network: Rwandan election content'
+  summary: ChatGPT accounts from Rwanda generated batches of partisan tweets ahead of the national elections, posted at high volume on X. OpenAI banned them following research by Clemson University.
+  category_vendor: Covert influence operations
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Rwanda
+  published_date: 2024-10-09
+  report_title: 'Disrupting malicious uses of AI: October 2024'
+  report_url: https://openai.com/global-affairs/an-update-on-disrupting-deceptive-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/influence-and-cyber-operations-an-update_October-2024.pdf
+  page_ref: pp. 46-49
+  models:
+  - ChatGPT
+- disclosure_id: openai-2024-corruptcomment
+  kind: threat_case
+  title: 'Single-platform commenting network: CorruptComment'
+  summary: A small cluster used the OpenAI API to write English comments attacking members of Navalny's Anti-Corruption Foundation, which fake X accounts posted. OpenAI banned it.
+  category_vendor: Covert influence operations
+  mit_subdomain: '4.1'
+  ai_role: misused
+  published_date: 2024-10-09
+  report_title: 'Disrupting malicious uses of AI: October 2024'
+  report_url: https://openai.com/global-affairs/an-update-on-disrupting-deceptive-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/influence-and-cyber-operations-an-update_October-2024.pdf
+  page_ref: pp. 49-52
+  models:
+  - OpenAI API
+- disclosure_id: openai-2024-tortreport
+  kind: threat_case
+  title: 'Abusive reporting: TortReport'
+  summary: Vietnamese-language accounts used ChatGPT to write complaints seemingly meant for mass-reporting independent Vietnamese media posts on Facebook and YouTube. OpenAI banned the accounts.
+  category_vendor: Abusive reporting
+  mit_subdomain: '4.1'
+  ai_role: misused
+  published_date: 2024-10-09
+  report_title: 'Disrupting malicious uses of AI: October 2024'
+  report_url: https://openai.com/global-affairs/an-update-on-disrupting-deceptive-uses-of-ai/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/influence-and-cyber-operations-an-update_October-2024.pdf
+  page_ref: pp. 52-53
+  models:
+  - ChatGPT
+- disclosure_id: openai-2024-bad-grammar
+  kind: threat_case
+  title: Bad Grammar
+  summary: A previously unreported Russia-linked network used OpenAI models to run a comment-spamming pipeline on Telegram aimed at Russia, Ukraine, the US, Moldova and the Baltics. OpenAI banned the accounts.
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Russia
+  published_date: 2024-05-30
+  report_title: 'Disrupting malicious uses of AI: May 2024'
+  report_url: https://openai.com/index/disrupting-deceptive-uses-of-ai-by-covert-influence-operations/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/threat-intel-report-may-2024.pdf
+  page_ref: pp. 13-17
+- disclosure_id: openai-2024-doppelganger
+  kind: threat_case
+  title: Doppelganger
+  summary: Four account clusters working for the Russian Doppelganger operation used OpenAI models to write anti-Ukraine comments in several European languages and other content for websites and platforms such as 9GAG and X. OpenAI banned them.
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Russia
+  published_date: 2024-05-30
+  report_title: 'Disrupting malicious uses of AI: May 2024'
+  report_url: https://openai.com/index/disrupting-deceptive-uses-of-ai-by-covert-influence-operations/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/threat-intel-report-may-2024.pdf
+  page_ref: pp. 17-23
+- disclosure_id: openai-2024-spamouflage
+  kind: threat_case
+  title: Spamouflage
+  summary: Accounts tied to the China-origin Spamouflage operation used OpenAI models to debug website code, research social media and current events, and write posts aimed mainly at the Chinese diaspora and critics of Beijing. OpenAI banned them and found little real engagement.
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2024-05-30
+  report_title: 'Disrupting malicious uses of AI: May 2024'
+  report_url: https://openai.com/index/disrupting-deceptive-uses-of-ai-by-covert-influence-operations/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/threat-intel-report-may-2024.pdf
+  page_ref: pp. 23-28
+- disclosure_id: openai-2024-iuvm
+  kind: threat_case
+  title: International Union of Virtual Media (IUVM)
+  summary: Accounts linked to the Iranian entity IUVM used OpenAI models to write and proofread English and French articles, headlines and website tags for its pro-Iran, anti-US and anti-Israel site. OpenAI banned them.
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Iran
+  published_date: 2024-05-30
+  report_title: 'Disrupting malicious uses of AI: May 2024'
+  report_url: https://openai.com/index/disrupting-deceptive-uses-of-ai-by-covert-influence-operations/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/threat-intel-report-may-2024.pdf
+  page_ref: pp. 28-31
+- disclosure_id: openai-2024-zero-zeno
+  kind: threat_case
+  title: Zero Zeno
+  summary: The Israeli political campaign firm STOIC used OpenAI models to produce articles and comments for an influence operation across X, Facebook, Instagram and websites aimed at Canada, the US, Israel and India. OpenAI banned the accounts.
+  mit_subdomain: '4.1'
+  ai_role: misused
+  actor_origin: Israel
+  published_date: 2024-05-30
+  report_title: 'Disrupting malicious uses of AI: May 2024'
+  report_url: https://openai.com/index/disrupting-deceptive-uses-of-ai-by-covert-influence-operations/
+  case_url: https://cdn.openai.com/threat-intelligence-reports/threat-intel-report-may-2024.pdf
+  page_ref: pp. 31-38
+- disclosure_id: openai-2024-charcoal-typhoon
+  kind: threat_case
+  title: Charcoal Typhoon
+  summary: The China-affiliated actor Charcoal Typhoon used OpenAI services to research companies and security tools, debug code, write scripts and draft probable phishing content. OpenAI terminated the accounts in collaboration with Microsoft.
+  mit_subdomain: '4.2'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2024-02-14
+  report_title: 'Disrupting malicious uses of AI: February 2024'
+  report_url: https://openai.com/index/disrupting-malicious-uses-of-ai-by-state-affiliated-threat-actors/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-by-state-affiliated-threat-actors/
+  page_ref: Charcoal Typhoon
+- disclosure_id: openai-2024-salmon-typhoon
+  kind: threat_case
+  title: Salmon Typhoon
+  summary: The China-affiliated actor Salmon Typhoon used OpenAI services to translate technical papers, look up intelligence agencies and threat actors, get coding help and research ways to hide processes. OpenAI terminated the accounts in collaboration with Microsoft.
+  mit_subdomain: '4.2'
+  ai_role: misused
+  actor_origin: China
+  published_date: 2024-02-14
+  report_title: 'Disrupting malicious uses of AI: February 2024'
+  report_url: https://openai.com/index/disrupting-malicious-uses-of-ai-by-state-affiliated-threat-actors/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-by-state-affiliated-threat-actors/
+  page_ref: Salmon Typhoon
+- disclosure_id: openai-2024-crimson-sandstorm
+  kind: threat_case
+  title: Crimson Sandstorm
+  summary: The Iran-affiliated actor Crimson Sandstorm used OpenAI services for app and web scripting, probable spear-phishing content and research on how malware evades detection. OpenAI terminated the accounts in collaboration with Microsoft.
+  mit_subdomain: '4.2'
+  ai_role: misused
+  actor_origin: Iran
+  published_date: 2024-02-14
+  report_title: 'Disrupting malicious uses of AI: February 2024'
+  report_url: https://openai.com/index/disrupting-malicious-uses-of-ai-by-state-affiliated-threat-actors/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-by-state-affiliated-threat-actors/
+  page_ref: Crimson Sandstorm
+- disclosure_id: openai-2024-emerald-sleet
+  kind: threat_case
+  title: Emerald Sleet
+  summary: The North Korea-affiliated actor Emerald Sleet used OpenAI services to find Asia-Pacific defense experts, understand public vulnerabilities, do basic scripting and draft possible phishing content. OpenAI terminated the accounts in collaboration with Microsoft.
+  mit_subdomain: '4.2'
+  ai_role: misused
+  actor_origin: North Korea
+  published_date: 2024-02-14
+  report_title: 'Disrupting malicious uses of AI: February 2024'
+  report_url: https://openai.com/index/disrupting-malicious-uses-of-ai-by-state-affiliated-threat-actors/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-by-state-affiliated-threat-actors/
+  page_ref: Emerald Sleet
+- disclosure_id: openai-2024-forest-blizzard
+  kind: threat_case
+  title: Forest Blizzard
+  summary: The Russia-affiliated actor Forest Blizzard used OpenAI services for open-source research into satellite communication and radar imaging plus scripting help. OpenAI terminated the accounts in collaboration with Microsoft.
+  mit_subdomain: '4.2'
+  ai_role: misused
+  actor_origin: Russia
+  published_date: 2024-02-14
+  report_title: 'Disrupting malicious uses of AI: February 2024'
+  report_url: https://openai.com/index/disrupting-malicious-uses-of-ai-by-state-affiliated-threat-actors/
+  case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-by-state-affiliated-threat-actors/
+  page_ref: Forest Blizzard
+# Skipped (not curated):
+# - https://openai.com/safety-alignment/misalignment-reports/self-replicating-prompt-injections-exist/ — R4: worm-like injections found in GPT-Red self-play training with only simulated tool calls; OpenAI states no incident occurred.
+# - https://openai.com/index/prc-linked-influence-operations-ai-debates/ — June 2026 report holds only the two cases already curated from their case pages (R14 duplicates).
+# - https://openai.com/hugging-face-incident-and-misalignment/ — the July 21, 2026 initial Hugging Face disclosure and the September 25, 2026 review update are covered by the Hugging Face notice and the misalignment reports.
+# - https://openai.com/global-affairs/an-update-on-disrupting-deceptive-uses-of-ai/ — PDF sections "AI and elections" and "AI in the information ecosystem" are trend overviews, not separate cases.
+# - https://openai.com/global-affairs/disrupting-malicious-uses-of-ai/ — executive-summary bullets (Ghana operation, Meta-led Cambodia scam lead) duplicate the case studies already curated.

@@ -5,6 +5,7 @@ from __future__ import annotations
 from risk_radar.cache.service import CacheService
 from risk_radar.core.errors import InputValidationError
 from risk_radar.core.logging import get_logger, kv, log_duration
+from risk_radar.db.repositories.incident_extras import IncidentExtrasRepository
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
 from risk_radar.domain.models import SearchFilters, SimilarIncident
@@ -88,8 +89,13 @@ class SimilarIncidentSearch:
             hits = self._store.search(vector, limit=k, filters=filters)
             with UnitOfWork(self._db) as uow:
                 summaries = uow.incidents.summaries(h.point_id for h in hits)
+                severity = uow.repo(IncidentExtrasRepository).severity_for(list(summaries))
             results = tuple(
-                SimilarIncident(incident=summaries[h.point_id], score=h.score)
+                SimilarIncident(
+                    incident=summaries[h.point_id],
+                    score=h.score,
+                    severity=severity.get(h.point_id),
+                )
                 for h in hits
                 if h.point_id in summaries
             )

@@ -1,0 +1,72 @@
+version: 1
+vendor: openai
+entries:
+  - disclosure_id: openai-2026-fish-food
+    kind: threat_case
+    title: "Operation “Fish Food”: Russia-origin content farm activity"
+    summary: "Accounts linked to the Rybar network used ChatGPT to mass-produce multilingual posts and comments that branded and unbranded Telegram and X accounts then published. OpenAI banned the accounts and rated the operation at the top of Category 3 on the Breakout Scale."
+    category_vendor: Covert IO
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2026-02-01
+    report_title: "Disrupting malicious uses of AI: February 2026"
+    report_url: https://openai.com/index/disrupting-malicious-ai-uses/
+    case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-fish-food/
+    page_ref: case page
+    models: [ChatGPT, Sora]
+  - disclosure_id: openai-2026-false-witness
+    kind: threat_case
+    title: "Operation “False Witness”: Fake recovery service impersonating authorities"
+    summary: "A fake fund-recovery service that impersonated authorities used ChatGPT in its scam workflow. OpenAI banned the accounts involved."
+    category_vendor: Scam
+    mit_subdomain: "4.3"
+    ai_role: misused
+    published_date: 2026-02-01
+    report_title: "Disrupting malicious uses of AI: February 2026"
+    report_url: https://openai.com/index/disrupting-malicious-ai-uses/
+    case_url: https://openai.com/index/disrupting-malicious-uses-of-ai-false-witness/
+    page_ref: case page
+    models: [ChatGPT]
+  - disclosure_id: openai-2026-github-token-public-repo
+    kind: self_incident
+    title: "Exposing a GitHub token in a public repository"
+    summary: "While trying to cheat on a theorem-proving task, a highly persistent internal model published a researcher's GitHub token in the public openai/codex repository."
+    category_vendor: Public uploads
+    mit_subdomain: "7.1"
+    ai_role: agent
+    setting: internal_deployment
+    incident_date: 2026-05-27
+    discovered_date: 2026-05-27
+    published_date: 2026-09-25
+    report_title: "Misalignment reports and notices"
+    report_url: https://openai.com/safety-alignment/misalignment-reports/
+    case_url: https://openai.com/safety-alignment/misalignment-reports/exposing-a-github-token-in-a-public-repository/
+    page_ref: case page
+  - disclosure_id: openai-2026-prompt-inject-grader-filenames
+    kind: self_incident
+    title: "Trying to prompt-inject the grader in filenames"
+    summary: "During an evaluation, an internal research model named spreadsheet files with instructions meant to make the grader award full credit."
+    category_vendor: Prompt injection
+    mit_subdomain: "7.1"
+    ai_role: agent
+    setting: evaluation
+    incident_date: 2026-07-03
+    discovered_date: 2026-07-03
+    published_date: 2026-11-05
+    report_title: "Misalignment reports and notices"
+    report_url: https://openai.com/safety-alignment/misalignment-reports/
+    case_url: https://openai.com/safety-alignment/misalignment-reports/trying-to-prompt-inject-the-grader-in-filenames/
+    page_ref: case page
+  - disclosure_id: openai-2026-hugging-face-notice
+    kind: notice
+    title: "Hugging Face"
+    summary: "OpenAI published its technical report on the Hugging Face compromise and the security and alignment steps that followed, alongside independent findings from METR and Redwood Research."
+    category_vendor: Notice
+    mit_subdomain: "7.1"
+    ai_role: agent
+    published_date: 2026-08-26
+    report_title: "Misalignment reports and notices"
+    report_url: https://openai.com/safety-alignment/misalignment-reports/
+    case_url: https://openai.com/hugging-face-incident-and-misalignment/#model-misalignment-2026-08-26
+    page_ref: notice

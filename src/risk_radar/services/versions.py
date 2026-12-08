@@ -1,4 +1,4 @@
-"""Current relational data version, cached briefly so every request does not hit MySQL."""
+"""Current data version for cache keys, cached briefly so every request does not hit MySQL."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ _logger = get_logger(__name__)
 
 
 class DataVersionProvider:
-    """Returns `IngestionRunRepository.data_version()` cached for `ttl_seconds` (thread-safe)."""
+    """Returns `IngestionRunRepository.cache_version()` cached for `ttl_seconds` (thread-safe)."""
 
     def __init__(
         self,
@@ -40,7 +40,7 @@ class DataVersionProvider:
             if self._value is not None and now < self._expires_at:
                 return self._value
             with UnitOfWork(self._db) as uow:
-                value = uow.runs.data_version()
+                value = uow.runs.cache_version()
             if value != self._value:
                 _logger.debug("data version loaded", extra=kv(data_version=value))
             self._value = value

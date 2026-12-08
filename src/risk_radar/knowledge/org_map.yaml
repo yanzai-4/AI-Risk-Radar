@@ -1,0 +1,42 @@
+version: 1
+# External organization names (FMTI, FLI, Epoch, vendor keys) -> canonical AIID organization slugs.
+# Lookups are case-insensitive. Only certain matches; names without an AIID organization stay unmapped.
+mappings:
+  OpenAI: openai
+  Anthropic: anthropic
+  Google: google
+  Google DeepMind: google-deepmind
+  DeepMind: google-deepmind
+  Microsoft: microsoft
+  Meta: meta
+  Meta AI: meta
+  Facebook: meta
+  xAI: xai
+  DeepSeek: deepseek
+  Mistral: mistral
+  Mistral AI: mistral
+  Alibaba: alibaba
+  Alibaba Cloud: alibaba
+  Amazon: amazon
+  IBM: ibm
+  Stability AI: stability-ai
+  Stability: stability-ai
+  Midjourney: midjourney
+  Inflection: inflection
+  Inflection AI: inflection
+  Microsoft Research: microsoft-research
+  Zhipu AI: zhipu-ai
+  Z.ai: zhipu-ai
+  Google Brain: google
+  Google Research: google
+  Google AI: google
+  Google Cloud: google
+  Facebook AI Research: meta
+  Facebook AI: meta
+  Cohere: cohere
+  Hugging Face: hugging-face
+  Apple: apple
+# Related organizations (separate AIID entities): each company page also shows the external
+# ratings and Epoch models filed under the other members, labelled with the rated entity's name.
+families:
+  - [google, google-deepmind]

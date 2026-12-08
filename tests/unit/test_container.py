@@ -15,6 +15,7 @@ from risk_radar.cache.backend import NullCacheBackend
 from risk_radar.container import Container, LazyGraphStore, snapshot_date_of
 from risk_radar.core.config import Settings
 from risk_radar.core.errors import ConfigurationError, GraphStoreError
+from risk_radar.external.base import pinned_files
 from risk_radar.services.organizations import OrganizationService
 
 
@@ -332,11 +333,33 @@ def test_lazy_graph_store_backoff_and_config_errors() -> None:
     assert len(calls) == 2
 
 
+def test_pipeline_has_all_stages_in_order(settings: Settings) -> None:
+    """The pipeline runs the 8 existing stages, then the 10 M8 stages in the planned order."""
+    container = Container(settings)
+    try:
+        container.db.create_schema()
+        names = list(container.pipeline.stage_names)
+    finally:
+        container.close()
+    assert names[8:] == [
+        "load_incident_links",
+        "load_incident_ratings",
+        "load_onet",
+        "index_onet",
+        "load_usage",
+        "load_benchmarks",
+        "load_atlas",
+        "index_atlas",
+        "load_disclosures",
+        "index_disclosures",
+    ]
+
+
 def test_mitigations_wiring(settings: Settings) -> None:
     """Mitigation stages run after predict_risks; its store and cache are wired separately."""
     container = Container(settings)
     container.db.create_schema()
-    assert container.pipeline.stage_names[-3:] == (
+    assert container.pipeline.stage_names[5:8] == (
         "predict_risks",
         "load_mitigations",
         "index_mitigations",
@@ -349,3 +372,64 @@ def test_mitigations_wiring(settings: Settings) -> None:
     container.notify_data_changed()
     assert container.cache.get("mitigations", {"q": 1}) == (None, False)
     container.close()
+
+
+def test_external_components_are_wired(settings: Settings) -> None:
+    """M8 shared components exist and use their own collections and raw directory."""
+    container = Container(settings)
+    try:
+        downloader = container.external_downloader
+        assert downloader.path_of(pinned_files(settings.external)["onet"]).parent == (
+            settings.paths.raw_dir / "external"
+        )
+        assert container.source_catalog.get("onet").category == "usage"
+        vendors = {"openai", "anthropic", "google", "microsoft", "meta"}
+        assert set(container.curated.disclosures) == vendors
+        names = {
+            container.onet_vector_store.collection_name,
+            container.atlas_vector_store.collection_name,
+            container.disclosure_vector_store.collection_name,
+            container.mitigation_vector_store.collection_name,
+        }
+        assert len(names) == 4
+        assert container.disclosure_vector_store.collection_name.startswith("disclosures__")
+    finally:
+        container.close()
+
+
+def test_external_services_are_wired(settings: Settings) -> None:
+    """M8 services exist, use their own collections and their caches are data namespaces."""
+    from risk_radar.container import DATA_NAMESPACES
+    from risk_radar.services.atlas import ATLAS_NAMESPACE, AtlasService
+    from risk_radar.services.benchmarks import BENCHMARK_NAMESPACE, BenchmarkService
+    from risk_radar.services.disclosures import DISCLOSURE_NAMESPACE, DisclosureService
+    from risk_radar.services.usage import USAGE_NAMESPACE, UsageService
+    from risk_radar.services.work_activities import WORK_ACTIVITY_NAMESPACE
+
+    container = Container(settings)
+    try:
+        container.db.create_schema()
+        assert isinstance(container.usage_service, UsageService)
+        assert isinstance(container.disclosure_service, DisclosureService)
+        assert isinstance(container.atlas_service, AtlasService)
+        assert isinstance(container.benchmark_service, BenchmarkService)
+        assert container.disclosure_service.top_k == settings.external.disclosure_top_k
+        assert container.atlas_service.top_k == settings.external.atlas_top_k
+        assessments = container.assessments
+        assert assessments._usage is container.usage_service
+        assert assessments._disclosures is container.disclosure_service
+        assert assessments._sources is container.source_catalog
+        assert container.report_exporter._sources is container.source_catalog
+        tools = container.chat_service._agent._registry.names
+        assert {"ai_usage", "vendor_disclosures", "atlas_techniques", "company_benchmarks"} <= set(
+            tools
+        )
+    finally:
+        container.close()
+    assert {
+        WORK_ACTIVITY_NAMESPACE,
+        USAGE_NAMESPACE,
+        DISCLOSURE_NAMESPACE,
+        ATLAS_NAMESPACE,
+        BENCHMARK_NAMESPACE,
+    } <= set(DATA_NAMESPACES)

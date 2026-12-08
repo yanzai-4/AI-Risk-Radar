@@ -29,6 +29,34 @@ MITIGATION_TOOL = "mitigation_search"
 _MITIGATION_INTENT = re.compile(
     r"\b(?:mitigat\w*|safeguards?|prevent\w*|controls?|what\s+should\s+we\s+do)\b", re.I
 )
+USAGE_TOOL = "ai_usage"
+DISCLOSURE_TOOL = "vendor_disclosures"
+ATLAS_TOOL = "atlas_techniques"
+BENCHMARK_TOOL = "company_benchmarks"
+_USAGE_INTENT = re.compile(r"\b(?:usage|adoption|adopt\w*|automat\w*)\b", re.I)
+_DISCLOSURE_INTENT = re.compile(r"\b(?:disclos\w*|threat\s+reports?|misuse\w*|misalign\w*)\b", re.I)
+_ATLAS_INTENT = re.compile(r"\b(?:attack\s+techniques?|atlas)\b", re.I)
+_BENCHMARK_INTENT = re.compile(r"\b(?:ratings?|transparency\s+index|safety\s+index)\b", re.I)
+_VENDOR_NAME = re.compile(r"\b(openai|anthropic|google|microsoft|meta)\b", re.I)
+#: Capitalised words that are not organization names on their own.
+_GENERIC_WORDS = frozenset({"ai", "ml", "llm", "llms", "the", "a", "an", "it", "us", "eu", "uk"})
+#: A name word: starts with a capital, or contains one after lower-case letters (xAI, iFlytek).
+_NAME_WORD = r"(?:[A-Z][\w.&-]*|[a-z][a-z0-9]*[A-Z][\w.&-]*)"
+_ORG_AFTER = re.compile(rf"\b(?:of|for|from|by)\s+({_NAME_WORD}(?:\s+{_NAME_WORD})*)")
+
+
+def organization_name(question: str) -> str | None:
+    """Return a vendor name (lower case) or a capitalised name after of/for/from/by, else None."""
+    vendor = _VENDOR_NAME.search(question)
+    if vendor is not None:
+        return vendor.group(1).lower()
+    for named in _ORG_AFTER.finditer(question):
+        name = named.group(1)
+        if any(word.lower() not in _GENERIC_WORDS for word in name.split()):
+            return name
+    return None
+
+
 _INCIDENT_ID = re.compile(r"(?:#\s*|\bincident\s+(?:#\s*|id\s+|no\.?\s*)?)(\d{1,7})\b", re.I)
 
 
@@ -68,7 +96,7 @@ class HeuristicPlanner:
         self._max_actions = max_actions
 
     def plan(self, question: str, history: Sequence[Mapping[str, str]]) -> PlanOutcome:
-        """Build the plan from the incident ids in the question."""
+        """Build the plan from incident ids, then add tools whose keywords appear."""
         actions: list[PlannedAction] = []
         ids = parse_incident_ids(question)
         for incident_id in ids:
@@ -80,10 +108,27 @@ class HeuristicPlanner:
             intent = "find similar incidents"
         else:
             intent = f"explain incident(s) {', '.join(str(i) for i in ids)}"
-        if MITIGATION_TOOL in self._registry and _MITIGATION_INTENT.search(question):
-            limit = self._max_actions - 1
-            actions = [*actions[: max(limit, 0)], make_action(MITIGATION_TOOL, query=question)]
-            intent += " and recommend mitigations"
+        extras: list[PlannedAction] = []
+        for tool, pattern, label in (
+            (MITIGATION_TOOL, _MITIGATION_INTENT, "recommend mitigations"),
+            (USAGE_TOOL, _USAGE_INTENT, "describe AI usage"),
+            (DISCLOSURE_TOOL, _DISCLOSURE_INTENT, "list vendor-disclosed cases"),
+            (ATLAS_TOOL, _ATLAS_INTENT, "list ATLAS attack techniques"),
+        ):
+            if tool in self._registry and pattern.search(question):
+                extras.append(make_action(tool, query=question))
+                intent += f" and {label}"
+        organization = organization_name(question)
+        if (
+            BENCHMARK_TOOL in self._registry
+            and organization is not None
+            and _BENCHMARK_INTENT.search(question)
+        ):
+            extras.append(make_action(BENCHMARK_TOOL, organization=organization))
+            intent += " and show company ratings"
+        if extras:
+            keep = max(self._max_actions - len(extras), 1)
+            actions = [*actions[:keep], *extras][: self._max_actions]
         plan = QueryPlan(intent=intent, actions=actions[: self._max_actions])
         return PlanOutcome(plan=plan, planner="heuristic")
 

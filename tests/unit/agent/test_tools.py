@@ -202,7 +202,7 @@ def test_mitigation_search_returns_data_not_evidence() -> None:
     assert result.evidence == ()
     assert result.data["mitigations"][0]["mitigation_id"] == "M1"
     assert result.data["mitigations"][0]["source_url"] == "https://example.org"
-    assert result.data["attribution"] == ATTRIBUTION
+    assert result.data["attribution"] == [ATTRIBUTION]
     assert service.calls == [{"text": "bus", "risk_domain": DOMAIN, "limit": 3}]
 
 

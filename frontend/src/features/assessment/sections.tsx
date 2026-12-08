@@ -17,7 +17,7 @@ import { CountUp, useInView, useTyped } from "./parts";
 /** Ranked risk with domain index, rank and level. */
 export type Risk = z.infer<typeof RankedRiskSchema> & { level: RiskLevel; i: number; rank: number };
 /** Similar incident flattened with its match score and domain index. */
-export type Match = z.infer<typeof IncidentSummarySchema> & { score: number; i: number };
+export type Match = z.infer<typeof IncidentSummarySchema> & { score: number; i: number; severity?: number | null };
 
 /** "Changed" tag for rows whose score moved since the previous check. */
 function Changed({ on }: { on: boolean }) {
@@ -200,6 +200,11 @@ export function SimilarList({ matches, onOpen, emptyAction }: { matches: Match[]
             <span className="at-clamp ts-body-sm">
               <span className="results-id tabular">#{m.incident_id}</span> {m.title}
             </span>
+            {m.severity != null && (
+              <Tooltip content={t("extras.severity.tip")}>
+                <span className="ts-caption tabular extras-sim-sev">{t("extras.results.severityShort", { n: m.severity })}</span>
+              </Tooltip>
+            )}
             <Tooltip content={t("results.match.tip")}>
               <span className="ts-caption tabular">{pct(m.score)}%</span>
             </Tooltip>

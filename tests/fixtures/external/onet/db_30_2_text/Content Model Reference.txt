@@ -1,0 +1,6 @@
+Element ID	Element Name	Description
+4.A	Generalized Work Activities	Work activities that are common across a very large number of occupations. They are performed in almost all job families and industries.
+4.A.1.a	Looking for and Receiving Job-Related Information	How is information obtained to perform this job?
+4.A.1.a.1	Getting Information	Observing, receiving, and otherwise obtaining information from all relevant sources.
+4.A.3.b.1	Working with Computers	Using computers and computer systems (including hardware and software) to program, write software, set up functions, enter data, or process information.
+4.A.4.a.8	Performing for or Working Directly with the Public	Performing for people or dealing directly with the public. This includes serving customers in restaurants and stores, and receiving clients or guests.

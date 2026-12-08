@@ -293,3 +293,35 @@ def test_bulk_sync_error_details_hide_sql(audited_db: Database, make_incident) -
     assert details["error_type"] == "IntegrityError"
     assert "secret-slug" not in repr(details)
     assert "INSERT" not in repr(details)
+
+
+def _succeeded(uow: UnitOfWork, stage: str, fingerprint_value: str) -> str:
+    """Start and succeed one run of `stage` on a real-length snapshot id; return its run id."""
+    run_id = uow.runs.start(
+        pipeline_run_id="p",
+        stage=stage,
+        snapshot_id="20261123100712",
+        input_fingerprint=fingerprint_value,
+    )
+    uow.runs.succeed(run_id, {})
+    return run_id
+
+
+def test_cache_version_follows_external_loads(sqlite_db: Database) -> None:
+    """External data-stage runs change the cache version but never the relational data version."""
+    with UnitOfWork(sqlite_db) as uow:
+        _succeeded(uow, "load_relational", "f1")
+    with UnitOfWork(sqlite_db) as uow:
+        base = uow.runs.data_version()
+        assert uow.runs.cache_version() == base
+        _succeeded(uow, "load_disclosures", "f2")
+    with UnitOfWork(sqlite_db) as uow:
+        first = uow.runs.cache_version()
+        assert uow.runs.data_version() == base
+        assert first.startswith(base + "+")
+        assert len(first) == len(base) + 9
+        assert len(first) <= 64  # stored in 64-wide data_version columns (risk_assessments)
+        _succeeded(uow, "load_disclosures", "f3")
+    with UnitOfWork(sqlite_db) as uow:
+        assert uow.runs.cache_version() not in (base, first)
+        assert uow.runs.data_version() == base

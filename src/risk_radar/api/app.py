@@ -19,14 +19,18 @@ from risk_radar.api.middleware import (
 from risk_radar.api.routers import (
     analytics,
     assessments,
+    atlas,
     chat,
+    disclosures,
     health,
     incidents,
     mitigations,
     models,
     organizations,
     search,
+    sources,
     stats,
+    usage,
 )
 from risk_radar.api.schemas import build_request_models
 from risk_radar.container import Container
@@ -85,6 +89,10 @@ def create_app(container: Container | None = None) -> FastAPI:
         assessments.build_router(api, request_models),
         mitigations.build_router(api),
         organizations.build_router(api),
+        sources.build_router(api),
+        usage.build_router(api, request_models),
+        disclosures.build_router(api),
+        atlas.build_router(api),
         analytics.build_router(api),
         models.build_router(api),
         chat.build_router(api, request_models),

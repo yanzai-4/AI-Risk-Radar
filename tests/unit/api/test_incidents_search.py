@@ -150,7 +150,7 @@ def test_similar_search_empty_with_filters(client: TestClient) -> None:
     response = client.post(
         f"{API}/search/similar", json={"text": "car", "year_from": 1950, "year_to": 1951}
     )
-    assert response.json() == {"items": []}
+    assert response.json() == {"items": [], "source_ids": [], "attribution": []}
 
 
 def test_similar_search_rejects_bad_input(client: TestClient, check_error: Any) -> None:

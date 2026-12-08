@@ -11,7 +11,18 @@ from pydantic import BaseModel, ConfigDict, Field, create_model
 
 from risk_radar.agent.agent import MAX_QUESTION_CHARS
 from risk_radar.core.config import ApiSettings
+from risk_radar.domain.external import (
+    ActivityUsage,
+    AtlasTechniqueRef,
+    DisclosureCount,
+    DisclosureLag,
+    DisclosureRef,
+    OccupationUsage,
+    OrgModelStats,
+    OrgRating,
+)
 from risk_radar.domain.models import MAX_YEAR, MIN_YEAR
+from risk_radar.knowledge.sources import SourceEntry
 
 
 class OutModel(BaseModel):
@@ -87,6 +98,59 @@ class ReportRefOut(OutModel):
     language: str | None
 
 
+class IncidentLinkOut(OutModel):
+    """An external page that records the same incident (e.g. OECD AIM)."""
+
+    source: str
+    url: str
+    external_id: str | None = None
+
+
+class IncidentRatingOut(OutModel):
+    """A third-party rating of the incident (MIT AI Incident Tracker: LLM severity 1-5)."""
+
+    source: str
+    highest_severity: int | None
+    llm_subdomain: str | None = None
+    ai_system: str | None = None
+    snapshot_date: date | None = None
+
+
+class CausalLabelsOut(OutModel):
+    """Human MIT causal taxonomy labels."""
+
+    entity: str | None
+    intent: str | None
+    timing: str | None
+
+
+class GmfLabelsOut(OutModel):
+    """Published GMF goals, technologies and technical failures."""
+
+    known_goals: list[str] = []
+    potential_goals: list[str] = []
+    known_technologies: list[str] = []
+    potential_technologies: list[str] = []
+    known_failures: list[str] = []
+    potential_failures: list[str] = []
+
+
+class CsetLabelsOut(OutModel):
+    """Published CSETv1 harm labels (raw CSET values such as 'yes', 'maybe')."""
+
+    harm_domain: str | None = None
+    tangible_harm: str | None = None
+    ai_harm_level: str | None = None
+    ai_system: str | None = None
+    clear_link_to_technology: str | None = None
+    impact_on_critical_services: str | None = None
+    rights_violation: str | None = None
+    involving_minor: str | None = None
+    detrimental_content: str | None = None
+    protected_characteristic: str | None = None
+    harm_distribution_basis: list[str] = []
+
+
 class IncidentDetailOut(OutModel):
     """Full incident view."""
 
@@ -97,6 +161,13 @@ class IncidentDetailOut(OutModel):
     reports: list[ReportRefOut]
     classifications: dict[str, dict[str, Any]]
     canonical_incident_id: int | None = None
+    links: list[IncidentLinkOut] = []
+    ratings: list[IncidentRatingOut] = []
+    causal: CausalLabelsOut | None = None
+    gmf: GmfLabelsOut | None = None
+    cset: CsetLabelsOut | None = None
+    source_ids: list[str] = []
+    attribution: list[str] = []
 
 
 class AuditEntryOut(OutModel):
@@ -139,16 +210,19 @@ class RelatedIncidentsOut(OutModel):
 
 
 class SimilarIncidentOut(OutModel):
-    """A similar incident and its similarity score."""
+    """A similar incident, its similarity score and its MIT AI Incident Tracker severity."""
 
     incident: IncidentSummaryOut
     score: float
+    severity: int | None = None
 
 
 class SimilarSearchOut(OutModel):
-    """Similar incidents, best first."""
+    """Similar incidents, best first, with the registry ids of the external data shown."""
 
     items: list[SimilarIncidentOut]
+    source_ids: list[str] = []
+    attribution: list[str] = []
 
 
 # -------------------------------------------------------------- mitigations
@@ -221,6 +295,62 @@ class OrganizationProfileOut(OutModel):
     warnings: list[str] = []
 
 
+# ------------------------------------------------------- external data (M8)
+
+
+class SourcesOut(OutModel):
+    """The source registry and the hash of its file."""
+
+    registry_sha256: str
+    items: list[SourceEntry]
+
+
+class UsageMatchOut(OutModel):
+    """Matched work activities with vendor metrics (descriptive only) and attribution."""
+
+    activities: list[ActivityUsage]
+    occupations: list[OccupationUsage]
+    source_ids: list[str]
+    warnings: list[str]
+    attribution: list[str]
+
+
+class DisclosurePageOut(OutModel):
+    """One keyset page of vendor disclosures, the filtered total and attribution."""
+
+    items: list[DisclosureRef]
+    next_cursor: str | None
+    total: int
+    attribution: list[str]
+
+
+class DisclosureStatsOut(OutModel):
+    """Disclosure counts by vendor category and MIT domain, lags, totals and attribution."""
+
+    by_category: list[DisclosureCount]
+    by_domain: list[DisclosureCount]
+    lags: list[DisclosureLag]
+    totals: dict[str, int]
+    attribution: list[str]
+
+
+class AtlasTechniquesOut(OutModel):
+    """MITRE ATLAS techniques matched to a query, with attribution."""
+
+    items: list[AtlasTechniqueRef]
+    attribution: list[str]
+
+
+class OrgBenchmarksOut(OutModel):
+    """External ratings and Epoch model statistics of an organization, with attribution."""
+
+    slug: str
+    ratings: list[OrgRating]
+    models: OrgModelStats | None
+    source_ids: list[str]
+    attribution: list[str]
+
+
 # ---------------------------------------------------------------- analytics
 
 
@@ -249,12 +379,14 @@ class IncidentMapOut(OutModel):
 
 
 class AnalyticsOut(OutModel):
-    """Analytics records plus metadata."""
+    """Analytics records plus metadata (and registry ids when a route reports them)."""
 
     columns: list[str]
     rows: list[dict[str, Any]]
     total: int
     partial_period_end: date | None = None
+    source_ids: list[str] = []
+    attribution: list[str] = []
 
 
 class ModelReportOut(OutModel):
@@ -343,6 +475,7 @@ class RequestModels:
     similar_search: type[BaseModel]
     assessment: type[BaseModel]
     chat_message: type[BaseModel]
+    usage_match: type[BaseModel]
 
 
 def build_request_models(api: ApiSettings) -> RequestModels:
@@ -389,4 +522,7 @@ def build_request_models(api: ApiSettings) -> RequestModels:
         __config__=config,
         message=(str, Field(min_length=1, max_length=min(api.max_text_chars, MAX_QUESTION_CHARS))),
     )
-    return RequestModels(similar_search=similar, assessment=assessment, chat_message=chat)
+    usage = create_model("UsageMatchRequest", __config__=config, text=(str, text()))
+    return RequestModels(
+        similar_search=similar, assessment=assessment, chat_message=chat, usage_match=usage
+    )

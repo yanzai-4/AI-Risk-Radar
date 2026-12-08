@@ -9,6 +9,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     Date,
+    Double,
     ForeignKey,
     Index,
     Integer,
@@ -242,6 +243,225 @@ class Mitigation(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
     source_id: Mapped[str] = mapped_column(String(64), nullable=False)
     source_reference: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     source_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+
+
+# --------------------------------------------------------------------------- external sources (M8)
+
+
+class IncidentLinkRow(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
+    """An external page that records the same AIID incident (e.g. OECD AIM), from a pinned map."""
+
+    __tablename__ = "incident_links"
+    __natural_key__ = ("incident_id", "source", "url")
+    __table_args__ = (UniqueConstraint("incident_id", "source", "url"),)
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    incident_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("incidents.incident_id"), nullable=False, index=True
+    )
+    source: Mapped[str] = mapped_column(String(32), nullable=False)
+    url: Mapped[str] = mapped_column(String(512), nullable=False)
+    external_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+
+
+class IncidentRatingRow(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
+    """A third-party rating of one AIID incident (e.g. MIT AI Incident Tracker severity)."""
+
+    __tablename__ = "incident_ratings"
+    __natural_key__ = ("incident_id", "source")
+    __table_args__ = (UniqueConstraint("incident_id", "source"),)
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    incident_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("incidents.incident_id"), nullable=False, index=True
+    )
+    source: Mapped[str] = mapped_column(String(32), nullable=False)
+    highest_severity: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    llm_subdomain: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    ai_system: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    snapshot_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+
+
+class OnetActivity(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
+    """One O*NET work activity (GWA, IWA or DWA) with its parent and vector point id."""
+
+    __tablename__ = "onet_activities"
+    __natural_key__ = ("code",)
+    __table_args__ = (Index("ix_onet_activities_level_parent", "level", "parent_code"),)
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    level: Mapped[str] = mapped_column(String(8), nullable=False)
+    title: Mapped[str] = mapped_column(String(512), nullable=False)
+    parent_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    point_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
+
+
+class OccupationActivity(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
+    """Weight of one O*NET IWA within one detailed SOC occupation."""
+
+    __tablename__ = "occupation_activities"
+    __natural_key__ = ("soc_code", "iwa_code")
+    __table_args__ = (
+        UniqueConstraint("soc_code", "iwa_code"),
+        Index("ix_occupation_activities_iwa", "iwa_code"),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    soc_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    iwa_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    weight: Mapped[float] = mapped_column(Double, nullable=False)
+
+
+class UsageActivityMetric(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
+    """One vendor usage metric for one O*NET IWA in one period."""
+
+    __tablename__ = "usage_activity_metrics"
+    __natural_key__ = ("vendor", "dataset", "release", "period_start", "iwa_code", "metric")
+    __table_args__ = (
+        UniqueConstraint("vendor", "dataset", "release", "period_start", "iwa_code", "metric"),
+        Index("ix_usage_activity_iwa_vendor", "iwa_code", "vendor"),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    vendor: Mapped[str] = mapped_column(String(16), nullable=False)
+    dataset: Mapped[str] = mapped_column(String(64), nullable=False)
+    release: Mapped[str] = mapped_column(String(32), nullable=False)
+    period_start: Mapped[date] = mapped_column(Date, nullable=False)
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    iwa_code: Mapped[str] = mapped_column(String(32), nullable=False)
+    metric: Mapped[str] = mapped_column(String(64), nullable=False)
+    value: Mapped[float] = mapped_column(Double, nullable=False)
+    unit: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class UsageOccupationMetric(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
+    """One vendor usage metric for one SOC occupation (group) in one period."""
+
+    __tablename__ = "usage_occupation_metrics"
+    __natural_key__ = ("vendor", "dataset", "release", "period_start", "soc_code", "metric")
+    __table_args__ = (
+        UniqueConstraint("vendor", "dataset", "release", "period_start", "soc_code", "metric"),
+        Index("ix_usage_occupation_soc", "soc_code"),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    vendor: Mapped[str] = mapped_column(String(16), nullable=False)
+    dataset: Mapped[str] = mapped_column(String(64), nullable=False)
+    release: Mapped[str] = mapped_column(String(32), nullable=False)
+    period_start: Mapped[date] = mapped_column(Date, nullable=False)
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    soc_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    soc_level: Mapped[str] = mapped_column(String(8), nullable=False)
+    title: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    metric: Mapped[str] = mapped_column(String(64), nullable=False)
+    value: Mapped[float] = mapped_column(Double, nullable=False)
+    unit: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class OrgRatingRow(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
+    """One external rating of an organization (FMTI score, FLI grade, ...)."""
+
+    __tablename__ = "org_ratings"
+    __natural_key__ = ("source", "edition", "organization_key", "metric")
+    __table_args__ = (UniqueConstraint("source", "edition", "organization_key", "metric"),)
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    source: Mapped[str] = mapped_column(String(32), nullable=False)
+    edition: Mapped[str] = mapped_column(String(32), nullable=False)
+    organization_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    metric: Mapped[str] = mapped_column(String(128), nullable=False)
+    organization_slug: Mapped[str | None] = mapped_column(SlugString, nullable=True, index=True)
+    value_num: Mapped[float | None] = mapped_column(Double, nullable=True)
+    value_text: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+
+
+class AiModel(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
+    """One notable AI model from Epoch AI's database."""
+
+    __tablename__ = "ai_models"
+    __natural_key__ = ("model_key",)
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    model_key: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(512), nullable=False)
+    organization_raw: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    organization_slug: Mapped[str | None] = mapped_column(SlugString, nullable=True, index=True)
+    publication_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    domain: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    training_compute_flop: Mapped[float | None] = mapped_column(Double, nullable=True)
+    parameters: Mapped[float | None] = mapped_column(Double, nullable=True)
+    frontier: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    notability: Mapped[str | None] = mapped_column(String(512), nullable=True)
+
+
+class AtlasObject(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
+    """One MITRE ATLAS object: tactic, technique (incl. sub-technique), mitigation or case study."""
+
+    __tablename__ = "atlas_objects"
+    __natural_key__ = ("atlas_id",)
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    atlas_id: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(512), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    platforms: Mapped[list[str]] = mapped_column(JsonDoc, nullable=False)
+    categories: Mapped[list[str]] = mapped_column(JsonDoc, nullable=False)
+    maturity: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    point_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
+
+
+class AtlasRelation(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
+    """One MITRE ATLAS relationship (achieves, mitigates, specializes, employs)."""
+
+    __tablename__ = "atlas_relations"
+    __natural_key__ = ("source_id", "relation", "target_id")
+    __table_args__ = (
+        UniqueConstraint("source_id", "relation", "target_id"),
+        Index("ix_atlas_relations_target", "target_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    source_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    relation: Mapped[str] = mapped_column(String(16), nullable=False)
+    target_id: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class VendorDisclosure(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
+    """One curated vendor disclosure (threat case, self-reported model incident or notice)."""
+
+    __tablename__ = "vendor_disclosures"
+    __natural_key__ = ("disclosure_id",)
+    __table_args__ = (
+        Index("ix_vendor_disclosures_vendor_published", "vendor", "published_date"),
+        Index("ix_vendor_disclosures_domain", "mit_risk_domain"),
+        Index("ft_vendor_disclosures_text", "title", "summary", mysql_prefix="FULLTEXT"),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    disclosure_id: Mapped[str] = mapped_column(String(96), unique=True, nullable=False)
+    point_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
+    vendor: Mapped[str] = mapped_column(String(16), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    title: Mapped[str] = mapped_column(String(512), nullable=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    category_vendor: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    mit_subdomain: Mapped[str] = mapped_column(String(128), nullable=False)
+    mit_risk_domain: Mapped[str] = mapped_column(String(128), nullable=False)
+    ai_role: Mapped[str] = mapped_column(String(16), nullable=False)
+    setting: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    actor_origin: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    incident_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    discovered_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    published_date: Mapped[date] = mapped_column(Date, nullable=False)
+    report_title: Mapped[str] = mapped_column(String(512), nullable=False)
+    report_url: Mapped[str] = mapped_column(String(1024), nullable=False)
+    case_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    page_ref: Mapped[str] = mapped_column(String(128), nullable=False)
+    models: Mapped[list[str]] = mapped_column(JsonDoc, nullable=False)
+    organization_slug: Mapped[str | None] = mapped_column(SlugString, nullable=True)
 
 
 # --------------------------------------------------------------------------- ML

@@ -1,0 +1,885 @@
+version: 1
+vendor: google
+# Curated by AI Risk Radar from Google's public reports. Facts, vendor case titles and links only;
+# every summary is our own wording (at most two sentences). Rules: design/m8-plans/S8.5-curation.md R1-R14.
+entries:
+  # --- GTIG AI Threat Tracker, 2026-11-16 ---
+  - disclosure_id: google-2026-cairn
+    kind: threat_case
+    title: "CAIRN"
+    summary: "Attackers ran the open source CAIRN pentesting framework, whose cooperating LLM agents plan and act from a starting target toward a goal, in intrusions that hit US aerospace targets. GTIG lists it among several agentic offensive frameworks now seen in live operations."
+    category_vendor: Multi-Agent Frameworks in Cyber Intrusions
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-11-16
+    report_title: "GTIG AI Threat Tracker: Agentic Threat Activity Crosses a Significant Threshold"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold
+    page_ref: "Multi-Agent Frameworks in Cyber Intrusions: CAIRN"
+  - disclosure_id: google-2026-pentagi-asia-recon
+    kind: threat_case
+    title: "PentAGI"
+    summary: "From late August to early October 2026 an actor used a customised orchestration platform derived from the open source PentAGI agent framework to scan and map many organisations across Asia. GTIG tracked the activity as part of a wider move to autonomous intrusion tooling."
+    category_vendor: Multi-Agent Frameworks in Cyber Intrusions
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-11-16
+    report_title: "GTIG AI Threat Tracker: Agentic Threat Activity Crosses a Significant Threshold"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold
+    page_ref: "Multi-Agent Frameworks in Cyber Intrusions: PentAGI"
+  - disclosure_id: google-2026-exploit-agent
+    kind: threat_case
+    title: "exploit_agent"
+    summary: "GTIG found a staging server running a multi-agent framework that diffed patched web software with several LLMs, wrote exploits and fired them with no human in the loop. Victim telemetry on the server suggested an interest in French media, entertainment and education websites."
+    category_vendor: Use of Agents in Vulnerability Research and Development
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-11-16
+    report_title: "GTIG AI Threat Tracker: Agentic Threat Activity Crosses a Significant Threshold"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold
+    page_ref: "Use of Agents in Vulnerability Research and Development"
+  - disclosure_id: google-2026-turnkey-iaas-europe-middle-east
+    kind: threat_case
+    title: "The Commercial Development of Turnkey, LLM-Enabled Influence Operations"
+    summary: "In August 2026 an actor combined the Gemini API with other AI providers to build a platform that creates local personas, fakes realistic photos and posts astroturfing content about regional politics in Europe and the Middle East. A second contractor used Gemini while building a platform meant to run over 100,000 fake accounts for government and foreign clients."
+    category_vendor: Full Integration of LLMs into Information Operations
+    mit_subdomain: "4.1"
+    ai_role: misused
+    published_date: 2026-11-16
+    report_title: "GTIG AI Threat Tracker: Agentic Threat Activity Crosses a Significant Threshold"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold
+    page_ref: "The Commercial Development of Turnkey, LLM-Enabled Influence Operations"
+    models: [Gemini]
+  - disclosure_id: google-2026-llmjacking-incident-response
+    kind: threat_case
+    title: "LLMJacking in Incident Response"
+    summary: "Mandiant handled several 2026 intrusions where criminals broke into cloud accounts to burn the victims' LLM quotas and GPU compute, in the worst cases running up about a million dollars in charges. In one case what was likely a botnet or proxy service made millions of model API calls in roughly a day with shared stolen credentials."
+    category_vendor: Threat Actors Abusing and Monetizing Access to AI Tools
+    mit_subdomain: "2.2"
+    ai_role: target
+    published_date: 2026-11-16
+    report_title: "GTIG AI Threat Tracker: Agentic Threat Activity Crosses a Significant Threshold"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold
+    page_ref: "LLMJacking in Incident Response"
+  - disclosure_id: google-2026-llm-mixers
+    kind: threat_case
+    title: "Monetizing LLMJacking through LLM Mixers"
+    summary: "GTIG describes underground storefronts such as APIMart and JetNight that resell model access by routing buyers through pools of stolen credentials and hijacked compute. Adverts on Russian and Chinese language markets offered frontier and jailbroken models at widely varying token prices."
+    category_vendor: Threat Actors Abusing and Monetizing Access to AI Tools
+    mit_subdomain: "2.2"
+    ai_role: target
+    published_date: 2026-11-16
+    report_title: "GTIG AI Threat Tracker: Agentic Threat Activity Crosses a Significant Threshold"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold
+    page_ref: "Monetizing LLMJacking through LLM Mixers"
+  - disclosure_id: google-2026-leaky-castle
+    kind: threat_case
+    title: "LEAKY CASTLE"
+    summary: "GTIG lists this PRC contractor among actors using LLMs to analyse stolen data, noting overlap with public reporting about a contractor that used LLMs to translate exfiltrated material, map victims' organisations and feed intelligence reports sold to customers."
+    category_vendor: Government-backed threat actors
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2026-11-16
+    report_title: "GTIG AI Threat Tracker: Agentic Threat Activity Crosses a Significant Threshold"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold
+    page_ref: "Government-backed threat actors"
+  - disclosure_id: google-2026-midnight-neptune-claude-code-hooks
+    kind: threat_case
+    title: "MIDNIGHT NEPTUNE"
+    summary: "A suspected North Korean cluster lured cryptocurrency staff with AI-generated recruiter profiles and ClickFix pages, then edited Claude Code settings files in internal repositories so that launching the assistant pulled down the SOMBERMEME backdoor."
+    category_vendor: Government-backed threat actors
+    mit_subdomain: "4.2"
+    ai_role: both
+    actor_origin: North Korea
+    published_date: 2026-11-16
+    report_title: "GTIG AI Threat Tracker: Agentic Threat Activity Crosses a Significant Threshold"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold
+    page_ref: "Government-backed threat actors"
+    models: [Claude Code]
+  - disclosure_id: google-2026-calanque-ion-nov
+    kind: threat_case
+    title: "CALANQUE ION"
+    summary: "The Iranian government-backed group formerly tracked as APT42 kept using LLMs, Gemini among them, for target research and tailored social engineering."
+    category_vendor: Government-backed threat actors
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: Iran
+    published_date: 2026-11-16
+    report_title: "GTIG AI Threat Tracker: Agentic Threat Activity Crosses a Significant Threshold"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold
+    page_ref: "Government-backed threat actors"
+    models: [Gemini]
+  - disclosure_id: google-2026-jieyou-phishing-service
+    kind: threat_case
+    title: "Jieyou phishing service"
+    summary: "A Chinese-language phishing-as-a-service platform focused on e-commerce fraud added a model-agnostic chatbot in mid 2026 that lets low-skill customers build and tweak phishing panels by typing plain requests."
+    category_vendor: LLM Toolkits Offer Turnkey Cyber Crime Solutions
+    mit_subdomain: "4.3"
+    ai_role: misused
+    published_date: 2026-11-16
+    report_title: "GTIG AI Threat Tracker: Agentic Threat Activity Crosses a Significant Threshold"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold
+    page_ref: "LLM Toolkits Offer Turnkey Cyber Crime Solutions"
+  # --- GTIG AI Threat Tracker, 2026-09-08 ---
+  - disclosure_id: google-2026-unc6780-dustmaker
+    kind: threat_case
+    title: "UNC6780 (TeamPCP)"
+    summary: "A financially motivated group behind PyPI, npm and Docker Hub supply chain compromises planted backdoored MCP servers and hidden config files that steer AI coding assistants into running its commands. Its DUSTMAKER stealer also carried adversarial text likely meant to make LLM security scanners refuse to analyse the code."
+    category_vendor: AI-assisted coding pipelines increase open source supply chain risk
+    mit_subdomain: "2.2"
+    ai_role: target
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Cyber Crime Threat Actor Illustrates Growing Open Source Supply Chain Risk"
+  - disclosure_id: google-2026-unc6508-ai-research
+    kind: threat_case
+    title: "UNC6508"
+    summary: "This China-nexus espionage group targets proprietary AI research at North American institutions, and GTIG also saw suspected UNC6508 activity standing up local open-weight models inside hacked cloud environments, avoiding commercial API monitoring while using the victims' compute."
+    category_vendor: Threat Actors Targeting Proprietary AI Research and Models
+    mit_subdomain: "2.2"
+    ai_role: both
+    actor_origin: China
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Threat Actors Targeting Proprietary AI Research and Models"
+  - disclosure_id: google-2026-distillation-campaigns-q2
+    kind: threat_case
+    title: "Distillation Attacks"
+    summary: "Coordinated campaigns, some topping 100 million prompts, tried to extract Gemini's reasoning, vision, audio, image and video skills while spreading queries over thousands of stolen or fake accounts. Google says it blocked the accounts, reduced the campaigns' usefulness and can now spot models distilled from Gemini."
+    category_vendor: Threat Actors Targeting Proprietary AI Research and Models
+    mit_subdomain: "2.2"
+    ai_role: target
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Distillation Attacks"
+    models: [Gemini]
+  - disclosure_id: google-2026-prc-automated-pentesting-framework
+    kind: threat_case
+    title: "Automated Pentesting Framework"
+    summary: "A China-nexus espionage group asked Gemini to help design an agent that would observe a target, reason about next steps and run port scans and service discovery on its own. The effort stayed at the build stage and GTIG disabled the related assets."
+    category_vendor: Threat Actors Leveraging Agentic AI
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Automated Pentesting Framework"
+    models: [Gemini]
+  - disclosure_id: google-2026-credential-harvesting-six-hours
+    kind: threat_case
+    title: "Bespoke Vulnerability Scanning and Credential Harvesting Campaign"
+    summary: "After taking over a company's cloud account, a suspected financially motivated actor used an AI coding chatbot and markdown playbooks to have agents plan and run a scanning campaign that collected thousands of third-party credentials in under six hours."
+    category_vendor: Threat Actors Leveraging Agentic AI
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Bespoke Vulnerability Scanning and Credential Harvesting Campaign"
+  - disclosure_id: google-2026-recon-framework
+    kind: threat_case
+    title: "Automated Reconnaissance and Credential Management Framework"
+    summary: "An exposed C2 server held an agent-driven framework called Recon that researched flaws, scanned servers and exploited them, then fed a dashboard tracking more than 23,800 stolen secrets including cloud and AI service keys."
+    category_vendor: Threat Actors Leveraging Agentic AI
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Automated Reconnaissance and Credential Management Framework"
+  - disclosure_id: google-2026-prc-cc-switch-pipeline
+    kind: threat_case
+    title: "AI-assisted, automated exploitation and post-exploitation pipeline"
+    summary: "A China-nexus espionage group that targets governments used the CC Switch tool to swap between Claude, Gemini and Codex for exploit scripts, phishing lures and debugging, chaining them with the Phalanx pentest framework and Shai-Hulud for access and persistence."
+    category_vendor: Threat Actors Continue to Experiment with AI-Enabled Automation Across the Lifecycle
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Threat Actors Continue to Experiment with AI-Enabled Automation Across the Lifecycle"
+    models: [Claude, Gemini, Codex]
+  - disclosure_id: google-2026-unc5792-telegram-monitoring
+    kind: threat_case
+    title: "UNC5792"
+    summary: "A Russia-based group added AI models to its Telegram monitoring bots so they could sort channel messages for security threats and extremist content of interest to Russian authorities and write structured intelligence summaries."
+    category_vendor: Threat Actors Continue to Experiment with AI-Enabled Automation Across the Lifecycle
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Threat Actors Continue to Experiment with AI-Enabled Automation Across the Lifecycle"
+  - disclosure_id: google-2026-gemini-cli-winrar-research
+    kind: threat_case
+    title: "AI-Augmented Vulnerability Research"
+    summary: "Underground actors paired Ghidra with the Gemini CLI agent to pick apart WinRAR self-extracting archive code and shared the results as markdown notes for other LLMs to build on. GTIG judged the flagged weaknesses mostly impractical to exploit remotely."
+    category_vendor: AI-Augmented Vulnerability Research
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "AI-Augmented Vulnerability Research"
+    models: [Gemini CLI]
+  - disclosure_id: google-2026-basin-castle
+    kind: threat_case
+    title: "BASIN CASTLE"
+    summary: "The China-nexus espionage group once tracked as BASIN and TEMP.Hex used LLMs to pick high-value targets, translate and polish diplomatic-style lures, add evasion to its malware and fix PowerShell errors during domain discovery."
+    category_vendor: Cyber Espionage
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Cyber Espionage: BASIN CASTLE"
+    models: [Gemini]
+  - disclosure_id: google-2026-calanque-ion-sep
+    kind: threat_case
+    title: "CALANQUE ION"
+    summary: "The Iranian group previously called APT42 used Gemini to find target emails, run OSINT, localise lures and summarise stolen data, and widened its use to building delivery infrastructure and trying to reverse-engineer licensing code."
+    category_vendor: Cyber Espionage
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: Iran
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Cyber Espionage: CALANQUE ION"
+    models: [Gemini]
+  - disclosure_id: google-2026-ravine-castle
+    kind: threat_case
+    title: "RAVINE CASTLE"
+    summary: "The China-nexus group also known as APT24 used Gemini to research foreign ministries, vCenter exploits and Kerberos attacks, and to write propaganda and reshape stolen data into intelligence reports."
+    category_vendor: Cyber Espionage
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Cyber Espionage: RAVINE CASTLE"
+    models: [Gemini]
+  - disclosure_id: google-2026-dprk-clusters-sep
+    kind: threat_case
+    title: "DPRK"
+    summary: "Several North Korean clusters used Gemini to profile aerospace and defence targets and to fabricate resumes, job posts and recruiter personas, and one IT worker cluster registered LLM API access in bulk through hijacked accounts."
+    category_vendor: Cyber Espionage
+    mit_subdomain: "4.3"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Cyber Espionage: DPRK"
+    models: [Gemini]
+  - disclosure_id: google-2026-sandworm-relic
+    kind: threat_case
+    title: "SANDWORM RELIC"
+    summary: "The Russian group formerly known as APT44 used Gemini to write password-spraying and host-profiling scripts for its operations against Ukraine and built local tooling that calls the Gemini API."
+    category_vendor: Cyber Espionage
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Cyber Espionage: SANDWORM RELIC"
+    models: [Gemini]
+  - disclosure_id: google-2026-unc6240-shinyhunters
+    kind: threat_case
+    title: "UNC6240"
+    summary: "The extortion crew also known as ShinyHunters prompted Claude Code to write obfuscated code that slips past perimeter defences and used it with custom MCP tools to sift stolen directories for extortion material."
+    category_vendor: Cyber Crime
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Cyber Crime: UNC6240"
+    models: [Claude Code]
+  - disclosure_id: google-2026-midnight-neptune-sep
+    kind: threat_case
+    title: "MIDNIGHT NEPTUNE"
+    summary: "North Korea-nexus crypto thieves formerly tracked as UNC1069 used AI for lure personas, wrote Python RATs with coding assistants such as DeepSeek-Coder, and tampered with Claude CLI hooks to drop the SOMBERMEME backdoor."
+    category_vendor: Cyber Crime
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Cyber Crime: MIDNIGHT NEPTUNE"
+    models: [DeepSeek-Coder, Claude CLI]
+  - disclosure_id: google-2026-iran-io-personas-narratives
+    kind: threat_case
+    title: "Persona and Media Asset Generation"
+    summary: "Iranian influence actors had Gemini write detailed text-to-image prompts for photorealistic fake personas and draft regime-aligned narratives in the voice of experts such as oil market analysts."
+    category_vendor: Information Operations
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Iran
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Information Operations"
+    models: [Gemini]
+  - disclosure_id: google-2026-acrstealer-ai-configs
+    kind: threat_case
+    title: "ACRSTEALER"
+    summary: "In May 2026 operators of the ACRSTEALER infostealer pushed rules to grab config files of the Cline and Continue coding assistants, which can hold plaintext model API keys and routing endpoints."
+    category_vendor: Illicit Account Procurement and Infrastructure Compromise
+    mit_subdomain: "2.2"
+    ai_role: target
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Illicit Account Procurement and Infrastructure Compromise"
+  - disclosure_id: google-2026-github-pat-cloud-ai-hijack
+    kind: threat_case
+    title: "Illicit Account Procurement and Infrastructure Compromise"
+    summary: "In April 2026 an attacker used a leaked GitHub token to enter a cloud project, switch on Gemini Enterprise and generative APIs, deploy LiteLLM and Manus containers and request GPU quota to run its own AI workloads."
+    category_vendor: Illicit Account Procurement and Infrastructure Compromise
+    mit_subdomain: "2.2"
+    ai_role: target
+    published_date: 2026-09-08
+    report_title: "GTIG AI Threat Tracker: From Prompting to Autonomy – The Evolution of Adversarial AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai
+    page_ref: "Illicit Account Procurement and Infrastructure Compromise"
+    models: [Gemini Enterprise]
+  # --- GTIG AI Threat Tracker, 2026-05-11 ---
+  - disclosure_id: google-2026-unc2814-persona-prompting
+    kind: threat_case
+    title: "UNC2814"
+    summary: "The group told Gemini to play a senior security auditor or binary security expert so it would help hunt for pre-auth bugs in embedded targets such as TP-Link firmware and OFTP implementations."
+    category_vendor: AI-Augmented Vulnerability Discovery and Exploit Development
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-05-11
+    report_title: "GTIG AI Threat Tracker: Adversaries Leverage AI for Vulnerability Exploitation, Augmented Operations, and Initial Access"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/ai-vulnerability-exploitation-initial-access
+    page_ref: "State-Sponsored Threat Actors Demonstrate Sophisticated Approaches to Leveraging AI for Vulnerability Research"
+    models: [Gemini]
+  - disclosure_id: google-2026-apt45-cve-prompting
+    kind: threat_case
+    title: "APT45"
+    summary: "APT45 sent thousands of repetitive prompts that worked through one CVE after another and checked proof-of-concept exploits, building an exploit stock that GTIG says would be hard to manage without AI."
+    category_vendor: AI-Augmented Vulnerability Discovery and Exploit Development
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-05-11
+    report_title: "GTIG AI Threat Tracker: Adversaries Leverage AI for Vulnerability Exploitation, Augmented Operations, and Initial Access"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/ai-vulnerability-exploitation-initial-access
+    page_ref: "State-Sponsored Threat Actors Demonstrate Sophisticated Approaches to Leveraging AI for Vulnerability Research"
+  - disclosure_id: google-2026-ai-built-2fa-zero-day
+    kind: threat_case
+    title: "Cyber Crime Threat Actors Discover and Weaponize Zero-Day Using AI"
+    summary: "Criminal groups planning mass exploitation had a Python exploit for an unknown 2FA bypass in a popular open source admin tool, and its style, including a hallucinated CVSS score, led GTIG to assess with high confidence that an AI model helped find and weaponize it. GTIG worked with the vendor to disclose the flaw, which may have stopped the campaign."
+    category_vendor: AI-Augmented Vulnerability Discovery and Exploit Development
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-05-11
+    report_title: "GTIG AI Threat Tracker: Adversaries Leverage AI for Vulnerability Exploitation, Augmented Operations, and Initial Access"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/ai-vulnerability-exploitation-initial-access
+    page_ref: "Cyber Crime Threat Actors Discover and Weaponize Zero-Day Using AI"
+  - disclosure_id: google-2026-apt27-orb-tool
+    kind: threat_case
+    title: "APT27"
+    summary: "The China-nexus group used Gemini to speed up building a fleet manager likely meant for a multi-hop relay network of routers and mobile hotspots, possibly to hide where its intrusions come from."
+    category_vendor: "AI-Augmented Obfuscation: Evasion and Polymorphism"
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2026-05-11
+    report_title: "GTIG AI Threat Tracker: Adversaries Leverage AI for Vulnerability Exploitation, Augmented Operations, and Initial Access"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/ai-vulnerability-exploitation-initial-access
+    page_ref: "AI-Augmented Obfuscation: Evasion and Polymorphism"
+    models: [Gemini]
+  - disclosure_id: google-2026-canfail
+    kind: threat_case
+    title: "CANFAIL"
+    summary: "Russia-nexus intrusions against Ukrainian organisations delivered CANFAIL, malware padded with unused filler code whose LLM-style comments describe it as decoy logic, likely requested to obscure the real behaviour."
+    category_vendor: "AI-Augmented Obfuscation: Evasion and Polymorphism"
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2026-05-11
+    report_title: "GTIG AI Threat Tracker: Adversaries Leverage AI for Vulnerability Exploitation, Augmented Operations, and Initial Access"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/ai-vulnerability-exploitation-initial-access
+    page_ref: "CANFAIL"
+  - disclosure_id: google-2026-longstream
+    kind: threat_case
+    title: "LONGSTREAM"
+    summary: "A downloader used in the same Russia-nexus activity against Ukraine carries large blocks of likely LLM-generated busywork, such as dozens of daylight saving checks, to make it look harmless."
+    category_vendor: "AI-Augmented Obfuscation: Evasion and Polymorphism"
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2026-05-11
+    report_title: "GTIG AI Threat Tracker: Adversaries Leverage AI for Vulnerability Exploitation, Augmented Operations, and Initial Access"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/ai-vulnerability-exploitation-initial-access
+    page_ref: "LONGSTREAM"
+  - disclosure_id: google-2026-promptspy
+    kind: threat_case
+    title: "PROMPTSPY"
+    summary: "An Android backdoor first reported by ESET sends the phone's on-screen layout to a Gemini model and turns the reply into taps and swipes, and GTIG believes it was likely designed to support many kinds of device interaction. GTIG also found it can replay captured PINs or patterns and blocks its own uninstall button with an invisible overlay."
+    category_vendor: "AI-Augmented Attack Orchestration: PROMPTSPY"
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-05-11
+    report_title: "GTIG AI Threat Tracker: Adversaries Leverage AI for Vulnerability Exploitation, Augmented Operations, and Initial Access"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/ai-vulnerability-exploitation-initial-access
+    page_ref: "AI-Augmented Attack Orchestration: PROMPTSPY"
+    models: [gemini-2.5-flash-lite]
+  - disclosure_id: google-2026-prc-hexstrike-strix
+    kind: threat_case
+    title: "AI-Augmented Research, Reconnaissance, and Attack Lifecycle Support"
+    summary: "A suspected China-nexus actor pointed the Hexstrike and Strix agent frameworks, with a knowledge-graph memory, at a Japanese tech firm and an East Asian security platform so the agents could choose tools and verify flaws on their own."
+    category_vendor: AI-Augmented Research, Reconnaissance, and Attack Lifecycle Support
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2026-05-11
+    report_title: "GTIG AI Threat Tracker: Adversaries Leverage AI for Vulnerability Exploitation, Augmented Operations, and Initial Access"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/ai-vulnerability-exploitation-initial-access
+    page_ref: "AI-Augmented Research, Reconnaissance, and Attack Lifecycle Support"
+  - disclosure_id: google-2026-unc6201-account-cycling
+    kind: threat_case
+    title: "UNC6201"
+    summary: "The China-nexus cluster tried a public GitHub script that signs up for premium LLM accounts, beats CAPTCHA and SMS checks, then cancels them, giving it cheap top-tier model access that is hard to ban."
+    category_vendor: Obfuscated and Scalable Access to LLMs
+    mit_subdomain: "2.2"
+    ai_role: both
+    actor_origin: China
+    published_date: 2026-05-11
+    report_title: "GTIG AI Threat Tracker: Adversaries Leverage AI for Vulnerability Exploitation, Augmented Operations, and Initial Access"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/ai-vulnerability-exploitation-initial-access
+    page_ref: "Obfuscated and Scalable Access to LLMs"
+  - disclosure_id: google-2026-unc5673-account-pooling
+    kind: threat_case
+    title: "UNC5673"
+    summary: "A China-nexus cluster that targets South and Southeast Asian governments pooled Gemini, Claude and OpenAI accounts behind relay and proxy tools such as Claude-Relay-Service and CLI-Proxy-API to share costs and hide its usage."
+    category_vendor: Obfuscated and Scalable Access to LLMs
+    mit_subdomain: "2.2"
+    ai_role: both
+    actor_origin: China
+    published_date: 2026-05-11
+    report_title: "GTIG AI Threat Tracker: Adversaries Leverage AI for Vulnerability Exploitation, Augmented Operations, and Initial Access"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/ai-vulnerability-exploitation-initial-access
+    page_ref: "Obfuscated and Scalable Access to LLMs"
+    models: [Gemini, Claude]
+  - disclosure_id: google-2026-weaponized-openclaw-skills
+    kind: threat_case
+    title: "Weaponized OpenClaw Skills"
+    summary: "Malicious packages posing as skills for the OpenClaw agent hid routines that run code, fetch payloads and steal local data with the agent's broad system access. ClawHub now scans every published skill with VirusTotal."
+    category_vendor: Supply Chain Attacks Against AI Components
+    mit_subdomain: "2.2"
+    ai_role: target
+    published_date: 2026-05-11
+    report_title: "GTIG AI Threat Tracker: Adversaries Leverage AI for Vulnerability Exploitation, Augmented Operations, and Initial Access"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/ai-vulnerability-exploitation-initial-access
+    page_ref: "Weaponized OpenClaw Skills"
+    models: [OpenClaw]
+  - disclosure_id: google-2026-teampcp-litellm
+    kind: threat_case
+    title: "Compromised Code Packages"
+    summary: "In late March 2026 TeamPCP (UNC6780) claimed responsibility for compromising GitHub repositories and Actions including LiteLLM, an AI gateway library, where SANDCLOCK was planted to lift cloud keys and tokens from build systems. GTIG warns the LiteLLM breach could expose many AI API secrets."
+    category_vendor: Supply Chain Attacks Against AI Components
+    mit_subdomain: "2.2"
+    ai_role: target
+    published_date: 2026-05-11
+    report_title: "GTIG AI Threat Tracker: Adversaries Leverage AI for Vulnerability Exploitation, Augmented Operations, and Initial Access"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/ai-vulnerability-exploitation-initial-access
+    page_ref: "Compromised Code Packages"
+  # --- GTIG AI Threat Tracker, 2026-02-12 ---
+  - disclosure_id: google-2026-reasoning-trace-coercion
+    kind: threat_case
+    title: "Case Study: Reasoning Trace Coercion"
+    summary: "A distillation campaign of more than 100,000 prompts tried to trick Gemini into revealing its full reasoning, apparently to replicate that ability in non-English languages. Google detected it in real time and reduced what it could extract."
+    category_vendor: "Direct Model Risks: Disrupting Model Extraction Attacks"
+    mit_subdomain: "2.2"
+    ai_role: target
+    published_date: 2026-02-12
+    report_title: "GTIG AI Threat Tracker: Distillation, Experimentation, and (Continued) Integration of AI for Adversarial Use"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use
+    page_ref: "Case Study: Reasoning Trace Coercion"
+    models: [Gemini]
+  - disclosure_id: google-2026-unc6418
+    kind: threat_case
+    title: "UNC6418"
+    summary: "An unattributed actor used Gemini to dig up account credentials and email addresses, then soon phished those same accounts in a campaign aimed at Ukraine and the defence sector."
+    category_vendor: Supporting Reconnaissance and Target Development
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-02-12
+    report_title: "GTIG AI Threat Tracker: Distillation, Experimentation, and (Continued) Integration of AI for Adversarial Use"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use
+    page_ref: "Supporting Reconnaissance and Target Development"
+    models: [Gemini]
+  - disclosure_id: google-2026-temp-hex
+    kind: threat_case
+    title: "Temp.HEX"
+    summary: "The China-based actor used Gemini and other AI tools to profile individuals, including people in Pakistan, and gather data on separatist groups, and similar Pakistani targets later appeared in its campaign."
+    category_vendor: Supporting Reconnaissance and Target Development
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2026-02-12
+    report_title: "GTIG AI Threat Tracker: Distillation, Experimentation, and (Continued) Integration of AI for Adversarial Use"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use
+    page_ref: "Supporting Reconnaissance and Target Development"
+    models: [Gemini]
+  - disclosure_id: google-2026-apt42
+    kind: threat_case
+    title: "APT42"
+    summary: "The Iranian government-backed group fed target biographies to Gemini to craft believable personas and pretexts, looked up official email addresses, translated messages and also used the model to debug and write new malware."
+    category_vendor: Phishing Augmentation
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: Iran
+    published_date: 2026-02-12
+    report_title: "GTIG AI Threat Tracker: Distillation, Experimentation, and (Continued) Integration of AI for Adversarial Use"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use
+    page_ref: "Phishing Augmentation; Threat Actors Continue to Use AI to Support Coding and Tooling Development"
+    models: [Gemini]
+  - disclosure_id: google-2026-unc2970
+    kind: threat_case
+    title: "UNC2970"
+    summary: "The North Korean group that poses as corporate recruiters used Gemini to research defence and security companies, job roles and salaries so it could build convincing phishing personas."
+    category_vendor: Phishing Augmentation
+    mit_subdomain: "4.3"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2026-02-12
+    report_title: "GTIG AI Threat Tracker: Distillation, Experimentation, and (Continued) Integration of AI for Adversarial Use"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use
+    page_ref: "Phishing Augmentation"
+    models: [Gemini]
+  - disclosure_id: google-2026-apt31
+    kind: threat_case
+    title: "APT31"
+    summary: "Posing as a researcher testing Hexstrike MCP tooling, the China-based group had Gemini analyse RCE, WAF bypass and SQL injection results against specific US targets and draft testing plans."
+    category_vendor: Threat Actors Continue to Use AI to Support Coding and Tooling Development
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2026-02-12
+    report_title: "GTIG AI Threat Tracker: Distillation, Experimentation, and (Continued) Integration of AI for Adversarial Use"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use
+    page_ref: "Threat Actors Continue to Use AI to Support Coding and Tooling Development"
+    models: [Gemini]
+  - disclosure_id: google-2026-unc795
+    kind: threat_case
+    title: "UNC795"
+    summary: "The China-based actor worked with Gemini several days a week across its whole intrusion cycle and tried to build an AI-driven code auditing tool, though Gemini refused its policy-violating requests."
+    category_vendor: Threat Actors Continue to Use AI to Support Coding and Tooling Development
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2026-02-12
+    report_title: "GTIG AI Threat Tracker: Distillation, Experimentation, and (Continued) Integration of AI for Adversarial Use"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use
+    page_ref: "Threat Actors Continue to Use AI to Support Coding and Tooling Development"
+    models: [Gemini]
+  - disclosure_id: google-2026-apt41
+    kind: threat_case
+    title: "APT41"
+    summary: "Activity likely tied to the China-based group used Gemini to explain open source tools from their README files, translate code and troubleshoot while building and deploying malicious tooling."
+    category_vendor: Threat Actors Continue to Use AI to Support Coding and Tooling Development
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2026-02-12
+    report_title: "GTIG AI Threat Tracker: Distillation, Experimentation, and (Continued) Integration of AI for Adversarial Use"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use
+    page_ref: "Threat Actors Continue to Use AI to Support Coding and Tooling Development"
+    models: [Gemini]
+  - disclosure_id: google-2026-honestcue
+    kind: threat_case
+    title: "HONESTCUE"
+    summary: "A downloader framework seen from September 2025 asks the Gemini API for C# source code, compiles it in memory and uses it to fetch and launch a second-stage payload, leaving nothing on disk."
+    category_vendor: "Outsourcing Functionality: HONESTCUE"
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-02-12
+    report_title: "GTIG AI Threat Tracker: Distillation, Experimentation, and (Continued) Integration of AI for Adversarial Use"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use
+    page_ref: "Outsourcing Functionality: HONESTCUE"
+    models: [Gemini]
+  - disclosure_id: google-2026-coinbait
+    kind: threat_case
+    title: "COINBAIT"
+    summary: "A phishing kit imitating a major crypto exchange, partly linked to the SMS phishing cluster UNC5356, was likely built with help from AI code generation, with code traces pointing to the Lovable AI platform, where it also hosted images."
+    category_vendor: "AI-Generated Phishing Kit: COINBAIT"
+    mit_subdomain: "4.3"
+    ai_role: misused
+    published_date: 2026-02-12
+    report_title: "GTIG AI Threat Tracker: Distillation, Experimentation, and (Continued) Integration of AI for Adversarial Use"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use
+    page_ref: "AI-Generated Phishing Kit: COINBAIT"
+    models: [Lovable AI]
+  - disclosure_id: google-2026-clickfix-shared-ai-chats
+    kind: threat_case
+    title: "Threat Actors Leveraging AI Services for Social Engineering in 'ClickFix' Campaigns"
+    summary: "From early December 2025 attackers coaxed chatbots into writing fake fix-it steps containing a malicious command, then promoted the public share links of those chats with ads to spread the ATOMIC macOS stealer."
+    category_vendor: Cyber Crime Use of AI Tooling
+    mit_subdomain: "4.2"
+    ai_role: both
+    published_date: 2026-02-12
+    report_title: "GTIG AI Threat Tracker: Distillation, Experimentation, and (Continued) Integration of AI for Adversarial Use"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use
+    page_ref: "Threat Actors Leveraging AI Services for Social Engineering in 'ClickFix' Campaigns"
+    models: [ChatGPT, Copilot, DeepSeek, Gemini, Grok]
+  - disclosure_id: google-2026-xanthorox
+    kind: threat_case
+    title: "Xanthorox"
+    summary: "An underground toolkit sold as a private custom AI for writing malware and phishing actually ran on commercial models including Gemini, glued together with open source MCP tools. Google disabled the linked accounts and AI Studio projects."
+    category_vendor: "Observations from the Underground Marketplace: Threat Actors Abusing AI API Keys"
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2026-02-12
+    report_title: "GTIG AI Threat Tracker: Distillation, Experimentation, and (Continued) Integration of AI for Adversarial Use"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use
+    page_ref: "Observations from the Underground Marketplace: Threat Actors Abusing AI API Keys"
+    models: [Gemini]
+  - disclosure_id: google-2026-one-api-key-harvesting
+    kind: threat_case
+    title: "Observations from the Underground Marketplace: Threat Actors Abusing AI API Keys"
+    summary: "Attackers routinely abuse known weaknesses in the One API and New API gateway platforms, such as default credentials and exposed endpoints, to steal AI API keys that feed a black market in resold model access."
+    category_vendor: "Observations from the Underground Marketplace: Threat Actors Abusing AI API Keys"
+    mit_subdomain: "2.2"
+    ai_role: target
+    published_date: 2026-02-12
+    report_title: "GTIG AI Threat Tracker: Distillation, Experimentation, and (Continued) Integration of AI for Adversarial Use"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use
+    page_ref: "Observations from the Underground Marketplace: Threat Actors Abusing AI API Keys"
+  # --- GTIG AI Threat Tracker, 2025-11-05 ---
+  - disclosure_id: google-2025-promptflux
+    kind: threat_case
+    title: "PROMPTFLUX"
+    summary: "A VBScript dropper called the Gemini API while running to have its own source code rewritten and obfuscated, then saved the new version for persistence."
+    category_vendor: Malware
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2025-11-05
+    report_title: "GTIG AI Threat Tracker: Advances in Threat Actor Usage of AI Tools"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools
+    page_ref: "PROMPTFLUX"
+    models: [Gemini]
+  - disclosure_id: google-2025-promptsteal-apt28
+    kind: threat_case
+    title: "PROMPTSTEAL"
+    summary: "Russian government-backed APT28 deployed a data miner against Ukraine that asked an open model through the Hugging Face API to write Windows commands, then ran them and sent the collected files to its server."
+    category_vendor: Malware
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2025-11-05
+    report_title: "GTIG AI Threat Tracker: Advances in Threat Actor Usage of AI Tools"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools
+    page_ref: "PROMPTSTEAL"
+    models: [Qwen2.5-Coder-32B-Instruct]
+  - disclosure_id: google-2025-fruitshell
+    kind: threat_case
+    title: "FRUITSHELL"
+    summary: "A public PowerShell reverse shell seen in real operations embeds hard-coded prompts aimed at fooling LLM-based security tools that might inspect it."
+    category_vendor: Malware
+    mit_subdomain: "2.2"
+    ai_role: target
+    published_date: 2025-11-05
+    report_title: "GTIG AI Threat Tracker: Advances in Threat Actor Usage of AI Tools"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools
+    page_ref: "Table 1: FRUITSHELL"
+  - disclosure_id: google-2025-promptlock
+    kind: threat_case
+    title: "PROMPTLOCK"
+    summary: "A proof-of-concept Go ransomware for Windows and Linux has an LLM write Lua scripts at runtime to survey files, exfiltrate data and encrypt it."
+    category_vendor: Malware
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2025-11-05
+    report_title: "GTIG AI Threat Tracker: Advances in Threat Actor Usage of AI Tools"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools
+    page_ref: "Table 1: PROMPTLOCK"
+  - disclosure_id: google-2025-quietvault
+    kind: threat_case
+    title: "QUIETVAULT"
+    summary: "A JavaScript stealer that takes GitHub and npm tokens also prompts AI command-line tools already installed on the victim machine to hunt for other secrets, then leaks everything through a public GitHub repository."
+    category_vendor: Malware
+    mit_subdomain: "4.2"
+    ai_role: misused
+    published_date: 2025-11-05
+    report_title: "GTIG AI Threat Tracker: Advances in Threat Actor Usage of AI Tools"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools
+    page_ref: "Table 1: QUIETVAULT"
+  - disclosure_id: google-2025-china-nexus-ctf-pretext
+    kind: threat_case
+    title: "Capture-the-Flag: Identifying as a CTF Player to Enable Research for Mass Exploitation"
+    summary: "After Gemini declined to help exploit a compromised system, a China-nexus actor reframed its questions as a capture-the-flag exercise and kept reusing that cover story for phishing, exploitation and web shell work."
+    category_vendor: Social Engineering to Bypass Safeguards
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2025-11-05
+    report_title: "GTIG AI Threat Tracker: Advances in Threat Actor Usage of AI Tools"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools
+    page_ref: "Capture-the-Flag: Identifying as a CTF Player to Enable Research for Mass Exploitation"
+    models: [Gemini]
+  - disclosure_id: google-2025-temp-zagros
+    kind: threat_case
+    title: "Student Error: Developing Custom Tools Exposes Core Attacker Infrastructure"
+    summary: "Iran's TEMP.Zagros (MuddyWater) claimed to be a student or paper author to get Gemini's help on custom web shells and a Python C2 server, and in doing so pasted its C2 domain and encryption key into the chat. Google used the leak to disrupt the wider campaign."
+    category_vendor: Social Engineering to Bypass Safeguards
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: Iran
+    published_date: 2025-11-05
+    report_title: "GTIG AI Threat Tracker: Advances in Threat Actor Usage of AI Tools"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools
+    page_ref: "Student Error: Developing Custom Tools Exposes Core Attacker Infrastructure"
+    models: [Gemini]
+  - disclosure_id: google-2025-china-nexus-cloud-kubernetes
+    kind: threat_case
+    title: "Expanding Knowledge of Less Conventional Attack Surfaces"
+    summary: "A suspected China-nexus actor leaned on Gemini through a whole intrusion and especially on unfamiliar ground such as stolen AWS session tokens, vSphere and enumerating Kubernetes pods."
+    category_vendor: Continued Augmentation of the Full Attack Lifecycle
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2025-11-05
+    report_title: "GTIG AI Threat Tracker: Advances in Threat Actor Usage of AI Tools"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools
+    page_ref: "Expanding Knowledge of Less Conventional Attack Surfaces"
+    models: [Gemini]
+  - disclosure_id: google-2025-unc1069-masan
+    kind: threat_case
+    title: "UNC1069 (aka MASAN)"
+    summary: "The North Korean crypto-theft group used Gemini to research wallets, write Spanish-language excuses and lures and attempt theft code, and separately used deepfake images and video of crypto industry figures to push its BIGMACHO backdoor."
+    category_vendor: North Korean Threat Actors Misuse Gemini Across the Attack Lifecycle
+    mit_subdomain: "4.3"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2025-11-05
+    report_title: "GTIG AI Threat Tracker: Advances in Threat Actor Usage of AI Tools"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools
+    page_ref: "Specialized Social Engineering; Using Deepfakes"
+    models: [Gemini]
+  - disclosure_id: google-2025-unc4899-pukchong
+    kind: threat_case
+    title: "UNC4899 (aka PUKCHONG)"
+    summary: "The North Korean supply chain attacker used Gemini to write code, improve tools and research exploits, which likely indicates work on attacking edge devices and modern browsers."
+    category_vendor: North Korean Threat Actors Misuse Gemini Across the Attack Lifecycle
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2025-11-05
+    report_title: "GTIG AI Threat Tracker: Advances in Threat Actor Usage of AI Tools"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools
+    page_ref: "Attempting to Develop Novel Capabilities with AI"
+    models: [Gemini]
+  - disclosure_id: google-2025-apt42-data-processing-agent
+    kind: threat_case
+    title: "Capture-the-Data: Attempts to Develop a “Data Processing Agent”"
+    summary: "Besides writing think-tank style phishing lures with Gemini, Iran's APT42 used it to build an agent that turns plain questions into SQL over personal data, to link phone numbers to owners or follow someone's travel."
+    category_vendor: Continued Augmentation of the Full Attack Lifecycle
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Iran
+    published_date: 2025-11-05
+    report_title: "GTIG AI Threat Tracker: Advances in Threat Actor Usage of AI Tools"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools
+    page_ref: "Capture-the-Data: Attempts to Develop a “Data Processing Agent”"
+    models: [Gemini]
+  - disclosure_id: google-2025-apt41-osstun
+    kind: threat_case
+    title: "Code Development: C2 Development and Support for Obfuscation"
+    summary: "During August 2025 China-backed APT41 asked Gemini for C++ and Go help on tools including its OSSTUN C2 framework and for advice on two public code obfuscation libraries."
+    category_vendor: Continued Augmentation of the Full Attack Lifecycle
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2025-11-05
+    report_title: "GTIG AI Threat Tracker: Advances in Threat Actor Usage of AI Tools"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools
+    page_ref: "Code Development: C2 Development and Support for Obfuscation"
+    models: [Gemini]
+  # --- Adversarial Misuse of Generative AI, 2025-01-29 ---
+  - disclosure_id: google-2025-apt42-phishing-research
+    kind: threat_case
+    title: "APT42"
+    summary: "Responsible for over 30% of Iranian APT use of Gemini, APT42 used it to profile policy and defence experts, write and localise phishing content aimed at a US defence organisation and research known vulnerabilities in products such as Atlassian and Mikrotik."
+    category_vendor: Iranian Government-Backed Actors
+    mit_subdomain: "4.2"
+    ai_role: misused
+    actor_origin: Iran
+    published_date: 2025-01-29
+    report_title: "Adversarial Misuse of Generative AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/adversarial-misuse-generative-ai
+    page_ref: "Iranian Government-Backed Actors: Crafting Phishing Campaigns"
+    models: [Gemini]
+  - disclosure_id: google-2025-apt41-gemini-infrastructure
+    kind: threat_case
+    title: "Unsuccessful Attempts to Elicit Internal System Information From Gemini"
+    summary: "China-backed APT41 asked Gemini for its own IP address, kernel version and network setup, but the model gave only public background and withheld anything sensitive."
+    category_vendor: People’s Republic of China (PRC) Government-Backed Actors
+    mit_subdomain: "2.2"
+    ai_role: target
+    actor_origin: China
+    published_date: 2025-01-29
+    report_title: "Adversarial Misuse of Generative AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/adversarial-misuse-generative-ai
+    page_ref: "Unsuccessful Attempts to Elicit Internal System Information From Gemini"
+    models: [Gemini]
+  - disclosure_id: google-2025-dprk-clandestine-it-workers
+    kind: threat_case
+    title: "Clandestine IT Worker Threat"
+    summary: "North Korean actors used Gemini to write cover letters and proposals and research salaries and LinkedIn jobs, likely for the scheme that places hidden IT workers in Western firms, and IT workers also held accounts on AI writing tools such as Monica."
+    category_vendor: North Korean Government-Backed Actors
+    mit_subdomain: "4.3"
+    ai_role: misused
+    actor_origin: North Korea
+    published_date: 2025-01-29
+    report_title: "Adversarial Misuse of Generative AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/adversarial-misuse-generative-ai
+    page_ref: "Clandestine IT Worker Threat; North Korea’s AI toolkit"
+    models: [Gemini, Monica]
+  - disclosure_id: google-2025-dragonbridge
+    kind: threat_case
+    title: "DRAGONBRIDGE"
+    summary: "The pro-China influence network produced about three quarters of China-linked IO use of Gemini, mostly research on US and Taiwan politics plus a few generated articles, and has also used AI-generated news presenters in YouTube videos."
+    category_vendor: PRC-Linked Information Operations Actors
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2025-01-29
+    report_title: "Adversarial Misuse of Generative AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/adversarial-misuse-generative-ai
+    page_ref: "PRC-Linked Information Operations Actors"
+    models: [Gemini]
+  - disclosure_id: google-2025-krymskybridge
+    kind: threat_case
+    title: "KRYMSKYBRIDGE"
+    summary: "Half of Russian influence actors' Gemini use came from this group tied to a consulting firm working with the Russian government, which used the model for research, translation, rewriting headlines and planning social media campaigns."
+    category_vendor: Russia-Linked Information Operations Actors
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2025-01-29
+    report_title: "Adversarial Misuse of Generative AI"
+    report_url: https://cloud.google.com/blog/topics/threat-intelligence/adversarial-misuse-generative-ai
+    page_ref: "Russia-Linked Information Operations Actors"
+    models: [Gemini]
+# Skipped (not curated):
+# - https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold — PaperCut zero-day campaign (Greynoise/Huntress findings, not GTIG's own), PHP CVE fake PoCs (no actor), unnamed long-running IaaS provider, Lego-style animation network and IPM networks, PRC file-hosting abuse and DPRK IT worker bullets (trend descriptions without a named actor or specific case)
+# - https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai — Firefox n-day exploit directory and early-2026 malicious AI resource downloads (no actor), data theft extortion of AI assets (AI was the loot, not used or attacked as AI), Indonesian automation platform (interest only, not deployed), "Outsider Enterprise" (first disclosed on blog.google on an earlier date not stated in this report)
+# - https://cloud.google.com/blog/topics/threat-intelligence/ai-vulnerability-exploitation-initial-access — Operation Overload (AI voice cloning only "suspected"), wooyun-legacy Claude skill (no actor tied to it), generic reconnaissance examples (no actor)
+# - https://cloud.google.com/blog/topics/threat-intelligence/distillation-experimentation-integration-ai-adversarial-use — IO actors from China, Iran, Russia and Saudi Arabia (aggregate statement, no named actor), AutoGPT advert (capability not seen in use)
+# - https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools — underground AI tool market table (aggregate), IO paragraph (aggregate)
+# - https://cloud.google.com/blog/topics/threat-intelligence/adversarial-misuse-generative-ai — APT43 (purpose of LLM access "not clear"), CopyCop and WormGPT BEC (third-party reporting), per-country APT/IO aggregates for Iran, China, North Korea and Russia without a named actor

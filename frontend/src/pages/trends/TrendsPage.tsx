@@ -28,6 +28,7 @@ import {
 } from "../../features/trends/data";
 import { coverageOption, heatDomain, heatHighlight, heatOption, multiplesOption, perYearOption, seriesDomain, seriesHighlight, short } from "../../features/trends/options";
 import { useOrgSparks } from "../../features/trends/sparks";
+import { CausalTrendCard, LegalTrendCard } from "../../features/extras/TrendsExtras";
 import { RankRows } from "../../lib/viz/Rank";
 import { useEffectFx } from "../../fx";
 import { t } from "../../i18n";
@@ -428,6 +429,8 @@ export default function TrendsPage() {
             rows={cov}
             rowKey={(r) => r.year}
           />
+          <CausalTrendCard from={f.from} to={f.to ?? latest} />
+          <LegalTrendCard />
         </div>
         <p className="ts-caption trends-caveat">
           <InfoTip>{datesInfo}</InfoTip>

@@ -1,0 +1,5 @@
+Element ID	IWA ID	IWA Title
+4.A.1.a.1	4.A.1.a.1.I04	Gather information from physical or electronic sources.
+4.A.1.a.2	4.A.1.a.2.I01	Monitor equipment operation.
+4.A.3.b.1	4.A.3.b.1.I01	Program computer systems or production equipment.
+4.A.4.a.8	4.A.4.a.8.I03	Respond to customer problems or inquiries.

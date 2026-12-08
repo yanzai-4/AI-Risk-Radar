@@ -1,0 +1,18 @@
+{
+  "chartType": "incident-list",
+  "totalIncidents": 10,
+  "totalIncidentsAll": 10,
+  "lastUpdated": "2026-12-07T00:01:28.536Z",
+  "items": [
+    {"incidentId": "4", "title": "Uber AV Killed Pedestrian in Arizona", "date": "2018-03-18", "subdomain": "7.3 Lack of capability or robustness", "highestSeverityScore": 3, "aiSystem": "Uber autonomous vehicle"},
+    {"incidentId": "95", "title": "Job Screening Service Halts Facial Analysis of Applicants", "date": "2019-11-06", "subdomain": "1.1 Unfair discrimination and misrepresentation", "highestSeverityScore": 3, "aiSystem": "HireVue AI hiring system (HireVue)"},
+    {"incidentId": "1", "title": "Google’s YouTube Kids App Presents Inappropriate Content", "date": "2015-05-19", "subdomain": "1.2 Exposure to toxic content", "highestSeverityScore": 2, "aiSystem": "YouTube content filtering and recommendation algorithms (Google)"},
+    {"incidentId": "112", "title": "Police Departments Reported ShotSpotter as Unreliable and Wasteful", "date": "2012-10-09", "subdomain": "7.3 Lack of capability or robustness", "highestSeverityScore": 1},
+    {"incidentId": "637", "title": "Gunshot Detection Technology ShotSpotter (now SoundThinking) Reportedly Only Has 47% Accuracy in Chicago System", "date": "2024-01-31", "subdomain": "7.3 Lack of capability or robustness", "highestSeverityScore": 4, "aiSystem": "ShotSpotter (SoundThinking)"},
+    {"incidentId": "1847", "title": "EU Commission Reportedly Targeted in Cyberattack Involving AI Tool ARTEX", "date": "2026-10-22", "subdomain": "4.2 Cyberattacks, weapon development or use, and mass harm", "highestSeverityScore": 3, "aiSystem": "ARTEX"},
+    {"incidentId": "90001", "title": "Synthetic bad severity and subdomain", "date": "2026-01-01", "subdomain": "9.9 Space hazards", "highestSeverityScore": 9, "aiSystem": "   "},
+    {"incidentId": "x90002", "title": "Synthetic invalid id", "date": "2026-01-02", "subdomain": "3.1 False or misleading information", "highestSeverityScore": 2, "aiSystem": "X"},
+    {"incidentId": "209", "title": "Synthetic duplicate, first", "date": "2022-01-01", "subdomain": "3.1 False or misleading information", "highestSeverityScore": 1, "aiSystem": "Old"},
+    {"incidentId": "209", "title": "Synthetic duplicate, last", "date": "2022-01-01", "subdomain": "3.1 False or misleading information", "highestSeverityScore": 2, "aiSystem": "New"}
+  ]
+}

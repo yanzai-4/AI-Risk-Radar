@@ -19,6 +19,8 @@ _logger = get_logger(__name__)
 
 MAP_UNAVAILABLE = "map_unavailable"
 MAP_RETRY_AFTER_SECONDS = 10
+#: Registry ids (knowledge/sources.yaml) of the data behind /analytics/causal.
+CAUSAL_SOURCE_IDS: tuple[str, ...] = ("aiid", "mit_risk_repository")
 
 
 def to_out(table: AnalyticsTable) -> AnalyticsOut:
@@ -99,6 +101,18 @@ def build_router(api: ApiSettings) -> APIRouter:
     def organization_timeline(slug: SlugPath, container: ContainerDep) -> AnalyticsOut:
         """Return the incidents of one organization by date."""
         return to_out(container.analytics.organization_timeline(slug))
+
+    @router.get("/causal", response_model=AnalyticsOut)
+    def causal(
+        container: ContainerDep,
+        dimension: Annotated[str, Query(min_length=1, max_length=16)],
+        granularity: Granularity = Granularity.YEAR,
+    ) -> AnalyticsOut:
+        """Return human MIT causal label counts per period for entity, intent or timing."""
+        out = to_out(container.analytics.causal(dimension, granularity=granularity))
+        ids = list(CAUSAL_SOURCE_IDS)
+        attribution = list(container.source_catalog.attribution(ids))
+        return out.model_copy(update={"source_ids": ids, "attribution": attribution})
 
     @router.get(
         "/incident-map",

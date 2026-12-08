@@ -63,6 +63,7 @@ export function perYearOption(m: YearMatrix, partial: number | null): ChartInput
       blur: { itemStyle: { opacity: 0.15 } },
       ...stagger(30, 700),
     });
+    const narrow = matchMedia("(max-width: 640px)").matches;
     const peak = m.totals.reduce((b, n, i) => (m.years[i] !== partial && n > m.totals[b] ? i : b), 0);
     const series: Record<string, unknown>[] = [
       ...(any(m.human[0]) ? [{ ...bar(k.series[0]), name: t("trends.noLabel"), data: m.human[0].map(item) }] : []),
@@ -78,11 +79,13 @@ export function perYearOption(m: YearMatrix, partial: number | null): ChartInput
           show: true,
           position: "top",
           distance: 6,
+          align: narrow && peak >= m.years.length - 2 ? "right" : "center",
+          offset: narrow && peak >= m.years.length - 2 ? [8, 0] : [0, 0],
           lineHeight: 14,
           formatter: (p: { dataIndex: number }) => {
             const i = p.dataIndex;
             if (m.years.length > 2 && i === peak && m.totals[i] > 0) return `{h|${t("trends.note.peak", { year: m.years[i] })}}\n{n|${num(m.totals[i])}}`;
-            if (m.years[i] === partial) return `{m|${t("trends.note.soFar", { year: m.years[i] })}}\n{n|${num(m.totals[i])}}`;
+            if (m.years[i] === partial && !narrow) return `{m|${t("trends.note.soFar", { year: m.years[i] })}}\n{n|${num(m.totals[i])}}`;
             return "";
           },
           rich: {

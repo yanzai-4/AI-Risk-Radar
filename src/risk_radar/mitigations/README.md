@@ -11,9 +11,11 @@ CC BY 4.0, https://airisk.mit.edu/ai-risk-mitigations): pinned download, cleanin
   - `DEPLOYER_ACTORS`: implementing actors relevant to teams deploying AI.
   - `ATTRIBUTION`: the CC BY 4.0 credit line every export must include.
 - `source.py`: `MitigationWorkbookSource(settings, http, retry, raw_dir).acquire() -> AcquiredWorkbook(path, sha256,
-  reused)`. Reuses `raw_dir/AI-Risk-Mitigation-Repository.xlsx` when its sha256 equals the pinned
-  `settings.sha256`; otherwise streams the pinned URL (timeout from settings, `RetryPolicy` on 5xx/429/transport
-  errors) into a `.part` file, verifies the hash and renames atomically. `data_version` exposes the pinned version.
+  reused)`, a thin wrapper over `risk_radar.external.base.PinnedDownloader` (pinned mode): reuses
+  `raw_dir/AI-Risk-Mitigation-Repository.xlsx` when its sha256 equals the pinned `settings.sha256`; otherwise streams
+  the pinned URL (timeout from settings, `RetryPolicy` on 5xx/429/transport errors) into a `.part` file, verifies the
+  hash and renames atomically. A `<file>.provenance.json` record is written next to the workbook. `data_version`
+  exposes the pinned version.
 - `reader.py`: `MitigationReader().read(path) -> MitigationFrame(frame, quality)` (pandas + openpyxl, stateless).
   `clean(raw, documents, quality)` is the pure cleaning step used by `read`.
 
@@ -40,4 +42,4 @@ CC BY 4.0, https://airisk.mit.edu/ai-risk-mitigations): pinned download, cleanin
 file is never replaced and the `.part` file is removed), `NotFoundError` (HTTP 404), `ExternalServiceError`
 (other HTTP/transport failures; 4xx other than 429 are not retried).
 
-Last updated: v0.1.4
+Last updated: v0.2.4

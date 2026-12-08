@@ -3,7 +3,7 @@
 Purpose: run the FastAPI backend on the shared EC2 host `apps-1` (with gamecut and misescene) and ship every
 `main` commit there from GitHub Actions. The web app is a static build on AWS Amplify (`amplify.yml` at the repo root).
 
-Last updated: v0.2.1
+Last updated: v0.2.27
 
 ## What runs where
 

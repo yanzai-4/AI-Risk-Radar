@@ -1,0 +1,19 @@
+/* M8 extras on Incident, Results and Trends: neutral severity badge, label lists, results blocks. */
+.extras-sev { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 var(--s-2); border-radius: var(--r-pill); border: var(--bw) solid var(--c-border-strong); background: var(--c-surface-2); color: var(--c-text); font: var(--w-medium) var(--t-xs) / 1 var(--f-ui); white-space: nowrap; }
+.extras-sev .ic { width: 12px; height: 12px; }
+.extras-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--s-2) var(--s-4); margin: 0; }
+.extras-dl dd { margin: 0; }
+.extras-blocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.extras-card { display: grid; gap: var(--s-2); align-content: start; }
+.extras-card p { margin: 0; }
+.extras-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.extras-list li { display: grid; gap: 2px; }
+.extras-bars { display: grid; gap: var(--s-3); }
+.extras-bar { display: grid; gap: 4px; }
+.extras-bar-track { display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: var(--c-surface-2); }
+.extras-bar-seg { height: 100%; background: var(--seg); }
+.extras-bar-legend { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); }
+.extras-sim-sev { margin-left: var(--s-1); }
+@media (max-width: 900px) {
+  .extras-blocks { grid-template-columns: minmax(0, 1fr); }
+}

@@ -62,8 +62,8 @@ class UnitOfWork:
             raise ConfigurationError("unit of work is not active; use it in a with-block")
         return self._session
 
-    def _repo[R](self, cls: type[R]) -> R:
-        """Return (creating once) the repository of a class bound to the session."""
+    def repo[R](self, cls: type[R]) -> R:
+        """Return (creating once) the repository of a class bound to the session; slices use it."""
         repo = self._repos.get(cls)
         if repo is None:
             repo = self._repos[cls] = cls(self.session)  # type: ignore[call-arg]
@@ -72,44 +72,44 @@ class UnitOfWork:
     @property
     def incidents(self) -> IncidentRepository:
         """Return the incident repository."""
-        return self._repo(IncidentRepository)
+        return self.repo(IncidentRepository)
 
     @property
     def organizations(self) -> OrganizationRepository:
         """Return the organization repository."""
-        return self._repo(OrganizationRepository)
+        return self.repo(OrganizationRepository)
 
     @property
     def audit(self) -> AuditRepository:
         """Return the audit repository."""
-        return self._repo(AuditRepository)
+        return self.repo(AuditRepository)
 
     @property
     def runs(self) -> IngestionRunRepository:
         """Return the ingestion-run repository."""
-        return self._repo(IngestionRunRepository)
+        return self.repo(IngestionRunRepository)
 
     @property
     def snapshots(self) -> SnapshotRepository:
         """Return the snapshot repository."""
-        return self._repo(SnapshotRepository)
+        return self.repo(SnapshotRepository)
 
     @property
     def predictions(self) -> PredictionRepository:
         """Return the prediction repository."""
-        return self._repo(PredictionRepository)
+        return self.repo(PredictionRepository)
 
     @property
     def assessments(self) -> AssessmentRepository:
         """Return the assessment repository."""
-        return self._repo(AssessmentRepository)
+        return self.repo(AssessmentRepository)
 
     @property
     def chat(self) -> ChatRepository:
         """Return the chat repository."""
-        return self._repo(ChatRepository)
+        return self.repo(ChatRepository)
 
     @property
     def mitigations(self) -> MitigationRepository:
         """Return the mitigation repository."""
-        return self._repo(MitigationRepository)
+        return self.repo(MitigationRepository)

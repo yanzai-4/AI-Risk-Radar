@@ -10,6 +10,8 @@ import { readColor } from "../../design/tokens";
 import { parsePositiveInt } from "../../app/params";
 import { InlineError, NotFoundState, OrgChips, RiskBadge } from "../../features/explore/Bits";
 import { useErrorToast } from "../../features/explore/hooks";
+import { IncidentExtras, SeverityBadge } from "../../features/extras/IncidentExtras";
+import { mitSeverity } from "../../features/extras/incident";
 import { parseReason, type Reason } from "../../features/explore/model";
 import { t } from "../../i18n";
 import { date, esc, num } from "../../lib/risk";
@@ -111,11 +113,13 @@ export default function IncidentPage() {
               <span className="cite">#{id}</span>
               <span className="ts-body-sm tabular">{date(d.summary.incident_date) || t("library.noDate")}</span>
               <RiskBadge risk={d.summary.risk} />
+              {mitSeverity(d.ratings) != null && <SeverityBadge n={mitSeverity(d.ratings) as number} />}
             </div>
             <p className="ts-read">{d.description}</p>
             {d.canonical_incident_id != null && d.canonical_incident_id !== id && (
               <Link className="ts-body-sm" to={`/library/incidents/${d.canonical_incident_id}`}>{t("library.canonical", { id: d.canonical_incident_id })}</Link>
             )}
+            <IncidentExtras d={d} />
 
             <section className="explore-stack-sm" aria-labelledby="library-reports-h">
               <h2 id="library-reports-h" className="ts-subheading explore-row">

@@ -9,11 +9,22 @@ HTTP API (FastAPI), composition root and command line.
   model/dimension), `neo4j_driver`, `graph_store`, `llm_backend`, `ai_guard`, `llm` (guarded), `model_registry`, `model_holder` (refreshed from the registry
   on first access), `versions`, `checklists`, `incidents`, `search`, `assessments`, `report_exporter`,
   `organizations`, `analytics`, `stats`, `incident_map` (+ `incident_map_executor`, one thread, prefix
-  `incident-map`; requests wait at most `INCIDENT_MAP_WAIT_SECONDS` = 60 s), `mitigation_vector_store` (own collection
-  `collection_name_for(settings.mitigation.collection_prefix, model, dim)`), `mitigation_service` (also injected into
-  `assessments` and the chat tools), `agent_executor` (bounded `ThreadPoolExecutor`, prefix `agent-tool`), `chat_service`
-  (`risk_radar.agent.factory.build_chat_service`, imported lazily), `http_client`, `pipeline` (eight stages: the six AIID stages, then `load_mitigations`
-  (`MitigationWorkbookSource` into `data/raw/mit`) and `index_mitigations`).
+  `incident-map`; requests wait at most `INCIDENT_MAP_WAIT_SECONDS` = 60 s), `mitigation_vector_store`,
+  `onet_vector_store`, `atlas_vector_store`, `disclosure_vector_store` (each its own collection
+  `collection_name_for(<prefix>, model, dim)` built by `_collection_store(name, prefix)`; prefixes from
+  `settings.mitigation` / `settings.external`), `external_downloader` (`PinnedDownloader` into `data/raw/external`),
+  `curated` (`CuratedLoader().load()`), `source_catalog` (`SourceCatalog`), `mitigation_service` (also injected into
+  `assessments` and the chat tools), `work_activity_matcher` (`WorkActivityMatcher` over `onet_vector_store`),
+  `usage_service`, `disclosure_service`, `atlas_service` and `benchmark_service` (all four plus `source_catalog`
+  injected into `assessments`; `report_exporter` is `ReportExporter(source_catalog)`), `agent_executor` (bounded
+  `ThreadPoolExecutor`, prefix `agent-tool`), `chat_service`
+  (`risk_radar.agent.factory.build_chat_service`, imported lazily), `http_client`, `pipeline` (eighteen stages: the six
+  AIID stages, `load_mitigations` (`MitigationWorkbookSource` into `data/raw/mit`) and `index_mitigations`, then the ten
+  M8 stages `load_incident_links`, `load_incident_ratings`, `load_onet`, `index_onet`, `load_usage`, `load_benchmarks`,
+  `load_atlas`, `index_atlas`, `load_disclosures`, `index_disclosures`; the incident-extras sources keep only rows of
+  active incidents via the private `_active_incident_ids`).
+- `DATA_NAMESPACES` (invalidated by `notify_data_changed`) also holds the M8 namespaces `work_activities`, `usage`,
+  `disclosures`, `atlas` and `benchmarks`.
 - Each component has its own creation lock (a short registry lock only hands out per-name locks), so a slow factory
   never blocks other components; failures are not cached.
 - `model_provider` (`RefreshingModelProvider`) is what services and `/ready` use: at most every 30 s it reads
@@ -31,6 +42,20 @@ HTTP API (FastAPI), composition root and command line.
   `error: <code>`, or `disabled` (LLM without key). `ready` is true when MySQL is reachable.
 
 ## API — `create_app(container=None)`
+
+M8 external-data endpoints (all under `/api/v1`; attribution lines always come from `SourceCatalog`):
+| Endpoint | Limits | Attribution |
+|---|---|---|
+| `GET /sources` | – | `registry_sha256` + every registry entry |
+| `POST /usage/match` body `{text}` | `text` 1..`max_text_chars`, extra fields rejected | the usage context's `source_ids` |
+| `GET /disclosures?vendor=&kind=&risk_domain=&query=&cursor=&limit=` | repeatable filters (unknown values 400), `query ≤ 200`, `cursor ≤ 40` (`"<YYYY-MM-DD>:<id>"`), `limit` 1..`max_page_size` (default 20); response `items`, `next_cursor`, `total` | vendors on the page |
+| `GET /disclosures/stats` | – | vendors with a total > 0 |
+| `GET /atlas/techniques?query=&limit=` | `query` 1..`max_text_chars` required, `limit` 1..`min(max_k, 20)` | `mitre_atlas` |
+| `GET /organizations/{slug}/benchmarks` | unknown slug 404; no data -> empty `ratings`, `models: null` | the result's `source_ids` |
+
+`GET /incidents/{id}`, `POST /search/similar` and `GET /analytics/causal` return `attribution` lines next to their
+`source_ids`. `AssessmentResult` (POST / GET `/assessments`) also carries `causal_mix`, `usage_context`, `atlas_techniques`,
+`vendor_disclosures` and `external_attribution` (defaults null / `[]`), and `similar_incidents[].severity`.
 - Builds a container from `get_settings()` when none is given (and closes it in the lifespan); title
   "AI Risk Radar API", version `risk_radar.__version__`. Routes under `/api/v1`, all sync endpoints.
 - `middleware.py`: `X-Request-ID` (validated `^[A-Za-z0-9._-]{1,64}$`, else generated, always echoed), binds
@@ -59,15 +84,18 @@ HTTP API (FastAPI), composition root and command line.
   `max_k`) are bound per app with `deps.annotate`.
 - Routes: `GET /health`, `GET /ready` (503 when MySQL is down); `GET /stats/overview` (`incidents`, `reports`,
   `labeled_incidents`, `mitigations`, `snapshot_id`, `snapshot_date`, `model_version`, `data_version`);
-  `GET /incidents` (page + `total` for the same filters), `/incidents/{id}`,
+  `GET /incidents` (page + `total` for the same filters), `/incidents/{id}` (with `links`, `ratings`, `causal`,
+  `gmf`, `cset`, `source_ids`),
   `/incidents/{id}/history`, `/incidents/{id}/related` (graph hits hydrated from MySQL, inactive ids dropped;
   empty + warning when the graph is down);
-  `POST /search/similar`; `GET /mitigations?risk_domain=&actor=&query=&cursor=&limit=` (repeatable
+  `POST /search/similar` (each item has `severity`; `source_ids` = `["mit_tracker"]` when any severity is shown,
+  else `[]`); `GET /mitigations?risk_domain=&actor=&query=&cursor=&limit=` (repeatable
   `risk_domain` / `actor`, `limit ≤ max_page_size`, 400 on unknown domains; page + `attribution`);
   `POST /assessments` (201, response includes `mitigations` per top domain and `mitigation_attribution`), `GET /assessments/{id}`, `GET /assessments/{id}/report`
-  (`text/markdown`); `GET /organizations?prefix`, `/organizations/{slug}`; `GET /analytics/trend`,
+  (`text/markdown`); `GET /organizations?prefix`, `/organizations/{slug}`, `/organizations/{slug}/benchmarks`; `GET /analytics/trend`,
   `/analytics/top-organizations`, `/analytics/risk-distribution`, `/analytics/label-coverage`,
-  `/analytics/organizations/{slug}/timeline` (`columns`, `rows`, `total`, `partial_period_end`);
+  `/analytics/organizations/{slug}/timeline`, `/analytics/causal?dimension=&granularity=` (`columns`, `rows`,
+  `total`, `partial_period_end`, `source_ids`: `["aiid", "mit_risk_repository"]` for causal, `[]` elsewhere);
   `GET /analytics/incident-map` (`method`, `columns` = id/x/y/domain/year/title, `rows`, `data_version`; 503
   `map_unavailable` with `details.retry_after_seconds` and `Retry-After` when the vector store is down or the first
   build is still running);
@@ -80,4 +108,4 @@ HTTP API (FastAPI), composition root and command line.
 [--reload]` (uvicorn with the `create_app` factory), `doctor` (same checks as `/ready`). Exit codes: 0 success,
 1 domain error (message on stderr, details logged), 2 usage error. The container is always closed.
 
-Last updated: v0.2.1
+Last updated: v0.2.27

@@ -12,6 +12,7 @@ from risk_radar.api.schemas import (
     OrganizationNamesOut,
     OrganizationOut,
     OrganizationProfileOut,
+    OrgBenchmarksOut,
 )
 from risk_radar.core.config import ApiSettings
 from risk_radar.services.organizations import MAX_NAME_SLUGS
@@ -42,6 +43,18 @@ def build_router(api: ApiSettings) -> APIRouter:
     ) -> OrganizationNamesOut:
         """Return display names of up to 100 repeatable `slug` values; unknown slugs omitted."""
         return OrganizationNamesOut(names=container.organizations.names(slug))
+
+    @router.get("/{slug}/benchmarks", response_model=OrgBenchmarksOut)
+    def organization_benchmarks(slug: SlugPath, container: ContainerDep) -> OrgBenchmarksOut:
+        """Return FMTI / FLI ratings and Epoch model statistics (404 for unknown organizations)."""
+        found = container.benchmark_service.for_organization(slug)
+        return OrgBenchmarksOut(
+            slug=found.slug,
+            ratings=list(found.ratings),
+            models=found.models,
+            source_ids=list(found.source_ids),
+            attribution=list(container.source_catalog.attribution(found.source_ids)),
+        )
 
     @router.get("/{slug}", response_model=OrganizationProfileOut)
     def get_organization(slug: SlugPath, container: ContainerDep) -> OrganizationProfileOut:

@@ -16,4 +16,4 @@ Invariants
 - No module-level mutable state except the logging-configured flag (guarded by a lock).
 - Retry only errors whose `retryable` flag is true; format errors from the LLM are handled by `llm/`, not here.
 
-Last updated: v0.2.1
+Last updated: v0.2.27

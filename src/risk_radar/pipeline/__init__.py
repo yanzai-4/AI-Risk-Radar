@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from risk_radar.pipeline.base import PipelineContext, PipelineReport, Stage, StageOutcome
+from risk_radar.pipeline.external_stages import ExternalTableStage, IndexCollectionStage
 from risk_radar.pipeline.mitigation_stages import (
     MITIGATION_CLEANING_VERSION,
     IndexMitigationsStage,
@@ -25,7 +26,9 @@ __all__ = [
     "INGEST_LOCK",
     "MITIGATION_CLEANING_VERSION",
     "AcquireStage",
+    "ExternalTableStage",
     "GraphSnapshotReader",
+    "IndexCollectionStage",
     "IndexMitigationsStage",
     "IndexVectorsStage",
     "IngestionPipeline",

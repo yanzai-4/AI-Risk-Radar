@@ -27,7 +27,25 @@ from risk_radar.core.resilience import RetryPolicy
 from risk_radar.db.audit import install_audit_hooks
 from risk_radar.db.bulk import BulkSynchronizer, SnapshotLoader
 from risk_radar.db.dialect import AdvisoryLocks
+from risk_radar.db.repositories.incident_extras import IncidentExtrasRepository
 from risk_radar.db.session import Database
+from risk_radar.db.unit_of_work import UnitOfWork
+from risk_radar.external.atlas.reader import AtlasSource
+from risk_radar.external.atlas.vectors import AtlasVectorRows
+from risk_radar.external.base import (
+    ExternalTableSource,
+    PinnedDownloader,
+    VectorRowSource,
+    pinned_files,
+)
+from risk_radar.external.benchmarks.source import BenchmarkSource
+from risk_radar.external.disclosures.source import DisclosureSource
+from risk_radar.external.disclosures.vectors import DisclosureVectorRows
+from risk_radar.external.incident_extras.mit_tracker import MitTrackerSource
+from risk_radar.external.incident_extras.oecd import OecdLinksSource
+from risk_radar.external.onet.reference import OnetSource
+from risk_radar.external.onet.vectors import OnetVectorRows
+from risk_radar.external.usage.source import UsageSource, default_usage_readers
 from risk_radar.graph.base import (
     GraphSnapshot,
     GraphStore,
@@ -46,6 +64,8 @@ from risk_radar.ingestion.snapshot import (
     SnapshotSource,
 )
 from risk_radar.knowledge.checklists import ChecklistProvider
+from risk_radar.knowledge.curated import CuratedData, CuratedLoader
+from risk_radar.knowledge.sources import SourceCatalog
 from risk_radar.llm.base import StructuredOutputPort
 from risk_radar.llm.factory import build_structured_output
 from risk_radar.llm.usage import AiUsageGuard, GuardedStructuredOutput
@@ -56,16 +76,22 @@ from risk_radar.ml.registry import ActiveModelHolder, ModelRegistry
 from risk_radar.ml.trainer import ModelTrainer
 from risk_radar.pipeline import (
     AcquireStage,
+    ExternalTableStage,
+    IndexCollectionStage,
     IndexVectorsStage,
     IngestionPipeline,
     LoadRelationalStage,
     PredictRisksStage,
+    Stage,
     SyncGraphStage,
     TrainModelStage,
 )
 from risk_radar.pipeline.mitigation_stages import IndexMitigationsStage, LoadMitigationsStage
 from risk_radar.services.analytics import FRAMES_NAMESPACE, AnalyticsService
 from risk_radar.services.assessment import ASSESSMENT_NAMESPACE, RiskAssessmentService
+from risk_radar.services.atlas import ATLAS_NAMESPACE, AtlasService
+from risk_radar.services.benchmarks import BENCHMARK_NAMESPACE, BenchmarkService
+from risk_radar.services.disclosures import DISCLOSURE_NAMESPACE, DisclosureService
 from risk_radar.services.incident_map import MAP_NAMESPACE, IncidentMapService
 from risk_radar.services.incidents import COUNT_NAMESPACE, DETAIL_NAMESPACE, IncidentService
 from risk_radar.services.mitigations import MITIGATION_NAMESPACE, MitigationService
@@ -78,7 +104,9 @@ from risk_radar.services.organizations import (
 from risk_radar.services.report import ReportExporter
 from risk_radar.services.search import SIMILAR_NAMESPACE, SimilarIncidentSearch
 from risk_radar.services.stats import STATS_NAMESPACE, StatsService
+from risk_radar.services.usage import USAGE_NAMESPACE, UsageService
 from risk_radar.services.versions import DataVersionProvider
+from risk_radar.services.work_activities import WORK_ACTIVITY_NAMESPACE, WorkActivityMatcher
 from risk_radar.vector.base import Embedder, VectorStore
 from risk_radar.vector.embedders import build_embedder
 from risk_radar.vector.qdrant_store import (
@@ -107,6 +135,11 @@ DATA_NAMESPACES: tuple[str, ...] = (
     STATS_NAMESPACE,
     MAP_NAMESPACE,
     NAMES_NAMESPACE,
+    WORK_ACTIVITY_NAMESPACE,
+    USAGE_NAMESPACE,
+    DISCLOSURE_NAMESPACE,
+    ATLAS_NAMESPACE,
+    BENCHMARK_NAMESPACE,
 )
 
 _MISSING = object()
@@ -349,6 +382,11 @@ class Container:
             self.cache.invalidate_namespace(namespace)
         _logger.info("data changed: caches invalidated", extra=kv(namespaces=len(DATA_NAMESPACES)))
 
+    def _active_incident_ids(self) -> set[int]:
+        """Return ids of active incidents (used to drop external rows for unknown incidents)."""
+        with UnitOfWork(self.db) as uow:
+            return uow.repo(IncidentExtrasRepository).active_incident_ids()
+
     # ------------------------------------------------------------- infrastructure
 
     @property
@@ -417,27 +455,75 @@ class Container:
 
         return self._lazy("vector_store", build)
 
-    @property
-    def mitigation_vector_store(self) -> VectorStore:
-        """Return the vector store over the mitigation collection of the embedding model."""
+    def _collection_store(self, name: str, prefix: str) -> VectorStore:
+        """Return the lazily created vector store over `<prefix>__<model>__<dim>`."""
 
         def build() -> VectorStore:
-            """Create the store bound to the model-specific mitigation collection."""
+            """Create the store bound to the model-specific collection."""
             embedder = self.embedder
-            name = collection_name_for(
-                self._settings.mitigation.collection_prefix,
-                embedder.model_name,
-                embedder.dimension,
-            )
             return QdrantVectorStore(
                 self.qdrant_client,
-                collection_name=name,
+                collection_name=collection_name_for(
+                    prefix, embedder.model_name, embedder.dimension
+                ),
                 dimension=embedder.dimension,
                 retry=RetryPolicy(),
                 upsert_batch_size=self._settings.qdrant.upsert_batch_size,
             )
 
-        return self._lazy("mitigation_vector_store", build)
+        return self._lazy(name, build)
+
+    @property
+    def mitigation_vector_store(self) -> VectorStore:
+        """Return the vector store over the mitigation collection of the embedding model."""
+        return self._collection_store(
+            "mitigation_vector_store", self._settings.mitigation.collection_prefix
+        )
+
+    @property
+    def onet_vector_store(self) -> VectorStore:
+        """Return the vector store over the O*NET work activity collection."""
+        return self._collection_store(
+            "onet_vector_store", self._settings.external.onet_collection_prefix
+        )
+
+    @property
+    def atlas_vector_store(self) -> VectorStore:
+        """Return the vector store over the MITRE ATLAS collection."""
+        return self._collection_store(
+            "atlas_vector_store", self._settings.external.atlas_collection_prefix
+        )
+
+    @property
+    def disclosure_vector_store(self) -> VectorStore:
+        """Return the vector store over the vendor disclosure collection."""
+        return self._collection_store(
+            "disclosure_vector_store", self._settings.external.disclosure_collection_prefix
+        )
+
+    @property
+    def external_downloader(self) -> PinnedDownloader:
+        """Return the downloader for pinned external files (raw dir `external/`)."""
+        ext = self._settings.external
+        return self._lazy(
+            "external_downloader",
+            lambda: PinnedDownloader(
+                self.http_client,
+                RetryPolicy(max_attempts=1 + ext.download_retries),
+                self._settings.paths.raw_dir / "external",
+                timeout_seconds=ext.download_timeout_seconds,
+            ),
+        )
+
+    @property
+    def curated(self) -> CuratedData:
+        """Return the validated curated M8 data."""
+        return self._lazy("curated", lambda: CuratedLoader().load())
+
+    @property
+    def source_catalog(self) -> SourceCatalog:
+        """Return the source registry."""
+        return self._lazy("source_catalog", SourceCatalog)
 
     @property
     def neo4j_driver(self) -> Any:
@@ -571,6 +657,73 @@ class Container:
         )
 
     @property
+    def work_activity_matcher(self) -> WorkActivityMatcher:
+        """Return the O*NET work-activity matcher."""
+        ext = self._settings.external
+        return self._lazy(
+            "work_activity_matcher",
+            lambda: WorkActivityMatcher(
+                self.embedder,
+                self.onet_vector_store,
+                self.db,
+                self.cache,
+                self.versions,
+                top_k=ext.work_activity_top_k,
+                min_score=ext.work_activity_min_score,
+            ),
+        )
+
+    @property
+    def usage_service(self) -> UsageService:
+        """Return the AI usage context service."""
+        return self._lazy(
+            "usage_service",
+            lambda: UsageService(self.work_activity_matcher, self.db, self.cache, self.versions),
+        )
+
+    @property
+    def disclosure_service(self) -> DisclosureService:
+        """Return the vendor disclosure service."""
+        ext = self._settings.external
+        return self._lazy(
+            "disclosure_service",
+            lambda: DisclosureService(
+                self.db,
+                self.embedder,
+                self.disclosure_vector_store,
+                self.cache,
+                self.versions,
+                top_k=ext.disclosure_top_k,
+                min_score=ext.disclosure_min_score,
+            ),
+        )
+
+    @property
+    def atlas_service(self) -> AtlasService:
+        """Return the MITRE ATLAS technique service."""
+        ext = self._settings.external
+        return self._lazy(
+            "atlas_service",
+            lambda: AtlasService(
+                self.db,
+                self.embedder,
+                self.atlas_vector_store,
+                self.cache,
+                self.versions,
+                top_k=ext.atlas_top_k,
+                min_score=ext.atlas_min_score,
+            ),
+        )
+
+    @property
+    def benchmark_service(self) -> BenchmarkService:
+        """Return the organization benchmark service."""
+        return self._lazy(
+            "benchmark_service",
+            lambda: BenchmarkService(self.db, self.cache, self.versions, self.curated.org_map),
+        )
+
+    @property
     def assessments(self) -> RiskAssessmentService:
         """Return the risk assessment service."""
         return self._lazy(
@@ -585,13 +738,17 @@ class Container:
                 self.versions,
                 clock=SystemClock(),
                 mitigations=self.mitigation_service,
+                usage=self.usage_service,
+                atlas=self.atlas_service,
+                disclosures=self.disclosure_service,
+                sources=self.source_catalog,
             ),
         )
 
     @property
     def report_exporter(self) -> ReportExporter:
         """Return the Markdown report exporter."""
-        return self._lazy("report_exporter", ReportExporter)
+        return self._lazy("report_exporter", lambda: ReportExporter(self.source_catalog))
 
     @property
     def organizations(self) -> OrganizationService:
@@ -683,6 +840,11 @@ class Container:
                 executor=self.agent_executor,
                 settings=self._settings.agent,
                 mitigations=self.mitigation_service,
+                usage=self.usage_service,
+                disclosures=self.disclosure_service,
+                atlas=self.atlas_service,
+                benchmarks=self.benchmark_service,
+                sources=self.source_catalog,
             )
 
         return self._lazy("chat_service", build)
@@ -702,7 +864,7 @@ class Container:
 
     @property
     def pipeline(self) -> IngestionPipeline:
-        """Return the ingestion pipeline with all eight stages wired."""
+        """Return the ingestion pipeline with all eighteen stages wired."""
 
         def build() -> IngestionPipeline:
             """Wire the stages from the shared components."""
@@ -757,9 +919,45 @@ class Container:
                     embed_batch_size=self._settings.embedding.index_chunk_size,
                 ),
             ]
+            stages.extend(self._external_stages(changed))
             return IngestionPipeline(stages, self.db, AdvisoryLocks(self.db))
 
         return self._lazy("pipeline", build)
+
+    def _external_stages(self, changed: Callable[[], None]) -> list[Stage]:
+        """Return the ten M8 stages (external tables and their vector indexes) in run order."""
+        ext = self._settings.external
+        pins = pinned_files(ext)
+        downloader = self.external_downloader
+        batch = self._settings.embedding.index_chunk_size
+
+        def table(name: str, source: ExternalTableSource) -> ExternalTableStage:
+            """Wire one external table stage with a fresh bulk synchroniser."""
+            return ExternalTableStage(
+                name, source, BulkSynchronizer(self.db), on_data_changed=changed
+            )
+
+        def index(name: str, rows: VectorRowSource, store: VectorStore) -> IndexCollectionStage:
+            """Wire one vector index stage over the shared embedder."""
+            return IndexCollectionStage(
+                name, self.db, rows, self.embedder, store, embed_batch_size=batch
+            )
+
+        active = self._active_incident_ids
+        return [
+            table("load_incident_links", OecdLinksSource(downloader, pins["aiid_oecd"], active)),
+            table(
+                "load_incident_ratings", MitTrackerSource(downloader, pins["mit_tracker"], active)
+            ),
+            table("load_onet", OnetSource(downloader, ext)),
+            index("index_onet", OnetVectorRows(self.db), self.onet_vector_store),
+            table("load_usage", UsageSource(downloader, default_usage_readers(ext, self.curated))),
+            table("load_benchmarks", BenchmarkSource(downloader, ext, self.curated)),
+            table("load_atlas", AtlasSource(downloader, pins["mitre_atlas"])),
+            index("index_atlas", AtlasVectorRows(self.db), self.atlas_vector_store),
+            table("load_disclosures", DisclosureSource(self.curated, self.curated.org_map)),
+            index("index_disclosures", DisclosureVectorRows(self.db), self.disclosure_vector_store),
+        ]
 
     # ---------------------------------------------------------------- readiness
 

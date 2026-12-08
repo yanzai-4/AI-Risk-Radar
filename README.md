@@ -2,9 +2,13 @@
 
 Pre-deployment AI risk lookup for product teams. Describe the AI system you plan to ship and get
 the most similar real-world incidents from the [AI Incident Database](https://incidentdatabase.ai/),
-predicted MIT risk domains, a mitigation checklist, and a citation-backed chat assistant.
+predicted MIT risk domains, a mitigation checklist, and a citation-backed chat assistant. Context
+from public AI vendor data (usage statistics, self-reported misuse cases, safety documentation),
+third-party company ratings, MITRE ATLAS attack techniques and court decisions sits next to the
+results; it never changes the risk score.
 
-> Status: backend v0.1.0 complete (see `PROGRESS.md`). The web frontend is the next milestone.
+> Status: backend, web frontend and the vendor-data milestone M8 are complete; current versions and
+> the step ledger are in `PROGRESS.md`.
 
 ## Architecture
 
@@ -41,6 +45,29 @@ https://airisk.mit.edu/ai-risk-mitigations, licensed [CC BY 4.0](https://creativ
 Cite: McGregor, S. (2021) Preventing Repeated Real World AI Failures by Cataloging Incidents:
 The AI Incident Database. IAAI-21.
 
+Further sources (all registered with version, licence, citation and attribution text in
+`src/risk_radar/knowledge/sources.yaml`, served by `GET /api/v1/sources` and listed on the `/sources`
+page; every chart or block that shows their data carries their attribution line):
+
+| Source | Provider | Licence | Used for |
+|---|---|---|---|
+| MIT AI Risk Repository (domain and causal taxonomies) | MIT AI Risk Initiative | CC BY 4.0 | risk domains, causal labels |
+| MIT AI Incident Tracker | MIT AI Risk Initiative (classification by Arcola AI) | CC BY 4.0 | severity of similar incidents |
+| GMF taxonomy, CSET AI Harm Taxonomy | Responsible AI Collaborative, CSET | CC BY-SA 4.0 (AIID classifications) | incident pages |
+| AIID–OECD cross-references | Responsible AI Collaborative | Apache 2.0 (AIID code repository); AIID data CC BY-SA 4.0 | links to OECD AIM |
+| OECD AI Incidents and Hazards Monitor | OECD.AI | OECD terms (linked, not copied) | link targets |
+| AI Hallucination Cases Database | Damien Charlotin | CC BY 4.0 | court-decision trend |
+| Foundation Model Transparency Index | Stanford CRFM | CC BY 4.0 | company ratings |
+| AI Safety Index | Future of Life Institute | no licence stated; grades cited as facts with a link | company ratings |
+| Data on AI models | Epoch AI | CC BY 4.0 | company model statistics |
+| MITRE ATLAS | The MITRE Corporation | Apache 2.0 | attack techniques |
+| O*NET 30.2 Database | USDOL/ETA | CC BY 4.0 | work-activity taxonomy |
+| OpenAI Signals, AI Jobs Transition Framework | OpenAI Economic Research | CC BY 4.0 | usage by work activity, work share, countries, occupations |
+| Anthropic Economic Index | Anthropic | CC BY | usage by work activity, automation share |
+| Google AI & Economy ATLAS | Google | CC BY 4.0 | usage by occupation, countries |
+| Working with AI results (US Bing Copilot users, 2024); AI Diffusion Report data | Microsoft Research; Microsoft AI Economy Institute | CC BY 4.0; MIT | usage by work activity; country adoption |
+| Threat reports and model safety documentation of OpenAI, Anthropic, Google, Microsoft, Meta | the vendors | vendor copyright: only facts, case titles and links are stored; summaries are written by AI Risk Radar | vendor-disclosed cases, safety documentation catalog |
+
 ## Limitations of the data
 
 - AIID dates usually record when an incident entered the public record, not when the harm occurred, so trend
@@ -50,6 +77,14 @@ The AI Incident Database. IAAI-21.
 - The snapshot ends on 2026-11-23: the last year is partial (`partial_period_end` in trend responses), and MIT
   risk labels cover only about 30% of 2026 incidents; model-predicted labels are flagged as such.
 - Risk assessments show what went wrong for similar systems; they are not proof that a system is safe.
+- Vendor disclosures are self-reported: each vendor chooses what to publish and when, so counts compare
+  disclosure practice, not how often each vendor's models are misused. Some cases only give a month.
+- Vendor usage data come from different samples and periods (OpenAI: ChatGPT consumer users, activity groups
+  for US users only; Anthropic: Claude.ai and the API; Microsoft: US Bing Copilot users in 2024; Google:
+  occupations and countries in April 2026), so their levels are not directly comparable. They describe AI use,
+  not risk. Figures from these datasets are selected, aggregated, normalised and rounded by AI Risk Radar.
+- Company ratings (FLI AI Safety Index, FMTI) are third-party judgements at one point in time, kept per rated
+  entity and per edition.
 
 ## Running the API
 
@@ -75,9 +110,13 @@ template and the chat assistant answers from retrieved incidents without an LLM.
 | `GET /mitigations` | Cited mitigations (MIT AI Risk Mitigation Repository) by risk domain, actor, text |
 | `GET /stats/overview` | Headline counts (incidents, reports, labels, mitigations) and data versions |
 | `GET /incidents`, `GET /incidents/{id}`, `/history`, `/related` | Browse incidents (with `total`), audit history, graph neighbours |
-| `GET /organizations/{slug}` | Organization risk profile |
-| `GET /analytics/trend`, `/top-organizations`, `/risk-distribution`, `/label-coverage` | Dashboard data |
+| `GET /organizations/{slug}`, `/benchmarks` | Organization risk profile; third-party ratings and model statistics |
+| `GET /analytics/trend`, `/top-organizations`, `/risk-distribution`, `/label-coverage`, `/causal` | Dashboard data |
 | `GET /analytics/incident-map` | 2D t-SNE map of all incident embeddings (cached; 503 `map_unavailable` while unavailable) |
+| `GET /disclosures`, `/disclosures/stats` | Vendor-disclosed cases (keyset pages, filters) and counts |
+| `GET /atlas/techniques` | MITRE ATLAS techniques matching a text |
+| `POST /usage/match` | O*NET work activities matching a description, with vendor usage metrics |
+| `GET /sources` | Source registry: version, licence, citation, attribution |
 | `GET /models/active` | Classifier comparison (macro-F1, confusion matrix) |
 | `POST /chat/sessions` (optional `assessment_id`), `POST /chat/sessions/{id}/messages` | Citation-backed chat assistant, optionally about one risk check |
 | `GET /ready` | Dependency health |

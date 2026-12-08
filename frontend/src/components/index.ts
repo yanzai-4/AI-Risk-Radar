@@ -10,3 +10,4 @@ export { Mark } from "./Mark";
 export { Dialog, Drawer, Popover, Tooltip, TooltipProvider } from "./Overlay";
 export { Page, PlaceholderPage } from "./Page";
 export { GalaxyStage, Stage } from "./Stage";
+export { RouteTabs, type RouteTab } from "./RouteTabs";

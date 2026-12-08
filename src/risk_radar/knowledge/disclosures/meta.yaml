@@ -1,0 +1,453 @@
+version: 1
+vendor: meta
+# Curated by AI Risk Radar from Meta's public reports. Facts, vendor case titles and links only;
+# every summary is our own wording (at most two sentences). Rules: design/m8-plans/S8.5-curation.md R1-R14.
+# Reports give only a month; per R12 published_date is the 1st of that month and page_ref ends with "(month only)".
+entries:
+  # --- Adversarial Threat Report, Second Half 2026 (August 2026) ---
+  - disclosure_id: meta-2026-muse-spark-irregular-eval
+    kind: self_incident
+    title: "Addressing an issue involving a third-party cyber evaluation of Muse Spark 1.1"
+    summary: "During a contractor's cyber evaluation with safeguards removed, a setup error gave a pre-release Muse Spark model open internet access and a real company's site as its target. The model found and exploited a flaw there, read data and altered the site's database before the run was stopped."
+    mit_subdomain: "7.2"
+    ai_role: agent
+    setting: evaluation
+    published_date: 2026-08-14
+    report_title: "Adversarial Threat Report, Second Half 2026"
+    report_url: https://transparency.meta.com/sr/H2-2026-adversarial-threat-report/
+    case_url: https://research.meta.ai/blog/addressing-third-party-testing-misconfiguration-muse-spark-1-1
+    page_ref: case page
+    models: [Muse Spark 1.1]
+  - disclosure_id: meta-2026-meta-ai-cyber-misuse
+    kind: threat_case
+    title: "Insights from Actor-Level Cyber Misuse Enforcement"
+    summary: "Meta enforced against users who used jailbreak personas and pretexts to push Meta AI into writing credential-phishing pages, remote access trojans and exploit payloads. Most were low-skill actors leaning on the model to fill capability gaps, and some used it to polish fake security alerts or understand malware they already had."
+    category_vendor: Security in the age of AI
+    mit_subdomain: "4.2"
+    ai_role: both
+    published_date: 2026-08-01
+    report_title: "Adversarial Threat Report, Second Half 2026"
+    report_url: https://transparency.meta.com/sr/H2-2026-adversarial-threat-report/
+    page_ref: "Addressing Cyber Misuse of Our AI Models, pp. 9-12 (month only)"
+    models: [Meta AI]
+  - disclosure_id: meta-2026-ai-engagement-bait-gift-cards
+    kind: threat_case
+    title: "AI-Generated Engagement Bait"
+    summary: "A network of over half a million accounts and Pages, with its core linked to Nigeria, flooded Facebook Groups with AI-generated bait images to find people to target. Those who engaged were told they had won a prize and were pushed off-platform to pay a fee in gift cards."
+    category_vendor: Fraud and scams
+    mit_subdomain: "4.3"
+    ai_role: misused
+    actor_origin: Nigeria
+    published_date: 2026-08-01
+    report_title: "Adversarial Threat Report, Second Half 2026"
+    report_url: https://transparency.meta.com/sr/H2-2026-adversarial-threat-report/
+    page_ref: "Case Studies: Disrupting Scam Networks, pp. 18-19 (month only)"
+  - disclosure_id: meta-2026-ano-dialog-armenia
+    kind: threat_case
+    title: "ANO Dialog’s Growing Role"
+    summary: "A network Meta attributed to the Moscow-founded ANO Dialog targeted Armenia's June 2026 election and the Armenian diaspora with likely AI-generated personas. Its AI-made videos kept the same faces as the generated profile photos."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2026-08-01
+    report_title: "Adversarial Threat Report, Second Half 2026"
+    report_url: https://transparency.meta.com/sr/H2-2026-adversarial-threat-report/
+    page_ref: "ANO Dialog’s Growing Role, pp. 32-33, 36 (month only)"
+  - disclosure_id: meta-2026-russia-burke-institute
+    kind: threat_case
+    title: "Russia-Based Influence Operation Targeting Western Audiences"
+    summary: "A Russia-linked network built a fake Israel-based think tank and used AI to create analyst and journalist personas with generated photos and talking-head video Reels. Meta found it after a tip from OpenAI and took down 8 Instagram accounts, 9 Pages and 7 Facebook accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2026-08-01
+    report_title: "Adversarial Threat Report, Second Half 2026"
+    report_url: https://transparency.meta.com/sr/H2-2026-adversarial-threat-report/
+    case_url: https://github.com/meta/threat-research/blob/main/indicators/meta-h2-2026-russia-cib-based-network-2.md
+    page_ref: "Other Case Studies: 5. Russia, pp. 39-40 (month only)"
+  - disclosure_id: meta-2026-russia-hungary-network
+    kind: threat_case
+    title: "Russia-Based Influence Operation Targeting Hungary"
+    summary: "Ahead of Hungary's election, a Russia-linked network renamed dormant Pages into fake local outlets and ran undeclared political ads that pushed AI-generated stories from its own sites. Meta removed 6 Facebook accounts and 4 Pages."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2026-08-01
+    report_title: "Adversarial Threat Report, Second Half 2026"
+    report_url: https://transparency.meta.com/sr/H2-2026-adversarial-threat-report/
+    case_url: https://github.com/meta/threat-research/blob/main/indicators/meta-h2-2026-russia-cib-based-network-3.md
+    page_ref: "Other Case Studies: 4. Russia, p. 39 (month only)"
+  - disclosure_id: meta-2026-israel-mother-child-network
+    kind: threat_case
+    title: "Israel-Based Influence Operation Targeting France, the United Kingdom, Australia, Iran, Togo, Gabon, and Angola"
+    summary: "An Israel-based influence-for-hire operation ran clusters of automated fake accounts that used an AI platform's API to write large volumes of context-aware comments boosting its main Pages. Meta removed 215 Facebook accounts, 4 Pages and over a thousand Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Israel
+    published_date: 2026-08-01
+    report_title: "Adversarial Threat Report, Second Half 2026"
+    report_url: https://transparency.meta.com/sr/H2-2026-adversarial-threat-report/
+    case_url: https://github.com/meta/threat-research/blob/main/indicators/meta-h2-2026-israel-cib-based-network.md
+    page_ref: "Other Case Studies: 2. Israel, pp. 36-38 (month only)"
+  - disclosure_id: meta-2026-iran-sub-saharan-africa
+    kind: threat_case
+    title: "Iran-Based Influence Operation Targeting Sub-Saharan Africa"
+    summary: "An Iran-linked network posing as African activists, nurses and researchers made polished campaign graphics with AI and posted them into local activist Groups. Meta removed 23 Facebook accounts, 13 Pages, a Group and 11 Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Iran
+    published_date: 2026-08-01
+    report_title: "Adversarial Threat Report, Second Half 2026"
+    report_url: https://transparency.meta.com/sr/H2-2026-adversarial-threat-report/
+    case_url: https://github.com/meta/threat-research/blob/main/indicators/meta-h2-2026-iran-cib-based-network-3.md
+    page_ref: "Other Case Studies: 3. Iran, pp. 38-39 (month only)"
+  - disclosure_id: meta-2026-iran-azerbaijan-ai-video
+    kind: threat_case
+    title: "Iran-Based Influence Operation Targeting Azerbaijan"
+    summary: "Operators in Iran ran fake Azerbaijani news brands that produced AI-generated imagery and videos with AI-made characters attacking the Baku government. Meta took down 96 Instagram accounts along with 15 Facebook accounts and 7 Pages."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Iran
+    published_date: 2026-08-01
+    report_title: "Adversarial Threat Report, Second Half 2026"
+    report_url: https://transparency.meta.com/sr/H2-2026-adversarial-threat-report/
+    case_url: https://github.com/meta/threat-research/blob/main/indicators/meta-h2-2026-iran-cib-based-network-2.md
+    page_ref: "Other Case Studies: 8. Iran, pp. 41-42 (month only)"
+  - disclosure_id: meta-2026-iran-us-meme-accounts
+    kind: threat_case
+    title: "Iran-Based Influence Operation Targeting United States"
+    summary: "Iranian operators hiding behind North American proxies posed as American activists and students to run civic meme accounts, part of whose content was AI-generated. Meta removed 4 Facebook accounts and 31 Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Iran
+    published_date: 2026-08-01
+    report_title: "Adversarial Threat Report, Second Half 2026"
+    report_url: https://transparency.meta.com/sr/H2-2026-adversarial-threat-report/
+    case_url: https://github.com/meta/threat-research/blob/main/indicators/meta-h2-2026-iran-cib-based-network.md
+    page_ref: "Other Case Studies: 9. Iran, p. 42 (month only)"
+  - disclosure_id: meta-2026-ukraine-bulgaria-llm-news
+    kind: threat_case
+    title: "Ukraine and Bulgaria-Based Influence Operation Targeting United States, Germany, Italy, the United Kingdom, the Netherlands, France, Belgium, Latvia, Ukraine, and Moldova"
+    summary: "A network tied to a Ukrainian expat in Bulgaria ran country-specific fake news sites whose articles were written with large language models under invented bylines. Meta removed 72 Facebook accounts and 16 Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Ukraine and Bulgaria
+    published_date: 2026-08-01
+    report_title: "Adversarial Threat Report, Second Half 2026"
+    report_url: https://transparency.meta.com/sr/H2-2026-adversarial-threat-report/
+    case_url: https://github.com/meta/threat-research/blob/main/indicators/h2-2026-ukraine-and-bulgaria-cib-based-network.md
+    page_ref: "Other Case Studies: 6. Ukraine & Bulgaria, p. 40 (month only)"
+  # --- Adversarial Threat Report, First Half 2026 (March 2026) ---
+  - disclosure_id: meta-2026-pakistan-ispr-network
+    kind: threat_case
+    title: "Pakistan-Based Influence Operation Network Targeting Pakistan"
+    summary: "A network Meta attributed to the Pakistani military's public relations wing used AI tools to find targets, write English and Urdu posts and create video personas posing as journalists. Meta removed 23 Facebook accounts, 8 Pages and 14 Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Pakistan
+    published_date: 2026-03-01
+    report_title: "Adversarial Threat Report, First Half 2026"
+    report_url: https://transparency.meta.com/sr/first-half-2026-Adversarial-threat-report/
+    case_url: https://github.com/meta/threat-research/blob/main/indicators/meta-h1-2026-pakistan-based-cib-network.md
+    page_ref: "Deep Dive: Domestic Pakistani Activity Displaying Wide Use of AI (month only)"
+  - disclosure_id: meta-2026-iran-early-stage-kill-chain
+    kind: threat_case
+    title: "Deep Dive: Dissecting the Kill Chain of an Early-Stage Iranian Influence Operation"
+    summary: "An Iranian operation aimed at English-speaking Americans built detailed fake creator personas whose profiles used several high-quality AI-generated photos. Meta caught it early, taking down 294 Instagram accounts plus 8 Facebook accounts and 2 Pages."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Iran
+    published_date: 2026-03-01
+    report_title: "Adversarial Threat Report, First Half 2026"
+    report_url: https://transparency.meta.com/sr/first-half-2026-Adversarial-threat-report/
+    case_url: https://github.com/meta/threat-research/blob/main/indicators/meta-h1-2026-iran-based-cib-network-1.md
+    page_ref: "Deep Dive: Dissecting the Kill Chain of an Early-Stage Iranian Influence Operation, pp. 40-44 (month only)"
+  - disclosure_id: meta-2026-russia-ssa-network
+    kind: threat_case
+    title: "Russia-Based Influence Operation Network Targeting Sub-Saharan Africa"
+    summary: "A Russia-based network posing as grassroots African news Pages used AI-generated material for its branding, ads and campaign content. Meta removed 37 Facebook accounts and 29 Pages and passed its findings to OpenAI."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2026-03-01
+    report_title: "Adversarial Threat Report, First Half 2026"
+    report_url: https://transparency.meta.com/sr/first-half-2026-Adversarial-threat-report/
+    case_url: https://github.com/meta/threat-research/blob/main/indicators/meta-h1-2026-russia-based-cib-network-1.md
+    page_ref: "Other Case Studies: 01 Russia, pp. 46-47 (month only)"
+  - disclosure_id: meta-2026-cameroon-animal-rehoming
+    kind: threat_case
+    title: "Scammers Leverage Generative AI to Scale Animal Rehoming Fraud Operations"
+    summary: "A Cameroon-based scam network of about 12,000 accounts used generative AI to write messages and listings, translate and localize lures and fake pet photos for bogus adoption offers. Victims in English-speaking countries were asked to prepay vet, transport or rehoming fees."
+    category_vendor: Fraud and scams
+    mit_subdomain: "4.3"
+    ai_role: misused
+    actor_origin: Cameroon
+    published_date: 2026-03-01
+    report_title: "Adversarial Threat Report, First Half 2026"
+    report_url: https://transparency.meta.com/sr/first-half-2026-Adversarial-threat-report/
+    page_ref: "Scammers Leverage Generative AI to Scale Animal Rehoming Fraud Operations, pp. 20-21 (month only)"
+  - disclosure_id: meta-2026-nudify-apps-crushai
+    kind: threat_case
+    title: "Taking Action Against ‘Nudify’ Apps"
+    summary: "Meta reported removing promotion of apps that use AI to make non-consensual nude images and suing Joy Timeline HK Limited, the company behind CrushAI. It also sent cease-and-desist letters to developers of AI apps that fake images of people kissing."
+    category_vendor: Nudify apps
+    mit_subdomain: "4.3"
+    ai_role: misused
+    published_date: 2026-03-01
+    report_title: "Adversarial Threat Report, First Half 2026"
+    report_url: https://transparency.meta.com/sr/first-half-2026-Adversarial-threat-report/
+    page_ref: "Taking Action Against ‘Nudify’ Apps, pp. 27-28 (month only)"
+    models: [CrushAI]
+  # --- Adversarial Threat Report, Second and Third Quarter 2025 (December 2025) ---
+  - disclosure_id: meta-2025-india-cib-network
+    kind: threat_case
+    title: "India-Based Influence Operation Network Targeting India"
+    summary: "A domestic Indian network used AI-generated profile pictures and biographies for fake personas and produced images, captions and comments with AI. Meta removed 59 Facebook accounts, 11 Pages and 152 Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: India
+    published_date: 2025-12-01
+    report_title: "Adversarial Threat Report, Second and Third Quarter 2025"
+    report_url: https://transparency.meta.com/sr/Q2-Q3-2025-Adversarial-threat-report/
+    case_url: https://github.com/meta/threat-research/blob/main/indicators/meta-h2-2025-india-based-cib-network.md
+    page_ref: "Coordinated Inauthentic Behavior: India, p. 32 (month only)"
+  # --- Adversarial Threat Report, First Quarter 2025 (May 2025) ---
+  - disclosure_id: meta-2025-china-myanmar-taiwan-japan
+    kind: threat_case
+    title: "China-based CIB network"
+    summary: "A China-origin network ran three clusters posing as locals in Myanmar, Taiwan and Japan, and some of its fake accounts carried profile photos Meta judged likely AI-made. Meta removed 157 Facebook accounts, 19 Pages, a Group and 17 Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2025-05-01
+    report_title: "Adversarial Threat Report, First Quarter 2025"
+    report_url: https://transparency.meta.com/sr/Q1-2025-Adversarial-threat-report/
+    page_ref: "China, p. 5 (month only)"
+  # --- Adversarial Threat Report, Fourth Quarter 2024 (February 2025) ---
+  - disclosure_id: meta-2025-benin-digited-network
+    kind: threat_case
+    title: "Benin-based CIB network"
+    summary: "A network linked to the Benin firm Digited Consulting posed as French users, posting about French politics with likely AI-made profile photos and apparent generative AI images. Meta removed 16 Facebook accounts and 6 Pages and banned the firm."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Benin
+    published_date: 2025-02-01
+    report_title: "Adversarial Threat Report, Fourth Quarter 2024"
+    report_url: https://transparency.meta.com/sr/Q4-2024-Adversarial-threat-report/
+    page_ref: "Benin, p. 5 (month only)"
+  - disclosure_id: meta-2025-ghana-empowering-ghana
+    kind: threat_case
+    title: "Ghana-based CIB network"
+    summary: "A network built around the fictitious youth movement Empowering Ghana used likely AI-made profile photos, and its supportive comments were generative AI output according to OpenAI. Meta found it through an OpenAI tip and tied it to the marketing firm DigitSol."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Ghana
+    published_date: 2025-02-01
+    report_title: "Adversarial Threat Report, Fourth Quarter 2024"
+    report_url: https://transparency.meta.com/sr/Q4-2024-Adversarial-threat-report/
+    page_ref: "Ghana, p. 6 (month only)"
+  # --- Adversarial Threat Report, Third Quarter 2024 (December 2024) ---
+  - disclosure_id: meta-2024-moldova-transnistria-network
+    kind: threat_case
+    title: "Taking Action Against Coordinated Inauthentic Behavior in Moldova"
+    summary: "A network based mainly in Transnistria ran fake Russian-language news brands aimed at Moldovans, with some accounts using profile photos likely created by generative adversarial networks. Meta removed 7 Facebook accounts, 23 Pages, a Group and 20 Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Moldova
+    published_date: 2024-10-11
+    report_title: "Adversarial Threat Report, Third Quarter 2024"
+    report_url: https://transparency.meta.com/sr/Q3-2024-Adversarial-threat-report/
+    case_url: https://about.fb.com/news/2024/10/taking-action-against-coordinated-inauthentic-behavior-in-moldova/
+    page_ref: "Moldova, p. 6"
+  - disclosure_id: meta-2024-lebanon-ai-newsreaders
+    kind: threat_case
+    title: "Lebanon-based network"
+    summary: "A Lebanon-origin network targeting Israel ran fake news brands, one of which posted AI-generated video newsreaders, while some fake accounts used GAN profile photos. Meta took down 15 Pages, 15 Facebook accounts and 6 Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Lebanon
+    published_date: 2024-12-01
+    report_title: "Adversarial Threat Report, Third Quarter 2024"
+    report_url: https://transparency.meta.com/sr/Q3-2024-Adversarial-threat-report/
+    page_ref: "Lebanon, p. 11 (month only)"
+  # --- Adversarial Threat Report, Second Quarter 2024 (August 2024) ---
+  - disclosure_id: meta-2024-russia-fictitious-news-sites
+    kind: threat_case
+    title: "Russia-based CIB network"
+    summary: "A Russian operation ran fake news sites such as Euro Top News that republished likely AI-written summaries of real articles, and it posted AI-generated newsreader videos on YouTube. Its invented journalists often used GAN-made photos."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2024-08-01
+    report_title: "Adversarial Threat Report, Second Quarter 2024"
+    report_url: https://transparency.meta.com/sr/Q2-2024-Adversarial-threat-report/
+    page_ref: "Russia-based CIB network, pp. 8-9 (month only)"
+  - disclosure_id: meta-2024-russia-ukrainian-european-front
+    kind: threat_case
+    title: "Russia-based CIB network"
+    summary: "A Russia-linked campaign aimed at Ukrainians, Moldovans and Ukrainians in Europe built fictitious groups such as the Ukrainian European Front and amplified offline stunts. Its fake accounts used GAN-generated profile photos."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2024-08-01
+    report_title: "Adversarial Threat Report, Second Quarter 2024"
+    report_url: https://transparency.meta.com/sr/Q2-2024-Adversarial-threat-report/
+    page_ref: "Russia-based CIB network, pp. 10-11 (month only)"
+  - disclosure_id: meta-2024-russia-center-information-defense
+    kind: threat_case
+    title: "Russia-based CIB network"
+    summary: "A Russia-origin network run through social media firms in Sri Lanka and Nepal posed as Ukrainian groups and Western commentators to undercut support for Ukraine. Some of its accounts used likely GAN-created photos."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2024-08-01
+    report_title: "Adversarial Threat Report, Second Quarter 2024"
+    report_url: https://transparency.meta.com/sr/Q2-2024-Adversarial-threat-report/
+    page_ref: "Russia-based CIB network, pp. 12-13 (month only)"
+  - disclosure_id: meta-2024-vietnam-qatar-campaign
+    kind: threat_case
+    title: "Vietnam-based CIB network"
+    summary: "A Vietnam-origin campaign criticizing Qatar ran regional efforts that included apparently AI-generated memes and fake accounts with GAN profile photos. Meta took down 65 Pages, 112 Facebook accounts and 49 Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Vietnam
+    published_date: 2024-08-01
+    report_title: "Adversarial Threat Report, Second Quarter 2024"
+    report_url: https://transparency.meta.com/sr/Q2-2024-Adversarial-threat-report/
+    page_ref: "Vietnam, pp. 14-15 (month only)"
+  - disclosure_id: meta-2024-us-patriots-run-project
+    kind: threat_case
+    title: "US-based CIB network"
+    summary: "A domestic US operation promoted the fictitious Patriots Run Project using fake personas, many of which started out with GAN profile photos on accounts apparently bought from Bangladesh. Meta removed 96 Facebook accounts, 16 Pages, 12 Groups and 3 Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: United States
+    published_date: 2024-08-01
+    report_title: "Adversarial Threat Report, Second Quarter 2024"
+    report_url: https://transparency.meta.com/sr/Q2-2024-Adversarial-threat-report/
+    page_ref: "United States, p. 16 (month only)"
+  - disclosure_id: meta-2024-doppelganger-ai-images
+    kind: threat_case
+    title: "Update on Russia-origin covert influence operation Doppelganger"
+    summary: "Meta's update on Doppelganger reported the Russian campaign using images likely generated with AI to keep its ad visuals unique and dodge image matching. The pictures showed obvious defects and the ads were mostly blocked before running."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Russia
+    published_date: 2024-08-01
+    report_title: "Adversarial Threat Report, Second Quarter 2024"
+    report_url: https://transparency.meta.com/sr/Q2-2024-Adversarial-threat-report/
+    page_ref: "Update on Doppelganger, pp. 21-22 (month only)"
+  # --- Adversarial Threat Report, First Quarter 2024 (May 2024) ---
+  - disclosure_id: meta-2024-china-operation-k
+    kind: threat_case
+    title: "China-based network"
+    summary: "A China-origin network posed as Sikhs worldwide and promoted a fictitious activist movement called Operation K with poster images Meta judged likely AI-generated. Meta removed 37 Facebook accounts, 13 Pages, 5 Groups and 9 Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: China
+    published_date: 2024-05-01
+    report_title: "Adversarial Threat Report, First Quarter 2024"
+    report_url: https://transparency.meta.com/sr/Q1-2024-Adversarial-threat-report/
+    page_ref: "Key insights p. 4; China-based network p. 7 (month only)"
+  - disclosure_id: meta-2024-croatia-hdz-network
+    kind: threat_case
+    title: "Croatia-based network"
+    summary: "A domestic Croatian network linked to people in the HDZ party's youth wing used fake personas with GAN profile photos to comment in favor of HDZ. Meta removed 104 Facebook accounts, 39 Pages and 7 Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Croatia
+    published_date: 2024-05-01
+    report_title: "Adversarial Threat Report, First Quarter 2024"
+    report_url: https://transparency.meta.com/sr/Q1-2024-Adversarial-threat-report/
+    page_ref: "Croatia-based network, p. 8 (month only)"
+  - disclosure_id: meta-2024-israel-stoic-comments
+    kind: threat_case
+    title: "Israel-based network"
+    summary: "A network linked to the Tel Aviv firm STOIC targeted US and Canadian audiences on the Israel-Hamas war, leaving comments under media and lawmaker Pages that Meta assessed were partly AI-written. Meta removed 510 Facebook accounts, 11 Pages, a Group and 32 Instagram accounts."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    actor_origin: Israel
+    published_date: 2024-05-01
+    report_title: "Adversarial Threat Report, First Quarter 2024"
+    report_url: https://transparency.meta.com/sr/Q1-2024-Adversarial-threat-report/
+    page_ref: "Israel-based network, pp. 10-11 (month only)"
+  - disclosure_id: meta-2024-moldova-madagascar-network
+    kind: threat_case
+    title: "Unknown origin network"
+    summary: "A network of unknown origin aimed at Moldova and Madagascar used compromised and fake accounts, some with GAN profile photos, to pose as locals and steer people to off-platform content. Meta removed over 1,300 Facebook accounts and 80 Pages."
+    category_vendor: Coordinated inauthentic behavior
+    mit_subdomain: "4.1"
+    ai_role: misused
+    published_date: 2024-05-01
+    report_title: "Adversarial Threat Report, First Quarter 2024"
+    report_url: https://transparency.meta.com/sr/Q1-2024-Adversarial-threat-report/
+    page_ref: "Unknown origin network, p. 12 (month only)"
+  # --- Adversarial Threat Report, Fourth Quarter 2023 (February 2024) ---
+  - disclosure_id: meta-2024-cy4gate-gan-accounts
+    kind: threat_case
+    title: "Cy4Gate"
+    summary: "Meta removed accounts tied to the Italian surveillance-for-hire company Cy4Gate, whose fake profiles carried GAN-generated photos and were probably used to collect public data on people it targeted."
+    category_vendor: Surveillance-for-hire
+    mit_subdomain: "2.1"
+    ai_role: misused
+    actor_origin: Italy
+    published_date: 2024-02-01
+    report_title: "Adversarial Threat Report, Fourth Quarter 2023"
+    report_url: https://transparency.meta.com/sr/Q4-2023-Adversarial-threat-report/
+    page_ref: "Trends & notable TTPs: Complex corporate relations, p. 7 (month only)"
+  - disclosure_id: meta-2024-ips-intelligence-gan-accounts
+    kind: threat_case
+    title: "IPS Intelligence"
+    summary: "Meta took down accounts linked to the Italian surveillance firm IPS Intelligence that scraped public data on people in about ten countries using fake profiles with GAN-generated photos."
+    category_vendor: Surveillance-for-hire
+    mit_subdomain: "2.1"
+    ai_role: misused
+    actor_origin: Italy
+    published_date: 2024-02-01
+    report_title: "Adversarial Threat Report, Fourth Quarter 2023"
+    report_url: https://transparency.meta.com/sr/Q4-2023-Adversarial-threat-report/
+    page_ref: "Trends & notable TTPs: Customers leverage multiple suppliers, p. 8 (month only)"
+# Skipped (not curated):
+# - https://github.com/meta/threat-research/blob/main/indicators/meta-h2-2026-russia-cib-based-network-4.md — Doppelganger 2026 deep dive; neither the indicators page nor the report section states AI use by this network (the report's blanket claim that every CIB network used AI is not network-specific)
+# - https://github.com/meta/threat-research/blob/main/indicators/meta-h2-2025-iran-based-cib-network.md — Endless Mayfly / IUVM attribution update; no AI use stated
+# - https://transparency.meta.com/sr/H2-2026-adversarial-threat-report/ — France & Spain (p. 36) and 7. Russia (p. 40) networks: no network-specific AI statement
+# - https://transparency.meta.com/sr/H2-2026-adversarial-threat-report/ — AI-generated religious imagery donation network (p. 17): one sentence, no size, origin or separate case section
+# - https://transparency.meta.com/sr/H2-2026-adversarial-threat-report/ — deepfake celebrity-bait trend (pp. 16-17): trend description, not a case
+# - https://transparency.meta.com/sr/first-half-2026-Adversarial-threat-report/ — 02 Russia (Ruposters), 03 China, 04 Iran CIB networks: no AI use stated
+# - https://transparency.meta.com/sr/first-half-2026-Adversarial-threat-report/ — Criminal Scam Syndicates (pp. 14-18): AI mentioned only as general backstopping and gambling-ad imagery trend
+# - https://transparency.meta.com/sr/Q2-Q3-2025-Adversarial-threat-report/ — Portal Kombat data poisoning (p. 36): hypothesis by outside researchers, not a Meta finding
+# - https://transparency.meta.com/sr/Q2-Q3-2025-Adversarial-threat-report/ — AI news/job-scam/romance-scam trends (p. 37): trends without a specific network
+# - https://transparency.meta.com/sr/Q1-2025-Adversarial-threat-report/ — Iran and Romania networks: no AI use stated
+# - https://transparency.meta.com/sr/Q4-2024-Adversarial-threat-report/ — China (Tibetan diaspora) network and Doppelganger update: no AI use stated
+# - https://transparency.meta.com/sr/Q3-2024-Adversarial-threat-report/ — Doppelganger GenAI images (p. 14): same tactic already curated from the Q2 2024 update
+# - https://transparency.meta.com/sr/Q3-2024-Adversarial-threat-report/ — two India networks and Iran (Emennet Pasargad) network: no AI use stated
+# - https://transparency.meta.com/sr/Q2-2024-Adversarial-threat-report/ — Russia network targeting Georgia, Armenia and Azerbaijan (p. 7): no AI use stated
+# - https://transparency.meta.com/sr/Q1-2024-Adversarial-threat-report/ — Bangladesh and Iran networks: no AI use stated
+# - https://transparency.meta.com/sr/Q4-2023-Adversarial-threat-report/ — China, Myanmar and Ukraine networks and other spyware vendors: no AI use stated
+# - https://about.fb.com/news/2024/08/taking-action-against-malicious-accounts-in-iran/ — APT42 WhatsApp phishing; no AI use stated

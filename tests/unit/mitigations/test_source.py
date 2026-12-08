@@ -12,6 +12,7 @@ import pytest
 from risk_radar.core.config import MitigationSettings
 from risk_radar.core.errors import DataQualityError, ExternalServiceError, NotFoundError
 from risk_radar.core.resilience import RetryPolicy
+from risk_radar.external.base import PROVENANCE_SUFFIX
 from risk_radar.mitigations.source import WORKBOOK_NAME, MitigationWorkbookSource
 
 GOOD = b"good workbook bytes"
@@ -62,7 +63,10 @@ def test_downloads_and_verifies(tmp_path: Path) -> None:
     assert calls == [URL]
     assert got.reused is False
     assert got.path.read_bytes() == GOOD
-    assert list(raw.iterdir()) == [raw / WORKBOOK_NAME]
+    assert sorted(p.name for p in raw.iterdir()) == [
+        WORKBOOK_NAME,
+        WORKBOOK_NAME + PROVENANCE_SUFFIX,
+    ]
 
 
 def test_corrupt_local_file_is_replaced(tmp_path: Path) -> None:

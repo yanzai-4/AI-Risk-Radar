@@ -55,8 +55,9 @@ def test_alias_resolver_validation(tmp_path: Path) -> None:
 
 
 def test_packaged_aliases_load() -> None:
-    """The packaged alias file maps facebook to meta."""
+    """The packaged alias file maps facebook to meta and deepseek-ai to deepseek."""
     assert AliasResolver.from_yaml().resolve("facebook") == "meta"
+    assert AliasResolver.from_yaml().resolve("deepseek-ai") == "deepseek"
 
 
 def test_builder_validates_and_types(mini_snapshot: CleanSnapshot) -> None:

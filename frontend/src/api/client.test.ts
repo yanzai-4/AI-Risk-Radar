@@ -1,7 +1,7 @@
 // Client tests: error envelope parsing, GET retry with backoff on network/5xx, no retry for POST or 4xx.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { ApiError, apiRequest, parseError } from "./client";
+import { ApiError, apiRequest, buildUrl, parseError } from "./client";
 
 /** JSON response helper. */
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
@@ -96,5 +96,16 @@ describe("serverMessage", () => {
     expect(serverMessage("Bad gateway")).toBe("Bad gateway");
     expect(serverMessage(null)).toBeNull();
     expect(parseError(503, null, null).message).not.toMatch(/status 503/);
+  });
+});
+
+describe("buildUrl with repeated parameters", () => {
+  it("repeats array values and drops empty arrays and blanks", () => {
+    const url = new URL(buildUrl("/disclosures", { vendor: ["openai", "meta"], kind: [], query: "", limit: 5 }));
+    expect(url.pathname).toBe("/api/v1/disclosures");
+    expect(url.searchParams.getAll("vendor")).toEqual(["openai", "meta"]);
+    expect(url.searchParams.has("kind")).toBe(false);
+    expect(url.searchParams.has("query")).toBe(false);
+    expect(url.searchParams.get("limit")).toBe("5");
   });
 });

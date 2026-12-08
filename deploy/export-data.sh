@@ -4,7 +4,8 @@
 # (git-ignored):
 #
 #   mysql/risk_radar.sql.gz          mysqldump of the risk_radar database
-#   qdrant/<collection>.snapshot     one snapshot per application collection (incidents__*, mitigations__*)
+#   qdrant/<collection>.snapshot     one snapshot per application collection (incidents__*,
+#                                    mitigations__*, onet__*, atlas__*, disclosures__*)
 #   neo4j/neo4j.dump                 neo4j-admin dump of the graph (Neo4j is stopped briefly)
 #   artifacts/models/                trained classifier artifacts (<version>.joblib), read by the API
 #   data/models/fastembed/           cached embedding model, so the host never downloads it
@@ -21,7 +22,7 @@ readonly OUT_ROOT=artifacts/deploy-export
 readonly OUT="$OUT_ROOT/riskradar-data-$STAMP"
 readonly QDRANT=http://127.0.0.1:6333
 readonly NEO4J_IMAGE=neo4j:2026.10.2-community
-readonly PREFIXES=("incidents__" "mitigations__")
+readonly PREFIXES=("incidents__" "mitigations__" "onet__" "atlas__" "disclosures__")
 
 log() { printf '[export-data] %s\n' "$*"; }
 die() { log "ERROR: $*" >&2; exit 1; }
@@ -53,9 +54,12 @@ log "qdrant snapshots"
 collections="$(curl -fsS "$QDRANT/collections" |
   py -c 'import json,sys; print("\n".join(c["name"] for c in json.load(sys.stdin)["result"]["collections"]))' | tr -d '\r')"
 exported=0
+declare -A matched=()
 while IFS= read -r name; do
   keep=0
-  for prefix in "${PREFIXES[@]}"; do [[ "$name" == "$prefix"* ]] && keep=1; done
+  for prefix in "${PREFIXES[@]}"; do
+    if [[ "$name" == "$prefix"* ]]; then keep=1; matched[$prefix]=1; fi
+  done
   ((keep)) || continue
   snap="$(curl -fsS -X POST "$QDRANT/collections/$name/snapshots?wait=true" |
     py -c 'import json,sys; print(json.load(sys.stdin)["result"]["name"])' | tr -d '\r')"
@@ -65,6 +69,9 @@ while IFS= read -r name; do
   exported=$((exported + 1))
 done <<<"$collections"
 ((exported > 0)) || die "no application collections found in Qdrant"
+for prefix in "${PREFIXES[@]}"; do
+  [[ -n "${matched[$prefix]:-}" ]] || die "no Qdrant collection with prefix $prefix (run the ingestion pipeline first)"
+done
 
 log "neo4j dump (stopping neo4j briefly)"
 docker compose stop neo4j >/dev/null

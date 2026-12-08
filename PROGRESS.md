@@ -4,9 +4,9 @@
 > 恢复工作时以本文件 + `git log` 为准，不要凭记忆。
 
 ## 当前状态
-- **当前版本**：后端 v0.2.2，前端 web 1.0.2
-- **当前阶段**：M7 上线：网站已部署到 https://riskradar.ryan-yan.site，API 在 https://api.riskradar.ryan-yan.site
-- **下一步**：等用户验收；一周后确认无误，删掉旧服务器的快照和临时 AMI
+- **当前版本**：后端 v0.3.0，前端 web 1.5.0（M8 里程碑，合并 `main` 上线中）；上线前线上是 v0.2.2 / web 1.4.1
+- **当前阶段**：M8 AI 厂商数据与外部数据源（设计见 `design/M8-VENDOR-DATA-PLAN.md`）
+- **下一步**：S8.9 上线（版本 0.3.0 / web 1.5.0、合并 `main`、线上数据导入、冒烟检查）；旧服务器的快照和临时 AMI 照原计划一周后删除
 
 ## 步骤清单
 | 步骤 | 内容 | 版本 | 状态 | 负责 |
@@ -36,6 +36,17 @@
 | S6.2 | React 前端（`frontend/`，前端版本号单独维护）：所有页面、聊天侧栏、首次加载进度、健康检测（后端断开时跳到离线页，恢复后自动回到原页面）、错误页；后端 v0.2.0 补齐所需接口 | web 0.1.0 / v0.2.0 | ✅ | 主线 + 子代理 |
 | S6.3 | 打磨（unslop、make-interfaces-feel-better、web-design-guidelines）、安全审查（security-guidance）、模拟攻击测试、四种屏幕宽度的整体检查 | web 0.2.0–1.0.0 / v0.2.1 | ✅ | 主线 + 子代理 |
 | S7.1 | 上线：三个项目合并到一台新服务器 apps-1（m7i-flex.large，8 GB）；后端用 GitHub Actions 自动部署，前端用 Amplify 自动构建；域名放在 Cloudflare | v0.2.2 / web 1.0.2 | ✅ | 主线 + 子代理 |
+| S8.0 | M8 设计（方案 C、数据源清单、表结构、导入阶段、接口、页面、整理规则）和实现计划（总计划 + S8.2–S8.7 分计划） | v0.2.3 | ✅ | 主线 + 7 个子代理 |
+| S8.1 | 契约：外部数据源配置、新表、DTO、`PinnedDownloader`、引用登记表、通用导入 / 索引阶段 | v0.2.4 | ✅ | 主线 |
+| S8.2 | 事故附加数据：OECD 链接、MIT Tracker 严重度、因果三维 / GMF / CSET 展示、`/analytics/causal` | v0.2.8 | ✅ | 子代理 |
+| S8.3 | P1：FMTI、Epoch、FLI、机构对应表；MITRE ATLAS；Charlotin | v0.2.5 | ✅ | 子代理 ×2 |
+| S8.4 | 使用数据：O\*NET 参考表和索引；四家厂商的 reader；工作活动匹配阈值校准 | v0.2.7 | ✅ | 子代理 |
+| S8.5 | 人工整理：5 家厂商披露、安全评测目录；核对子代理抽样 | v0.2.6（代码）/ v0.2.16（整理） | ✅ | 子代理 ×6 + 核对子代理 |
+| S8.6 | 服务、评估集成、接口、报告、聊天工具 | v0.2.15 / v0.2.18 | ✅ | 子代理 + 主线（容器） |
+| S8.7 | 静态 JSON 构建 + 前端（/sources、/labs/usage、/labs/disclosures 和现有页面改动） | v0.2.14（S8.7a）/ v0.2.20（S8.7b） | ✅ | 子代理 ×5 |
+| S8.8 | 集成验证、浏览器检查、独立审查（3 个 reviewer，复审都通过）、导出导入脚本适配 | v0.2.27 / v0.2.28 | ✅ | 主线 + reviewer ×3 |
+| S8.9 | 合并 `main` 上线、线上数据导入、冒烟检查 | v0.3.0 / web 1.5.0 | ⬜ | 主线 |
+| J1 | 导入阶段接线：10 个 M8 阶段接到导入流程末尾，本地完整导入两次 | v0.2.9 | ✅ | 主线 |
 
 ## 版本日志
 | 版本 | 日期 | 内容 |
@@ -67,6 +78,33 @@
 | v0.2.0 | 2026-12-02 | 为前端补齐后端接口：新增 `GET /stats/overview`（事故数、报道数、已标注数、缓解措施数、快照和版本）；新增 `GET /analytics/incident-map`（用 Qdrant 里的事故向量做 t-SNE 星图，坐标 0 到 1，按数据版本缓存，多个请求同时来只算一次，实测第一次约 5 秒、之后约 4 毫秒；向量库不可用时返回 503 `map_unavailable` 并提示稍后重试）；风险排名带 `level`（分数 ≥ 0.25 为 high，≥ 0.12 为 elevated，其余 low，报告和 LLM 摘要也用同一套阈值）；`GET /incidents` 返回符合筛选条件的总数 `total`；公司显示名改用 AIID 原始实体名（从快照里的 `entities.bson` 读取，例如 OpenAI、IBM），已重新导入；聊天会话可以带 `assessment_id`，回答会参考这次检查的结论、主要风险和相似事故；CORS 默认允许 Vite 开发和预览地址，接口统一加 nosniff、no-referrer，JSON 不缓存。`init-db` 会自动补上新增的可空列。 |
 | v0.2.1 | 2026-12-02 | 聊天回答里不再出现缓解措施的原始编号（比如 "A0056_Eisenberg2025"），只写措施名称和出处；提示词和模板回答都改了。前端同时交付 web 1.0.0：所有页面做完三轮打磨；安全审查修了 4 个问题（图表提示框里的标题没有转义、`/offline?from=` 的开放重定向、被篡改的会话 id 能拼进 API 路径、重复提交）；修了舞台左侧的黑边、换页后滚动位置不对、手机上版本标签挡住内容等问题。后端单元测试和 ruff 通过；前端类型检查、代码检查、70 个测试、构建通过 |
 | v0.2.2 | 2026-12-02 | 上线。后端新增 AI 用量限制：每个 IP 每小时最多 10 次检查、30 条聊天，全站每天最多 500 次 AI 调用；超出后改用基础模板回答，并告诉用户"AI 现在很忙"。新增 `deploy/` 部署工具：服务器初始化、发布脚本（发布后检查健康，失败自动回滚）、数据导出和导入；新增 GitHub Actions 自动部署和 `amplify.yml`。三个项目（gamecut、misescene、Risk Radar）合并到新服务器 apps-1，旧的两台已关机并留了快照。修了一个只在 Linux 上失败的浮点数比较测试 |
+| v0.2.3 | 2026-12-07 | M8 设计文档 `design/M8-VENDOR-DATA-PLAN.md`：调研并核实了外部数据源和 5 家 AI 厂商（OpenAI、Anthropic、Google、Microsoft、Meta）公开数据的格式和许可；用户选定方案 C（关联用的数据走后端，只展示的汇总数据用静态 JSON）、案例级整理、MIT Tracker 一次性快照、导航只加一项、一次上线；审阅时去掉了透明度统计。实现计划：总计划 `design/M8-IMPLEMENTATION-PLAN.md`（全局约束、任务图、跨任务契约、S8.1 契约任务的完整代码、J1 接线、S8.8 验证、S8.9 上线；23 个外部文件的 URL 和 sha256 都在 2026-12-07 实测）和 7 份分计划 `design/m8-plans/`（S8.2 事故附加数据 9 个任务、S8.3 评级 / ATLAS / 法院案例 9 个、S8.4 使用数据 12 个、S8.5 人工整理 10 个、S8.6 服务 / 接口 / 聊天 11 个、S8.7a 静态构建 6 个、S8.7b 前端 14 个）。分计划提出的契约修改已并入总计划：`cache_version()`、`Page.next_cursor` 支持字符串、`AI_ROLES` 加 `agent`、匹配阈值 0.65、职业 JSON 的形状、OpenAI 活动数据只有美国。PLAN 新增 M8 一节和两条风险对策。只改了文档，没有改代码 |
+| v0.2.4 | 2026-12-07 | M8 契约（S8.1）：MIT 风险子领域 24 个和 `normalize_risk_subdomain`；`domain/external.py` 的 DTO（事故链接 / 评级、因果 / GMF / CSET 标签、厂商披露、ATLAS、使用数据、公司评级）；帧规格支持浮点列；`PinnedDownloader`（固定 sha256 和快照两种模式，每个文件旁写来源记录），缓解措施下载改用它；`ExternalSourcesSettings` 23 个固定文件；11 张新表、帧规格和稳定的向量 id，`UnitOfWork.repo` 公开；通用导入阶段 `ExternalTableStage` 和索引阶段 `IndexCollectionStage`（缓解措施的索引阶段改为它的子类）；人工整理数据的模型和加载器（披露、安全评测、FLI、公司对应表和公司分组、国家别名）及空的初始文件；引用登记表 `sources.yaml`（32 个来源）和 `SourceCatalog`；服务缓存改用 `cache_version()`；容器新增下载器、登记表和三个向量库；导出脚本加上新的 collection 前缀；ingestion 别名加 `deepseek-ai → deepseek`。单元测试全部通过，ruff 通过 |
+| v0.2.5 | 2026-12-07 | S8.3 评级、ATLAS、法院案例：FMTI 三版的 reader（各版格式不同，May 2024 的领域归属先查 2023 版再查 2025 版）和评级记录；Epoch 重要模型 reader（多机构时取第一个能对上的公司，超长机构名截断并计数）；`fli_index.yaml` 填入 FLI 四个版本、30 个公司次的等级和分数；`BenchmarkSource`（导入阶段 `load_benchmarks` 用）；`BenchmarkRepository` 按公司家族查评级和模型统计；MITRE ATLAS v6 reader（337 个对象、1,302 条关系）、`AtlasRepository`、`AtlasVectorRows`；Charlotin 法院 AI 幻觉案例 reader（只给静态构建用，不读 Details 列）。用真实样本核对过 ATLAS 和 Charlotin 的数量。本步的单元测试和 ruff 通过 |
+| v0.2.6 | 2026-12-07 | S8.5 代码部分：`DisclosureSource`（导入阶段 `load_disclosures` 用，从人工整理的 YAML 生成 `vendor_disclosures` 表，带向量 id 和 MIT 风险领域）、`DisclosureRepository`（按厂商 / 类型 / 风险领域 / 全文筛选，按发布日期加 id 的字符串 cursor 分页，统计各类别数量和自报事故的披露间隔）、`DisclosureVectorRows`（向量文本 = 标题 + 摘要）。测试用自带的整理数据样本，不读正式 YAML。本步单元测试和 ruff 通过；5 家厂商的人工整理还在进行 |
+| v0.2.7 | 2026-12-07 | S8.4 使用数据：O\*NET 参考表（GWA / IWA / DWA）和每个职业归一化的 IWA 权重（`OnetSource`，导入阶段 `load_onet`）、IWA 向量（`OnetVectorRows`，`index_onet`）；四家厂商的使用数据 reader（OpenAI Signals 和职业转型表、Microsoft 工作活动和 AI Diffusion、Anthropic Economic Index v4–v6、Google 职业和地区表）和 `UsageSource`（`load_usage`）；`UsageRepository`；`WorkActivityMatcher`（任务文本匹配 IWA，阈值 0.65）；`geo_aliases.yaml` 补全国家别名；校准脚本 `tools/calibrate_work_activities.py`（用本地 bge-small 实测：无关文本零命中的最小阈值 0.64，加 0.01 得 0.65，和默认值一致）。用真实 O\*NET 和 Microsoft 文件核对：GWA 41、IWA 332、DWA 2,087，职业-活动 13,538 行，丢弃权重为 0 的 160 对。本步单元测试和 ruff 通过 |
+| v0.2.8 | 2026-12-07 | S8.2 事故附加数据：`OecdLinksSource`（导入阶段 `load_incident_links`，AIID 官方的 OECD 对应表，只存链接）、`MitTrackerSource`（`load_incident_ratings`，MIT AI Incident Tracker 列表快照里的最高严重度、LLM 子领域、AI 系统名）；因果三维 / GMF / CSET 标签的整理（只用已发布的分类）；`IncidentExtrasRepository`；事故详情带上链接、评级和标签，相似事故带严重度（只作参考，不进评分）；新接口 `/analytics/causal`（因果三维的交叉统计）；给 MIT 的说明邮件草稿 `design/m8-mit-tracker-email.md`。用真实文件核对：OECD 链接 1,166 条、MIT 评级 1,857 条，无质量问题。本步单元测试和 ruff 通过 |
+| v0.2.9 | 2026-12-07 | J1 导入阶段接线：`Container.pipeline` 在原有 8 个阶段后按顺序接上 10 个 M8 阶段（`load_incident_links`、`load_incident_ratings`、`load_onet`、`index_onet`、`load_usage`、`load_benchmarks`、`load_atlas`、`index_atlas`、`load_disclosures`、`index_disclosures`）；事故附加数据只保留现存事故（新私有方法 `_active_incident_ids`）。本地完整导入（Docker 卡死后重启了 Docker Desktop）：第一次 87 秒，新阶段写入 OECD 链接 1,166、MIT 评级 1,832（重复和不存在的事故已丢弃）、O\*NET 活动 2,460、职业-活动 13,538、使用指标 5,390（Anthropic 3,250、OpenAI 1,148、Microsoft 992）、职业大类指标 519、评级 388（FLI 240、FMTI 148）、Epoch 模型 1,103、ATLAS 对象 337 / 关系 1,302、披露 251；向量 ATLAS 248、披露 251。耗时最长的是 `load_usage` 26.9 秒、`index_atlas` 17.4 秒、`index_disclosures` 13.7 秒。第二次 23 秒：除 `acquire` 外全部跳过，只有 `load_disclosures` / `index_disclosures` 因为两次之间 Meta 的整理文件写入了 34 条而重跑（只写了这 34 条）。全部单元测试和 ruff 通过 |
+| v0.2.10 | 2026-12-07 | S8.5 代码审查后补测试：披露列表在同一发布日期内部翻页（去掉 cursor 的同日比较条件时这个测试会失败）；空表时的统计结果。本步测试和 ruff 通过 |
+| v0.2.11 | 2026-12-07 | S8.3 审查后修复：ATLAS 子技术的向量哈希加上显示名（"父技术: 子技术"），父技术改名或换父级时子技术会重新嵌入；FMTI / FLI / Epoch、ATLAS、Charlotin 的数据修复和丢弃都在 WARNING 级别记一条日志（ATLAS 有意不存的 `sequences` 除外）；补上 FMTI / Epoch / ATLAS 几条质量规则和 `model_stats` 空白 slug 的测试；`external/README.md` 补齐 benchmarks、atlas、legal、disclosures 四个子包。本步测试和 ruff 通过 |
+| v0.2.12 | 2026-12-07 | S8.4 审查后加固：OpenAI 季度起始日不是 1/4/7/10 月 1 日的行丢弃并计数（原来 11、12 月会直接让 `load_usage` 报错）；Anthropic 职业大类指标缺结束日期的行丢弃并计数；补 Google 缺列、使用指标软删除两组测试；`external/usage/README.md` 写入真实行数（活动 5,390、职业大类 519）。另补 S8.3 复审的两处文档（`db/README.md` 的 ATLAS 向量哈希、ATLAS 版本不符时的日志）。本步测试和 ruff 通过 |
+| v0.2.13 | 2026-12-07 | S8.2 审查后修复：OECD 链接和 MIT 评级两个导入阶段的指纹加上现存事故 id 的哈希（原来 AIID 快照更新、事故集合变了也不会重跑，新事故拿不到链接和严重度）；`POST /search/similar` 结果里有 MIT 严重度时返回 `source_ids: ["mit_tracker"]`；`/analytics/causal` 返回 `source_ids: ["aiid", "mit_risk_repository"]`（两处都是新增的带默认值字段，旧前端不受影响）；去掉重复的常量和测试里没用的常量。本步测试和 ruff 通过 |
+| v0.2.14 | 2026-12-07 | S8.7a 静态 JSON：`external/static/`（确定性格式、5 个使用数据文件、法院案例、来源登记表、安全评测目录的汇总）和 `tools/build_vendor_static.py`（`--check` 比较已提交的文件），生成 `frontend/public/data/labs/` 下 8 个文件，共 189 KB（地区 75 KB 最大）；前端 `src/data/labsSchemas.ts`（zod schema、类型、`fetchLabsFile`）和测试。真实数据暴露两个问题并已修：法院案例的最后判决日期是带时间的 datetime，缺失的判决结果被计成 `"<NA>"`（531 件，现计为 "Not stated"）。另：相似事故接口的 `source_ids` 改用登记表 id 常量（S8.2 复审的小问题）。本步 Python 测试、ruff、vitest、tsc、oxlint 通过 |
+| v0.2.15 | 2026-12-07 | S8.6 前半（任务 1–8）：4 个新服务 `UsageService`（任务文本 → 匹配的工作活动、各厂商指标、相关职业大类）、`DisclosureService`（筛选分页、总数、语义相似、统计）、`AtlasService`（文本 → ATLAS 技术及战术、缓解措施）、`BenchmarkService`（公司 → FMTI / FLI 评级和 Epoch 模型统计，按公司家族查）；风险评估新增 5 个字段（因果三维比例、使用情况、ATLAS 技术、厂商披露的相似案例、外部署名），都可选、失败只加警告，评分和 LLM 摘要不变；Markdown 报告新增 3 节；容器接上 5 个新组件、评估注入、报告用来源登记表，缓存命名空间加 5 个。本步服务、聊天、容器测试和全量 ruff 通过 |
+| v0.2.16 | 2026-12-07 | S8.5 人工整理：5 家厂商的披露共 285 条（OpenAI 88、Anthropic 63、Google 71、Microsoft 29、Meta 34；威胁案例 247、自报事故 35、通告 3），安全评测文档 113 份（OpenAI 51、Anthropic 29、Google 33）。核对：207 个链接里 196 个返回 200，11 个（Meta 报告页、GitHub 限流）手动打开确认，没有死链；按固定种子各抽 10% 对照原文核对，Anthropic、Google、Microsoft 第一轮不合格（摘要超出原文、去掉了原文的"疑似"、只有月份的日期写成了 1 日、标题不是原文的名字），整份返工后重抽合格（Anthropic 返工两轮）。合计比设计估计的 150–250 条多，原因见整理报告。整理报告 `design/m8-curation-report.md`；`sources.yaml` 里 6 个来源的版本说明按实际收录范围更新，静态 JSON 随之重新生成。本步 knowledge 测试、静态 JSON 测试和 `--check` 通过 |
+| v0.2.17 | 2026-12-07 | S8.7a 审查后修复：新增 `build_catalog_files`，测试直接用登记表和整理数据重建 `sources.json`、`safety-cards.json` 并逐字节比较（原来只比 `sources.yaml` 的哈希，`safety_cards.yaml` 改了也发现不了；v0.2.14 那次提交的 `safety-cards.json` 就是用未提交的 YAML 生成的，v0.2.16 已一起提交）；Anthropic 的国家指数和职业大类份额只取最新月份，缺的值留空，不再用旧月份补。重新生成后 8 个文件字节不变。本步测试、`--check`、vitest 通过 |
+| v0.2.18 | 2026-12-07 | S8.6 后半（任务 9–11）：6 个新接口 `GET /sources`、`POST /usage/match`、`GET /disclosures`、`GET /disclosures/stats`、`GET /atlas/techniques`、`GET /organizations/{slug}/benchmarks`（都带署名）；4 个聊天工具（AI 使用情况、厂商披露、ATLAS 技术、公司评级），规划器按关键词加上，离线回答列出各类数据和署名，回答 prompt 写明这些不是事故、不能当事故 id 引用；容器把 4 个服务和来源登记表传给聊天；导出 `design/openapi-v0.3.0.json`，前端 schema 改读它并重新生成。本步 API、聊天、服务、容器测试 346 个通过，ruff、前端 typecheck / lint / test 通过 |
+| v0.2.19 | 2026-12-07 | S8.6 前半审查后加固：评估时外部数据（使用情况 / ATLAS / 厂商披露）查询失败的结果照常保存、能按 id 打开，但不进缓存、同样的输入下次会重新计算（原来一次临时故障会被复用到数据版本更新）；摘要 prompt 的测试改为逐字节比较有无外部服务两次的 prompt；README 写明 `causal_mix` 存进 MySQL 后键的顺序会变，前端要自己按比例排序；ATLAS 不触发的测试先断言前提。另修静态 JSON 测试的模块说明。本步服务、接口、静态 JSON 测试 271 个通过，ruff 通过 |
+| v0.2.20 | 2026-12-07 | S8.7b 前端：导航加 "AI labs"，页脚链接到 `/sources`；新页面 `/labs/usage`（6 部分：活动分布、自动化 / 辅助、工作占比、地区表、职业热力表、方法说明，OpenAI 标明是美国用户）、`/labs/disclosures`（时间线、厂商 × 类别热力图、自报事故披露间隔、安全评测文档、案例表，筛选写在 URL 里）、`/sources`（读静态登记表，可复制 BibTeX）；公司页加评级区（按被评实体分开）和厂商披露区；事故页加 MIT 严重度（标 "AI-rated"、仅供参考）、OECD 链接、因果 / GMF / CSET 标签；结果页加相似事故的原因比例、AI 使用情况、ATLAS 技术（链接到 ATLAS 技术页）、厂商披露的相似案例和外部数据署名；趋势页加原因随时间的变化和法院 AI 幻觉判决图；模型页的数据来源改为从登记表生成。共用：厂商固定颜色、图表末点标注、路由标签栏、数组查询参数、新的 hook。本步前端 typecheck、lint、test（142 个）、build 通过 |
+| v0.2.21 | 2026-12-07 | S8.6 后半审查后修复：4 个外部数据聊天工具改成精简结果（使用情况每个活动只留各厂商最新一版的少数指标；公司评级只留每个来源最新一版的总分 / 总等级，按被评实体分开；披露只留标题、厂商、类型、日期和截短的摘要），原来在真实数据上 ai_usage 有 2.5 万字符、远超 prompt 里 3,000 字符的工具数据额度，LLM 看不到数据和署名；署名单独放进 prompt 的 `attribution` 字段，永不截断；工具数据额度按工具分配，小的先给足、剩下的分给大的，多个工具同时出现也都留有数据。启发式规划器追加工具时始终保留第一个基础动作（点名的事故或语义检索）。公司名识别跳过 "AI" 这类泛词，离线回答的评级最多 5 行。本步聊天、接口、容器测试 185 个通过，ruff 通过 |
+| v0.2.22 | 2026-12-07 | S8.7b 浏览器检查和审查后修复：使用数据页 Google 算作有使用数据的厂商（4 家）、Anthropic 柱子按来源和月份标注、百分比坐标轴统一 0/25/50/75/100、国家表在自己的卡片里横向滚动（手机上页面不再变宽到 690px）、OpenAI 排名带季度、Google 职业带大类名、OpenAI 职业前景数字不再重叠、活动图明确用 Claude.ai 数据、职业前景改引 `openai_jobs`；披露页时间线加厂商名、热力图列名对齐且深色格子用浅色数字、披露间隔图按月标注并加署名、安全评测文档默认显示 12 份可展开、案例表显示 AI 角色和场景、署名合并所有已加载页、加载更多失败有提示、清空关键词不再回填；公司页 FMTI 数值不换行、领域分标明是指标数、署名只列这家公司用到的来源、加载中不显示 0；结果页 AI 使用情况只取每个数据集最新一期并标明指标名和 "US ChatGPT users"；趋势页原因随时间的图跟随年份筛选、连续年份、加署名，法院判决图最后一个月标 "(so far)"、AIID 误导信息用第二个坐标轴；模型页和各新页面的加载失败用统一的错误提示。本步前端 typecheck、lint、test（157 个）、build 通过 |
+| v0.2.23 | 2026-12-07 | S8.6 复审后修复：缓解措施工具的署名原来是一个字符串，被新的署名字段逐字拆成 39 个字符，现在是一行；聊天里的 AI 使用情况每个活动对每家厂商各留一个最新指标（Anthropic 优先 Claude.ai），值带单位，署名只列实际出现的厂商（原来四家都署名但只显示 Anthropic）。集成测试的两处旧断言按 M8 更新：组织别名多了 deepseek-ai（4 个），带二进制排序规则的 slug 列多了 3 张新表的 `organization_slug`。本步聊天、接口、容器测试 187 个，集成测试 25 个通过，ruff 通过 |
+| v0.2.24 | 2026-12-07 | S8.6 第三轮修复：聊天里的 AI 使用情况原来每家厂商取按字母排第一的指标，Anthropic 显示的是自主程度分、Microsoft 显示的是任务完成率，和 OpenAI 的使用占比放在一起像是 Copilot 用得多 250 倍；现在每家明确取"使用占比"指标（OpenAI `share_of_work_messages`、Anthropic `pct`、Microsoft `share_user`），没有的才退回第一个，值带单位，分数不会被当成百分比。为了单位能放进 3,000 字符的工具数据额度，只留最匹配的 4 个工作活动（原来 5 个）。本步聊天、接口、容器测试 187 个通过，ruff 通过 |
+| v0.2.25 | 2026-12-07 | S8.7b 复审后修复：结果页 Microsoft 的使用指标原来显示原始字段名，现在叫 share of use / completion rate / impact scope，Anthropic 自主程度显示为 "autonomy score 2.53"（不带 %），每家先列使用占比；使用数据页手机上 Anthropic 自动化图的横轴改短标签（"C.ai / Nov 25"）不再重叠，工作占比表和提示按月份标注（原来两行同一个发布日期），sources.json 加载失败只弹一个提示（原来五个）；披露页案例表的署名只来自表格已加载的页（原来筛选 Meta 仍署名五家），删掉重复的合并函数；法院判决图 "(so far)" 按数据最后判决日期判断（不随今天日期变），刻度对齐放到右侧坐标轴，左侧判决数保持整数刻度。浏览器在 1440 检查了结果页和趋势页，在 390 检查了三个新页面（页面宽度都是 390）。本步前端 typecheck、lint、test（157 个）、build 通过 |
+| v0.2.26 | 2026-12-07 | S8.6、S8.7b 审查通过后的小修：聊天里很小的使用占比原来按 4 位小数四舍五入成 0（本地数据里 Microsoft 59 个、OpenAI 42 个），现在保留 3 位有效数字；使用数据页 Anthropic 自动化表格按 "Apr 2026 · Claude.ai" 标注，手机上横轴分三行（来源 / 月 / 年），不再挤在一起；结果页测试改用接口真实的单位（Microsoft 是 0–1 的 share），去掉用不到的职业指标名。本步聊天、接口、容器测试 188 个，前端 typecheck、lint、test（157 个）、build 通过；390 宽度浏览器检查过新横轴 |
+| v0.2.27 | 2026-12-07 | S8.8 整体审查后修复（数据、服务、前端三个 reviewer 共 13 个 Important）：厂商披露和 ATLAS 的相似度阈值原来 0.55，低于嵌入模型的噪声，无关描述（天气预报、配送机器人）也会配上 5 条"相似"案例，用真实集合校准后改为 0.66 / 0.65；AI 写的聊天回答漏掉的署名行现在由程序补上；Markdown 报告的使用数据改用和聊天同一个选取规则（每家最新一期的使用占比，按月份和数据集标注）；评估里三个外部查询并行、共用 30 秒期限，超时算查询失败、不缓存；保存的评估只留最新一期使用指标；事故详情、相似检索、因果分析三个接口补上署名文字。Anthropic v4/v5 的自动化比例改成和 v6 相同的口径（不含无法分类的对话，两者和为 100）；Microsoft Working with AI 标明只含美国 Bing Copilot 用户；OpenAI 工作占比是全球数据、国家排名是人均排名，文案改正；FMTI 的 "Stability" 和 "Stability AI" 合并成一个被评实体。署名：改动过的 CC BY 数据在署名里写明 "adapted by AI Risk Radar"，网站页脚和 /sources 加统一说明，/sources 每张卡片显示完整署名（含 O*NET 商标声明），Anthropic 经济指数的许可链接指向发布说明；AIID–OECD 对应表注明 Apache 2.0。前端：法院判决图的 AIID 线在人工标注截止后停止（原来补 0），原因随时间的图把 2026 标为 "(so far)"，只有 MIT 严重度的事故页也显示来源，Microsoft 公司页显示 AI Diffusion 使用数据，FLI / FMTI 评级链接到报告，静态 JSON 去掉从不显示的字段（189 KB → 149 KB），`/data/**` 加 `Cache-Control: no-cache`。导入阶段有修复或丢弃数据时记一条 WARNING；导出脚本缺任何一组向量集合就报错。本步单元测试 1,049 个、ruff、`build_vendor_static.py --check`、前端 typecheck、lint、test（166 个）、build 通过；本地重新导入（usage、benchmarks 两个阶段重跑）；浏览器检查了 /sources、事故页、两个公司页、趋势页、使用数据页、结果页（1440）和三个新页面（390） |
+| v0.2.28 | 2026-12-07 | S8.8 复审（3 个 reviewer 都通过）后的小修：报告里很小的使用占比原来显示 0.0%，改为 3 位有效数字；评估的外部查询期限必须大于 0；公司页 FMTI 各版本的报告链接相同时只显示一个，只有 Microsoft 的公司页才下载国家使用数据；使用数据页 Microsoft 卡片两行分别写明 "US Bing Copilot users (Working with AI)" 和 "Countries (AI Diffusion)"；法院判决图最后一个月的 "(so far)" 标注加底色、画在柱子和折线上面（手机上原来被挡住一位数字）；ATLAS README 说明导入阶段的统一 WARNING。本地导出 `riskradar-data-20261207T233030Z.tar`（107 MB）里有 onet__ / atlas__ / disclosures__ 三组快照和 11 张新表。本步聊天、服务、接口、容器测试 368 个，ruff，前端 typecheck、lint、test（168 个）、build 通过；浏览器 1440 / 390 检查了趋势页法院判决图，1440 检查了公司页和使用数据页 |
+| v0.3.0 | 2026-12-07 | M8 里程碑：AI 厂商数据与外部数据源（P0 + P1 + P2）。版本号改为 0.3.0、前端 1.5.0；`design/openapi-v0.3.0.json` 用同一命令重新导出（`info.version` 为 0.3.0），前端 schema 重新生成（无变化）。另外加入用户在工作区的趋势页改动：手机上每年事故数图的峰值标注靠近右边时右对齐，不再显示 "(so far)" 标注。本步接口和容器测试 95 个，前端 typecheck、test（168 个）、build 通过；合并前单元测试 1,052 个、集成测试 25 个通过 |
 
 ## 决策记录（Ruling）
 - Ruling: 缓存用 theine 替代 Caffeine — Caffeine 是 Java 库，Python 里用不了；theine 参照 Caffeine 实现（W-TinyLFU、线程安全）— 如果选错，换掉 `cache/` 里的 `TheineCacheBackend` 一个类即可。
@@ -99,10 +137,55 @@
 - Ruling（用户决定）：首页背景只放会缓慢流动的等高线花纹，不放星点；输入框加大（桌面宽 880px，文字框 8 行，最多自动长到 14 行）。星图自动巡游只放在结果页和公司页。
 - Ruling（用户决定）：三个项目放在同一台服务器上。这个 AWS 账号只能开免费套餐里的机型，8 GB 的只有 m7i-flex.large，所以选它；费用大约每月 70 美元（原来两台合计约 27 美元），从账号的免费额度里扣。新服务器是从 gamecut 服务器做的镜像克隆的，两个固定 IP 都搬到了新服务器上（gamecut 的是主 IP，misescene 的是第二个 IP），所以 gamecut 和 misescene 的域名都不用改。
 - Ruling：Risk Radar 的 MySQL 和 gamecut 共用同一个 MySQL（各自的库和用户），Qdrant 和 Neo4j 用 Docker 跑，并限制内存；misescene 仍然用自己的 Docker MySQL 和 Redis。整台机器的 80/443 端口由 nginx 统一接管，每个项目一个配置文件，证书都用 acme.sh 自动续期。
+- Ruling（用户决定）：M8 采用方案 C — 凡是要和事故、评估、检索、聊天、公司实体关联的数据走后端（MySQL + Qdrant），只用来展示的汇总数据在构建时生成静态 JSON 随前端发布 — 两条路径共用 `external/` 的 reader，署名只有一份登记表 `knowledge/sources.yaml`，测试校验静态清单的 `registry_sha256` — 代价：静态数据更新要重新运行构建脚本并提交。
+- Ruling：M8 在分支 `m8-vendor-data` 上逐步提交和推送，全部验收后一次合并到 `main` — 推送 `main` 会自动部署，而用户要求一次上线；这样既满足 CLAUDE.md "每步都提交并推送"，也满足一次上线 — 代价：分支期间线上不变，合并时改动量大，所以合并前要做独立审查。
+- Ruling（用户决定）：MIT AI Incident Tracker 的最高严重度通过它网页背后的公开列表接口取得，只请求一次，存成本地快照并固定 sha256；不请求单个事故的明细接口 — 接口没有官方文档 — 代价：严重度停在快照日期，页面注明是 LLM 分类结果。
+- Ruling：厂商披露（威胁案例、自报事故）和其他外部数据都不参与风险评分，也不进 LLM 摘要的 prompt — 评分保持只基于 AIID，以前的结果可以复现 — 代价：结果页上它们只作为参考，单独列出。
+- Ruling（用户决定）：导航只加一项 "AI labs"，下面是 `/labs/usage` 和 `/labs/disclosures` 两个标签页；`/sources` 不进导航 — 手机底栏从 5 项变 6 项 — 代价：两个页面要多点一次才能到。
+- Ruling（用户决定）：M8 不做透明度统计（政府数据请求、NCMEC 举报、封号和申诉数）— 它统计的是平台内容审核，不是 AI 风险事故，回答不了"同类系统出过什么事" — 代价：无。
+- Ruling：OpenAI 的工作活动（IWA）使用占比只用美国数据（`dataset="signals_iwa_us"`）— Signals v3.0 的 IWA 表没有全球行，也没有可以用来加权合成全球值的消息量 — 代价：OpenAI 的活动指标只代表美国 ChatGPT 用户，界面要写明。
+- Ruling：服务缓存改用 `cache_version()`（`data_version()` 加上外部导入阶段最新运行的哈希），`data_version()` 本身不变 — 导入在单独进程里跑，API 进程只能靠版本号发现外部数据变了；`data_version()` 又是 `index_vectors`、`sync_graph`、`predict_risks` 的阶段指纹，改它会让每次外部导入都触发这三个阶段重跑 — 代价：外部数据一变，事故星图要重算一次（约 5 秒）。
+- Ruling：厂商披露的 `ai_role` 增加 `agent`（厂商自己的模型做出的行为），自报事故必须用它，威胁案例不能用 — 原来的 `misused` / `target` / `both` 都假定有外部攻击者，套在模型自己越权的事故上会误导筛选和统计 — 代价：无。
+- Ruling：`org_map.yaml` 增加公司家族 `[google, google-deepmind]`，公司页的评级和 Epoch 模型统计查询整个家族，每条评级写出被评实体名（"Rated as Google DeepMind"）— AIID 里 Google 和 Google DeepMind 是两个实体，但 FLI 只评 Google DeepMind、Gemini 模型也记在 DeepMind 名下，不合并的话 Google 公司页就缺这两项 — 代价：家族成员互相显示对方的评级，靠 "Rated as" 标明。
+- Ruling：`ingestion/aliases.yaml` 增加 `deepseek-ai: deepseek` — AIID 快照里同一家公司有两个 slug（6 起和 3 起），FLI、Epoch 的 DeepSeek 只能对到一个 — 代价：关系数据的指纹变化，S8.9 上线时会整体重导一次（本来就要导）。
+- Ruling：FLI 2025 夏季版的领域等级以报告 PDF 第 16–20 页的领域表为准（42 格逐格核对过）；PDF 自身有一处不一致（DeepSeek 的 Current Harms：第 3 页计分卡写 D，第 17 页领域表写 D-、分数 0.85），取领域表的值并在 YAML 里注明 — 网页的领域弹窗是模板占位，不能用 — 代价：无。
+- Ruling：FMTI 2024 年 5 月版没有领域列，指标的领域先按 2023 年 10 月版对应、再按 2025 年 12 月版对应，两个改名的指标用别名表；仍对不上的指标只计入总分 — 两版的指标名大多相同 — 代价：极少数指标的领域分可能偏差。
+- Ruling：Epoch 的机构名超过 512 字符时截断并计入质量报告，不加宽列；多个机构时 `organization_slug` 取第一个能对上的 — 只有 1 行超长 — 代价：合作模型只归到一家公司。
+- Ruling：ATLAS 关系只存 achieves / mitigates / specializes / employs，不存 sequences — sequences 的来源是 ATLAS-matrix，只表示战术的列顺序，不是对象，存进来会产生悬空 id — 代价：需要战术列顺序时得从 YAML 重新读。
+- Ruling：OpenAI 的 IWA 使用占比只用美国 — Signals v3.0 的 IWA 表没有全球行，也没有可用来加权的消息量 — 代价：OpenAI 的活动指标代表美国 ChatGPT 用户，界面要写明。
+- Ruling：occupation_activities 的权重按职业归一化（每个职业和为 1），权重为 0 的 160 对丢弃 — 原始权重和从 13 到 2,610 不等，不归一化时任务多的职业在 top_occupations 里天然占优 — 代价：权重不再是 Microsoft 发布的原值。
+- Ruling：GMF 的单元格按逗号拆分（快照里没有 JSON 列表）；CSET 里两个本身带逗号的选项整体保留 — 用 pandas 在快照上核对过 — 代价：以后新增带逗号的选项要加进 `COMPOUND_LABELS`。
+- Ruling：AIID 重复事故的 MIT Tracker 评级直接丢弃（计入 `unknown_incident`），不合并到主事故 — 和 OECD 链接同一规则 — 代价：少数重复事故的严重度不显示。
+- Ruling：usage-occupations 的大类行用 Google 的任务饱和度（non_negligible_ai_use），broad 职业的份额单列前 20 — Google 大类行没有份额，broad 份额也不能加成大类 — 代价：四家在大类轴上比较的不是同一种指标，界面要写明。
+- Ruling：前端 lint 用仓库自带的 oxlint（`npm run lint`），计划里写的 eslint 不用 — 仓库没有 eslint 配置 — 代价：无。
+- Ruling：评估里的外部数据（使用情况 / ATLAS / 厂商披露）在排名和检查清单之后计算，不传给 LLM 摘要、不进评分；三个服务都是可选注入，失败只加一条警告 — 保证评分可复现、外部数据不影响 LLM 摘要 — 代价：评估多 3 次检索（各自有缓存）。
+- Ruling：ATLAS 技术只在前 3 个领域含 "2. Privacy & Security" 时查询，collection 多取 3 倍再只留 technique — ATLAS 只覆盖针对 AI 系统的攻击；collection 同时存缓解措施 — 代价：其他领域的评估不显示 ATLAS。
+- Ruling：`causal_mix` 按 `max(score, 0)` 加权、每个维度单独归一化，没有带人工标签的相似事故时为 null — 只用人工 MIT 因果标签，维度缺值不稀释其他维度 — 代价：标签少时比例波动大。
+- Ruling：S8.6 拆成两段，中间的容器接线（任务 8）由主线做 — `container.py` 是共享契约，只能主线改 — 代价：多一次交接。
+- Ruling：只有月份的日期不写进 `incident_date` / `discovered_date`；只有月份的发布日期取当月 1 日，并在 `page_ref` 末尾标 (month only) — Meta 报告和部分系统卡只写月份 — 代价：这些条目的披露延迟可能偏差最多 30 天，统计页只对有确切日期的自报事故算延迟。
+- Ruling：厂商披露 285 条，比设计估计的 150–250 条多，不删减 — 按 R 规则每个点名的行为者、每份报告里不同的活动各算一条（Google 71 条、Anthropic 2026 年 9 月一份报告就有 41 个案例）— 代价：披露页条目多，靠筛选和搜索浏览。
+- Ruling：4 个外部数据聊天工具只在服务和来源登记表都注入时注册；结果只放数据和署名，不算事故证据、不进被引用的事故 id，厂商披露不暴露内部 id — 外部数据不是 AIID 事故，披露是厂商自报 — 代价：回答里引用这些数据只能写标题和报告名，引用校验器检查不到。
+- Ruling：启发式规划器追加工具时始终保留第一个基础动作（点名的事故查询或语义检索），其余位置给追加的工具，总数截到 `max_actions` — 用户点名的事故不能被丢掉 — 代价：`max_actions` 小的时候，部分点名的外部数据工具会被截掉。
+- Ruling：聊天 prompt 的工具数据仍是 3,000 字符，按工具分配（小的先给足，剩下的平分给大的）；外部数据的署名放在单独的、不截断的 `attribution` 字段 — 署名必须到达模型，多个工具不能互相挤掉 — 代价：同时调用多个大工具时每个工具的数据都会被截短。
+- Ruling：`design/openapi-v0.3.0.json` 现在导出时 `info.version` 还是分支版本，S8.9 改成 0.3.0 后用同一命令重新导出 — 版本号由主线统一管理 — 代价：中间状态文件名和 `info.version` 不一致。
+- Ruling：评估时外部数据查询失败的结果保存但不缓存、不复用 — 保存才能按 id 打开分享链接；不复用才不会让临时故障一直留着 — 代价：故障期间同样的输入每次都重新计算。
+- Ruling：职业对比用按列着色的 HTML 热力表，Google broad 份额单独列出、不加总到 SOC 大类 — 各厂商的单位不同 — 代价：不能跨列比较颜色深浅。
+- Ruling：公司页的评级按被评实体（`organization_key`）分开展示，FMTI 有多个实体时每行写明实体名，领域明细和 FLI 只取最新一行的单一实体 — Google / Google DeepMind 这类合并的公司不能混成一条序列 — 代价：同一页可能出现两个实体名，读者要看 "Rated as"。
+- Ruling：结果页的原因比例条按比例从大到小排，颜色按标签固定 — 存进 MySQL 后 `causal_mix` 的键序会变 — 代价：三条比例条里的段顺序各不相同。
+- Ruling：MIT 严重度在所有显示的地方都标 "(AI-rated)"，提示文字写明仅供参考 — 它由 LLM 打分，不是人工 — 代价：徽章更长。
+- Ruling：S8.8 的整体审查拆给 3 个 reviewer（数据和导入、服务和接口和聊天、前端和静态构建），不是计划里的 1 个 — 整个分支 311 个文件、2.9 万行，一个 reviewer 看不深 — 代价：跨区域的问题要主线自己对齐。
+- Ruling：厂商披露阈值 0.66、ATLAS 阈值 0.65，规则同工作活动（没有无关命中的最小阈值 + 0.01）— 用 10 条相关、10 条无关描述在真实集合上校准 — 代价：披露的相关和无关只差约 0.001，"钓鱼邮件助手" 这类相关描述会漏掉；0.70 能挡住更多无关描述，但只留 6/10 的相关描述，没有选。
+- Ruling：Anthropic v4/v5 的自动化 / 增强比例按 v6 的口径重新算（不含 "none"，两者和为 100）— 原来 v4/v5 含 "none"、v6 不含，图上 v5→v6 的变化有约 1.4 个百分点只是口径差 — 代价：显示的 v4/v5 数值和 Anthropic 发布的原值不同（署名写明 adapted）。
+- Ruling：改动过的 CC BY 数据在署名行末尾写 "adapted by AI Risk Radar"（Charlotin 写 "counted by month"，Epoch 写 "aggregated per company"），页脚和 /sources 再加一句统一说明 — CC BY 4.0 要求注明修改 — 代价：署名行更长。
+- Ruling：Anthropic 经济指数的许可按发布说明写 "CC BY"，链接指向固定版本的 `data_documentation.md`，并注明数据集卡片写的是 MIT — 两处说法不一致，取对数据本身的说明 — 代价：没有 CC 版本号。
+- Ruling：MIT Tracker、Charlotin、Epoch 三个快照式来源仍不固定 sha256 — 线上导入的是导出的数据库，不重新下载；固定哈希会让新克隆的仓库第一次导入就失败 — 代价：新克隆重新下载时会拿到不同的数据，`--check` 可能报静态文件过期。
+- Ruling：静态 labs JSON 的 `?v=registry_sha256` 保留，新鲜度靠 `amplify.yml` 给 `/data/**` 的 `Cache-Control: no-cache` — 这个版本号只随登记表变化，只改数据时不变 — 代价：每次打开页面浏览器都要用 ETag 验证一次。
+- Ruling：Google 的 broad 职业不加职业名 — Google 文件没有名称列，O*NET 只有细分职业代码，20 个 broad 代码一个都对不上 — 代价：这些行只显示代码和大类名。
+- Ruling：各来源自己的 "rows repaired or dropped" WARNING 保留，导入阶段另记一条统一的 WARNING — 静态构建也用这些来源，那条路径没有导入阶段 — 代价：导入日志里同一件事会出现两条。
 
 ## 已知问题 / 待办
 - ~~待补测：S5.3 的 LLM 模式~~：已在 v0.1.1 完成。
 - ~~安全：用户在聊天里直接发过一次 OpenAI key~~：用户已换了新 key，并验证可用（`models.retrieve("gpt-6.2-sol")` 成功，`doctor` 显示 llm ok）。
-- 候选外部数据：MIT AI Risk Mitigation Database 已在 v0.1.3–v0.1.5 接入。其余几个以后再决定：MITRE ATLAS（Apache 2.0，AI 攻击技术和案例）；Anthropic Economic Index（CC BY）和 OpenAI Signals（AI 使用分布，只适合做背景图）。
+- 候选外部数据：MIT AI Risk Mitigation Database 已在 v0.1.3–v0.1.5 接入；MITRE ATLAS、Anthropic Economic Index、OpenAI Signals 等已纳入 M8（见 `design/M8-VENDOR-DATA-PLAN.md`）。
 - 可选优化：格式重试时只把错误原因发回给模型，不再附上被拒绝的输出（v0.1.5 实测出现过一次模型在重试中输出乱码；改成 schema 枚举后这种重试已经很少发生）。
 - ~~待办（S6.2 和前端一起做，详见 `design/M6-UX-PLAN.md` 第 6 节）：`GET /stats/overview`；公司显示名改用 AIID 原始实体名（现在显示成 "Openai"）；风险等级 `level` 由后端给出；聊天会话可以带 `assessment_id`；事故列表返回总数（关键词、风险类型、年份、公司的筛选已经支持）；CORS 加上 Vite 开发地址。~~：已在 v0.2.0 完成。
