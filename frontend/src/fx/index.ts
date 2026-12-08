@@ -5,7 +5,7 @@ import { mountFx, type FxDef, type FxInstance } from "./core";
 export { getIncidentMap, reduced, setIncidentMap, type FxInstance } from "./core";
 export { placeCheck } from "./galaxyData";
 
-/** Lazy loaders for the eight effects (each becomes its own chunk). */
+/** Lazy loaders for the twelve effects (each becomes its own chunk). */
 const loaders = {
   galaxy: () => import("./galaxy.js").then((m) => m.galaxy as FxDef),
   radar: () => import("./radar.js").then((m) => m.radar as FxDef),

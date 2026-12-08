@@ -298,7 +298,6 @@ export function UsageStage(props: {
                   type="button"
                   className="at-lchip mo-press labs-stage-chip"
                   onClick={togglePlay}
-                  aria-pressed={playing}
                 >
                   {playing ? (
                     <Pause className="ic" aria-hidden="true" />

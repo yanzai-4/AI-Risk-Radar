@@ -173,7 +173,7 @@ export function legalOption(s: LegalSeries): ChartInput {
           lineStyle: { color: k.series[3], width: 2 },
           areaStyle: labsArea(k.series[3]),
           ...endDot(lastAiid + 1, k.series[3]),
-          ...reveal(2),
+          ...reveal(2, true),
         },
       ],
     };

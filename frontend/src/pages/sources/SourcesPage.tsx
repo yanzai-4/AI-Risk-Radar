@@ -31,7 +31,7 @@ const areaNames = (id: string) => (SOURCE_AREAS[id] ?? []).map((a) => t(`sources
 /** One source card: name, provider, version, license, uses, citation and copy buttons. */
 function SourceCard({ s, target, onHover }: { s: SourceEntry; target: boolean; onHover: (id: string | null) => void }) {
   return (
-    <article id={s.id} className={`sources-item panel panel-pad${target ? " is-target" : ""}`} onPointerEnter={() => onHover(s.id)} onPointerLeave={() => onHover(null)}>
+    <article id={s.id} tabIndex={target ? -1 : undefined} className={`sources-item panel panel-pad${target ? " is-target" : ""}`} onPointerEnter={() => onHover(s.id)} onPointerLeave={() => onHover(null)}>
       <div className="sources-item-head">
         <h3 className="ts-subheading">{s.name}</h3>
         <LicenseBadge license={s.license} />
@@ -119,7 +119,11 @@ export default function SourcesPage() {
         setCategory(null);
         setQuery("");
         void navigate({ hash: `#${id}` });
-        requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
+        requestAnimationFrame(() => {
+          const card = document.getElementById(id);
+          card?.scrollIntoView({ block: "start" });
+          card?.focus({ preventScroll: true });
+        });
       },
     };
   }, [groups, navigate]);

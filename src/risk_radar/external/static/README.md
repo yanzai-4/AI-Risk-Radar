@@ -10,7 +10,7 @@ already-read frames; `tools/build_vendor_static.py` does the wiring and the CLI.
 - `usage.py`: `activities_data`, `automation_data`, `work_share_data`, `geography_data`, `occupations_data`.
 - `legal.py`: `legal_data`, `TOP_OUTCOMES`.
 - `catalog.py`: `sources_data`, `safety_cards_data`.
-- `world_dots.py`: `rasterize`, `check_coverage`, `EXTRA_POINTS`.
+- `world_dots.py`: `read_map_units`, `rasterize`, `check_coverage`, `EXTRA_POINTS` (unreadable files and missing fields raise `DataQualityError`).
 - `atlas_tactics.py`: `tactic_order`, `EXPECTED_TACTICS`.
 - `build.py`: `StaticInputs` (pinned paths/hashes, `catalog`, `curated`, precomputed `world_dots` and `atlas_tactics`), `FILE_SOURCES`, `build_catalog_files`
   (`sources.json` and `safety-cards.json` from the registry and curated data only; also used by the committed-file
@@ -57,4 +57,4 @@ curated YAML path to its hash).
 `check_files` lists files that are missing or differ plus stray `.json` files in the output directory;
 `tools/build_vendor_static.py --check` exits 1 when that list is not empty.
 
-Last updated: v0.3.3
+Last updated: v0.3.21

@@ -90,5 +90,4 @@ export const labs = {
   "labs.stage.chips": "Filters",
   "labs.stage.stats": "Key numbers",
   "labs.stage.none": "No data",
-  "labs.stage.details": "Details",
 } as const;

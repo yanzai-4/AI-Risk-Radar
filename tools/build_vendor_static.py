@@ -8,15 +8,12 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
 import sys
-import time
 from pathlib import Path
-
-import yaml
 
 from risk_radar.container import Container
 from risk_radar.core.config import Settings
+from risk_radar.external.atlas.reader import load_atlas_yaml
 from risk_radar.external.base import pinned_files
 from risk_radar.external.legal.charlotin import read_cases
 from risk_radar.external.onet.reference import read_gwas
@@ -28,7 +25,7 @@ from risk_radar.external.static.build import (
     check_files,
     write_files,
 )
-from risk_radar.external.static.world_dots import rasterize
+from risk_radar.external.static.world_dots import rasterize, read_map_units
 from risk_radar.external.usage.source import default_usage_readers
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,10 +46,8 @@ def collect(container: Container, settings: Settings) -> StaticInputs:
     }
     paths = {fid: got.path for fid, got in acquired.items()}
     cases, _quality = read_cases(paths["charlotin"])
-    started = time.perf_counter()
-    world_dots = rasterize(json.loads(paths["natural_earth"].read_text(encoding="utf-8")))
-    print(f"rasterised world dots in {time.perf_counter() - started:.2f}s")
-    atlas = yaml.safe_load(paths["mitre_atlas"].read_text(encoding="utf-8"))
+    world_dots = rasterize(read_map_units(paths["natural_earth"]))
+    atlas = load_atlas_yaml(paths["mitre_atlas"])
     return StaticInputs(
         catalog=container.source_catalog,
         curated=curated,

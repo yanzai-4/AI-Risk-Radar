@@ -15,7 +15,8 @@ import { useDebouncedCallback, useErrorToast } from "../../features/explore/hook
 import { LabsTabs } from "../../features/labs/LabsTabs";
 import { AttributionNote, SourceNote } from "../../features/labs/SourceNote";
 import { isNarrow } from "../../features/labs/chart";
-import { glyphPath, KIND_GLYPH } from "../../features/labs/glyphs";
+import { KIND_GLYPH } from "../../features/labs/glyphs";
+import { KindGlyph } from "../../features/labs/KindGlyph";
 import { LabsStage, StageChip, StageStats } from "../../features/labs/LabsStage";
 import { isVendor, vendorName, vendorVar, VENDOR_SERIES, VENDORS, type Vendor } from "../../features/labs/vendors";
 import { reduced, useEffectFx } from "../../fx";
@@ -28,16 +29,6 @@ import "../../features/disclosures/disclosures.css";
 const PAGE = 25;
 const CARDS = 12;
 const DOMAINS = [1, 2, 3, 4, 5, 6, 7] as const;
-
-/** Disclosure kind glyph (circle, diamond, triangle) as a small inline SVG in `color`. */
-function KindGlyph({ kind, color = "currentColor" }: { kind: string; color?: string }) {
-  const shape = KIND_GLYPH[kind as Kind] ?? "circle";
-  return (
-    <svg className="disc-glyph" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-      <path d={glyphPath(shape, 6, shape === "triangle" ? 6.8 : 6, shape === "circle" ? 4.5 : 5.5)} fill={color} />
-    </svg>
-  );
-}
 
 /** Vendor name with its color dot (unknown vendors render as plain text). */
 function VendorTag({ vendor }: { vendor: string }) {
@@ -174,7 +165,7 @@ export default function DisclosuresPage() {
       cell: (r) => (
         <span className="disc-case">
           <span className="disc-kind">
-            <KindGlyph kind={r.kind} color={isVendor(r.vendor) ? vendorVar(r.vendor) : undefined} />
+            <KindGlyph className="disc-glyph" kind={r.kind} color={isVendor(r.vendor) ? vendorVar(r.vendor) : undefined} />
             {t(`disc.kind.${r.kind}`)}
           </span>
           <span className="ts-caption ts-muted">
@@ -247,7 +238,7 @@ export default function DisclosuresPage() {
             <span className="disc-legend" role="list" aria-label={t("disc.stage.kinds")}>
               {KINDS.map((kind) => (
                 <span key={kind} role="listitem" className="disc-legend-item">
-                  <KindGlyph kind={kind} />
+                  <KindGlyph className="disc-glyph" kind={kind} />
                   {t(`disc.kind.${kind}`)}
                 </span>
               ))}
@@ -392,7 +383,7 @@ export default function DisclosuresPage() {
                 {pile.map((d) => (
                   <li key={d.disclosure_id}>
                     <button type="button" className="disc-pile-item" onClick={() => setPicked((p) => ({ ids: [d.disclosure_id], seq: (p?.seq ?? 0) + 1 }))}>
-                      <KindGlyph kind={d.kind} color={isVendor(d.vendor) ? vendorVar(d.vendor) : undefined} />
+                      <KindGlyph className="disc-glyph" kind={d.kind} color={isVendor(d.vendor) ? vendorVar(d.vendor) : undefined} />
                       <span>{d.title}</span>
                     </button>
                   </li>
@@ -409,7 +400,7 @@ export default function DisclosuresPage() {
               <div className="disc-picked-meta ts-caption">
                 <VendorTag vendor={pickedCase.vendor} />
                 <span className="tabular">{date(pickedCase.published_date)}</span>
-                <span className="disc-tag"><KindGlyph kind={pickedCase.kind} color={isVendor(pickedCase.vendor) ? vendorVar(pickedCase.vendor) : undefined} />{t(`disc.kind.${pickedCase.kind}`)}</span>
+                <span className="disc-tag"><KindGlyph className="disc-glyph" kind={pickedCase.kind} color={isVendor(pickedCase.vendor) ? vendorVar(pickedCase.vendor) : undefined} />{t(`disc.kind.${pickedCase.kind}`)}</span>
                 <span className="disc-tag">{keyLabel(pickedCase.mit_risk_domain)}</span>
                 <span className="labs-self">{t("labs.selfReported")}</span>
               </div>

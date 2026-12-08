@@ -7,8 +7,9 @@ import type { AssessmentResult, AtlasTechniqueRef, VendorMetric } from "../../ap
 import { ExternalLink } from "../../components";
 import { t } from "../../i18n";
 import { date, pct } from "../../lib/risk";
-import { DotScale, Ring, SplitBar } from "../labs/Gauges";
-import { KIND_GLYPH, glyphPath } from "../labs/glyphs";
+import { DotScale, Ring, SplitBar, useSeen } from "../labs/Gauges";
+import { KindGlyph } from "../labs/KindGlyph";
+import { KIND_GLYPH } from "../labs/glyphs";
 import { isVendor, vendorName, vendorVar } from "../labs/vendors";
 import { atlasChain, type ChainStep } from "./atlasChain";
 import { causalLabel } from "./incident";
@@ -36,12 +37,13 @@ function Vendor({ v }: { v: string }) {
 /** "Causes of similar incidents": three 100% bars (who, on purpose, when), weighted by similarity. */
 export function CausesSection({ a }: { a: AssessmentResult }) {
   const mix = a.causal_mix;
+  const [ref, seen] = useSeen<HTMLDivElement>();
   if (!mix || !mix.labelled) return null;
   return (
     <section className="at-wrap at-sec" aria-labelledby="extras-causes-h">
       <h2 id="extras-causes-h" className="ts-heading">{t("extras.results.causes")}</h2>
       <p className="ts-body-sm at-muted">{t("extras.results.causesBody", { n: mix.labelled })}</p>
-      <div className="extras-bars">
+      <div ref={ref} className="extras-bars" data-seen={seen || undefined}>
         {causalBars(mix).map((bar, b) => (
           <div key={bar.dim} className="extras-bar">
             <span className="ts-label">{t(`extras.causal.${bar.dim}`)}</span>
@@ -240,16 +242,6 @@ function AtlasBlock({ atlas }: { atlas: AtlasTechniqueRef[] }) {
   );
 }
 
-/** Small SVG of a disclosure kind's glyph in the vendor color (same shapes as the disclosures swarm). */
-function KindGlyph({ kind, color }: { kind: string; color: string }) {
-  const shape = KIND_GLYPH[kind as keyof typeof KIND_GLYPH] ?? "circle";
-  return (
-    <svg className="extras-glyph" width={12} height={12} viewBox="0 0 12 12" aria-hidden="true">
-      <path d={glyphPath(shape, 6, 6, 5)} fill={color} />
-    </svg>
-  );
-}
-
 /** "Vendor-disclosed similar cases": one card per case with a match ring in the vendor color. */
 function VendorBlock({ cases }: { cases: NonNullable<AssessmentResult["vendor_disclosures"]> }) {
   return (
@@ -266,7 +258,7 @@ function VendorBlock({ cases }: { cases: NonNullable<AssessmentResult["vendor_di
               </Ring>
               <span className="extras-case-body">
                 <span className="extras-case-title ts-body-sm">
-                  <KindGlyph kind={d.kind} color={color} />
+                  <KindGlyph kind={d.kind} color={color} className="extras-glyph" />
                   {d.title}
                 </span>
                 <span className="ts-caption ts-muted extras-case-meta">

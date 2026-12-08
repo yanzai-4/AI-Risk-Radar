@@ -119,7 +119,7 @@ function bandPath(L, vertical) {
 /** Effect "lineage" definition: mount(el, opts, kit) returns the live instance. */
 export const lineage = {
   mount(el, opts, kit) {
-    const reduced = kit.reduced();
+    let reduced = kit.reduced();
     const uid = Math.random().toString(36).slice(2, 8);
     const root = document.createElement("div");
     root.className = "fxl";
@@ -370,7 +370,8 @@ export const lineage = {
     const revealS = (parseFloat(getComputedStyle(el).getPropertyValue("--m-reveal")) || 600) / 1000;
     /** Frame: reveal once, then fade particles in and stream them. */
     const frame = (t, dt) => {
-      if (reduced) { rev = 1; writeReveal(); drawParticles(0); return; }
+      reduced = kit.reduced();
+      if (reduced) { rev = 1; partAlpha = 1; writeReveal(); drawParticles(0); return; }
       if (revStart == null) revStart = t;
       if (rev < 1) { rev = Math.min(1, (t - revStart) / revealS); writeReveal(); }
       if (rev >= 1 && partAlpha < 1) partAlpha = Math.min(1, partAlpha + dt / 0.5);
@@ -432,6 +433,7 @@ export const lineage = {
     const toggleArea = (f) => {
       pinned = pinned?.kind === "a" && pinned.i === f.i ? null : f;
       setFocus(pinned, true);
+      applyFocus();
     };
     const onClick = (ev) => {
       const r = el.getBoundingClientRect();
@@ -516,11 +518,11 @@ export const lineage = {
     ro.observe(el);
 
     /** Pin a focus from outside; null clears. */
-    const pin = (f) => { pinned = f; tapped = -1; setFocus(f, false); };
+    const pin = (f) => { pinned = f; tapped = -1; setFocus(f, false); applyFocus(); };
 
     return {
       update(next = {}) {
-        Object.assign(opts, next);
+        opts = { ...opts, ...next };
         readColors();
         setData();
         if (reduced || loop.paused) drawParticles(0);
@@ -545,7 +547,7 @@ export const lineage = {
         el.removeEventListener("keydown", onKey);
         el.removeEventListener("blur", onBlur);
         [style, root, tip, box.canvas].forEach((n) => n.remove());
-        el.removeAttribute("tabindex");
+        el.style.cursor = "";
       },
     };
   },

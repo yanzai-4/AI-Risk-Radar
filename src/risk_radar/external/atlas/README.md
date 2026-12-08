@@ -4,7 +4,7 @@ MITRE ATLAS (release pinned in `ExternalSourcesSettings.mitre_atlas`, v6 YAML fo
 into `atlas_objects` / `atlas_relations` and embedded by `index_atlas` into the `atlas__...` collection.
 
 ## Modules
-- `reader.py`: `read_atlas(path, quality) -> AtlasFrames`; `AtlasSource(downloader, pinned)` (ExternalTableSource,
+- `reader.py`: `read_atlas(path, quality) -> AtlasFrames`; `load_atlas_yaml(path)` (parse + v6 layout check, errors as `DataQualityError`; also used by `tools/build_vendor_static.py`); `AtlasSource(downloader, pinned)` (ExternalTableSource,
   snapshot id `atlas-<version>`); `plain_text` / `vector_text` (name + Markdown-free description, max 1200 chars).
 - `vectors.py`: `AtlasVectorRows(db)` (VectorRowSource, `load_stage="load_atlas"`) for `IndexCollectionStage("index_atlas", ...)`;
   payload `{atlas_id, kind, name}` (+ `content_hash` added by the stage); only techniques and mitigations are embedded.
@@ -22,4 +22,4 @@ into `atlas_objects` / `atlas_relations` and embedded by `index_atlas` into the 
   including that one); a release version that differs from the pin also gets its own WARNING.
 - Release 2026.09: 337 objects (16 / 208 / 40 / 73) and 1,302 relations.
 
-Last updated: v0.2.28
+Last updated: v0.3.21

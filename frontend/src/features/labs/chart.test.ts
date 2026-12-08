@@ -63,6 +63,10 @@ describe("reveal", () => {
     const r = reveal(2) as { animationDelay: (i: number) => number };
     expect(r.animationDelay(0)).toBe(60);
   });
+
+  it("gives line series a plain number so ECharts times end dots to the sweep", () => {
+    expect(reveal(2, true).animationDelay).toBe(60);
+  });
 });
 
 describe("endDot and darkTip", () => {

@@ -70,7 +70,7 @@ def vector_text(name: str, description: str) -> str:
     return f"{name}. {plain_text(description)}"[:VECTOR_TEXT_MAX].rstrip()
 
 
-def _load(path: Path) -> dict[str, Any]:
+def load_atlas_yaml(path: Path) -> dict[str, Any]:
     """Parse the YAML file and check the v6 layout."""
     try:
         doc = yaml.load(path.read_text(encoding="utf-8"), Loader=_LOADER)
@@ -206,7 +206,7 @@ def _relations(
 
 def read_atlas(path: Path, quality: DataQualityReport) -> AtlasFrames:
     """Read the ATLAS v6 file into typed object and relation frames (quality counted)."""
-    doc = _load(path)
+    doc = load_atlas_yaml(path)
     objects = _objects(doc, quality)
     relations = _relations(doc, {o["atlas_id"]: o["kind"] for o in objects}, quality)
     object_frame = pd.DataFrame(

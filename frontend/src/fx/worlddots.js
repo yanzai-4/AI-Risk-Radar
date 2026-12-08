@@ -165,7 +165,13 @@ export const worlddots = {
           for (const i of list) { ctx.moveTo(xs[i] + rr, ys[i]); ctx.arc(xs[i], ys[i], rr, 0, Math.PI * 2); }
           ctx.fill();
         } else {
+          // Reveal: dots well behind the sweep front are fully lit (one path); only the ~60 px fade band goes dot by dot.
+          ctx.globalAlpha = alphaOf(c, -Infinity);
+          ctx.beginPath();
+          for (const i of list) if (sweep - xs[i] >= 60) { ctx.moveTo(xs[i] + rr, ys[i]); ctx.arc(xs[i], ys[i], rr, 0, Math.PI * 2); }
+          ctx.fill();
           for (const i of list) {
+            if (sweep - xs[i] >= 60) continue;
             const a = alphaOf(c, xs[i]);
             if (a <= 0) continue;
             ctx.globalAlpha = a;
@@ -213,27 +219,35 @@ export const worlddots = {
     readColors();
     target = targets();
     layout();
-    const loop = kit.loop(() => {
+    // The loop idles (paused) once nothing animates; kick() resumes it.
+    let loop = null;
+    loop = kit.loop(() => {
       if (busy) busy = render(performance.now());
+      if (!busy) loop?.pause();
     });
+    if (!busy) loop.pause();
     /** Request frames until the current animation settles (one still frame under reduced motion). */
     const kick = () => {
       busy = true;
       if (kit.reduced()) { revealT0 = -1; from = null; render(performance.now()); busy = false; }
-      else loop.redraw();
+      else { loop.resume(); loop.redraw(); }
     };
 
+    let tipC = 0;
     /** Show the tooltip for country index c at (x, y). */
     function showTip(c, x, y) {
-      if (!c) { tip.removeAttribute("data-show"); return; }
-      const iso = isos[c];
-      const name = o.names?.[iso] ?? iso;
-      const val = o.format?.[iso];
-      tip.innerHTML = `<strong>${esc(name)}</strong>${val ? `<div style="font-variant-numeric:tabular-nums">${esc(val)}</div>` : ""}`;
+      if (!c) { tip.removeAttribute("data-show"); tipC = 0; return; }
+      if (c !== tipC) {
+        tipC = c;
+        const iso = isos[c];
+        const name = o.names?.[iso] ?? iso;
+        const val = o.format?.[iso];
+        tip.innerHTML = `<strong>${esc(name)}</strong>${val ? `<div style="font-variant-numeric:tabular-nums">${esc(val)}</div>` : ""}`;
+      }
       tip.setAttribute("data-show", "");
       const tw = tip.offsetWidth, th = tip.offsetHeight;
       tip.style.left = `${Math.max(4, Math.min(lay.W - tw - 4, x - tw / 2))}px`;
-      tip.style.top = `${y - th - 12 < 4 ? y + 14 : y - th - 12}px`;
+      tip.style.top = `${Math.max(4, Math.min(lay.H - th - 4, y - th - 12 < 4 ? y + 14 : y - th - 12))}px`;
     }
 
     /** Country index under a canvas point (0 = none). */
@@ -317,6 +331,7 @@ export const worlddots = {
         }
         if (colorChanged) readColors();
         target = targets();
+        tipC = 0;
         blendT0 = now;
         kick();
       },
@@ -335,6 +350,7 @@ export const worlddots = {
         el.removeEventListener("click", onClick);
         el.removeEventListener("keydown", onKey);
         el.removeEventListener("blur", onBlur);
+        el.style.cursor = "";
         box.canvas.remove();
         tip.remove();
       },

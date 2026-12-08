@@ -12,7 +12,6 @@ const REVEAL = 1.2, DROP = 0.35, FADE = 0.18, DIM = 0.2;
 /** Effect "swarm" definition: mount(el, opts, kit) returns the live instance. */
 export const swarm = {
   mount(el, opts, kit) {
-    const reduced = kit.reduced();
     let o = { items: [], lanes: [], from: 0, to: 1, ...opts };
     const box = kit.canvas();
     const { ctx } = box;
@@ -25,7 +24,7 @@ export const swarm = {
     let hover = -1, focus = -1;
     // Domain highlight cross-fades from `prevDim` to `dim` over FADE seconds.
     let dim = null, prevDim = null, fadeAt = -1, now = performance.now() / 1000;
-    let revealed = reduced;
+    let revealed = kit.reduced();
 
     /** Read stage colors (text, lines, one color set per lane) from the tokens. */
     function readColors() {
@@ -241,7 +240,7 @@ export const swarm = {
     /** Frame: chrome, then the reveal or the cached still, then the hover highlight. */
     function draw(t) {
       now = performance.now() / 1000;
-      const T = reduced ? 1e9 : t;
+      const T = kit.reduced() ? 1e9 : t;
       ctx.setTransform(box.dpr, 0, 0, box.dpr, 0, 0);
       ctx.clearRect(0, 0, lay.W, lay.H);
       chrome();
@@ -290,7 +289,7 @@ export const swarm = {
       const tw = tip.offsetWidth, th = tip.offsetHeight;
       tip.style.left = `${Math.max(4, Math.min(lay.W - tw - 4, p.x - tw / 2))}px`;
       const above = p.y - th - 14;
-      tip.style.top = `${above >= 4 ? above : p.y + 14}px`;
+      tip.style.top = `${above >= 4 ? above : Math.max(4, Math.min(lay.H - th - 4, p.y + 14))}px`;
     }
 
     /** Indices of case i's pile when its day overflowed (pileOf), else [i]. */
@@ -372,7 +371,7 @@ export const swarm = {
       prevDim = dim;
       dim = next;
       still = null;
-      if (reduced || !revealed) { fadeAt = -1; prevDim = dim; L.redraw(); return; }
+      if (kit.reduced() || !revealed) { fadeAt = -1; prevDim = dim; L.redraw(); return; }
       fadeAt = performance.now() / 1000;
       now = fadeAt;
       L.resume();

@@ -37,6 +37,9 @@
 .extras-bar-seg:last-child { border-radius: 0 var(--r-pill) var(--r-pill) 0; }
 .extras-bar-seg:only-child { border-radius: var(--r-pill); }
 .extras-bar-legend { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); }
+/* The sweep waits until the bars enter the viewport. */
+.extras-bar-seg { animation-play-state: paused; }
+.extras-bars[data-seen] .extras-bar-seg { animation-play-state: running; }
 @keyframes extras-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* Usage: one row per vendor dataset, visuals never share a scale across vendors. */

@@ -4,7 +4,7 @@ import type { DisclosureStats } from "../../api/schemas";
 import { t } from "../../i18n";
 import { domainIndex } from "../../lib/risk";
 import { alpha } from "../../lib/viz/theme";
-import { LABS_GRID, labsGlow, reveal, simpleTip } from "../labs/chart";
+import { darkTip, LABS_GRID, labsGlow, reveal, simpleTip } from "../labs/chart";
 import { isVendor, vendorColor, vendorName, VENDORS, type Vendor } from "../labs/vendors";
 import { bubbleSize, type heatCells } from "./data";
 
@@ -20,6 +20,7 @@ export function bubbleOption(h: ReturnType<typeof heatCells>, labels: string[], 
   return (k) => ({
     grid: { left: 4, right: 20, top: 8, bottom: 8, containLabel: true },
     tooltip: {
+      ...darkTip(k),
       confine: true,
       formatter: simpleTip(k, (p) => {
         const v = p.value as [number, number, number];
@@ -83,6 +84,7 @@ export function lagOption(lags: DisclosureStats["lags"], band: [number, number] 
   return (k) => ({
     grid: { ...LABS_GRID, top: 16 },
     tooltip: {
+      ...darkTip(k),
       trigger: "item",
       confine: true,
       formatter: simpleTip(k, (p) => {

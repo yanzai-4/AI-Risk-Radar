@@ -161,6 +161,8 @@ export default function UsagePage() {
     if (!row) return;
     row.scrollIntoView({ block: "center", behavior: reduced(row) ? "auto" : "smooth" });
     row.classList.add("is-flash");
+    row.tabIndex = -1;
+    row.focus({ preventScroll: true });
     const id = window.setTimeout(() => {
       row.classList.remove("is-flash");
       setFlash(null);

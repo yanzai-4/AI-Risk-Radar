@@ -52,7 +52,7 @@
 /* Section rail: the results-page rail look, sticky under the top bar, opaque (never translucent over the header). */
 .dir-atlas .labs-rail { position: sticky; top: calc(var(--lab-h, 0px) + var(--head-h)); transition: top var(--m-panel) var(--e-out); z-index: 15; margin: var(--s-5) 0 0; background: var(--c-surface); border-bottom: var(--bw) solid var(--c-border); }
 .dir-atlas .labs-rail-in { width: 100%; min-width: 720px; }
-.labs-stack > .labs-section { scroll-margin-top: 44px; }
+.labs-rail ~ .labs-stack > .labs-section { scroll-margin-top: 44px; }
 .dir-atlas .labs-rail .at-rnode > button:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 
 @media (max-width: 900px) {

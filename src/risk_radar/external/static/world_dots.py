@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Iterable, Mapping
+from pathlib import Path
 from typing import Any
 
 from risk_radar.core.errors import DataQualityError
@@ -63,28 +65,43 @@ def _whole(value: float) -> float | int:
     return int(value) if float(value).is_integer() else value
 
 
+def read_map_units(path: Path) -> dict:
+    """Return the parsed Natural Earth GeoJSON; raise DataQualityError when unreadable."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise DataQualityError("map units file unreadable", details={"path": str(path)}) from exc
+
+
 def rasterize(geojson: Mapping[str, Any], *, step: float = 1.5, lat_min: float = -60.0) -> dict:
     """Return {grid, countries, unassigned, points} for a map-units FeatureCollection."""
     lon0, lat0 = -180.0, 90.0
     cols, rows = round(360 / step), round((lat0 - lat_min) / step)
-    features = sorted(
-        enumerate(geojson["features"]),
-        key=lambda item: (
-            str(item[1]["properties"]["ISO_A2_EH"]) == NO_CODE,
-            str(item[1]["properties"]["ISO_A2_EH"]),
-            item[0],
-        ),
-    )
-    owner: dict[int, str] = {}
-    points: dict[str, list[float]] = {}
-    for _, feature in features:
-        props = feature["properties"]
-        code = str(props["ISO_A2_EH"])
-        cells = _cells(feature["geometry"], step=step, lon0=lon0, lat0=lat0, cols=cols, rows=rows)
-        new = [c for c in cells if c not in owner]
-        owner.update(dict.fromkeys(new, code))
-        if not new and code != NO_CODE and props["LABEL_Y"] >= lat_min:
-            points.setdefault(code, [props["LABEL_X"], props["LABEL_Y"]])
+    try:
+        features = sorted(
+            enumerate(geojson["features"]),
+            key=lambda item: (
+                str(item[1]["properties"]["ISO_A2_EH"]) == NO_CODE,
+                str(item[1]["properties"]["ISO_A2_EH"]),
+                item[0],
+            ),
+        )
+        owner: dict[int, str] = {}
+        points: dict[str, list[float]] = {}
+        for _, feature in features:
+            props = feature["properties"]
+            code = str(props["ISO_A2_EH"])
+            cells = _cells(
+                feature["geometry"], step=step, lon0=lon0, lat0=lat0, cols=cols, rows=rows
+            )
+            new = [c for c in cells if c not in owner]
+            owner.update(dict.fromkeys(new, code))
+            if not new and code != NO_CODE and props["LABEL_Y"] >= lat_min:
+                points.setdefault(code, [props["LABEL_X"], props["LABEL_Y"]])
+    except (KeyError, TypeError) as exc:
+        raise DataQualityError(
+            "map units lack a required field", details={"missing": str(exc)}
+        ) from exc
     countries: dict[str, list[int]] = {}
     for cell, code in sorted(owner.items()):
         countries.setdefault(code, []).append(cell)

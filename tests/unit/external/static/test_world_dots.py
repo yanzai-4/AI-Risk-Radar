@@ -8,7 +8,12 @@ from pathlib import Path
 import pytest
 
 from risk_radar.core.errors import DataQualityError
-from risk_radar.external.static.world_dots import EXTRA_POINTS, check_coverage, rasterize
+from risk_radar.external.static.world_dots import (
+    EXTRA_POINTS,
+    check_coverage,
+    rasterize,
+    read_map_units,
+)
 
 FIXTURE = Path(__file__).resolve().parents[3] / "fixtures/external/static/mini_map_units.geojson"
 
@@ -43,9 +48,6 @@ def test_square_cells_skip_the_hole(geojson: dict) -> None:
     assert len(cells) == 15
     assert all(0 < lon < 6 and 40 < lat < 46 for lon, lat in centers)
     assert (2.25, 42.75) not in centers
-    for cell in cells:
-        row, col = divmod(cell, dots["grid"]["cols"])
-        assert cell == row * dots["grid"]["cols"] + col
 
 
 def test_small_unit_becomes_a_label_point(geojson: dict) -> None:
@@ -103,3 +105,20 @@ def test_points_below_the_grid_are_dropped(geojson: dict) -> None:
     assert "EE" not in dots["points"]
     with pytest.raises(DataQualityError):
         check_coverage(dots, ["EE"])
+
+
+def test_bad_json_is_a_data_quality_error(tmp_path: Path) -> None:
+    """A truncated GeoJSON file raises DataQualityError."""
+    path = tmp_path / "units.geojson"
+    path.write_text('{"features": [', encoding="utf-8")
+    with pytest.raises(DataQualityError):
+        read_map_units(path)
+
+
+def test_missing_field_is_a_data_quality_error(tmp_path: Path) -> None:
+    """A feature without ISO_A2_EH raises DataQualityError."""
+    path = tmp_path / "units.geojson"
+    feature = {"type": "Feature", "properties": {"NAME": "X"}, "geometry": None}
+    path.write_text(json.dumps({"features": [feature]}), encoding="utf-8")
+    with pytest.raises(DataQualityError):
+        rasterize(read_map_units(path))

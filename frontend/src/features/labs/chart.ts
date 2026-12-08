@@ -84,9 +84,10 @@ export function darkTip(k: VizTokens): Record<string, unknown> {
   };
 }
 
-/** One-time entrance: 600 ms cubicOut, series i starts 30·i ms later, items 8 ms apart (off under reduced motion). */
-export function reveal(i = 0): Record<string, unknown> {
+/** One-time entrance: 600 ms cubicOut, series i starts 30·i ms later, items 8 ms apart; `line` gives a numeric delay so end dots and labels appear as the sweep reaches them (off under reduced motion). */
+export function reveal(i = 0, line = false): Record<string, unknown> {
   if (typeof document !== "undefined" && reduced(document.documentElement)) return { animation: false };
   const base = stagger(8, 600);
+  if (line) return { ...base, animationDelay: i * 30 };
   return { ...base, animationDelay: (j: number) => i * 30 + base.animationDelay(j) };
 }

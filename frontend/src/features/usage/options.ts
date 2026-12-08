@@ -119,7 +119,7 @@ export function openaiDoingOption(d: ReturnType<typeof openaiDoing>): ChartInput
       lineStyle: { color, width: 2, type: dashed ? "dashed" : "solid" },
       ...(dashed ? {} : { areaStyle: labsArea(color) }),
       label: lastLabel(data.length, lastOf(data) != null ? pct1(lastOf(data) ?? 0) : "", k),
-      ...reveal(i),
+      ...reveal(i, true),
     });
     return {
       grid: { ...LABS_GRID, top: 36 },
@@ -180,7 +180,7 @@ export function workShareOption(s: ReturnType<typeof workShareSeries>): ChartInp
       xAxis: { type: "time" },
       yAxis: PCT_AXIS,
       series: [
-        { type: "line", name: t("usage.workShare.openai"), data: s.openai, ...endDot(s.openai.length, o), lineStyle: { color: o, width: 2 }, areaStyle: labsArea(o), label: lastLabel(s.openai.length, s.openai.length ? pct1(s.openai[s.openai.length - 1][1]) : "", k), ...reveal(0) },
+        { type: "line", name: t("usage.workShare.openai"), data: s.openai, ...endDot(s.openai.length, o), lineStyle: { color: o, width: 2 }, areaStyle: labsArea(o), label: lastLabel(s.openai.length, s.openai.length ? pct1(s.openai[s.openai.length - 1][1]) : "", k), ...reveal(0, true) },
         { type: "scatter", name: t("usage.workShare.anthropic"), data: s.anthropic, symbolSize: 10, itemStyle: { color: a, borderColor: k.gap, borderWidth: 1 }, emphasis: labsGlow(a), ...reveal(1) },
       ],
     };
