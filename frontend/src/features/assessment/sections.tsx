@@ -13,6 +13,7 @@ import { fxCall } from "./linker";
 import type { FxInstance } from "../../fx";
 import { hubDomain, hubName, hubNode, type LinkHub } from "./logic";
 import { CountUp, useInView, useTyped } from "./parts";
+import { inlineCites, splitAction } from "./evidence";
 
 /** Ranked risk with domain index, rank and level. */
 export type Risk = z.infer<typeof RankedRiskSchema> & { level: RiskLevel; i: number; rank: number };
@@ -317,40 +318,95 @@ export function Timeline({ matches, hostRef, onHover, onOpen, ready = true }: { 
   );
 }
 
-/** The summary's key risks with cited incidents, then the recommended actions. */
+/** Column count for n key-risk cards so no row holds a lonely card. */
+function evCols(n: number) {
+  return n <= 1 ? 1 : n === 2 || n === 4 ? 2 : 3;
+}
+
+/** One key-risk card: domain header, rationale with in-place cites, leftover cites. */
+function KeyRiskCard({ k, onOpen }: { k: NonNullable<AssessmentResult["summary"]>["key_risks"][number]; onOpen: (id: number) => void }) {
+  const i = domainIndex(k.risk_domain);
+  const n = k.cited_incident_ids.length;
+  const { segments, rest } = useMemo(() => inlineCites(k.rationale, k.cited_incident_ids), [k.rationale, k.cited_incident_ids]);
+  return (
+    <li className="results-ev-card" data-dom={i} style={{ ["--d" as string]: `var(--c-series-${i || 6})` }}>
+      <div className="results-ev-head">
+        <p className="ts-label results-dom">
+          <span className="results-dot" aria-hidden="true" />
+          {t(`domain.${i}.short`)}
+        </p>
+        {n > 0 && <span className="ts-caption results-ev-count">{n === 1 ? t("results.summary.cites.one") : t("results.summary.cites.many", { n })}</span>}
+      </div>
+      <p className="results-ev-text">
+        {segments.map((s, j) =>
+          s.kind === "text" ? (
+            <span key={j}>{s.text}</span>
+          ) : (
+            <span key={j} className="results-ev-inline">
+              {s.ids.map((id) => (
+                <span key={id} data-star={id}><Cite id={id} onOpen={onOpen} /></span>
+              ))}
+            </span>
+          ),
+        )}
+      </p>
+      {rest.length > 0 && (
+        <p className="results-ev-cites">
+          {rest.map((id) => (
+            <span key={id} data-star={id}><Cite id={id} onOpen={onOpen} /></span>
+          ))}
+        </p>
+      )}
+    </li>
+  );
+}
+
+/** The summary's key risks as domain cards, then the numbered recommended actions. */
 export function Evidence({ a, onOpen }: { a: AssessmentResult; onOpen: (id: number) => void }) {
   const s = a.summary;
+  const defs = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const list of Object.values(a.mitigations ?? {})) for (const x of list) m.set(x.mitigation_id, x.definition);
+    return m;
+  }, [a.mitigations]);
   if (!s || (!s.key_risks.length && !s.recommended_actions.length)) return <EmptyState title={t("results.summary.empty")} />;
   return (
     <div className="results-evidence">
-      <ul className="at-keyrisks">
-        {s.key_risks.map((k) => {
-          const i = domainIndex(k.risk_domain);
-          return (
-            <li key={k.risk_domain} data-dom={i}>
-              <p className="ts-label results-dom">
-                <span className="results-dot" style={{ ["--d" as string]: `var(--c-series-${i || 6})` }} aria-hidden="true" />
-                {t(`domain.${i}.short`)}
-              </p>
-              <p className="ts-body-sm">
-                {k.rationale}{" "}
-                {k.cited_incident_ids.map((id) => (
-                  <span key={id} data-star={id}><Cite id={id} onOpen={onOpen} /></span>
-                ))}
-              </p>
-            </li>
-          );
-        })}
-      </ul>
+      {s.key_risks.length > 0 && (
+        <section className="results-ev-block">
+          <p className="ts-label results-ev-over">{t("results.summary.keyRisks")}</p>
+          <ul className="at-keyrisks" style={{ ["--cols" as string]: evCols(s.key_risks.length) }}>
+            {s.key_risks.map((k) => <KeyRiskCard key={k.risk_domain} k={k} onOpen={onOpen} />)}
+          </ul>
+        </section>
+      )}
       {s.recommended_actions.length > 0 && (
-        <ul className="results-actions-list">
-          {s.recommended_actions.map((x) => (
-            <li key={x} className="ts-body-sm">
-              <ListChecks className="ic" aria-hidden="true" />
-              <span>{x}</span>
-            </li>
-          ))}
-        </ul>
+        <section className="results-ev-block">
+          <p className="ts-label results-ev-over">{t("results.summary.beforeLaunch")}</p>
+          <ol className="results-actions-list">
+            {s.recommended_actions.map((x, j) => {
+              const { refs, body } = splitAction(x);
+              return (
+                <li key={x}>
+                  <span className="results-ev-num" aria-hidden="true">{String(j + 1).padStart(2, "0")}</span>
+                  <div className="results-ev-act">
+                    {refs.length > 0 && (
+                      <p className="results-ev-title">
+                        <strong>{refs.map((r) => r.name).join(" · ")}</strong>
+                        {refs.map((r) => (
+                          <Tooltip key={r.id} content={defs.get(r.id) ?? r.id}>
+                            <span className="results-ev-id" tabIndex={0}>{r.id}</span>
+                          </Tooltip>
+                        ))}
+                      </p>
+                    )}
+                    {body && <p className="ts-body-sm results-ev-body">{body}</p>}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
       )}
     </div>
   );
