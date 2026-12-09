@@ -296,7 +296,7 @@ Secrets live only in `.env`, which is git-ignored. Keep its line endings LF.
 | `risk-radar ingest` | Run the ingest pipeline; unchanged data skips every stage. |
 | `risk-radar doctor` | Check every dependency, like `GET /ready`. |
 | `risk-radar serve` | Run the API with uvicorn. |
-| `python tools/build_vendor_static.py` (`--check`) | Rebuild (or verify) the static files in `frontend/public/data/labs/`. |
+| `.venv\Scripts\python.exe tools\build_vendor_static.py` (`--check`) | Rebuild (or verify) the static files in `frontend/public/data/labs/`. |
 | `npm run dev` · `npm run build` (in `frontend/`) | Web dev server · production bundle. |
 | `npm run typecheck` · `npm run lint` · `npm test` | `tsc -b` · oxlint · vitest. |
 
