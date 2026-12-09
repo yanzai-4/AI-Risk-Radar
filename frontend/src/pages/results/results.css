@@ -14,7 +14,7 @@
 .dir-atlas .results-ev-block { display: grid; gap: var(--s-3); }
 .dir-atlas .results-ev-over { color: var(--c-text-muted); letter-spacing: 0.08em; text-transform: uppercase; }
 .dir-atlas .results .at-keyrisks { grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: var(--s-4); }
-.dir-atlas .at-keyrisks .results-ev-card { position: relative; display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-4) calc(var(--s-5) + 3px); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); overflow: hidden; transition: border-color var(--m-base) var(--e-ui); }
+.dir-atlas .at-keyrisks .results-ev-card { position: relative; display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-4) calc(var(--s-5) + 3px); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-md); overflow: hidden; transition: border-color var(--m-base) var(--e-ui), opacity var(--m-fast) var(--e-ui); }
 .dir-atlas .results-ev-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--d); }
 .dir-atlas .results-ev-card:hover { border-color: var(--c-border-strong); }
 .dir-atlas .results-ev-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }

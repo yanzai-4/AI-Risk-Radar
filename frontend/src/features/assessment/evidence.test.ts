@@ -63,4 +63,9 @@ describe("splitAction", () => {
       body: "Note: check it",
     });
   });
+  it("keeps a sentence ending in a ref as body", () => {
+    const text =
+      "Audit shortlist and false-rejection rates across demographic groups using applications independently assessed against job criteria. Fix identified causes of material disparities and rerun the audit before launch (A1159_China_NTC2602024).";
+    expect(splitAction(text)).toEqual({ refs: [], body: text });
+  });
 });

@@ -35,11 +35,12 @@ export interface RiskBoard {
 const DOMAINS = 7;
 const PCT_MIN_PRIOR = 10;
 
-/** Aggregates trend rows into 24 months ending the month before the snapshot month, ranked by the last 12. */
-export function riskBoard(rows: readonly Record<string, unknown>[], snapshotDate: string): RiskBoard {
-  const y = Number(snapshotDate.slice(0, 4));
-  const m = Number(snapshotDate.slice(5, 7));
-  const end = y * 12 + (m - 1) - 1;
+/** Aggregates trend rows into 24 months ending the month before the snapshot month (without a snapshot date, the
+ * newest period in the rows stands in for the snapshot month, so it is left out the same way), ranked by the last 12. */
+export function riskBoard(rows: readonly Record<string, unknown>[], snapshotDate: string | null | undefined): RiskBoard {
+  const at = (p: string) => Number(p.slice(0, 4)) * 12 + Number(p.slice(5, 7)) - 1;
+  const newest = Math.max(...rows.map((r) => at(String(r.period))).filter((n) => n > 0));
+  const end = (snapshotDate ? at(snapshotDate) : newest) - 1;
   const months = Array.from({ length: 24 }, (_, k) => {
     const n = end - 23 + k;
     return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`;

@@ -39,7 +39,7 @@ export function splitAction(text: string): { refs: ActionRef[]; body: string } {
   let s = text;
   for (;;) {
     const m = REF.exec(s);
-    if (!m) return { refs: [], body: text };
+    if (!m || /[.!?]\s/.test(m[1])) return { refs: [], body: text };
     refs.push({ name: m[1], id: m[2] });
     s = s.slice(m[0].length);
     const join = /^\s*(?:and|,)\s+/.exec(s);

@@ -23,7 +23,6 @@ export const assess = {
   "assess.kpi.reports": "News reports",
   "assess.kpi.labeled": "Labeled by people",
   "assess.kpi.mitigations": "Known fixes",
-  "assess.latest.empty": "No incidents to show yet.",
   "assess.latest.open": "Open library",
   "assess.example.hr.text":
     "We screen job applicants with an AI model that reads resumes and ranks candidates for recruiters. It was trained on our past hiring decisions.",

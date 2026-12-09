@@ -12,8 +12,10 @@ export const home = {
   "home.board.col.trend": "12 months",
   "home.board.col.share": "Share",
   "home.board.flat": "—",
+  "home.board.change.up": "up {v}",
+  "home.board.change.down": "down {v}",
+  "home.board.change.flat": "no change",
   "home.board.rowLabel": "{name}: {count} incidents, {change} vs prior 12 months. Open in Trends",
   "home.board.trendFailed": "Couldn’t load the risk list.",
   "home.board.newest": "Newest",
-  "home.board.empty": "No incidents in the last 12 months.",
 } as const;

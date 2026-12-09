@@ -260,7 +260,9 @@ export default function AssessPage() {
 
   const ov = overview.data;
   const snapshot = ov?.snapshot_date;
-  const board = useMemo(() => (trendQ.data && snapshot ? riskBoard(trendQ.data.rows, snapshot) : null), [trendQ.data, snapshot]);
+  // Without a snapshot date (overview failed or has none) the board ends at the latest period in the trend rows.
+  const noSnapshot = overview.isError || (ov != null && !snapshot);
+  const board = useMemo(() => (trendQ.data && (snapshot || noSnapshot) ? riskBoard(trendQ.data.rows, snapshot) : null), [trendQ.data, snapshot, noSnapshot]);
   const showProblem = showError && problem;
 
   return (
@@ -423,8 +425,11 @@ export default function AssessPage() {
                           <Spark values={board.totals} w={120} h={28} className="home-kpi-spark" label={t("home.board.trend")} />
                           <span className="home-chip tabular">{t("home.board.inYear", { n: board.currentTotal.toLocaleString("en-US") })}</span>
                         </>
-                      ) : (
-                        <Skeleton width={120} height={28} />
+                      ) : trendQ.isError ? null : (
+                        <>
+                          <Skeleton width={120} height={28} />
+                          <Skeleton width="15ch" height={24} style={{ borderRadius: 999 }} />
+                        </>
                       )}
                     </span>
                   )}
@@ -490,7 +495,12 @@ function changeText(c: BoardChange): string {
   return `${c.dir === "up" ? "▲" : "▼"} ${c.value}${c.mode === "pct" ? "%" : ""}`;
 }
 
-/** Tiny line chart with an end dot; colors come from the parent's `color`. */
+/** Spoken change for screen readers: "up 185%", "down 4" or "no change". */
+function changeWords(c: BoardChange): string {
+  return t(`home.board.change.${c.dir}`, { v: `${c.value}${c.mode === "pct" ? "%" : ""}` });
+}
+
+/** Tiny line chart with an end dot, drawn in `currentColor`. */
 function Spark({ values, w, h, className, label }: { values: number[]; w: number; h: number; className?: string; label?: string }) {
   const max = Math.max(1, ...values);
   const pad = 3;
@@ -522,18 +532,13 @@ function HotList({ board }: { board: RiskBoard | null }) {
             const name = t(`domain.${d.i}.short`);
             const change = changeText(d.change);
             return (
-              <Link
-                key={d.i}
-                role="row"
-                to={`/trends?risk=${d.i}&model=1`}
-                className="home-hot-row home-hot-item"
-                style={{ "--k": k, "--dc": `var(--c-stage-series-${d.i})` } as React.CSSProperties}
-                aria-label={t("home.board.rowLabel", { name, count: d.current, change })}
-              >
+              <div key={d.i} role="row" className="home-hot-row home-hot-item" style={{ "--k": k, "--dc": `var(--c-stage-series-${d.i})` } as React.CSSProperties}>
                 <span role="cell" className="home-rank tabular">{k + 1}</span>
                 <span role="cell" className="home-name">
                   <span className="home-dot" aria-hidden="true" />
-                  <span className="home-name-text">{name}</span>
+                  <Link className="home-name-text home-hot-link" to={`/trends?risk=${d.i}&model=1`} aria-label={t("home.board.rowLabel", { name, count: d.current, change: changeWords(d.change) })}>
+                    {name}
+                  </Link>
                 </span>
                 <span role="cell" className="home-num home-count tabular">{d.current.toLocaleString("en-US")}</span>
                 <span role="cell" className={`home-num home-change tabular is-${d.change.dir}`}>{change}</span>
@@ -544,7 +549,7 @@ function HotList({ board }: { board: RiskBoard | null }) {
                   <span className="home-share-bar"><span style={{ width: `${(d.share * 100).toFixed(1)}%` }} /></span>
                   <span className="home-share-val tabular">{Math.round(d.share * 100)}%</span>
                 </span>
-              </Link>
+              </div>
             );
           })
         : Array.from({ length: 7 }, (_, k) => (

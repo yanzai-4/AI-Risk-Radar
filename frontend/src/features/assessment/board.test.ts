@@ -13,6 +13,12 @@ describe("riskBoard", () => {
     expect(b.months[23]).toBe("2025-12");
   });
 
+  it("without a snapshot date treats the newest period as the unfinished snapshot month", () => {
+    const b = riskBoard([row("2025-12", 1, 3), row("2026-03", 2, 4)], null);
+    expect(b.months[23]).toBe("2026-02");
+    expect(b.currentTotal).toBe(3);
+  });
+
   it("splits current and prior windows and zero-fills missing months", () => {
     const b = riskBoard([row("2026-10", 1, 5), row("2025-11", 1, 2), row("2025-10", 1, 7), row("2024-10", 1, 99)], "2026-11-23");
     const d1 = b.domains.find((d) => d.i === 1)!;
