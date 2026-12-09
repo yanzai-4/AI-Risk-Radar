@@ -1,123 +1,123 @@
-# M6 前端：用户场景、交互与设计库规划
+# M6 frontend: use cases, interaction, and design-library plan
 
-最后更新：v0.1.6（风格实验阶段）。产品事实见 `PRODUCT.md`；视觉风格在 `design/style-lab/` 里挑选，选定前不写 React 代码。
+Last updated: v0.1.6 (style-lab phase). Product facts live in `PRODUCT.md`. The visual style is picked in `design/style-lab/`; no React code until a style is chosen.
 
-## 1. 用户场景（use case）
+## 1. Use cases
 
-| 编号 | 谁 | 想做什么 | 最短路径（操作次数） | 成功标准 |
+| ID | Who | Goal | Shortest path (actions) | Success criteria |
 |---|---|---|---|---|
-| UC1 | 准备上线 AI 功能的产品经理或开发者 | 粘贴一段系统描述，看主要风险和该做什么 | 粘贴 → 点"Check risks"（2 步） | 约 9 秒内首屏看到排名第一的风险、它的依据（事故编号）和第一条措施 |
-| UC2 | 同上 | 把结果带走 | 结果页点"Export report"或"Copy link"（1 步） | 下载 Markdown 报告；链接能在别的电脑打开同一份结果 |
-| UC3 | 做采购或合规审查的人 | 查一家公司出过哪些事 | Ctrl K → 输入公司名 → 回车（3 步） | 看到公司的事故时间线、风险构成和事故列表，每条都能打开原文 |
-| UC4 | 所有人 | 追问一个具体问题 | 任意页面点"Ask"，输入问题（2 步） | 回答里的每个事故编号都能点开；结果页的"Ask about this"会带上当前这次检查 |
-| UC5 | 课程老师 / 助教、公众 | 看整体趋势 | 顶部点"Trends"（1 步） | 4 个以上能交互的图表；悬停看数值；数据局限写在图旁边 |
-| UC6 | 审查者、开发者 | 查事故库或措施库 | "Library" → 筛选风险类型 / 年份 / 实施方 | 列表能排序、筛选；详情在侧栏打开，不离开列表 |
-| UC7 | 老师 / 助教 | 了解模型靠不靠谱 | "Model"（1 步） | 看到指标、各类别表现和数据局限 |
-| UC8 | 所有人 | 出错时知道怎么办 | — | 出错信息出现在固定的提示区；说清楚哪里错了、下一步怎么做，并带上请求编号 |
+| UC1 | PM or developer about to ship an AI feature | Paste a system description, see the main risks and what to do | Paste → click "Check risks" (2 steps) | Within about 9 s the first screen shows the top risk, its evidence (incident IDs), and the first mitigation |
+| UC2 | Same | Take the result with them | On the results page click "Export report" or "Copy link" (1 step) | A Markdown report downloads; the link opens the same result on another computer |
+| UC3 | Procurement or compliance reviewer | See what incidents a company has had | Ctrl K → type company name → Enter (3 steps) | Company incident timeline, risk breakdown, and incident list; every item opens the source article |
+| UC4 | Everyone | Ask a specific follow-up question | Click "Ask" on any page, type the question (2 steps) | Every incident ID in the answer is clickable; "Ask about this" on the results page carries the current check along |
+| UC5 | Instructor / TA, the public | See overall trends | Click "Trends" in the top bar (1 step) | 4+ interactive charts; hover shows values; data limitations written next to the charts |
+| UC6 | Reviewers, developers | Browse the incident or mitigation library | "Library" → filter by risk type / year / implementer | Sortable, filterable list; details open in a side panel without leaving the list |
+| UC7 | Instructor / TA | Judge whether the model is reliable | "Model" (1 step) | Metrics, per-category performance, and data limitations |
+| UC8 | Everyone | Know what to do when something fails | — | Errors appear in a fixed toast area, say what went wrong and what to do next, and include the request ID |
 
-## 2. 页面和路由
+## 2. Pages and routes
 
 ```mermaid
 flowchart LR
   A["/ Assess"] -->|Check risks| R["/checks/:id Results"]
-  R -->|incident| I["事故详情（弹窗或侧栏）"]
-  R -->|Ask about this| C["聊天侧栏（任意页面都能打开）"]
-  R -->|Export / Copy link| T["提示区：Report exported / Link copied"]
-  S["Ctrl K 搜索"] --> O["/companies/:slug 公司"]
+  R -->|incident| I["Incident detail (dialog or side panel)"]
+  R -->|Ask about this| C["Chat side panel (opens from any page)"]
+  R -->|Export / Copy link| T["Toast: Report exported / Link copied"]
+  S["Ctrl K search"] --> O["/companies/:slug Company"]
   S --> I
   S --> A
-  N["顶部导航"] --> TR["/trends"]
-  N --> L["/library 事故库 / 措施库"]
+  N["Top nav"] --> TR["/trends"]
+  N --> L["/library Incidents / Mitigations"]
   N --> M["/model"]
-  X["任何未知地址"] --> E404["404 页面"]
+  X["Any unknown URL"] --> E404["404 page"]
 ```
 
-- 一级导航只有 5 项：Assess（首页）、Trends、Companies、Library、Model。"Ask" 和搜索在每一页都能用。
-- 结果页的地址就是分享链接（`/checks/<assessment_id>`）；"最近的评估"存在浏览器本地（最多 20 条，可以清空），不需要登录。
-- 错误页：404（未知地址）、500（页面出错，由 React 的 ErrorBoundary 接住）、503（后端 `/ready` 不可用）、离线（浏览器断网时显示顶部横幅，恢复后自动消失）。
+- The top-level nav has only 5 items: Assess (home), Trends, Companies, Library, Model. "Ask" and search work on every page.
+- The results URL is the share link (`/checks/<assessment_id>`). "Recent checks" are stored in the browser (max 20, clearable); no login.
+- Error pages: 404 (unknown URL), 500 (page crash, caught by a React ErrorBoundary), 503 (backend `/ready` unavailable), offline (top banner when the browser loses network; disappears on reconnect).
 
-## 3. 交互原则
+## 3. Interaction principles
 
-- **重要信息先看到**：结果页首屏只放三样东西：一句话结论、排好序的风险、对应的证据编号；相似事故和缓解措施紧跟其后；检查清单默认折叠。
-- **少用文字**：用图标加悬停提示代替说明文字（分数怎么算、风险类型是什么意思、标签是不是模型猜的）；长内容折叠起来，点开或悬停才显示。
-- **每个操作都有反馈**：按钮按下 90 ms 内有反应；复制、导出、保存这类看不见结果的操作用提示框告诉用户；超过 300 ms 的加载显示骨架屏；一次评估大约 9 秒，期间显示进行到哪一步。
-- **固定提示区**（位置在风格实验页里可以切换，默认右上角）：
-  - 成功：绿色，4.5 秒后消失
-  - 信息：主色，4.5 秒
-  - 注意：琥珀色，6 秒
-  - 错误：预留的警告红，不会自动消失，带请求编号和"Try again"
-  - 表单错误除了弹提示，输入框下方也会显示同样的错误。
-- **预留警告色**：红色只用来表示"高风险""出错""删除"这三种意思，而且总是和图标、文字一起出现。图表、链接、品牌标识、装饰都不能用红色。
-- **键盘**：Ctrl K 打开搜索；Ctrl Enter 提交描述；Esc 关闭弹窗或侧栏；所有能操作的元素都有清晰的焦点框。
-- **动效**：
-  - 每个页面最多一个"揭示"动画（结果出来时）；其余动效都是对用户操作的回应。
-  - 时长统一取自动效库：按压 90 ms、悬停 160 ms、侧栏 240 ms、重新排序 360 ms、揭示 600 ms。
-  - 系统开启"减少动态效果"时只保留短暂的淡入淡出。
+- **Important things first**: the first screen of results holds only three things: a one-line verdict, the ranked risks, and their evidence IDs. Similar incidents and mitigations follow; the checklist is collapsed by default.
+- **Less text**: use icons with hover tooltips instead of explanatory copy (how the score works, what a risk type means, whether a label is model-predicted). Collapse long content; show it on click or hover.
+- **Feedback for every action**: buttons react within 90 ms; invisible actions like copy, export, and save get a toast; loads over 300 ms show skeletons; a check takes about 9 s and shows which step it is on.
+- **Fixed toast area** (position switchable in the style lab; default top right):
+  - Success: green, disappears after 4.5 s
+  - Info: primary color, 4.5 s
+  - Warning: amber, 6 s
+  - Error: the reserved alert red, never auto-dismisses, includes the request ID and "Try again"
+  - Form errors show the same message under the input as well as in a toast.
+- **Reserved alert color**: red means only "high risk", "error", or "delete", and always comes with an icon and text. Charts, links, branding, and decoration never use red.
+- **Keyboard**: Ctrl K opens search; Ctrl Enter submits the description; Esc closes dialogs and side panels; every interactive element has a clear focus ring.
+- **Motion**:
+  - At most one "reveal" animation per page (when results arrive); all other motion responds to user actions.
+  - Durations come from the motion library: press 90 ms, hover 160 ms, side panel 240 ms, reorder 360 ms, reveal 600 ms.
+  - When the OS has reduced motion on, keep only short fades.
 
-## 4. 五个设计库（先在实验页里落地，之后原样搬进 React）
+## 4. Five design libraries (built in the style lab first, then moved into React as-is)
 
-| 库 | 实验页里的文件 | React 里的形态 | 一键切换方式 |
+| Library | File in the style lab | Form in React | One-switch toggle |
 |---|---|---|---|
-| 颜色库 | `lib/colors.css` | `src/design/tokens/colors.css` 加上类型化的角色名 | 根元素的 `data-palette` 属性 |
-| 文本库 | `lib/strings.en-US.js` | react-i18next，`src/i18n/en-US.json`；用 ESLint 规则禁止直接写死的文字 | 切换语言（实验页用伪语言 en-XA 演示） |
-| 文字样式库 | `lib/type.css`（`.ts-*`） | 同一份 CSS，加一个 `<Text variant>` 组件 | 每种风格对应一组字体变量 |
-| 组件库 | `lib/components.css` + `lib/core.js` 里的 `ui.*` | `src/components/ui/*`：基于 Radix 原语、shadcn/ui 的写法（代码复制进项目，归我们自己维护） | 只读 token，不写死任何值 |
-| 动效库 | `lib/motion.css` | 同一份 token，加上 `src/design/motion.ts`（Motion 的预设、`useReducedMotion`） | 修改 `--m-*` / `--e-*` 就能全局生效 |
+| Colors | `lib/colors.css` | `src/design/tokens/colors.css` plus typed role names | `data-palette` attribute on the root element |
+| Strings | `lib/strings.en-US.js` | react-i18next, `src/i18n/en-US.json`; an ESLint rule bans hard-coded text | Switch locale (the lab demos the pseudo-locale en-XA) |
+| Text styles | `lib/type.css` (`.ts-*`) | Same CSS plus a `<Text variant>` component | Each style maps to a set of font variables |
+| Components | `lib/components.css` + `ui.*` in `lib/core.js` | `src/components/ui/*`: Radix primitives, shadcn/ui pattern (code copied into the repo and owned by us) | Reads tokens only; no hard-coded values |
+| Motion | `lib/motion.css` | Same tokens plus `src/design/motion.ts` (Motion presets, `useReducedMotion`) | Change `--m-*` / `--e-*` to apply globally |
 
-## 5. 技术栈（优先用现成的开源库，不重复造轮子）
+## 5. Tech stack (prefer existing open-source libraries; don't reinvent)
 
-| 需求 | 选择 | 许可证 |
+| Need | Choice | License |
 |---|---|---|
-| 构建 | Vite + React + TypeScript | MIT |
-| 路由 | React Router v7 | MIT |
-| 请求与缓存 | TanStack Query，并用 `openapi-typescript` 从后端 OpenAPI 生成类型 | MIT |
-| 基础组件（提示、弹窗、侧栏、标签页、下拉） | Radix UI Primitives，用 shadcn/ui 的方式组织 | MIT |
-| 提示框 | sonner | MIT |
-| 搜索面板 | cmdk | MIT |
-| 图表 | Apache ECharts + echarts-for-react | Apache-2.0 / MIT |
-| 表格 | TanStack Table + TanStack Virtual | MIT |
-| 图标 | lucide-react | ISC |
-| 动效 | Motion（`motion/react`），数字滚动用 NumberFlow | MIT |
-| Markdown（摘要、聊天） | react-markdown + remark-gfm | MIT |
-| 测试 | Vitest + Testing Library；Playwright 做冒烟测试 | MIT / Apache-2.0 |
+| Build | Vite + React + TypeScript | MIT |
+| Routing | React Router v7 | MIT |
+| Requests and caching | TanStack Query, with types generated from the backend OpenAPI by `openapi-typescript` | MIT |
+| Base components (tooltip, dialog, side panel, tabs, dropdown) | Radix UI Primitives, organized the shadcn/ui way | MIT |
+| Toasts | sonner | MIT |
+| Search palette | cmdk | MIT |
+| Charts | Apache ECharts + echarts-for-react | Apache-2.0 / MIT |
+| Tables | TanStack Table + TanStack Virtual | MIT |
+| Icons | lucide-react | ISC |
+| Motion | Motion (`motion/react`); NumberFlow for rolling numbers | MIT |
+| Markdown (summaries, chat) | react-markdown + remark-gfm | MIT |
+| Testing | Vitest + Testing Library; Playwright for smoke tests | MIT / Apache-2.0 |
 
-## 6. 需要后端配合的改动（选定风格后和前端一起做）
+## 6. Backend changes needed (done together with the frontend once a style is chosen)
 
-1. `GET /api/v1/stats/overview`：返回事故数、报道数、人工标注数、措施数、快照日期、模型版本。现在没有返回总数的接口，看板上的数字没有数据来源。
-2. 公司显示名：现在是把 slug 转成首字母大写（"Openai"），应该改用 AIID 原始的实体名（"OpenAI"）。
-3. 风险等级 `level` 由后端给出：实验页暂时按分数 ≥ 0.25 记为 High、≥ 0.12 记为 Elevated；阈值放在后端，报告、LLM 摘要和前端才能保持一致。
-4. 聊天会话可以带上 `assessment_id`，让"Ask about this"直接基于当前这次检查回答。
-5. 事故库列表：关键词、风险类型、年份、公司的筛选已经支持，还缺返回总数（分页显示"共 N 条"时要用）。
-6. CORS：在配置里加上 Vite 开发地址。
+1. `GET /api/v1/stats/overview`: return counts of incidents, reports, human labels, mitigations, plus the snapshot date and model version. No endpoint returns totals today, so dashboard numbers have no source.
+2. Company display name: today the slug is title-cased ("Openai"); use the original AIID entity name ("OpenAI") instead.
+3. The backend supplies the risk `level`: the lab currently uses score ≥ 0.25 = High, ≥ 0.12 = Elevated. Thresholds belong in the backend so the report, LLM summary, and frontend stay consistent.
+4. Chat sessions can carry an `assessment_id`, so "Ask about this" answers against the current check.
+5. Incident library list: keyword, risk type, year, and company filters already work; it still needs a total count (for "N results" in pagination).
+6. CORS: add the Vite dev origin to config.
 
-## 7. 风格实验页
+## 7. Style lab
 
-`design/style-lab/index.html`（第二轮）：数据全部真实，提供 3 种风格 × 8 套配色（5 浅 3 深）。页面都是浅色的高级风格，动画放在深色的"舞台"区域里。可以切换的页面有：Assess、Results、Trends、Chat、错误页和 System；另外还能切换提示框位置、伪语言和减少动态效果。
+`design/style-lab/index.html` (round 2): all real data, 3 styles × 8 palettes (5 light, 3 dark). Pages are light and premium; animations live in a dark "stage" area. Switchable pages: Assess, Results, Trends, Chat, error pages, and System. You can also switch toast position, pseudo-locale, and reduced motion.
 
-七类动画（`lib/fx/`）每种风格都用到了：
+Every style uses the seven animation types (`lib/fx/`):
 
-| 动画 | 表达什么 | 数据来源 |
+| Animation | What it shows | Data source |
 |---|---|---|
-| 风险星图 galaxy | AI 在做语义匹配：你的系统作为一个新点飞入 1,832 个事故组成的星图，连线到最相似的 8 个，线上有光点流动 | Qdrant 里的真实向量，经 t-SNE 降成二维 |
-| 风险雷达 radar | 7 种风险类型的扫描：扇区越长风险越高，光束扫过时相似事故作为光点亮起，高风险用预留的红色 | 评估结果 |
-| 数据流 flow | 数据从你的系统流向各风险类型，再流向缓解措施；粒子的多少和快慢对应分数 | 评估结果和推荐的措施 |
-| AI 推理过程 reasoning | 评估时逐步播放真实步骤：分词 → 384 维向量 → 检索 1,832 个事故 → 给 7 种风险打分 → 逐字写出摘要 | 评估结果 |
-| 事故流 stream | 每个事故是一个光点，落进对应年份的柱子 | 趋势数据 |
-| 知识图谱 graph | 相似事故、相关事故、公司和风险子类之间的关系网，节点可以拖动，连线上有光点流动 | Neo4j 返回的相关事故 |
-| 风险场 field | 背景里流动的等高线，风险越高流动越快、颜色越暖 | 最高的风险分数 |
-| 最新事故条 ticker | 横向滚动的最新事故 | 最新的事故列表 |
+| Risk galaxy | The AI doing semantic matching: your system flies in as a new point into a galaxy of 1,832 incidents, links to the 8 most similar, with light dots flowing along the lines | Real vectors from Qdrant, reduced to 2D with t-SNE |
+| Risk radar | A scan across 7 risk types: longer sectors mean higher risk; as the beam sweeps, similar incidents light up as dots; high risk uses the reserved red | Check result |
+| Data flow | Data flows from your system to risk types, then to mitigations; particle count and speed follow the score | Check result and recommended mitigations |
+| AI reasoning | Plays the real steps during a check: tokenize → 384-dim vector → search 1,832 incidents → score 7 risks → type out the summary | Check result |
+| Incident stream | Each incident is a dot that drops into its year's bar | Trend data |
+| Knowledge graph | Network of similar incidents, related incidents, companies, and risk subtypes; draggable nodes, light dots flowing along links | Related incidents from Neo4j |
+| Risk field | Flowing contour lines in the background; higher risk flows faster and warmer | Top risk score |
+| Latest-incident ticker | Horizontally scrolling latest incidents | Latest incident list |
 
-三种风格：
+Three styles:
 
-- **A Atlas**：以星图为核心；首页整屏是星图，结果页里你的系统"落入"星图。
-- **B Radar**：以雷达为核心；仿 Cloudflare Radar 的数据产品外观（左侧导航，深色数据区）。
-- **C Pipeline**：以数据流为核心；顶部有一条始终可见的处理流程轨道，从描述一直到采取措施，点轨道上的步骤就能跳到结果里对应的部分。
+- **A Atlas**: galaxy-centered. The home page is a full-screen galaxy; on the results page your system "lands" in it.
+- **B Radar**: radar-centered. Mimics the Cloudflare Radar data-product look (left nav, dark data area).
+- **C Pipeline**: flow-centered. A pipeline rail stays visible at the top, from description to taking action; clicking a step jumps to that part of the results.
 
-引用见 Credits 弹窗和 `design/style-lab/CREDITS.md`。第一轮的 5 种静态风格已经否掉，代码在 git 历史里（v0.1.6）。
+Credits are in the Credits dialog and `design/style-lab/CREDITS.md`. The 5 static styles from round 1 were rejected; their code is in git history (v0.1.6).
 
-**用户选定 A Atlas（v0.1.8）**，B、C 两种已放弃（代码在 git 历史里）。从 B、C 里合并进来三样东西：
-- 波纹等高线背景：铺在星图下面，风险越高流动越快、颜色越暖；
-- 流程轨道：每一页都有；评估时会随 AI 推理逐步点亮；在结果页上可以点击跳到对应部分，滚动时当前部分会亮起；
-- 大尺寸知识图谱："How the incidents connect"，旁边列出最强的关联。
+**The user picked A Atlas (v0.1.8)**; B and C are dropped (code in git history). Three things were merged in from B and C:
+- Ripple contour background: laid under the galaxy; higher risk flows faster and warmer.
+- Pipeline rail: on every page; lights up step by step with the AI reasoning during a check; on the results page it is clickable to jump to a section, and the current section lights up as you scroll.
+- Large knowledge graph: "How the incidents connect", with the strongest links listed beside it.
 
-另外新增了联动：指向任何一个风险类型或事故，星图、雷达、图谱、列表都会一起高亮。评估过程到结果页之间镜头连续，不会重新缩放。
+Also new: linked highlighting. Pointing at any risk type or incident highlights it in the galaxy, radar, graph, and lists together. The camera stays continuous from the check in progress to the results page, with no re-zoom.

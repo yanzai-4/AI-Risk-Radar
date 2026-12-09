@@ -1,179 +1,179 @@
-# M9 设计：M8 新界面的可视化升级与质感提升
+# M9 design: visual upgrade and polish for the M8 screens
 
-日期：2026-12-08（用户在聊天里逐项确认了范围、方案 A 和下面每一节）
+Date: 2026-12-08 (the user confirmed the scope, option A, and each section below item by item in chat)
 
-## 1. 目标与范围
+## 1. Goal and scope
 
-把 M8 新加的界面升级到和老页面一致的水准：浅色页面，整屏宽的深色"舞台"，舞台里放用真实数据做的标志性动画；其余图表统一提质感。
+Bring the screens added in M8 up to the standard of the older pages: light pages, a full-width dark "stage" holding a signature animation built from real data, and polished styling for every other chart.
 
-范围（用户选"两类都改"）：
+Scope (the user chose "change both kinds"):
 
-| 类别 | 页面 / 区块 |
+| Kind | Pages / sections |
 |---|---|
-| 3 个新页面 | `/labs/usage`、`/labs/disclosures`、`/sources` |
-| 老页面里的新区块 | 结果页的 ATLAS 技术、厂商披露相似案例、AI 使用情况；公司页的评级、Epoch 模型、厂商区块；趋势页的"原因随时间"和"法院判决"；事故页的附加信息 |
+| 3 new pages | `/labs/usage`, `/labs/disclosures`, `/sources` |
+| New sections in older pages | Results page: ATLAS techniques, similar vendor-disclosed cases, AI usage; company page: ratings, Epoch models, vendor block; trends page: "causes over time" and "court rulings"; incident page: extra info |
 
-不改：老页面原有的部分（星图、雷达、流程轨道、知识图谱、趋势首屏等）、全局配色和字体、后端评分和接口（只有来源登记表多一条）。
+Not changing: the original parts of older pages (galaxy, radar, pipeline rail, knowledge graph, trends hero, etc.), global palette and fonts, backend scoring and APIs (except one new source registry entry).
 
-## 2. 共用的质感规则
+## 2. Shared polish rules
 
-所有新图表和新区块都按这些规则做，写成共用的辅助函数，不在各页面里各写一份。
+Every new chart and section follows these rules, implemented as shared helpers rather than copied per page.
 
-- **颜色**：只用现有的颜色角色（`--c-*`、`--v-*`、`--c-stage-*`）和固定的厂商色（`features/labs/vendors.ts`）。红色仍然只表示高风险、出错和删除；舞台上的厂商色用 `--c-stage-series-*`。
-- **图表主题**（`features/labs/chart.ts` 增加辅助函数，套在 M8 的 ECharts 选项上；全局的 `vizTheme` 不改，老图表不受影响）：
-  - 柱子：从系列色到 60% 混入面板色的纵向渐变，末端 3 px 圆角；悬停时加发光阴影（`shadowBlur` 12，系列色 40% 透明）。
-  - 折线：渐变面积从 18% 淡到 0；最后一个点画成带光晕的点，标注沿用 `lastLabel`，仍然右对齐、不出绘图区。
-  - 提示框：深色半透明，和舞台上的 `.fx-tip` 一致；数字用等宽字体。
-  - 入场：图表第一次进入视口时播放一次 600 ms 的动画（`--m-reveal`），系列之间错开 30 ms。
-- **数字**：关键数字用 NumberFlow 滚动显示（900 ms，`--m-count`）。
-- **动效**：每页最多一次"揭示"动画，其余动效都是对操作的回应。打开"减少动态效果"时全部静态显示。
-- **排版**：每页最重要的一张图通栏放大，次要的两栏排列；章节标题沿用 `ts-heading` 加一行说明。`/labs/usage` 加一条章节轨道：样式和结果页的流程轨道一致，点击跳到对应章节，滚动时当前章节亮起。
-- **手机（390 px）**：沿用全局规则：标注留在绘图区内并被夹住，最后一个标注右对齐，标注不重叠，不完整的月份标 "(so far)"，页头上不放半透明条，页面不横向溢出。
+- **Color**: only existing color roles (`--c-*`, `--v-*`, `--c-stage-*`) and the fixed vendor colors (`features/labs/vendors.ts`). Red still means only high risk, error, and delete. Vendor colors on the stage use `--c-stage-series-*`.
+- **Chart theme** (helpers added to `features/labs/chart.ts` and applied to the M8 ECharts options; the global `vizTheme` is untouched, so old charts are unaffected):
+  - Bars: vertical gradient from the series color to a 60% mix with the panel color, 3 px rounded ends; on hover add a glow shadow (`shadowBlur` 12, series color at 40% opacity).
+  - Lines: gradient area fading from 18% to 0; the last point is drawn as a haloed dot; its label keeps using `lastLabel`, still right-aligned and inside the plot.
+  - Tooltip: dark translucent, matching `.fx-tip` on the stage; numbers in a monospace font.
+  - Entrance: a single 600 ms animation (`--m-reveal`) when the chart first enters the viewport, with series staggered by 30 ms.
+- **Numbers**: key numbers roll in with NumberFlow (900 ms, `--m-count`).
+- **Motion**: at most one "reveal" per page; all other motion responds to user actions. With reduced motion on, everything is static.
+- **Layout**: each page's most important chart is full-width and large; secondary charts sit in two columns. Section headings keep `ts-heading` plus a one-line description. `/labs/usage` gets a section rail: same style as the results-page pipeline rail; click to jump to a section, the current section lights up as you scroll.
+- **Phone (390 px)**: follow the global rules: callouts stay inside the plot and are clamped, the last callout is right-aligned, callouts don't overlap, partial months are labeled "(so far)", no translucent bar over the header, no horizontal page overflow.
 
-## 3. 三个舞台
+## 3. Three stages
 
-三个舞台都基于现有的特效运行时（`src/fx/core.ts`）：HiDPI canvas、约 30 fps、离开视口或切到后台时暂停、"减少动态效果"时只画一帧静态画面、有 `.fx-tip` 提示框、可以获得键盘焦点。每个舞台下面都有同一份数据的表格形式（屏幕阅读器和键盘用户靠它拿到全部数据）。三个特效都按需加载，各成一个 chunk。
+All three stages build on the existing effects runtime (`src/fx/core.ts`): HiDPI canvas, about 30 fps, pause when off-screen or the tab is in the background, draw a single static frame under reduced motion, `.fx-tip` tooltips, keyboard-focusable. Each stage has a table version of the same data underneath (screen-reader and keyboard users get all the data from it). All three effects are lazy-loaded, each in its own chunk.
 
-### 3.1 `/labs/usage`：点阵世界地图（特效 `worlddots`）
+### 3.1 `/labs/usage`: dot world map (effect `worlddots`)
 
-- **位置**：页面标题和 AI labs 标签之后，整屏宽。"How people use AI"的标题和一行说明写在舞台左上，和趋势页一样。原来的 3 个 KPI（有使用数据的厂商数、覆盖国家数、OpenAI 数据月数）移到舞台底部的一条统计栏，数字滚动显示。
-- **地图**：Equal Earth 投影。陆地由约 7,500 个光点组成：经纬度 1.5° 的格子，北纬 90° 到南纬 60°，不画南极。小国家没有落进格子的，在它的标注点上单独画一个点。
-- **指标**：舞台上一排胶囊按钮切换：
-  - Microsoft 的 AI 使用率（`ms_diffusion`）：可以选时期，也可以点"播放"从 2025 上半年播到 2026 年第二季度，每期 900 ms；
-  - Anthropic 的使用指数（`anthropic_usage_index`）；
-  - Google 的工作占比（`google.work_share_pct`）；
-  - OpenAI 的人均排名（`openai_rank`）：排名越靠前越亮，只比较最新一季度的排名。
-- **颜色**：按所选指标的分位数把光点映射到"暗到厂商色"的 6 级渐变，前 10% 加光晕；没有数据的国家用 `--c-stage-unlabeled`。切换指标时颜色在 360 ms 内渐变过去（这是对操作的回应）。
-- **右侧面板**：和结果页舞台上的面板同一种样式，列出前 10 个国家，每个国家一条小条。指向面板里的国家时地图上对应的光点亮起；指向地图上的光点时显示国家、数值和时期；点击跳到下面国家表里的这一行。
-- **揭示**：载入时光点从西向东扫亮一次，900 ms。
-- **键盘**：舞台获得焦点后，←/→ 按排名切换国家，Enter 跳到国家表。
-- **手机**：舞台高 420 px，地图缩放到宽度，胶囊按钮横向滚动，前 10 名面板移到地图下方（仍在舞台里）。
-- **数据**：`world-dots.json`（见第 5 节）和现有的 `usage-geography.json`。
+- **Placement**: after the page title and the AI labs tabs, full-width. The "How people use AI" heading and a one-line description sit at the stage's top left, as on the trends page. The original 3 KPIs (vendors with usage data, countries covered, months of OpenAI data) move to a stats bar at the bottom of the stage, with rolling numbers.
+- **Map**: Equal Earth projection. Land is about 7,500 dots: a 1.5° lat/lon grid from 90°N to 60°S, no Antarctica. Small countries that don't land on any grid cell get a single dot at their label point.
+- **Metrics**: a row of chips on the stage switches between:
+  - Microsoft AI diffusion (`ms_diffusion`): pick a period, or press "Play" to step from 2025 H1 to 2026 Q2, 900 ms per period;
+  - Anthropic usage index (`anthropic_usage_index`);
+  - Google work share (`google.work_share_pct`);
+  - OpenAI per-capita rank (`openai_rank`): higher rank is brighter; only the latest quarter's rank is compared.
+- **Color**: dots map by quantile of the chosen metric onto a 6-step "dark to vendor color" ramp; the top 10% get a halo. Countries without data use `--c-stage-unlabeled`. Switching metrics fades colors over 360 ms (a response to user action).
+- **Right panel**: same style as the panel on the results stage; lists the top 10 countries, each with a small bar. Pointing at a country in the panel lights its dots on the map; pointing at a dot shows country, value, and period; clicking jumps to that row in the country table below.
+- **Reveal**: on load, dots light up in one west-to-east sweep, 900 ms.
+- **Keyboard**: with the stage focused, ←/→ move between countries by rank; Enter jumps to the country table.
+- **Phone**: stage height 420 px, map scaled to width, chips scroll horizontally, the top-10 panel moves below the map (still inside the stage).
+- **Data**: `world-dots.json` (see section 5) and the existing `usage-geography.json`.
 
-### 3.2 `/labs/disclosures`：案例光点群（特效 `swarm`）
+### 3.2 `/labs/disclosures`: case swarm (effect `swarm`)
 
-- **位置**：替换现在的深色时间线卡片，改成整屏宽的舞台，标题和说明写在舞台左上。
-- **布局**：横轴是发布时间，5 家厂商各一条轨道。285 个案例用确定性的蜂群算法排开，同一时间的点上下错开、不重叠。形状和现在一致：圆点是威胁案例，菱形是自家模型事故，三角是公告。颜色是厂商色。
-- **揭示**：载入时案例按发布顺序落进轨道，一共约 1.2 秒，只播放一次。
-- **联动**：舞台下方是 7 个 MIT 风险领域的胶囊，样式同趋势页舞台的图例。指向哪个领域，所有轨道里这一类的案例一起亮起，其余变暗。
-- **交互**：指向一个案例显示标题、日期、类型和领域；点击会滚到下面的案例表，并打开这一条。
-- **舞台下方**：
-  - "厂商 × 类别"热力图改成发光的气泡矩阵，气泡面积和数量成正比，数量写在气泡旁边；两个视图的切换（MIT 风险领域 / 厂商自己的类别）保留。
-  - 披露间隔图、安全评测文档和案例表按第 2 节的规则提质感：发光的菱形、中位数带，卡片左侧加厂商色条，框架和等级用统一样式的小标签。
-- **手机**：舞台高 440 px，时间轴只标年份，形状图例换行。
+- **Placement**: replaces the current dark timeline card with a full-width stage; heading and description at the stage's top left.
+- **Layout**: the x-axis is publication date, with one lane per vendor (5). The 285 cases are laid out with a deterministic beeswarm, so points at the same date are offset vertically without overlap. Shapes stay as today: circle = threat case, diamond = own-model incident, triangle = announcement. Color = vendor color.
+- **Reveal**: on load, cases drop into their lanes in publication order, about 1.2 s total, played once.
+- **Linking**: under the stage are chips for the 7 MIT risk domains, styled like the trends-stage legend. Pointing at a domain lights up that domain's cases across all lanes and dims the rest.
+- **Interaction**: pointing at a case shows title, date, type, and domain; clicking scrolls to the case table below and opens that row.
+- **Below the stage**:
+  - The "vendor × category" heatmap becomes a glowing bubble matrix: bubble area proportional to count, count written beside the bubble. The two-view toggle (MIT risk domains / the vendor's own categories) stays.
+  - The disclosure-gap chart, safety-evaluation documents, and case table get section 2 polish: glowing diamonds, a median band, a vendor-color bar on the left of each card, and uniformly styled small tags for frameworks and levels.
+- **Phone**: stage height 440 px, time axis labels years only, shape legend wraps.
 
-### 3.3 `/sources`：数据流向图（特效 `lineage`）
+### 3.3 `/sources`: data lineage diagram (effect `lineage`)
 
-- **位置**：页面标题之后，整屏宽，标题和"Third-party figures are selected, aggregated, normalised and rounded by AI Risk Radar."写在舞台左上。
-- **布局**：
-  - 左列是 32 个来源（加上 Natural Earth 是 33 个），按类别分组，每组有组名；
-  - 右列是网站的 6 个功能区：评估、趋势、公司、AI labs、事故库和缓解措施库、聊天；
-  - 中间的流带表示"这个来源用在这个功能区"，流带上有光点流动，写法和结果页的 `flow` 特效一样（SVG 流带加一块画光点的 canvas）。
-- **映射**：来源到功能区的对应写在前端一个固定的表里（`features/labs/sourceAreas.ts`）。测试检查登记表里每个来源都至少对应一个功能区，所以以后新增来源没写对应时测试会失败。
-- **交互**：指向一个来源，高亮它的流带，并在舞台右侧面板显示许可证和署名；点击滚到下面对应的卡片（`/sources#<id>`）。指向一个功能区，高亮所有流进它的来源。
-- **揭示**：流带从左到右长出来一次，600 ms。
-- **舞台下方的来源卡片**：排得更紧凑（宽屏 3 栏）；顶部加类别筛选胶囊和搜索框；许可证用统一样式的徽章：CC BY、CC BY-SA、Apache 2.0、MIT、公共领域、厂商版权（只存事实和链接）、仅引用。
-- **手机**：流向图改成从上到下（和 `flow` 特效一样，宽度小于 640 px 时纵向），舞台高 640 px。
+- **Placement**: after the page title, full-width; the heading and "Third-party figures are selected, aggregated, normalised and rounded by AI Risk Radar." at the stage's top left.
+- **Layout**:
+  - Left column: the 32 sources (33 with Natural Earth), grouped by category, each group named;
+  - Right column: the site's 6 feature areas: Assess, Trends, Companies, AI labs, incident and mitigation libraries, Chat;
+  - Ribbons in between mean "this source is used in this area", with light dots flowing along them, built like the results-page `flow` effect (SVG ribbons plus a canvas for the dots).
+- **Mapping**: the source-to-area mapping is a fixed table in the frontend (`features/labs/sourceAreas.ts`). A test checks every registry source maps to at least one area, so adding a source without a mapping fails the test.
+- **Interaction**: pointing at a source highlights its ribbons and shows its license and attribution in the stage's right panel; clicking scrolls to its card below (`/sources#<id>`). Pointing at an area highlights every source flowing into it.
+- **Reveal**: ribbons grow left to right once, 600 ms.
+- **Source cards below the stage**: tighter layout (3 columns on wide screens); category filter chips and a search box on top; licenses use uniform badges: CC BY, CC BY-SA, Apache 2.0, MIT, public domain, vendor copyright (facts and links only), citation only.
+- **Phone**: the diagram runs top to bottom (like the `flow` effect, vertical below 640 px wide); stage height 640 px.
 
-## 4. 老页面里的新区块
+## 4. New sections in older pages
 
-### 4.1 结果页
+### 4.1 Results page
 
-- **MITRE ATLAS**：上面一条攻击链，按 ATLAS 矩阵的顺序排出 16 个战术（数据来自 `atlas-tactics.json`）。匹配到的战术发光，光的强弱对应匹配到的技术数；指向一个战术时，下面列表里属于它的技术高亮。列表的每条技术带战术和缓解措施的小标签，并保留去 ATLAS 网站的链接。
-- **厂商披露的相似案例**：每个案例一张卡片：左边一个圆环表示匹配度（0–100%，厂商色），形状图标和披露页一致，然后是标题、厂商、日期、"Self-reported by the vendor"标签和报告链接。
-- **AI 使用情况**：每个匹配到的工作活动下面，各厂商一行：
-  - 使用占比写成数字，前面是厂商色点；
-  - Anthropic 的自动化 / 增强用一条分段条；
-  - Microsoft 的完成率和影响范围用两个小圆弧（0–100%）；
-  - 自主程度用 1–5 的 5 个点表示。
+- **MITRE ATLAS**: an attack chain on top showing the 16 tactics in ATLAS matrix order (from `atlas-tactics.json`). Matched tactics glow, brightness by number of matched techniques; pointing at a tactic highlights its techniques in the list below. Each technique in the list gets small tactic and mitigation tags and keeps its link to the ATLAS site.
+- **Similar vendor-disclosed cases**: one card per case: a ring on the left for match score (0–100%, vendor color), the same shape icon as the disclosures page, then title, vendor, date, a "Self-reported by the vendor" tag, and the report link.
+- **AI usage**: under each matched work activity, one row per vendor:
+  - Usage share as a number, preceded by a vendor-color dot;
+  - Anthropic automation / augmentation as a segmented bar;
+  - Microsoft completion rate and impact scope as two small arcs (0–100%);
+  - Autonomy level as 5 dots (1–5).
 
-  各厂商的样本不同，所以不把不同厂商的数值画在同一把尺子上。数值的取法不变（每个数据集最新一期，先列使用占比）。
-- **原因比例条**：套用渐变和入场动画，结构不变。
+  Vendors use different samples, so values from different vendors are never drawn on the same scale. Value selection is unchanged (latest period of each dataset, usage share first).
+- **Cause-share bar**: gets the gradient and entrance animation; structure unchanged.
 
-### 4.2 公司页
+### 4.2 Company page
 
-- **FLI 等级**：最新一版的总等级用大号字母放在圆环里，圆环的填充对应它在 A+ 到 F 之间的位置；各领域的等级用一排小标签，颜色从中性到主色渐变，不用红色。链接到报告。
-- **FMTI**：最新一版的总分画成半圆仪表（0–100），旁边一条小折线连起各版本，领域分用渐变条。被评实体不止一个时（比如 Google 和 Google DeepMind），每个实体分开画，和现在的规则一样。
-- **Epoch 模型**：数字滚动显示；最大训练算力画在一条 10²⁰ 到 10²⁷ FLOP 的对数刻度上，标出这家公司的位置。
-- **厂商区块**：加一条这家公司的披露案例随时间分布的小时间线（SVG，样式同光点群；数据用 `/disclosures?vendor=<v>`，每家最多 88 条，一次请求取完）。
+- **FLI grade**: the latest overall grade as a large letter inside a ring whose fill shows its position between A+ and F; per-domain grades as a row of small tags shading from neutral to primary, no red. Links to the report.
+- **FMTI**: the latest overall score as a semicircle gauge (0–100), with a small line linking versions beside it, and domain scores as gradient bars. When more than one entity is rated (e.g. Google and Google DeepMind), each is drawn separately, same rule as today.
+- **Epoch models**: rolling numbers; the largest training compute is marked on a log scale from 10²⁰ to 10²⁷ FLOP.
+- **Vendor block**: adds a small timeline of this company's disclosed cases over time (SVG, swarm style; data from `/disclosures?vendor=<v>`, at most 88 per vendor, fetched in one request).
 
-### 4.3 趋势页和事故页
+### 4.3 Trends and incident pages
 
-- 趋势页的"原因随时间"和"法院判决"两张图套用第 2 节的图表主题，结构、"(so far)" 标注和手机规则都不变。
-- 事故页：MIT 严重度改成 5 格刻度条，仍标 "(AI-rated)"；OECD 链接、GMF 和 CSET 标签改成统一样式的小标签。
+- The trends page's "causes over time" and "court rulings" charts get the section 2 chart theme; structure, "(so far)" labels, and phone rules are unchanged.
+- Incident page: MIT severity becomes a 5-cell scale bar, still labeled "(AI-rated)"; the OECD link and GMF and CSET tags become uniformly styled small tags.
 
-## 5. 数据和构建
+## 5. Data and build
 
-两份新的静态文件，都由 `tools/build_vendor_static.py` 生成、提交进仓库，`--check` 一并检查。不加新的 Python 或 npm 依赖。
+Two new static files, both generated by `tools/build_vendor_static.py`, committed to the repo, and covered by `--check`. No new Python or npm dependencies.
 
-| 文件 | 内容 | 来源 | 预计大小 |
+| File | Contents | Source | Expected size |
 |---|---|---|---|
-| `world-dots.json` | 格子参数（`step` 1.5、`lon0` -180、`lat0` 90、`cols` 240、`rows` 100）、每个国家（ISO alpha-2）的格子编号列表、没落进格子的小国家的标注点 | Natural Earth 1:50m Admin 0 Map Units v5.1.1 GeoJSON，固定 sha256（用 Map Units 而不是 Countries：Countries 把法国的海外省并进法国，有 7 个有数据的地区找不到；Map Units 只缺 Gibraltar） | 40–80 KB |
-| `atlas-tactics.json` | 16 个战术的 `atlas_id` 和名称，按 ATLAS 矩阵的列顺序 | 已固定的 MITRE ATLAS 2026.09 YAML（`relationships["ATLAS-matrix"]["sequences"]` 的 `position`） | < 2 KB |
+| `world-dots.json` | Grid params (`step` 1.5, `lon0` -180, `lat0` 90, `cols` 240, `rows` 100), each country's (ISO alpha-2) list of cell indices, label points for small countries that hit no cell | Natural Earth 1:50m Admin 0 Map Units v5.1.1 GeoJSON, pinned sha256 (Map Units instead of Countries: Countries folds France's overseas departments into France, leaving 7 regions with data unmatched; Map Units only misses Gibraltar) | 40–80 KB |
+| `atlas-tactics.json` | `atlas_id` and name of the 16 tactics, in ATLAS matrix column order | The pinned MITRE ATLAS 2026.09 YAML (`position` in `relationships["ATLAS-matrix"]["sequences"]`) | < 2 KB |
 
-- **点阵的生成**：按纬度逐行扫描：每一行算出各单元多边形和这条纬线的交点，按奇偶规则填格子。单元按 `ISO_A2_EH` 合并（例如 GB 的 4 个单元合成 GB）；代码为 `-99` 的单元（Somaliland、N. Cyprus、Siachen Glacier）的格子记为"无国家"。小单元没有任何格子时，用它的 `LABEL_X` / `LABEL_Y` 作为单独的点；Gibraltar 不在 1:50m 数据里，用一张明确的补点表补上。`usage-geography.json` 里有数据、但地图上仍然找不到的国家，构建时报错并停止。
-- **登记表**：`sources.yaml` 增加 `natural_earth`（category `methods`，许可为公共领域，署名为 "Made with Natural Earth."），用于 "world map on the AI usage page"。改了登记表要重新生成全部 labs 文件（`registry_sha256` 会变）。
-- **下载**：Natural Earth 的地址和 sha256 加到 `core/config.py` 的外部来源配置里，走现有的 `PinnedDownloader`（有超时和重试）。这是共享契约，由主线改。
-- **前端**：`labsSchemas.ts` 增加两份文件的 zod schema，`LABS_FILES` 增加两项；vitest 用 schema 解析已提交的文件。
+- **Dot generation**: scan line by line by latitude: for each row, compute where each unit's polygons cross that latitude and fill cells by the even-odd rule. Units merge by `ISO_A2_EH` (e.g. GB's 4 units become GB); cells of units coded `-99` (Somaliland, N. Cyprus, Siachen Glacier) are recorded as "no country". A small unit with no cells gets a single dot at its `LABEL_X` / `LABEL_Y`; Gibraltar is not in the 1:50m data and is added from an explicit supplement table. If a country with data in `usage-geography.json` still can't be found on the map, the build fails with an error.
+- **Registry**: `sources.yaml` gains `natural_earth` (category `methods`, public-domain license, attribution "Made with Natural Earth."), used for the "world map on the AI usage page". Changing the registry means regenerating all labs files (`registry_sha256` changes).
+- **Download**: the Natural Earth URL and sha256 go into the external source config in `core/config.py` and use the existing `PinnedDownloader` (with timeout and retry). This is a shared contract, so the main thread changes it.
+- **Frontend**: `labsSchemas.ts` gains zod schemas for both files and `LABS_FILES` gains two entries; vitest parses the committed files with the schemas.
 
-## 6. 组件和文件
+## 6. Components and files
 
-| 位置 | 新增或修改 |
+| Location | New or changed |
 |---|---|
-| `src/fx/worlddots.js`、`swarm.js`、`lineage.js`，`src/fx/index.ts` | 3 个新特效和它们的加载器 |
-| `src/fx/geo.ts`（新） | Equal Earth 投影，纯函数，有测试 |
-| `features/labs/chart.ts` | 共用的图表质感辅助函数：渐变填充、发光悬停、渐变面积、终点光点、深色提示框、入场动画参数 |
-| `features/labs/SectionRail.tsx`（新） | `/labs/usage` 的章节轨道 |
-| `features/labs/sourceAreas.ts`（新） | 来源到功能区的对应表 |
-| `features/labs/LicenseBadge.tsx`（新） | 许可证徽章 |
-| `features/usage/*`、`pages/labs/UsagePage.tsx` | 世界地图舞台、指标切换和播放、前 10 名面板、图表提质感 |
-| `features/disclosures/*`、`pages/labs/DisclosuresPage.tsx` | 光点群舞台、领域胶囊、气泡矩阵、其余提质感 |
-| `pages/sources/*` | 流向图舞台、筛选和搜索、徽章 |
-| `features/extras/*` | ATLAS 攻击链、匹配度圆环、使用情况的小可视化、严重度刻度条、趋势两张图提质感 |
-| `features/disclosures/CompanyBlocks.tsx`、`benchmarks.ts` | 等级圆环、半圆仪表、算力刻度、厂商小时间线 |
-| `src/risk_radar/external/static/*`、`tools/build_vendor_static.py` | 两份新文件的生成和检查 |
-| `knowledge/sources.yaml`、`core/config.py`（主线） | Natural Earth 登记和固定下载地址 |
+| `src/fx/worlddots.js`, `swarm.js`, `lineage.js`, `src/fx/index.ts` | 3 new effects and their loaders |
+| `src/fx/geo.ts` (new) | Equal Earth projection, pure functions, tested |
+| `features/labs/chart.ts` | Shared chart polish helpers: gradient fill, glow hover, gradient area, end-point dot, dark tooltip, entrance animation params |
+| `features/labs/SectionRail.tsx` (new) | Section rail for `/labs/usage` |
+| `features/labs/sourceAreas.ts` (new) | Source-to-area mapping table |
+| `features/labs/LicenseBadge.tsx` (new) | License badge |
+| `features/usage/*`, `pages/labs/UsagePage.tsx` | World map stage, metric switch and playback, top-10 panel, chart polish |
+| `features/disclosures/*`, `pages/labs/DisclosuresPage.tsx` | Swarm stage, domain chips, bubble matrix, other polish |
+| `pages/sources/*` | Lineage stage, filter and search, badges |
+| `features/extras/*` | ATLAS attack chain, match rings, small usage visuals, severity scale bar, polish for the two trends charts |
+| `features/disclosures/CompanyBlocks.tsx`, `benchmarks.ts` | Grade ring, semicircle gauge, compute scale, vendor mini timeline |
+| `src/risk_radar/external/static/*`, `tools/build_vendor_static.py` | Generation and checks for the two new files |
+| `knowledge/sources.yaml`, `core/config.py` (main thread) | Natural Earth registration and pinned download URL |
 
-所有新函数和组件都有一行英文注释；改到的包更新 README 和 `Last updated`。
+Every new function and component gets a one-line English comment; touched packages update their README and `Last updated`.
 
-## 7. 测试和验收
+## 7. Tests and acceptance
 
-- **构建脚本**（pytest，用小的 GeoJSON 测试夹具，不联网）：
-  - 柏林所在的格子属于 DE；
-  - 海洋上的格子为空；
-  - 没落进格子的小国家有标注点；
-  - 用真实数据时，`usage-geography.json` 里 223 个国家都能在地图上找到，找不到的明确列出；
-  - 战术顺序和 ATLAS 矩阵一致，共 16 个；
-  - 已提交的文件和重新生成的一致。
-- **前端纯函数**（vitest）：
-  - Equal Earth 投影的几个已知点；
-  - 分位数颜色比例尺（含全是空值、只有一个值、排名越小越亮）；
-  - 光点群排布不重叠、结果确定；
-  - 33 个来源都有功能区；
-  - 战术链：匹配到的技术对上正确的战术；
-  - 公司页：等级到圆环位置的换算、算力在对数刻度上的位置；
-  - 新文件的 zod schema。
-- **检查**：前端 typecheck、lint、test、build；后端单元测试、ruff、`build_vendor_static.py --check`。
-- **浏览器**：每个改过的页面在 1440 看一遍；3 个新页面另外在 390 看，检查页面宽度等于 390，并逐条对照第 2 节的手机规则；打开"减少动态效果"看一次静态画面；截图留证。
-- **性能**：新特效各自是单独的 chunk；世界点阵每帧画约 7,500 个点时不掉到 30 fps 以下（用 Chrome 的性能面板在 1440 测一次）。
+- **Build script** (pytest, small GeoJSON fixtures, no network):
+  - The cell containing Berlin belongs to DE;
+  - Ocean cells are empty;
+  - Small countries that hit no cell have a label point;
+  - With real data, all 223 countries in `usage-geography.json` are found on the map, and any missing ones are listed explicitly;
+  - Tactic order matches the ATLAS matrix, 16 total;
+  - Committed files match a fresh regeneration.
+- **Frontend pure functions** (vitest):
+  - A few known points of the Equal Earth projection;
+  - Quantile color scale (including all-null, single value, lower rank is brighter);
+  - Swarm layout has no overlaps and is deterministic;
+  - All 33 sources have a feature area;
+  - Tactic chain: matched techniques map to the right tactic;
+  - Company page: grade-to-ring-position conversion, compute position on the log scale;
+  - Zod schemas for the new files.
+- **Checks**: frontend typecheck, lint, test, build; backend unit tests, ruff, `build_vendor_static.py --check`.
+- **Browser**: view each changed page once at 1440; also view the 3 new pages at 390, check page width equals 390, and go through each phone rule in section 2; view the static frame once with reduced motion on; keep screenshots as evidence.
+- **Performance**: each new effect is its own chunk; the world dot map drawing about 7,500 dots per frame stays at or above 30 fps (measured once at 1440 in the Chrome performance panel).
 
-## 8. 分片和上线
+## 8. Slices and shipping
 
-- 在分支 `m9-ui-polish` 上做，按 superpowers 的 subagent-driven-development 流程：子代理实现，主线提交、审查，然后修复。
-- **U0（主线）**：`sources.yaml`、`core/config.py`、两份静态文件的生成、`labsSchemas.ts`、`features/labs/chart.ts` 里的共用辅助函数。其他分片都依赖它。
-- **U1–U5（并行，文件互不重叠）**：
-  - U1 `/labs/usage`；
-  - U2 `/labs/disclosures`；
-  - U3 `/sources`；
-  - U4 结果页、事故页和趋势页的新区块；
-  - U5 公司页。
-- **版本号**：后端每次提交补丁版本加 1（从 v0.3.1 起）；合并上线时前端改为 web 1.6.0，后端版本为当时的补丁版本。
-- **上线**：合并 `main` 后，Amplify 构建前端，GitHub Actions 部署后端（`/sources` 接口多了 Natural Earth 一条）。线上不需要重新导入数据。
+- Work on branch `m9-ui-polish`, following the superpowers subagent-driven-development flow: subagents implement, the main thread commits and reviews, then fixes.
+- **U0 (main thread)**: `sources.yaml`, `core/config.py`, generation of the two static files, `labsSchemas.ts`, the shared helpers in `features/labs/chart.ts`. Every other slice depends on it.
+- **U1–U5 (parallel, no overlapping files)**:
+  - U1 `/labs/usage`;
+  - U2 `/labs/disclosures`;
+  - U3 `/sources`;
+  - U4 new sections on the results, incident, and trends pages;
+  - U5 company page.
+- **Versions**: each backend commit bumps the patch version (starting at v0.3.1); on merge and ship, the frontend becomes web 1.6.0 and the backend takes whatever patch version it is at.
+- **Shipping**: after merging to `main`, Amplify builds the frontend and GitHub Actions deploys the backend (the `/sources` endpoint gains the Natural Earth entry). Production needs no data re-import.
 
-## 9. 风险和取舍
+## 9. Risks and trade-offs
 
-- **国界**：点阵地图用 Natural Earth 的实际控制线。点阵的分辨率是 1.5°，小国家只是一个点。地图下方写明"Boundaries from Natural Earth; dots are approximate"。
-- **厂商数值不可比**：世界地图一次只显示一家的指标，图例写明样本（例如 Microsoft 是各国劳动年龄人口里用 AI 的比例）；结果页不把不同厂商画在同一把尺子上。
-- **性能**：点阵和光点群都用预渲染的光点贴图逐个贴（和 `stream` 特效一样），不实时模糊。
-- **可访问性**：canvas 本身读不出数据，所以每个舞台下面都有表格形式的同一份数据；舞台的 `aria-label` 概括它显示什么。
-- **工作量**：3 个新特效是大头。如果某个特效在手机上效果不好，退回同一份数据的静态 SVG，但交互和数据都不能少。
+- **Borders**: the dot map uses Natural Earth's de facto boundaries. At 1.5° resolution, small countries are just one dot. Below the map: "Boundaries from Natural Earth; dots are approximate".
+- **Vendor values aren't comparable**: the world map shows one vendor's metric at a time, and the legend states the sample (e.g. for Microsoft, the share of each country's working-age population using AI); the results page never puts different vendors on one scale.
+- **Performance**: the dot map and swarm stamp a pre-rendered dot sprite per point (like the `stream` effect), with no live blur.
+- **Accessibility**: a canvas exposes no data, so each stage has a table of the same data underneath; the stage's `aria-label` summarizes what it shows.
+- **Effort**: the 3 new effects are the bulk. If an effect doesn't work well on phones, fall back to a static SVG of the same data, but keep all the interaction and data.

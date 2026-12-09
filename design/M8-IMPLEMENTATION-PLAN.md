@@ -1,94 +1,94 @@
-# M8 实现计划（总计划）
+# M8 implementation plan (master plan)
 
-> **给执行的 AI**：必须使用的流程：superpowers:subagent-driven-development（推荐）或 superpowers:executing-plans，按任务逐个执行。步骤用复选框（`- [ ]`）跟踪。
-> 本文件是总计划：全局约束、文件结构、任务图、**跨任务接口（契约）**、S8.1 契约任务的完整步骤、汇合与上线任务。S8.2–S8.7 各有一份分计划（`design/m8-plans/`），分计划只能消费这里定义的接口；需要改接口时，由主线先改本文件和契约代码，再继续。
+> **For the executing AI**: Required workflow: superpowers:subagent-driven-development (recommended) or superpowers:executing-plans, one task at a time. Track steps with checkboxes (`- [ ]`).
+> This file is the master plan: global constraints, file structure, task graph, **cross-task interfaces (contracts)**, full steps for the S8.1 contract task, and the join and ship tasks. S8.2–S8.7 each have a sub-plan (`design/m8-plans/`). Sub-plans may only consume the interfaces defined here. If an interface needs to change, the main thread updates this file and the contract code first, then work continues.
 
-**目标**：按 `design/M8-VENDOR-DATA-PLAN.md` 接入外部数据源和 5 家 AI 厂商的公开数据，后端版本 v0.3.0，前端 web 1.5.0。
+**Goal**: Ingest external data sources and public data from 5 AI vendors per `design/M8-VENDOR-DATA-PLAN.md`. Backend version v0.3.0, frontend web 1.5.0.
 
-**架构**：方案 C。凡是要和事故、评估、检索、聊天、公司实体关联的数据，经 `external/` 的 reader 清洗，通过通用导入阶段 `ExternalTableStage` 写入 MySQL，需要语义检索的再由 `IndexCollectionStage` 写入 Qdrant 各自的 collection。只用来展示的汇总数据由 `tools/build_vendor_static.py` 用同一套 reader 生成静态 JSON，提交进仓库。署名只有一份登记表 `knowledge/sources.yaml`。
+**Architecture**: Option C. Any data that must link to incidents, risk checks, search, chat, or company entities is cleaned by a reader in `external/`, written to MySQL by the generic import stage `ExternalTableStage`, and, if it needs semantic search, written to its own Qdrant collection by `IndexCollectionStage`. Display-only summary data is generated as static JSON by `tools/build_vendor_static.py` using the same readers, and committed to the repo. Attribution has a single registry: `knowledge/sources.yaml`.
 
-**技术栈**：Python 3.12、pandas 3、SQLAlchemy 2.1、pydantic 2、httpx、Qdrant、fastembed；前端 React + Vite + zod + ECharts。**不新增任何依赖。**
+**Tech stack**: Python 3.12, pandas 3, SQLAlchemy 2.1, pydantic 2, httpx, Qdrant, fastembed; frontend React + Vite + zod + ECharts. **No new dependencies.**
 
-**设计**：`design/M8-VENDOR-DATA-PLAN.md`（执行者两份都要读）。
+**Design**: `design/M8-VENDOR-DATA-PLAN.md` (executors must read both documents).
 
-## 全局约束
+## Global constraints
 
-- Python 一律用 `.venv/Scripts/python.exe`；单元测试 `.venv/Scripts/python.exe -m pytest`；lint `.venv/Scripts/python.exe -m ruff check src tests tools` 和 `.venv/Scripts/python.exe -m ruff format --check src tests tools`。
-- 每个类、每个函数 / 方法都有一句英文 docstring；每个包有 `README.md`（用途、主要类、不变式、`Last updated: vX.Y.Z`），和代码在同一个提交里更新。
-- 第三方异常只在适配层捕获，转换成 `risk_radar.core.errors` 里的类型，用 `raise ... from exc`。
-- 每个外部调用都有超时；瞬时失败走 `RetryPolicy`；LLM 只经 `StructuredOutputRunner`（M8 不新增 LLM 调用）。
-- 日志用 `risk_radar.core.logging.get_logger(__name__)`：DEBUG 细节、INFO 里程碑、WARNING 重试 / 降级 / 数据修复、ERROR 失败带 `exc_info`。
-- 不允许模块级可变状态；每个工作单元一个 SQLAlchemy session；懒加载单例要加锁。
-- 数据库：删除一律假删除；审计列和 `audit_log` 必须有；查询参数化；keyset 分页；每批 1000 行。
-- 测试：pytest、确定性、不联网；覆盖正常、边界、非法输入；Fake 只放在 `tests/`。
-- **共享契约只由主线修改**：`core/`、`cache/`、`domain/`、`db/models.py`、`db/unit_of_work.py`、所有 `*/base.py`、`ingestion/schema.py`、`external/schema.py`、`knowledge/curated.py`、`knowledge/sources.py`、`container.py`（S8.6 单独执行时可以改 container）。
-- **风险评分不变**：`RiskAssessmentService` 的排名分数只用 AIID 分类器和近邻分布；厂商披露和外部数据既不参与评分，也不进 LLM 摘要的 prompt。
-- 厂商披露的向量只放在 `disclosures__…` collection，绝不放进 `incidents__…`。
-- 凡是返回外部数据的接口响应，都带 `source_ids` 或 `attribution`（由 `SourceCatalog` 生成）。
-- 不存报道正文、不存 Charlotin 的 `Details` 列；厂商披露的 `summary` 是我们自己写的，不超过 2 句。
-- 前端：界面文字全部是英文，写进 i18n 文本库；只用 Frost Teal 配色；红色只表示高风险、出错和删除；图表系列不用红色和紫色；5 家厂商固定用 5 个系列色；遵守"减少动态效果"；手机 390×844 下图表标注不超出绘图区、最后一根柱子的标注右对齐、标注之间不重叠。
-- 分支：所有提交都在 `m8-vendor-data` 上，推送分支；S8.9 之前**绝不推送 `main`**（推送 `main` 会自动部署）。
-- 提交信息：`vX.Y.Z 📌 <英文摘要>`，正文用英文 bullet 写给下一个 AI。子代理不提交；主线审查后提交，按提交顺序取下一个补丁版本号（S8.1 = v0.2.4，之后依次 +1）；S8.9 合并时为 v0.3.0 / web 1.5.0。
-- 工作区里 `frontend/src/features/trends/options.ts` 的未提交改动不属于 M8，任何提交都不能包含它（用 eval 的 `commit` 命名空间提交，只会带上自己写的行）。
+- Always use `.venv/Scripts/python.exe` for Python; unit tests: `.venv/Scripts/python.exe -m pytest`; lint: `.venv/Scripts/python.exe -m ruff check src tests tools` and `.venv/Scripts/python.exe -m ruff format --check src tests tools`.
+- Every class and every function / method has a one-line English docstring. Every package has a `README.md` (purpose, main classes, invariants, `Last updated: vX.Y.Z`), updated in the same commit as the code.
+- Catch third-party exceptions only in the adapter layer, convert them to types in `risk_radar.core.errors`, and use `raise ... from exc`.
+- Every external call has a timeout. Transient failures go through `RetryPolicy`. LLM calls go only through `StructuredOutputRunner` (M8 adds no LLM calls).
+- Log with `risk_radar.core.logging.get_logger(__name__)`: DEBUG for detail, INFO for milestones, WARNING for retries / degradation / data repair, ERROR for failures with `exc_info`.
+- No module-level mutable state. One SQLAlchemy session per unit of work. Lazy singletons must be locked.
+- Database: all deletes are soft deletes; audit columns and `audit_log` are required; parameterized queries; keyset pagination; batches of 1000 rows.
+- Tests: pytest, deterministic, no network. Cover normal, edge, and invalid input. Fakes live only in `tests/`.
+- **Shared contracts are modified only by the main thread**: `core/`, `cache/`, `domain/`, `db/models.py`, `db/unit_of_work.py`, all `*/base.py`, `ingestion/schema.py`, `external/schema.py`, `knowledge/curated.py`, `knowledge/sources.py`, `container.py` (S8.6 may change container when run on its own).
+- **Risk scoring does not change**: `RiskAssessmentService` ranking scores use only the AIID classifier and the nearest-neighbor distribution. Vendor disclosures and external data neither affect scoring nor go into the LLM summary prompt.
+- Vendor disclosure vectors live only in `disclosures__…` collections, never in `incidents__…`.
+- Every API response that returns external data includes `source_ids` or `attribution` (generated by `SourceCatalog`).
+- Do not store report body text or Charlotin's `Details` column. Vendor disclosure `summary` is written by us, max 2 sentences.
+- Frontend: all UI text in English, in the i18n string catalog. Frost Teal palette only. Red means only high risk, errors, and delete. No red or purple in chart series. The 5 vendors use 5 fixed series colors. Respect reduced motion. On mobile 390×844, chart labels stay inside the plot area, the last bar's label is right-aligned, and labels don't overlap.
+- Branch: all commits go on `m8-vendor-data`; push the branch. **Never push `main`** before S8.9 (pushing `main` auto-deploys).
+- Commit messages: `vX.Y.Z 📌 <English summary>`, body as English bullets for the next AI. Subagents don't commit; the main thread reviews and commits, taking the next patch version in commit order (S8.1 = v0.2.4, then +1 each). The S8.9 merge is v0.3.0 / web 1.5.0.
+- The uncommitted change to `frontend/src/features/trends/options.ts` in the working tree is not part of M8 and must not be in any commit (committing with eval's `commit` namespace only picks up your own lines).
 
 ---
 
-## 执行方式与分计划
+## Execution and sub-plans
 
-| 步骤 | 计划文件 | 执行者 | 依赖 |
+| Step | Plan file | Executor | Depends on |
 |---|---|---|---|
-| S8.1 契约 | 本文件 §S8.1 | 主线 | — |
-| S8.2 事故附加数据 | `design/m8-plans/S8.2-incident-extras.md` | 子代理 | S8.1 |
-| S8.3 评级、ATLAS、法院案例 | `design/m8-plans/S8.3-benchmarks-atlas-legal.md` | 子代理 ×2 | S8.1 |
-| S8.4 使用数据和 O\*NET | `design/m8-plans/S8.4-usage.md` | 子代理 ×2 | S8.1 |
-| S8.5 人工整理 | `design/m8-plans/S8.5-curation.md` | 子代理 ×6 + 核对 | S8.1 |
-| J1 导入阶段接线 | 本文件 §J1 | 主线 | S8.2–S8.5 |
-| S8.6 服务、评估、接口、聊天 | `design/m8-plans/S8.6-services-api-chat.md` | 子代理 | J1 |
-| S8.7a 静态 JSON 构建 | `design/m8-plans/S8.7a-static-builder.md` | 子代理 | S8.3、S8.4 的 reader |
-| S8.7b 前端 | `design/m8-plans/S8.7b-frontend.md` | 子代理 ×4（按页面分） | S8.6 的 OpenAPI、S8.7a 的 zod schema |
-| S8.8 集成验证 | 本文件 §S8.8 | 主线 + reviewer | 全部 |
-| S8.9 上线 | 本文件 §S8.9 | 主线 | S8.8 |
+| S8.1 Contracts | this file §S8.1 | main thread | — |
+| S8.2 Incident extras | `design/m8-plans/S8.2-incident-extras.md` | subagent | S8.1 |
+| S8.3 Ratings, ATLAS, court cases | `design/m8-plans/S8.3-benchmarks-atlas-legal.md` | subagent ×2 | S8.1 |
+| S8.4 Usage data and O\*NET | `design/m8-plans/S8.4-usage.md` | subagent ×2 | S8.1 |
+| S8.5 Manual curation | `design/m8-plans/S8.5-curation.md` | subagent ×6 + verification | S8.1 |
+| J1 Import stage wiring | this file §J1 | main thread | S8.2–S8.5 |
+| S8.6 Services, risk check, API, chat | `design/m8-plans/S8.6-services-api-chat.md` | subagent | J1 |
+| S8.7a Static JSON build | `design/m8-plans/S8.7a-static-builder.md` | subagent | S8.3, S8.4 readers |
+| S8.7b Frontend | `design/m8-plans/S8.7b-frontend.md` | subagent ×4 (split by page) | S8.6 OpenAPI, S8.7a zod schemas |
+| S8.8 Integration verification | this file §S8.8 | main thread + reviewer | all |
+| S8.9 Ship | this file §S8.9 | main thread | S8.8 |
 
 ```mermaid
 flowchart LR
-  S81[S8.1 契约] --> S82[S8.2] & S83[S8.3] & S84[S8.4] & S85[S8.5]
-  S82 & S83 & S84 & S85 --> J1[J1 接线 + 完整导入]
+  S81[S8.1 Contracts] --> S82[S8.2] & S83[S8.3] & S84[S8.4] & S85[S8.5]
+  S82 & S83 & S84 & S85 --> J1[J1 Wiring + full import]
   J1 --> S86[S8.6]
   S83 & S84 --> S87a[S8.7a]
   S86 & S87a --> S87b[S8.7b]
   S87b --> S88[S8.8] --> S89[S8.9]
 ```
 
-调研时下载的样本文件在 `data/raw/_probe/`（git 不跟踪）。分计划编写者和执行者都可以用它们核对列名；正式导入一律走 `PinnedDownloader`。
+Sample files downloaded during research are in `data/raw/_probe/` (not tracked by git). Sub-plan authors and executors can use them to check column names. Real imports always go through `PinnedDownloader`.
 
 ---
 
-## 文件结构
+## File structure
 
-新建（S8.1 = 本文件；其余写明所属分计划）：
+New (S8.1 = this file; the rest note their owning sub-plan):
 
 ```
 src/risk_radar/
-  domain/external.py                     S8.1  外部数据 DTO
+  domain/external.py                     S8.1  external data DTOs
   external/__init__.py, README.md        S8.1
   external/base.py                       S8.1  PinnedFile / PinnedDownloader / TableFrame / ExternalLoad / ExternalTableSource / VectorRow / VectorRowSource
-  external/schema.py                     S8.1  新表的 FrameSpec、EXTERNAL_TABLES、point id 函数
-  external/incident_extras/              S8.2  oecd.py、mit_tracker.py、taxonomy.py
-  external/benchmarks/                   S8.3  fmti.py、epoch.py、source.py
-  external/atlas/                        S8.3  reader.py、vectors.py
+  external/schema.py                     S8.1  FrameSpecs for new tables, EXTERNAL_TABLES, point id functions
+  external/incident_extras/              S8.2  oecd.py, mit_tracker.py, taxonomy.py
+  external/benchmarks/                   S8.3  fmti.py, epoch.py, source.py
+  external/atlas/                        S8.3  reader.py, vectors.py
   external/legal/                        S8.3  charlotin.py
-  external/onet/                         S8.4  reference.py、vectors.py
-  external/usage/                        S8.4  base.py（VendorUsageReader 协议，S8.1 写）、anthropic.py、openai.py、google.py、microsoft.py、source.py、countries.py
-  external/disclosures/                  S8.5  source.py、vectors.py
-  external/static/                       S8.7a 静态汇总函数
-  knowledge/sources.yaml, sources.py     S8.1  引用登记表 + SourceCatalog
-  knowledge/curated.py                   S8.1  人工整理 YAML 的 pydantic 模型和加载器
-  knowledge/disclosures/<vendor>.yaml    S8.1 建空文件，S8.5 填写
-  knowledge/safety_cards.yaml            S8.1 建空文件，S8.5 填写
-  knowledge/fli_index.yaml               S8.1 建空文件，S8.3 填写
-  knowledge/org_map.yaml                 S8.1 填写
-  knowledge/geo_aliases.yaml             S8.1 建空文件，S8.4 填写
-  pipeline/external_stages.py            S8.1  ExternalTableStage、IndexCollectionStage
+  external/onet/                         S8.4  reference.py, vectors.py
+  external/usage/                        S8.4  base.py (VendorUsageReader protocol, written in S8.1), anthropic.py, openai.py, google.py, microsoft.py, source.py, countries.py
+  external/disclosures/                  S8.5  source.py, vectors.py
+  external/static/                       S8.7a static summary functions
+  knowledge/sources.yaml, sources.py     S8.1  citation registry + SourceCatalog
+  knowledge/curated.py                   S8.1  pydantic models and loader for curated YAML
+  knowledge/disclosures/<vendor>.yaml    S8.1 creates empty files, S8.5 fills them
+  knowledge/safety_cards.yaml            S8.1 creates empty file, S8.5 fills it
+  knowledge/fli_index.yaml               S8.1 creates empty file, S8.3 fills it
+  knowledge/org_map.yaml                 S8.1 fills it
+  knowledge/geo_aliases.yaml             S8.1 creates empty file, S8.4 fills it
+  pipeline/external_stages.py            S8.1  ExternalTableStage, IndexCollectionStage
   db/repositories/incident_extras.py     S8.2
   db/repositories/benchmarks.py          S8.3
   db/repositories/atlas.py               S8.3
@@ -97,123 +97,122 @@ src/risk_radar/
   services/work_activities.py            S8.4  WorkActivityMatcher
   services/{usage,disclosures,atlas,benchmarks}.py   S8.6
 tools/build_vendor_static.py             S8.7a
-frontend/public/data/labs/*.json         S8.7a（生成后提交）
+frontend/public/data/labs/*.json         S8.7a (committed after generation)
 frontend/src/data/labsSchemas.ts         S8.7a
 ```
 
-修改（S8.1）：`domain/risk.py`、`domain/models.py`、`ingestion/schema.py`、`core/config.py`、`db/models.py`、`db/unit_of_work.py`、`mitigations/source.py`、`pipeline/mitigation_stages.py`、`pipeline/__init__.py`、`container.py`、`deploy/export-data.sh`，以及对应的 README。
+Modified (S8.1): `domain/risk.py`, `domain/models.py`, `ingestion/schema.py`, `core/config.py`, `db/models.py`, `db/unit_of_work.py`, `mitigations/source.py`, `pipeline/mitigation_stages.py`, `pipeline/__init__.py`, `container.py`, `deploy/export-data.sh`, plus the matching READMEs.
 
 ---
 
-## 跨任务接口（契约）
+## Cross-task interfaces (contracts)
 
-S8.1 写出的代码就是契约（见 §S8.1 各任务）。下面列出各分计划必须**产出**的接口，供下游分计划引用。名字、参数、返回类型以这里为准。
+The code written in S8.1 is the contract (see the tasks under §S8.1). Below are the interfaces each sub-plan must **produce**, for downstream sub-plans to reference. Names, parameters, and return types here are authoritative.
 
-### 导入阶段名（J1 按此顺序接在现有 8 个阶段之后）
+### Import stage names (J1 appends them after the existing 8 stages, in this order)
 
-`load_incident_links`、`load_incident_ratings`（S8.2）→ `load_onet`、`index_onet`、`load_usage`（S8.4）→ `load_benchmarks`、`load_atlas`、`index_atlas`（S8.3）→ `load_disclosures`、`index_disclosures`（S8.5）。
+`load_incident_links`, `load_incident_ratings` (S8.2) → `load_onet`, `index_onet`, `load_usage` (S8.4) → `load_benchmarks`, `load_atlas`, `index_atlas` (S8.3) → `load_disclosures`, `index_disclosures` (S8.5).
 
-### S8.2 产出
+### S8.2 produces
 
-| 符号 | 签名 |
+| Symbol | Signature |
 |---|---|
-| `external.incident_extras.oecd.OecdLinksSource` | `__init__(downloader: PinnedDownloader, pinned: PinnedFile, known_incident_ids: Callable[[], set[int]])`；实现 `ExternalTableSource`，写 `incident_links`（`source="oecd_aim"`） |
-| `external.incident_extras.mit_tracker.MitTrackerSource` | 同上参数；写 `incident_ratings`（`source="mit_tracker"`） |
-| `external.incident_extras.taxonomy` | `causal_labels(entity: str \| None, intent: str \| None, timing: str \| None) -> CausalLabels \| None`；`gmf_labels(attributes: Mapping[str, Any]) -> GmfLabels \| None`；`cset_labels(attributes: Mapping[str, Any]) -> CsetLabels \| None` |
-| `db.repositories.incident_extras.IncidentExtrasRepository` | `__init__(session)`；`active_incident_ids() -> set[int]`；`links_for(ids: Sequence[int]) -> dict[int, tuple[IncidentLink, ...]]`；`ratings_for(ids: Sequence[int]) -> dict[int, tuple[IncidentRating, ...]]`；`severity_for(ids: Sequence[int]) -> dict[int, int]`；`causal_for(ids: Sequence[int]) -> dict[int, CausalLabels]`（S8.6 的 `causal_mix` 用它） |
-| `IncidentService.get_detail` | 返回的 `IncidentDetail` 填好 `links`、`ratings`、`causal`、`gmf`、`cset` |
-| `SimilarIncidentSearch.search` | 返回的 `SimilarIncident.severity` 填好（MIT Tracker，可为空） |
-| `AnalyticsService.causal(dimension: str, *, granularity: str = "year") -> AnalyticsTable` | `dimension ∈ CAUSAL_DIMENSIONS`，否则 `InputValidationError`；列 `["period", "value", "incidents"]` |
-| 接口 | `GET /api/v1/analytics/causal?dimension=&granularity=`；`GET /api/v1/incidents/{id}` 增加 `links`、`ratings`、`causal`、`gmf`、`cset`、`source_ids` |
+| `external.incident_extras.oecd.OecdLinksSource` | `__init__(downloader: PinnedDownloader, pinned: PinnedFile, known_incident_ids: Callable[[], set[int]])`; implements `ExternalTableSource`, writes `incident_links` (`source="oecd_aim"`) |
+| `external.incident_extras.mit_tracker.MitTrackerSource` | Same parameters; writes `incident_ratings` (`source="mit_tracker"`) |
+| `external.incident_extras.taxonomy` | `causal_labels(entity: str \| None, intent: str \| None, timing: str \| None) -> CausalLabels \| None`; `gmf_labels(attributes: Mapping[str, Any]) -> GmfLabels \| None`; `cset_labels(attributes: Mapping[str, Any]) -> CsetLabels \| None` |
+| `db.repositories.incident_extras.IncidentExtrasRepository` | `__init__(session)`; `active_incident_ids() -> set[int]`; `links_for(ids: Sequence[int]) -> dict[int, tuple[IncidentLink, ...]]`; `ratings_for(ids: Sequence[int]) -> dict[int, tuple[IncidentRating, ...]]`; `severity_for(ids: Sequence[int]) -> dict[int, int]`; `causal_for(ids: Sequence[int]) -> dict[int, CausalLabels]` (used by S8.6's `causal_mix`) |
+| `IncidentService.get_detail` | The returned `IncidentDetail` has `links`, `ratings`, `causal`, `gmf`, `cset` filled in |
+| `SimilarIncidentSearch.search` | The returned `SimilarIncident.severity` is filled in (MIT Tracker, may be null) |
+| `AnalyticsService.causal(dimension: str, *, granularity: str = "year") -> AnalyticsTable` | `dimension ∈ CAUSAL_DIMENSIONS`, otherwise `InputValidationError`; columns `["period", "value", "incidents"]` |
+| API | `GET /api/v1/analytics/causal?dimension=&granularity=`; `GET /api/v1/incidents/{id}` adds `links`, `ratings`, `causal`, `gmf`, `cset`, `source_ids` |
 
-### S8.3 产出
+### S8.3 produces
 
-| 符号 | 签名 |
+| Symbol | Signature |
 |---|---|
-| `external.benchmarks.source.BenchmarkSource` | `__init__(downloader, settings: ExternalSourcesSettings, curated: CuratedData)`；写 `org_ratings`（FMTI：`source="fmti"`，edition `"2023-10"` / `"2024-05"` / `"2025-12"`，metric `"total"`（0–100）和 `"domain:<Upstream\|Model\|Downstream>"`；FLI：`source="fli_index"`，metric `"overall_grade"`（value_text）、`"overall_score"`（value_num）和 `"domain:<名称>"`）和 `ai_models` |
-| `db.repositories.benchmarks.BenchmarkRepository` | `ratings_for(slugs: Sequence[str]) -> tuple[OrgRating, ...]`（填 `organization_key`）；`model_stats(slugs: Sequence[str]) -> OrgModelStats \| None`（对所有 slug 的模型合并统计）。调用方传 `OrgMap.family(slug)`，这样 Google 的公司页也能看到评给 Google DeepMind 的 FLI 等级和 DeepMind 名下的 Gemini 模型 |
-| `external.atlas.reader.AtlasSource` | `__init__(downloader, pinned)`；写 `atlas_objects`、`atlas_relations` |
-| `external.atlas.vectors.AtlasVectorRows` | `__init__(db)`；实现 `VectorRowSource`（`load_stage="load_atlas"`，只含 technique 和 mitigation） |
-| `db.repositories.atlas.AtlasRepository` | `vector_rows() -> list[VectorRow]`；`inactive_point_ids() -> list[int]`；`techniques_by_point_ids(ids: Sequence[int]) -> dict[int, AtlasTechniqueRef]`（`score=0.0`，tactics、mitigations 已解析） |
-| `external.legal.charlotin.read_cases(path: Path) -> tuple[pd.DataFrame, DataQualityReport]` | 列：`case_id`(int)、`case_name`、`court`、`states`(tuple[str])、`decision_date`(date)、`parties`(tuple[str])、`ai_tool`、`categories`(tuple[str])、`outcome`、`monetary_penalty`(str\|None)、`legal_field` |
+| `external.benchmarks.source.BenchmarkSource` | `__init__(downloader, settings: ExternalSourcesSettings, curated: CuratedData)`; writes `org_ratings` (FMTI: `source="fmti"`, edition `"2023-10"` / `"2024-05"` / `"2025-12"`, metric `"total"` (0–100) and `"domain:<Upstream\|Model\|Downstream>"`; FLI: `source="fli_index"`, metric `"overall_grade"` (value_text), `"overall_score"` (value_num), and `"domain:<name>"`) and `ai_models` |
+| `db.repositories.benchmarks.BenchmarkRepository` | `ratings_for(slugs: Sequence[str]) -> tuple[OrgRating, ...]` (fills `organization_key`); `model_stats(slugs: Sequence[str]) -> OrgModelStats \| None` (merged stats across models of all slugs). Callers pass `OrgMap.family(slug)`, so Google's company page also shows the FLI grade given to Google DeepMind and the Gemini models under DeepMind |
+| `external.atlas.reader.AtlasSource` | `__init__(downloader, pinned)`; writes `atlas_objects`, `atlas_relations` |
+| `external.atlas.vectors.AtlasVectorRows` | `__init__(db)`; implements `VectorRowSource` (`load_stage="load_atlas"`, technique and mitigation only) |
+| `db.repositories.atlas.AtlasRepository` | `vector_rows() -> list[VectorRow]`; `inactive_point_ids() -> list[int]`; `techniques_by_point_ids(ids: Sequence[int]) -> dict[int, AtlasTechniqueRef]` (`score=0.0`, tactics and mitigations resolved) |
+| `external.legal.charlotin.read_cases(path: Path) -> tuple[pd.DataFrame, DataQualityReport]` | Columns: `case_id`(int), `case_name`, `court`, `states`(tuple[str]), `decision_date`(date), `parties`(tuple[str]), `ai_tool`, `categories`(tuple[str]), `outcome`, `monetary_penalty`(str\|None), `legal_field` |
+### S8.4 outputs
 
-### S8.4 产出
-
-| 符号 | 签名 |
+| Symbol | Signature |
 |---|---|
-| `external.onet.reference.OnetSource` | `__init__(downloader, settings)`；写 `onet_activities`（GWA 41、IWA 332、DWA 2087）和 `occupation_activities` |
-| `external.onet.vectors.OnetVectorRows` | `__init__(db)`；`load_stage="load_onet"`；只含 IWA；文本 = `f"{IWA 标题} ({GWA 标题})"`（半角括号，校准用的也是这个格式） |
-| `external.usage.base.VendorUsageReader`（协议，S8.1 写） | 见 §S8.1 任务 6 |
-| `external.usage.source.UsageSource` | `__init__(downloader, readers: Sequence[VendorUsageReader])`；写 `usage_activity_metrics`、`usage_occupation_metrics` |
-| `db.repositories.usage.UsageRepository` | `onet_vector_rows() -> list[VectorRow]`；`onet_inactive_point_ids() -> list[int]`；`activities_by_point_ids(ids) -> dict[int, WorkActivityMatch]`（`score=0.0`）；`activity_metrics(iwa_codes: Sequence[str]) -> dict[str, tuple[VendorMetric, ...]]`；`top_occupations(iwa_codes, *, limit: int = 5) -> list[tuple[str, float]]`（SOC 大类码和权重和，降序）；`occupation_metrics(soc_codes) -> dict[str, OccupationUsage]` |
-| `services.work_activities.WorkActivityMatcher` | `__init__(embedder, store, db, cache, versions, *, top_k: int, min_score: float)`；`match(text: str) -> tuple[WorkActivityMatch, ...]`（空文本 → `InputValidationError`；低于阈值的不返回） |
-| `knowledge/geo_aliases.yaml` | 填好对应表和忽略清单（§S8.1 任务 7 的模型） |
+| `external.onet.reference.OnetSource` | `__init__(downloader, settings)`; writes `onet_activities` (GWA 41, IWA 332, DWA 2087) and `occupation_activities` |
+| `external.onet.vectors.OnetVectorRows` | `__init__(db)`; `load_stage="load_onet"`; IWA only; text = `f"{IWA title} ({GWA title})"` (ASCII parentheses; calibration uses the same format) |
+| `external.usage.base.VendorUsageReader` (protocol, written in S8.1) | See §S8.1 task 6 |
+| `external.usage.source.UsageSource` | `__init__(downloader, readers: Sequence[VendorUsageReader])`; writes `usage_activity_metrics`, `usage_occupation_metrics` |
+| `db.repositories.usage.UsageRepository` | `onet_vector_rows() -> list[VectorRow]`; `onet_inactive_point_ids() -> list[int]`; `activities_by_point_ids(ids) -> dict[int, WorkActivityMatch]` (`score=0.0`); `activity_metrics(iwa_codes: Sequence[str]) -> dict[str, tuple[VendorMetric, ...]]`; `top_occupations(iwa_codes, *, limit: int = 5) -> list[tuple[str, float]]` (SOC major group code and summed weight, descending); `occupation_metrics(soc_codes) -> dict[str, OccupationUsage]` |
+| `services.work_activities.WorkActivityMatcher` | `__init__(embedder, store, db, cache, versions, *, top_k: int, min_score: float)`; `match(text: str) -> tuple[WorkActivityMatch, ...]` (empty text → `InputValidationError`; matches below the threshold are not returned) |
+| `knowledge/geo_aliases.yaml` | Filled-in mapping table and ignore list (model from §S8.1 task 7) |
 
-### S8.5 产出
+### S8.5 outputs
 
-| 符号 | 签名 |
+| Symbol | Signature |
 |---|---|
-| `knowledge/disclosures/<vendor>.yaml`、`knowledge/safety_cards.yaml` | 按 §S8.1 任务 7 的模型填写，通过 `CuratedData` 校验 |
-| `external.disclosures.source.DisclosureSource` | `__init__(curated: CuratedData, org_map: OrgMap)`；写 `vendor_disclosures` |
-| `external.disclosures.vectors.DisclosureVectorRows` | `__init__(db)`；`load_stage="load_disclosures"`；文本 = `title + ". " + summary` |
-| `db.repositories.disclosures.DisclosureRepository` | `vector_rows()`；`inactive_point_ids()`；`by_point_ids(ids) -> dict[int, DisclosureRef]`；`search(*, vendors: Sequence[str], kinds: Sequence[str], risk_domains: Sequence[str], query: str \| None, cursor: str \| None, limit: int) -> Page[DisclosureRef]`（按 `published_date` 降序、`id` 降序，cursor 是 `"<YYYY-MM-DD>:<id>"`）；`count(...)`（同样的筛选参数）；`stats() -> DisclosureStats` |
-| `design/m8-curation-report.md` | 每家厂商的条数、跳过的条目和原因、抽样核对结果 |
+| `knowledge/disclosures/<vendor>.yaml`, `knowledge/safety_cards.yaml` | Filled in per the model in §S8.1 task 7; pass `CuratedData` validation |
+| `external.disclosures.source.DisclosureSource` | `__init__(curated: CuratedData, org_map: OrgMap)`; writes `vendor_disclosures` |
+| `external.disclosures.vectors.DisclosureVectorRows` | `__init__(db)`; `load_stage="load_disclosures"`; text = `title + ". " + summary` |
+| `db.repositories.disclosures.DisclosureRepository` | `vector_rows()`; `inactive_point_ids()`; `by_point_ids(ids) -> dict[int, DisclosureRef]`; `search(*, vendors: Sequence[str], kinds: Sequence[str], risk_domains: Sequence[str], query: str \| None, cursor: str \| None, limit: int) -> Page[DisclosureRef]` (sorted by `published_date` descending, then `id` descending; cursor is `"<YYYY-MM-DD>:<id>"`); `count(...)` (same filter parameters); `stats() -> DisclosureStats` |
+| `design/m8-curation-report.md` | Per-vendor entry counts, skipped entries and why, spot-check results |
 
-### S8.6 产出（接口形状，S8.7b 依赖）
+### S8.6 outputs (interface shape; S8.7b depends on it)
 
-| 方法 / 路径 | 响应 |
+| Method / path | Response |
 |---|---|
 | `GET /sources` | `{"registry_sha256": str, "items": [SourceEntry]}` |
-| `POST /usage/match` `{text}` | `UsageContext` 的 JSON + `attribution: [str]` |
-| `GET /disclosures?vendor=&kind=&risk_domain=&query=&cursor=&limit=` | `{"items": [DisclosureRef], "next_cursor": str\|null, "total": int, "attribution": [str]}`（`vendor`、`kind`、`risk_domain` 可重复） |
-| `GET /disclosures/stats` | `DisclosureStats` 的 JSON + `attribution` |
+| `POST /usage/match` `{text}` | `UsageContext` as JSON + `attribution: [str]` |
+| `GET /disclosures?vendor=&kind=&risk_domain=&query=&cursor=&limit=` | `{"items": [DisclosureRef], "next_cursor": str\|null, "total": int, "attribution": [str]}` (`vendor`, `kind`, `risk_domain` can repeat) |
+| `GET /disclosures/stats` | `DisclosureStats` as JSON + `attribution` |
 | `GET /atlas/techniques?query=&limit=` | `{"items": [AtlasTechniqueRef], "attribution": [str]}` |
-| `GET /organizations/{slug}/benchmarks` | `OrgBenchmarks` 的 JSON + `attribution`（公司不存在 → 404；没有数据 → 空的 ratings 和 `models: null`） |
-| `POST /assessments` / `GET /assessments/{id}` | 新增 `causal_mix: CausalMix\|null`、`usage_context: UsageContext\|null`、`atlas_techniques: [AtlasTechniqueRef]`、`vendor_disclosures: [DisclosureHit]`、`external_attribution: [str]`；`similar[].severity: int\|null` |
-| OpenAPI | `design/openapi-v0.3.0.json`；`frontend/package.json` 的 `gen:schemas` 改为读它 |
+| `GET /organizations/{slug}/benchmarks` | `OrgBenchmarks` as JSON + `attribution` (unknown organization → 404; no data → empty ratings and `models: null`) |
+| `POST /assessments` / `GET /assessments/{id}` | Adds `causal_mix: CausalMix\|null`, `usage_context: UsageContext\|null`, `atlas_techniques: [AtlasTechniqueRef]`, `vendor_disclosures: [DisclosureHit]`, `external_attribution: [str]`; `similar[].severity: int\|null` |
+| OpenAPI | `design/openapi-v0.3.0.json`; `gen:schemas` in `frontend/package.json` now reads it |
 
-DTO 转 JSON：dataclass 字段名原样作为键，`date` 输出 ISO 字符串，tuple 输出数组。
+DTO to JSON: dataclass field names become keys as-is, `date` becomes an ISO string, tuples become arrays.
 
-### S8.7a 产出（静态 JSON，S8.7b 依赖）
+### S8.7a outputs (static JSON; S8.7b depends on it)
 
-所有文件在 `frontend/public/data/labs/`，外层结构相同：
+All files live in `frontend/public/data/labs/` and share the same outer structure:
 
 ```json
-{"schema_version": 1, "registry_sha256": "<sources.yaml 的 sha256>", "source_ids": ["..."], "inputs": {"<file_id>": "<sha256>"}, "data": {}}
+{"schema_version": 1, "registry_sha256": "<sha256 of sources.yaml>", "source_ids": ["..."], "inputs": {"<file_id>": "<sha256>"}, "data": {}}
 ```
 
-| 文件 | `data` 的结构 |
+| File | Structure of `data` |
 |---|---|
-| `sources.json` | `{"sources": [SourceEntry 的 JSON]}` |
-| `usage-activities.json` | `{"gwa": [{"code", "title"}], "series": [{"vendor", "dataset", "release", "period_start", "period_end", "values": {"<gwa_code>": share}}]}`（去掉 `Other IWA` 和不在 41 个 GWA 里的编码后重新归一化，每个 series 的 values 总和与 1 的差 < 0.002；OpenAI 的 series 是美国数据 `dataset="signals_iwa_us"`，因为 Signals 的 IWA 表没有全球行） |
+| `sources.json` | `{"sources": [SourceEntry as JSON]}` |
+| `usage-activities.json` | `{"gwa": [{"code", "title"}], "series": [{"vendor", "dataset", "release", "period_start", "period_end", "values": {"<gwa_code>": share}}]}` (after dropping `Other IWA` and codes outside the 41 GWAs, values are renormalized; each series' values sum to within 0.002 of 1; the OpenAI series is US data, `dataset="signals_iwa_us"`, because the Signals IWA table has no global rows) |
 | `usage-automation.json` | `{"anthropic": [{"release", "source": "claude_ai"\|"1p_api", "period_start", "period_end", "automation_pct", "augmentation_pct"}], "openai_ask_do_express": [{"month", "work_related": bool, "asking", "doing", "expressing"}], "google_full_automation": [{"soc_major", "title", "full_automation_pct", "non_routine_cognitive_pct"}], "microsoft_gwa": [{"gwa_code", "completion_user", "impact_scope_user"}]}` |
 | `usage-work-share.json` | `{"openai": [{"month", "work_share"}], "anthropic": [{"release", "period_start", "period_end", "work_pct", "personal_pct", "coursework_pct"}], "google": {"countries_reporting": int, "median_work_share_pct": float}}` |
-| `usage-geography.json` | `{"countries": [{"iso2", "name", "ms_diffusion": {"<期名>": pct}\|null, "google": {"work_share_pct", "intensity_quintile", "top_languages": [[name, pct]], "top_occupations": [[name, pct]]}\|null, "anthropic_usage_index": float\|null, "openai_rank": {"quarter", "rank"}\|null}], "ms_periods": ["H1 2025", ...]}` |
-| `usage-occupations.json` | `{"soc_major": [{"code", "title", "google_non_negligible_pct", "anthropic_pct", "ms_applicability", "openai_archetype_employment": {"<archetype>": int}}], "google_broad_top": [{"soc_code", "soc_major", "share_pct"}], "ms_top": [{"soc_code", "title", "score"}], "openai_archetypes": [{"archetype", "employment", "share"}]}`（`soc_major` 只列至少一家有数据的大类；Google 的 `percentage_of_total` 只在 broad 级发布且不能加成大类，所以只放在 `google_broad_top` 前 20 个） |
-| `legal-ai-cases.json` | `{"months": [{"month", "total", "by_party": {"<party>": n}, "by_category": {"<category>": n}}], "outcomes": {"<outcome>": n}, "last_decision_date": "YYYY-MM-DD"}`（`outcomes` 保留出现最多的 12 个标签，其余合并为 `"Other"`，空值记为 `"Not stated"`） |
-| `safety-cards.json` | `{"cards": [SafetyCardEntry 的 JSON]}` |
+| `usage-geography.json` | `{"countries": [{"iso2", "name", "ms_diffusion": {"<period name>": pct}\|null, "google": {"work_share_pct", "intensity_quintile", "top_languages": [[name, pct]], "top_occupations": [[name, pct]]}\|null, "anthropic_usage_index": float\|null, "openai_rank": {"quarter", "rank"}\|null}], "ms_periods": ["H1 2025", ...]}` |
+| `usage-occupations.json` | `{"soc_major": [{"code", "title", "google_non_negligible_pct", "anthropic_pct", "ms_applicability", "openai_archetype_employment": {"<archetype>": int}}], "google_broad_top": [{"soc_code", "soc_major", "share_pct"}], "ms_top": [{"soc_code", "title", "score"}], "openai_archetypes": [{"archetype", "employment", "share"}]}` (`soc_major` lists only major groups with data from at least one vendor; Google publishes `percentage_of_total` only at the broad level and it can't be summed into major groups, so only the top 20 go into `google_broad_top`) |
+| `legal-ai-cases.json` | `{"months": [{"month", "total", "by_party": {"<party>": n}, "by_category": {"<category>": n}}], "outcomes": {"<outcome>": n}, "last_decision_date": "YYYY-MM-DD"}` (`outcomes` keeps the 12 most frequent labels and merges the rest into `"Other"`; empty values count as `"Not stated"`) |
+| `safety-cards.json` | `{"cards": [SafetyCardEntry as JSON]}` |
 
-可为空的字段（写 `null`）：`usage-automation.google_full_automation[].non_routine_cognitive_pct`；`usage-work-share.anthropic[].personal_pct`、`coursework_pct`；`usage-work-share.google.median_work_share_pct`；`usage-geography.countries[].google.work_share_pct`、`intensity_quintile`。每个文件的 `source_ids` 和 `inputs` 规则见 S8.7a 分计划任务 4（`sources.json` 的 `source_ids` 为空数组）。
+Nullable fields (write `null`): `usage-automation.google_full_automation[].non_routine_cognitive_pct`; `usage-work-share.anthropic[].personal_pct`, `coursework_pct`; `usage-work-share.google.median_work_share_pct`; `usage-geography.countries[].google.work_share_pct`, `intensity_quintile`. The `source_ids` and `inputs` rules for each file are in task 4 of the S8.7a sub-plan (`sources.json` has an empty `source_ids` array).
 
-S8.7a 在 `frontend/src/data/labsSchemas.ts` 里为每个文件导出 zod schema 和类型（`SourcesFile`、`UsageActivitiesFile`、`UsageAutomationFile`、`UsageWorkShareFile`、`UsageGeographyFile`、`UsageOccupationsFile`、`LegalAiCasesFile`、`SafetyCardsFile`），以及 `fetchLabsFile(name)`。
+S8.7a exports a zod schema and type for each file from `frontend/src/data/labsSchemas.ts` (`SourcesFile`, `UsageActivitiesFile`, `UsageAutomationFile`, `UsageWorkShareFile`, `UsageGeographyFile`, `UsageOccupationsFile`, `LegalAiCasesFile`, `SafetyCardsFile`), plus `fetchLabsFile(name)`.
 
 ---
 
-## S8.1 契约（主线，v0.2.4）
+## S8.1 contract (main thread, v0.2.4)
 
-### 任务 1：MIT 子领域常量和外部数据 DTO
+### Task 1: MIT subdomain constants and external data DTOs
 
-**文件**：
-- 修改：`src/risk_radar/domain/risk.py`
-- 新建：`src/risk_radar/domain/external.py`
-- 修改：`src/risk_radar/domain/models.py`（`IncidentDetail`、`SimilarIncident`、`Page.next_cursor`）
-- 修改：`src/risk_radar/domain/README.md`
-- 测试：`tests/unit/domain/test_risk_subdomains.py`
+**Files**:
+- Modify: `src/risk_radar/domain/risk.py`
+- Create: `src/risk_radar/domain/external.py`
+- Modify: `src/risk_radar/domain/models.py` (`IncidentDetail`, `SimilarIncident`, `Page.next_cursor`)
+- Modify: `src/risk_radar/domain/README.md`
+- Test: `tests/unit/domain/test_risk_subdomains.py`
 
-**接口**：
-- 产出：`MIT_RISK_SUBDOMAINS`、`normalize_risk_subdomain`；`domain.external` 里的全部 DTO 和常量；`IncidentDetail.links / ratings / causal / gmf / cset`、`SimilarIncident.severity`。
+**Interface**:
+- Outputs: `MIT_RISK_SUBDOMAINS`, `normalize_risk_subdomain`; all DTOs and constants in `domain.external`; `IncidentDetail.links / ratings / causal / gmf / cset`, `SimilarIncident.severity`.
 
-- [ ] **步骤 1：写失败的测试**
+- [ ] **Step 1: Write the failing test**
 
 ```python
 """MIT subdomain constants and normalisation."""
@@ -254,14 +253,14 @@ def test_normalize_risk_subdomain(raw: str | None, expected: str | None) -> None
     assert normalize_risk_subdomain(raw) == expected
 ```
 
-- [ ] **步骤 2：运行，确认失败**
+- [ ] **Step 2: Run it and confirm it fails**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/domain/test_risk_subdomains.py -v`
-预期：ImportError（`MIT_RISK_SUBDOMAINS` 不存在）。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/domain/test_risk_subdomains.py -v`
+Expected: ImportError (`MIT_RISK_SUBDOMAINS` does not exist).
 
-- [ ] **步骤 3：实现**
+- [ ] **Step 3: Implement**
 
-在 `domain/risk.py` 末尾追加：
+Append to the end of `domain/risk.py`:
 
 ```python
 MIT_RISK_SUBDOMAINS: tuple[str, ...] = (
@@ -306,7 +305,7 @@ def normalize_risk_subdomain(value: str | None) -> str | None:
     return _SUB_BY_CODE.get(text.split(" ", 1)[0].rstrip("."))
 ```
 
-新建 `domain/external.py`：
+Create `domain/external.py`:
 
 ```python
 """Immutable DTOs for external sources and AI-vendor data (shared contract; no infrastructure imports)."""
@@ -577,9 +576,9 @@ class OrgBenchmarks:
     source_ids: tuple[str, ...] = ()
 ```
 
-在 `domain/models.py` 里：
-- 顶部加 `from risk_radar.domain.external import CausalLabels, CsetLabels, GmfLabels, IncidentLink, IncidentRating`；
-- `IncidentDetail` 在 `canonical_incident_id` 之后追加：
+In `domain/models.py`:
+- Add `from risk_radar.domain.external import CausalLabels, CsetLabels, GmfLabels, IncidentLink, IncidentRating` at the top.
+- In `IncidentDetail`, append after `canonical_incident_id`:
 
 ```python
     links: tuple[IncidentLink, ...] = ()
@@ -589,25 +588,24 @@ class OrgBenchmarks:
     cset: CsetLabels | None = None
 ```
 
-- `SimilarIncident` 在 `score` 之后追加 `severity: int | None = None`。
-- `Page.next_cursor` 的类型从 `int | None` 改为 `int | str | None`（厂商披露用字符串 cursor `"<YYYY-MM-DD>:<id>"`；现有调用方都传 int，不受影响；API 层的 `next_cursor: int | None` 各自保持不变）。
+- In `SimilarIncident`, append `severity: int | None = None` after `score`.
+- Change the type of `Page.next_cursor` from `int | None` to `int | str | None` (vendor disclosures use the string cursor `"<YYYY-MM-DD>:<id>"`; existing callers all pass int and are unaffected; each API-layer `next_cursor: int | None` stays as it is).
 
-`domain/README.md` 的表格加一行 `external.py`，并写明 `MIT_RISK_SUBDOMAINS`（24 个，含快照里没出现的 7.2、7.5、7.6）；`Last updated: v0.2.4`。
+In `domain/README.md`, add an `external.py` row to the table and document `MIT_RISK_SUBDOMAINS` (24 entries, including 7.2, 7.5 and 7.6, which don't appear in the snapshot); set `Last updated: v0.2.4`.
 
-- [ ] **步骤 4：运行，确认通过**
+- [ ] **Step 4: Run it and confirm it passes**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/domain -v`
-预期：全部通过（现有的 domain 测试不受影响，因为新增字段都有默认值）。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/domain -v`
+Expected: all pass (existing domain tests are unaffected because every new field has a default).
+### Task 2: Float columns in frame specs
 
-### 任务 2：帧规格支持浮点列
+**Files**:
+- Modify: `src/risk_radar/ingestion/schema.py` (`ColumnKind`, `PANDAS_DTYPES`, `_to_python`)
+- Test: `tests/unit/ingestion/test_schema_float.py`
 
-**文件**：
-- 修改：`src/risk_radar/ingestion/schema.py`（`ColumnKind`、`PANDAS_DTYPES`、`_to_python`）
-- 测试：`tests/unit/ingestion/test_schema_float.py`
+**Interface**: adds the `ColumnKind` value `"float"` (pandas dtype `Float64`; in records it is a Python `float` or `None`).
 
-**接口**：产出 `ColumnKind` 新值 `"float"`（pandas dtype `Float64`，记录里是 Python `float` 或 `None`）。
-
-- [ ] **步骤 1：写失败的测试**
+- [ ] **Step 1: Write the failing test**
 
 ```python
 """Float columns in frame specs: dtype, record conversion and hashing."""
@@ -660,12 +658,12 @@ def test_float_changes_change_the_hash() -> None:
     assert one[0] != other[0] and one[1] == other[1]
 ```
 
-- [ ] **步骤 2：运行，确认失败**
+- [ ] **Step 2: Run it and confirm it fails**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/ingestion/test_schema_float.py -v`
-预期：`KeyError: 'float'`。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/ingestion/test_schema_float.py -v`
+Expected: `KeyError: 'float'`.
 
-- [ ] **步骤 3：实现**
+- [ ] **Step 3: Implement**
 
 ```python
 ColumnKind = Literal["int", "str", "date", "datetime", "bool", "json", "float"]
@@ -681,34 +679,34 @@ PANDAS_DTYPES: dict[ColumnKind, str] = {
 }
 ```
 
-在 `_to_python` 里 `if kind == "int":` 之前加：
+In `_to_python`, add this before `if kind == "int":`:
 
 ```python
     if kind == "float":
         return float(value)
 ```
 
-- [ ] **步骤 4：运行，确认通过**
+- [ ] **Step 4: Run and confirm it passes**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/ingestion -v`
-预期：全部通过。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/ingestion -v`
+Expected: all pass.
 
-### 任务 3：`PinnedDownloader`，并让缓解措施下载改用它
+### Task 3: `PinnedDownloader`, and switch the mitigation download to it
 
-**文件**：
-- 新建：`src/risk_radar/external/__init__.py`（只有模块 docstring）、`src/risk_radar/external/base.py`
-- 修改：`src/risk_radar/mitigations/source.py`（删除 `file_sha256`、`_attempt`、`_check_status`，改为调用 `PinnedDownloader`）
-- 测试：新建 `tests/unit/external/__init__.py`（空）、`tests/unit/external/test_pinned.py`；修改 `tests/unit/mitigations/test_source.py:65`
+**Files**:
+- Create: `src/risk_radar/external/__init__.py` (module docstring only), `src/risk_radar/external/base.py`
+- Modify: `src/risk_radar/mitigations/source.py` (remove `file_sha256`, `_attempt`, `_check_status`; call `PinnedDownloader` instead)
+- Test: create `tests/unit/external/__init__.py` (empty) and `tests/unit/external/test_pinned.py`; modify `tests/unit/mitigations/test_source.py:65`
 
-**接口**：
-- 产出：`PinnedFile`、`Provenance`、`AcquiredFile`、`PROVENANCE_SUFFIX`、`file_sha256(path)`、`PinnedDownloader(http, retry, raw_dir, *, timeout_seconds, now=utc_now)`，方法 `path_of(pinned) -> Path` 和 `acquire(pinned) -> AcquiredFile`。
-- 行为：
-  - **固定模式**（`sha256` 不为空）：本地文件哈希一致就复用；不一致就重新下载；下载结果哈希不一致时报 `DataQualityError`，原文件保留，`.part` 删除。
-  - **快照模式**（`sha256 is None`）：第一次下载时记录来源，之后一直复用；本地文件在记录之后被改过，报 `DataQualityError`。
-  - 每次下载或复用都保证旁边有 `<文件名>.provenance.json`。
-  - HTTP 404 → `NotFoundError`（不重试）；5xx 和 429 → 可重试的 `ExternalServiceError`；其他 4xx → 不可重试的 `ExternalServiceError`；传输错误 → 可重试的 `ExternalServiceError`。
+**Interface**:
+- Provides: `PinnedFile`, `Provenance`, `AcquiredFile`, `PROVENANCE_SUFFIX`, `file_sha256(path)`, `PinnedDownloader(http, retry, raw_dir, *, timeout_seconds, now=utc_now)`, with methods `path_of(pinned) -> Path` and `acquire(pinned) -> AcquiredFile`.
+- Behavior:
+  - **Pinned mode** (`sha256` is set): reuse the local file if its hash matches; otherwise download again. If the downloaded hash doesn't match, raise `DataQualityError`, keep the original file, and delete the `.part`.
+  - **Snapshot mode** (`sha256 is None`): record provenance on the first download, then always reuse. If the local file changed after it was recorded, raise `DataQualityError`.
+  - Every download or reuse guarantees a `<filename>.provenance.json` next to the file.
+  - HTTP 404 → `NotFoundError` (no retry); 5xx and 429 → retryable `ExternalServiceError`; other 4xx → non-retryable `ExternalServiceError`; transport errors → retryable `ExternalServiceError`.
 
-- [ ] **步骤 1：写失败的测试** `tests/unit/external/test_pinned.py`
+- [ ] **Step 1: Write the failing test** `tests/unit/external/test_pinned.py`
 
 ```python
 """PinnedDownloader: pinned and snapshot modes, provenance records, errors and retries."""
@@ -853,12 +851,12 @@ def test_403_is_not_retried(tmp_path: Path) -> None:
     assert info.value.retryable is False and len(calls) == 1
 ```
 
-- [ ] **步骤 2：运行，确认失败**
+- [ ] **Step 2: Run it and confirm it fails**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/external/test_pinned.py -v`
-预期：`ModuleNotFoundError: risk_radar.external`。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/external/test_pinned.py -v`
+Expected: `ModuleNotFoundError: risk_radar.external`.
 
-- [ ] **步骤 3：实现 `external/base.py`**（本任务只写下载部分；`TableFrame` 等类型在任务 6 追加到同一文件）
+- [ ] **Step 3: Implement `external/base.py`** (this task covers only the download part; `TableFrame` and related types are appended to the same file in Task 6)
 
 ```python
 """Contract for external sources: pinned files, provenance, table loads and vector rows."""
@@ -1087,7 +1085,7 @@ def _check_status(response: httpx.Response, url: str) -> None:
     raise ExternalServiceError(f"client error {status}", details=details, retryable=False)
 ```
 
-`mitigations/source.py` 改成：
+Change `mitigations/source.py` to:
 
 ```python
 """Acquires the pinned MIT AI Risk Mitigation Repository workbook (reuse or verified download)."""
@@ -1147,32 +1145,31 @@ class MitigationWorkbookSource:
         return AcquiredWorkbook(got.path, got.sha256, reused=got.reused)
 ```
 
-`tests/unit/mitigations/test_source.py:65` 改成（下载之后多了一份来源记录，这是新行为）：
+Change `tests/unit/mitigations/test_source.py:65` to the following (a download now also writes a provenance record; this is new behavior):
 
 ```python
     assert sorted(p.name for p in raw.iterdir()) == [WORKBOOK_NAME, WORKBOOK_NAME + PROVENANCE_SUFFIX]
 ```
 
-并在该文件 import 里加 `from risk_radar.external.base import PROVENANCE_SUFFIX`。
+Also add `from risk_radar.external.base import PROVENANCE_SUFFIX` to that file's imports.
 
-- [ ] **步骤 4：运行，确认通过**
+- [ ] **Step 4: Run and confirm it passes**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/external tests/unit/mitigations -v`
-预期：全部通过。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/external tests/unit/mitigations -v`
+Expected: all pass.
+### Task 4: External source settings (pinned URLs and sha256)
 
-### 任务 4：外部数据源配置（固定 URL 和 sha256）
+**Files**:
+- Modify: `src/risk_radar/core/config.py` (add `PinnedFileSettings`, `ExternalSourcesSettings`; `Settings.external`)
+- Modify: `src/risk_radar/external/base.py` (append `pinned_files`)
+- Test: `tests/unit/core/test_external_settings.py`
 
-**文件**：
-- 修改：`src/risk_radar/core/config.py`（新增 `PinnedFileSettings`、`ExternalSourcesSettings`；`Settings.external`）
-- 修改：`src/risk_radar/external/base.py`（追加 `pinned_files`）
-- 测试：`tests/unit/core/test_external_settings.py`
+**Interface**:
+- Produces: `risk_radar.external.base.pinned_files(settings: ExternalSourcesSettings) -> dict[str, PinnedFile]` (key = file_id, i.e. the field name), plus the threshold and collection-prefix fields listed below.
+- **`core/config.py` must not import `risk_radar.external`**: `core.logging` imports `core.config` at module level, and `external.base` imports `core.logging`, so the reverse import would create a cycle. That's why the function that turns settings into `PinnedFile` lives in `external/base.py`.
+- All sha256 values below were computed from real downloads on 2026-12-07 (for AEI we use the HF LFS oid, which is the sha256 of the file content). `sha256=None` marks rolling sources (snapshot mode).
 
-**接口**：
-- 产出：`risk_radar.external.base.pinned_files(settings: ExternalSourcesSettings) -> dict[str, PinnedFile]`（键 = file_id，也就是字段名），以及下面列出的阈值和 collection 前缀字段。
-- **`core/config.py` 不能导入 `risk_radar.external`**：`core.logging` 在模块级导入 `core.config`，而 `external.base` 导入 `core.logging`，反过来导入会形成循环。所以把配置转成 `PinnedFile` 的函数放在 `external/base.py`。
-- 下列 sha256 都是 2026-12-07 实际下载后算出的（AEI 用的是 HF 的 LFS oid，也就是文件内容的 sha256）。`sha256=None` 的是滚动更新的来源（快照模式）。
-
-- [ ] **步骤 1：写失败的测试**
+- [ ] **Step 1: Write the failing test**
 
 ```python
 """External source settings: every pin is well formed and file names are unique."""
@@ -1208,12 +1205,12 @@ def test_root_settings_expose_external() -> None:
     assert external.disclosure_collection_prefix == "disclosures"
 ```
 
-- [ ] **步骤 2：运行，确认失败**
+- [ ] **Step 2: Run it and confirm it fails**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/core/test_external_settings.py -v`
-预期：ImportError。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/core/test_external_settings.py -v`
+Expected: ImportError.
 
-- [ ] **步骤 3：实现**（放在 `MitigationSettings` 之后；`from pydantic import BaseModel, ConfigDict` 加进 import）
+- [ ] **Step 3: Implement** (place after `MitigationSettings`; add `from pydantic import BaseModel, ConfigDict` to the imports)
 
 ```python
 class PinnedFileSettings(BaseModel):
@@ -1377,7 +1374,7 @@ class ExternalSourcesSettings(BaseSettings):
     )
 ```
 
-在 `external/base.py` 里追加（import 加 `from risk_radar.core.config import ExternalSourcesSettings, PinnedFileSettings`；`core.config` 不导入 `external`，所以没有循环）：
+Append to `external/base.py` (add `from risk_radar.core.config import ExternalSourcesSettings, PinnedFileSettings` to the imports; `core.config` doesn't import `external`, so there's no cycle):
 
 ```python
 def pinned_files(settings: ExternalSourcesSettings) -> dict[str, PinnedFile]:
@@ -1397,28 +1394,27 @@ def pinned_files(settings: ExternalSourcesSettings) -> dict[str, PinnedFile]:
     return out
 ```
 
-`Settings` 里在 `mitigation` 之后加 `external: ExternalSourcesSettings = Field(default_factory=ExternalSourcesSettings)`。
+In `Settings`, add `external: ExternalSourcesSettings = Field(default_factory=ExternalSourcesSettings)` after `mitigation`.
 
-- [ ] **步骤 4：运行，确认通过**
+- [ ] **Step 4: Run it and confirm it passes**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/core -v`
-预期：全部通过。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/core -v`
+Expected: all pass.
+### Task 5: New tables, frame specs and point ids; `UnitOfWork.repo`
 
-### 任务 5：新表、帧规格和 point id；`UnitOfWork.repo`
+**Files**:
+- Modify: `src/risk_radar/db/models.py` (add a `# --- external sources (M8)` section; add `Double` to the imports)
+- Create: `src/risk_radar/external/schema.py`
+- Modify: `src/risk_radar/db/unit_of_work.py` (rename `_repo` to the public `repo`; every property now calls `self.repo(...)`)
+- Test: `tests/unit/external/test_schema.py`
 
-**文件**：
-- 修改：`src/risk_radar/db/models.py`（新增一节 `# --- external sources (M8)`；import 里加 `Double`）
-- 新建：`src/risk_radar/external/schema.py`
-- 修改：`src/risk_radar/db/unit_of_work.py`（`_repo` 改名为公开的 `repo`，所有属性改为调用 `self.repo(...)`）
-- 测试：`tests/unit/external/test_schema.py`
+**Interfaces**:
+- ORM models produced: `IncidentLinkRow`, `IncidentRatingRow`, `OnetActivity`, `OccupationActivity`, `UsageActivityMetric`, `UsageOccupationMetric`, `OrgRatingRow`, `AiModel`, `AtlasObject`, `AtlasRelation`, `VendorDisclosure`.
+- Frame specs: `INCIDENT_LINKS`, `INCIDENT_RATINGS`, `ONET_ACTIVITIES`, `OCCUPATION_ACTIVITIES`, `USAGE_ACTIVITY_METRICS`, `USAGE_OCCUPATION_METRICS`, `ORG_RATINGS`, `AI_MODELS`, `ATLAS_OBJECTS`, `ATLAS_RELATIONS`, `VENDOR_DISCLOSURES`, plus `EXTERNAL_TABLES: tuple[tuple[type[Base], FrameSpec], ...]`.
+- Point ids: `stable_point_id(namespace, key)`, `disclosure_point_id`, `onet_point_id`, `atlas_point_id`.
+- `UnitOfWork.repo(cls)`: per-plan repositories get no UoW property; fetch them with `uow.repo(XRepository)`.
 
-**接口**：
-- 产出 ORM 模型：`IncidentLinkRow`、`IncidentRatingRow`、`OnetActivity`、`OccupationActivity`、`UsageActivityMetric`、`UsageOccupationMetric`、`OrgRatingRow`、`AiModel`、`AtlasObject`、`AtlasRelation`、`VendorDisclosure`。
-- 帧规格：`INCIDENT_LINKS`、`INCIDENT_RATINGS`、`ONET_ACTIVITIES`、`OCCUPATION_ACTIVITIES`、`USAGE_ACTIVITY_METRICS`、`USAGE_OCCUPATION_METRICS`、`ORG_RATINGS`、`AI_MODELS`、`ATLAS_OBJECTS`、`ATLAS_RELATIONS`、`VENDOR_DISCLOSURES`，以及 `EXTERNAL_TABLES: tuple[tuple[type[Base], FrameSpec], ...]`。
-- point id：`stable_point_id(namespace, key)`、`disclosure_point_id`、`onet_point_id`、`atlas_point_id`。
-- `UnitOfWork.repo(cls)`：分计划的 repository 不加 UoW 属性，用 `uow.repo(XRepository)` 取。
-
-- [ ] **步骤 1：写失败的测试**
+- [ ] **Step 1: Write the failing test**
 
 ```python
 """External tables: schema creation, spec/model agreement and stable point ids."""
@@ -1472,14 +1468,14 @@ def test_point_ids_are_stable_positive_and_namespaced() -> None:
         stable_point_id("atlas", "  ")
 ```
 
-- [ ] **步骤 2：运行，确认失败**
+- [ ] **Step 2: Run it and confirm it fails**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/external/test_schema.py -v`
-预期：ImportError。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/external/test_schema.py -v`
+Expected: ImportError.
 
-- [ ] **步骤 3：实现**
+- [ ] **Step 3: Implement**
 
-`db/models.py`：import 加 `Double`；在 mitigations 一节之后追加：
+`db/models.py`: add `Double` to the imports; append after the mitigations section:
 
 ```python
 # --------------------------------------------------------------------------- external sources (M8)
@@ -1701,7 +1697,7 @@ class VendorDisclosure(AuditMixin, SoftDeleteMixin, IngestedMixin, Base):
     organization_slug: Mapped[str | None] = mapped_column(SlugString, nullable=True)
 ```
 
-新建 `external/schema.py`：
+Create `external/schema.py`:
 
 ```python
 """Contract for M8 external tables: frame specs, the model/spec registry and stable point ids.
@@ -1941,23 +1937,22 @@ def atlas_point_id(atlas_id: str) -> int:
     return stable_point_id("atlas", atlas_id)
 ```
 
-`db/unit_of_work.py`：把 `def _repo[R](self, cls: type[R]) -> R:` 改名为 `def repo[R](self, cls: type[R]) -> R:`，docstring 改为 "Return (creating once) the repository of a class bound to the session; slices use it for their own repositories."，9 个属性里的 `self._repo(` 全部改为 `self.repo(`。
+`db/unit_of_work.py`: rename `def _repo[R](self, cls: type[R]) -> R:` to `def repo[R](self, cls: type[R]) -> R:`, change its docstring to "Return (creating once) the repository of a class bound to the session; slices use it for their own repositories.", and replace every `self._repo(` in the 9 properties with `self.repo(`.
 
-- [ ] **步骤 4：运行，确认通过**
+- [ ] **Step 4: Run it and confirm it passes**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/external tests/unit/db -v`
-预期：全部通过。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/external tests/unit/db -v`
+Expected: all pass.
+### Task 6: Contracts for table loads and vector rows; generic import / index stages
 
-### 任务 6：表加载和向量行的契约；通用导入 / 索引阶段
+**Files**:
+- Modify: `src/risk_radar/external/base.py` (append `TableFrame`, `ExternalLoad`, `ExternalTableSource`, `VectorRow`, `VectorRowSource`)
+- Create: `src/risk_radar/external/usage/__init__.py` (docstring), `src/risk_radar/external/usage/base.py` (`VendorUsageReader` protocol)
+- Create: `src/risk_radar/pipeline/external_stages.py`
+- Modify: `src/risk_radar/pipeline/mitigation_stages.py` (`IndexMitigationsStage` becomes a subclass of `IndexCollectionStage`), `src/risk_radar/pipeline/__init__.py` (export the new classes)
+- Test: `tests/unit/pipeline/test_external_stages.py` (the existing `test_mitigation_stages.py` must pass unchanged)
 
-**文件**：
-- 修改：`src/risk_radar/external/base.py`（追加 `TableFrame`、`ExternalLoad`、`ExternalTableSource`、`VectorRow`、`VectorRowSource`）
-- 新建：`src/risk_radar/external/usage/__init__.py`（docstring）、`src/risk_radar/external/usage/base.py`（`VendorUsageReader` 协议）
-- 新建：`src/risk_radar/pipeline/external_stages.py`
-- 修改：`src/risk_radar/pipeline/mitigation_stages.py`（`IndexMitigationsStage` 改为 `IndexCollectionStage` 的子类）、`src/risk_radar/pipeline/__init__.py`（导出新类）
-- 测试：`tests/unit/pipeline/test_external_stages.py`（现有的 `test_mitigation_stages.py` 必须原样通过）
-
-**接口**：
+**Interfaces**:
 
 ```python
 @dataclass(frozen=True)
@@ -1999,9 +1994,9 @@ class VendorUsageReader(Protocol):           # external/usage/base.py
     def display_frames(self, paths: Mapping[str, Path]) -> Mapping[str, pd.DataFrame]: ...                  # for the static builder
 ```
 
-`paths` 的键是 file_id。`ExternalTableStage.run` 的统计：`{"inputs", "tables": {table: {"rows", inserted, updated, ...}}, "writes", "quality"}`；有写入时 `ctx.defer(on_data_changed)`。`IndexCollectionStage` 的统计键和现在的 `IndexMitigationsStage` 一样：`active`、`unchanged`、`embedded`、`upserted`、`soft_deleted`；写入 Qdrant 的 payload = `row.payload` 加上 `content_hash`。
+The keys of `paths` are file_ids. `ExternalTableStage.run` returns stats `{"inputs", "tables": {table: {"rows", inserted, updated, ...}}, "writes", "quality"}`; when anything was written it calls `ctx.defer(on_data_changed)`. `IndexCollectionStage` uses the same stats keys as the current `IndexMitigationsStage`: `active`, `unchanged`, `embedded`, `upserted`, `soft_deleted`. The payload written to Qdrant = `row.payload` plus `content_hash`.
 
-- [ ] **步骤 1：写失败的测试** `tests/unit/pipeline/test_external_stages.py`
+- [ ] **Step 1: Write the failing test** `tests/unit/pipeline/test_external_stages.py`
 
 ```python
 """Generic external stages: table load idempotency, soft delete, vector index incremental updates."""
@@ -2185,14 +2180,14 @@ def test_invalid_frame_fails_the_stage(harness: Harness) -> None:
         assert s.execute(select(AiModel)).first() is None
 ```
 
-- [ ] **步骤 2：运行，确认失败**
+- [ ] **Step 2: Run it and confirm it fails**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/pipeline/test_external_stages.py -v`
-预期：ImportError（`ExternalTableStage` 不存在）。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/pipeline/test_external_stages.py -v`
+Expected: ImportError (`ExternalTableStage` does not exist).
 
-- [ ] **步骤 3：实现**
+- [ ] **Step 3: Implement**
 
-追加到 `external/base.py`（import 里加 `from collections.abc import Mapping`、`from typing import Any, Protocol`、`import pandas as pd`、`from risk_radar.db.base import Base`、`from risk_radar.ingestion.schema import DataQualityReport, FrameSpec`）：
+Append to `external/base.py` (add imports `from collections.abc import Mapping`, `from typing import Any, Protocol`, `import pandas as pd`, `from risk_radar.db.base import Base`, `from risk_radar.ingestion.schema import DataQualityReport, FrameSpec`):
 
 ```python
 @dataclass(frozen=True)
@@ -2258,7 +2253,7 @@ class VectorRowSource(Protocol):
         ...
 ```
 
-`external/usage/base.py`：
+`external/usage/base.py`:
 
 ```python
 """Contract for vendor usage readers: pinned inputs, backend subsets and display frames."""
@@ -2300,7 +2295,7 @@ class VendorUsageReader(Protocol):
         ...
 ```
 
-`pipeline/external_stages.py`：
+`pipeline/external_stages.py`:
 
 ```python
 """Generic stages for M8 external sources: load tables (ExternalTableStage) and index vectors."""
@@ -2446,7 +2441,7 @@ class IndexCollectionStage:
         }
 ```
 
-`pipeline/mitigation_stages.py`：删除原来 `IndexMitigationsStage` 的实现（`__init__`、`fingerprint`、`run`），改成：
+`pipeline/mitigation_stages.py`: delete the old `IndexMitigationsStage` implementation (`__init__`, `fingerprint`, `run`) and replace it with:
 
 ```python
 class MitigationVectorRows:
@@ -2495,52 +2490,51 @@ class IndexMitigationsStage(IndexCollectionStage):
         )
 ```
 
-`_payload` 去掉 `PAYLOAD_CONTENT_HASH` 那一项（通用阶段会加上）；删除不再使用的 import。`pipeline/__init__.py` 导出 `ExternalTableStage`、`IndexCollectionStage`。
+Remove the `PAYLOAD_CONTENT_HASH` entry from `_payload` (the generic stage adds it) and delete imports that are no longer used. `pipeline/__init__.py` exports `ExternalTableStage` and `IndexCollectionStage`.
 
-- [ ] **步骤 4：运行，确认通过**
+- [ ] **Step 4: Run and confirm it passes**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/pipeline -v`
-预期：全部通过，包括 `test_mitigation_stages.py`。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/pipeline -v`
+Expected: everything passes, including `test_mitigation_stages.py`.
+### Task 7: Models and loader for curated data; initial YAML files
 
-### 任务 7：人工整理数据的模型和加载器；初始 YAML 文件
+**Files**:
+- Create: `src/risk_radar/knowledge/curated.py`
+- Create: `src/risk_radar/knowledge/disclosures/{openai,anthropic,google,microsoft,meta}.yaml`, `src/risk_radar/knowledge/safety_cards.yaml`, `src/risk_radar/knowledge/fli_index.yaml`, `src/risk_radar/knowledge/org_map.yaml`, `src/risk_radar/knowledge/geo_aliases.yaml`
+- Modify: package data in `pyproject.toml` (make sure `knowledge/**/*.yaml` gets packaged, following the existing `checklists.yaml` pattern)
+- Modify: `src/risk_radar/ingestion/aliases.yaml` (add `deepseek-ai: deepseek`. The AIID snapshot has two slugs for the same company, `deepseek`(6) and `deepseek-ai`(3), and FLI and Epoch DeepSeek entries can only match one). In `tests/unit/ingestion/test_builder_readers.py`, append `assert AliasResolver.from_yaml().resolve("deepseek-ai") == "deepseek"` to `test_packaged_aliases_load`
+- Test: `tests/unit/knowledge/test_curated.py`
 
-**文件**：
-- 新建：`src/risk_radar/knowledge/curated.py`
-- 新建：`src/risk_radar/knowledge/disclosures/{openai,anthropic,google,microsoft,meta}.yaml`、`src/risk_radar/knowledge/safety_cards.yaml`、`src/risk_radar/knowledge/fli_index.yaml`、`src/risk_radar/knowledge/org_map.yaml`、`src/risk_radar/knowledge/geo_aliases.yaml`
-- 修改：`pyproject.toml` 的 package data（确认 `knowledge/**/*.yaml` 会被打包，照现有 `checklists.yaml` 的写法）
-- 修改：`src/risk_radar/ingestion/aliases.yaml`（加 `deepseek-ai: deepseek`：AIID 快照里同一家公司有 `deepseek`(6) 和 `deepseek-ai`(3) 两个 slug，FLI、Epoch 的 DeepSeek 只能对到一个）；`tests/unit/ingestion/test_builder_readers.py` 的 `test_packaged_aliases_load` 追加 `assert AliasResolver.from_yaml().resolve("deepseek-ai") == "deepseek"`
-- 测试：`tests/unit/knowledge/test_curated.py`
-
-**接口**：
+**Interface**:
 
 ```python
-class DisclosureEntry(BaseModel)       # 一条厂商披露（字段见下）
+class DisclosureEntry(BaseModel)       # one vendor disclosure (fields below)
 class DisclosureFile(BaseModel)        # version: int, vendor: str, entries: tuple[DisclosureEntry, ...]
 class SafetyCardEntry(BaseModel)       # vendor, model, card_type, published_date, url, framework, levels, notes
 class SafetyCardFile(BaseModel)
 class FliGrade(BaseModel)              # company, organization_key, overall_grade, overall_score, domains: Mapping[str, str]
 class FliEdition(BaseModel)            # edition, published, url, grades
 class FliIndexFile(BaseModel)
-class OrgMapFile(BaseModel)            # mappings: Mapping[str, str]（外部名称 → AIID slug）；families: tuple[tuple[str, ...], ...]（关联公司组）
-class GeoAliasFile(BaseModel)          # aliases: Mapping[str, str]（名称或 alpha-3 → alpha-2），ignore: tuple[str, ...]
-class OrgMap:   resolve(name: str) -> str | None ; family(slug: str) -> tuple[str, ...]   # 不区分大小写、去掉首尾空格；family 返回 slug 本身在前、同组其他 slug 在后，不在任何组时返回 (slug,)
-class GeoAliases: resolve(name: str) -> str | None ; ignored(name: str) -> bool ; require(name: str) -> str（不在表也不在忽略清单 → DataQualityError）
+class OrgMapFile(BaseModel)            # mappings: Mapping[str, str] (external name -> AIID slug); families: tuple[tuple[str, ...], ...] (groups of related companies)
+class GeoAliasFile(BaseModel)          # aliases: Mapping[str, str] (name or alpha-3 -> alpha-2), ignore: tuple[str, ...]
+class OrgMap:   resolve(name: str) -> str | None ; family(slug: str) -> tuple[str, ...]   # case-insensitive, trims whitespace; family returns the slug first, then the other slugs in its group; (slug,) when in no group
+class GeoAliases: resolve(name: str) -> str | None ; ignored(name: str) -> bool ; require(name: str) -> str (not in the table and not ignored -> DataQualityError)
 @dataclass(frozen=True) class CuratedData:
     disclosures: Mapping[str, DisclosureFile]; safety_cards: SafetyCardFile; fli: FliIndexFile; org_map: OrgMap; geo: GeoAliases
-    hashes: Mapping[str, str]    # 相对文件名 -> sha256，用作导入阶段的输入指纹
-class CuratedLoader(root: Path | None = None):  load() -> CuratedData   # 只读一次，加锁
+    hashes: Mapping[str, str]    # relative file name -> sha256, used as the input fingerprint for the import stage
+class CuratedLoader(root: Path | None = None):  load() -> CuratedData   # reads once, under a lock
 ```
 
-`DisclosureEntry` 的校验规则（设计文档 §7）：
-- `disclosure_id` 匹配 `^(openai|anthropic|google|microsoft|meta)-\d{4}-[a-z0-9-]+$`，前缀必须等于所在文件的 `vendor`，年份等于 `published_date` 的年份；
-- `kind ∈ DISCLOSURE_KINDS`；`ai_role ∈ AI_ROLES`；`self_incident` 的 `ai_role` 必须是 `agent`，`threat_case` 不能是 `agent`；`mit_subdomain` 经 `normalize_risk_subdomain` 后必须在 `MIT_RISK_SUBDOMAINS` 里，并存成规范标签；
-- `kind == "self_incident"` 时 `setting` 必填，并且必须在 `DISCLOSURE_SETTINGS` 里；其他类型的 `setting` 必须为空；
-- 日期顺序：`incident_date ≤ discovered_date ≤ published_date`（有值的才比较）；
-- `report_url`、`case_url` 必须是 https；`vendor == "openai"` 时 `case_url` 必填；
-- `summary` 不超过 400 个字符，最多两句（只把"后面跟空白和大写字母、或在结尾"的 `.?!` 算作句末，`GPT-4.1`、`U.S. officials`、小数不占名额）；`page_ref` 非空；
-- 同一个文件以及所有文件之间，`disclosure_id` 都不能重复。
+`DisclosureEntry` validation rules (design doc §7):
+- `disclosure_id` matches `^(openai|anthropic|google|microsoft|meta)-\d{4}-[a-z0-9-]+$`; the prefix must equal the file's `vendor`, and the year must equal the year of `published_date`;
+- `kind ∈ DISCLOSURE_KINDS`; `ai_role ∈ AI_ROLES`; a `self_incident` must have `ai_role` `agent`, and a `threat_case` must not be `agent`; `mit_subdomain` must be in `MIT_RISK_SUBDOMAINS` after `normalize_risk_subdomain`, and is stored as the canonical label;
+- When `kind == "self_incident"`, `setting` is required and must be in `DISCLOSURE_SETTINGS`; for other kinds `setting` must be empty;
+- Date order: `incident_date ≤ discovered_date ≤ published_date` (only values that are present are compared);
+- `report_url` and `case_url` must be https; `case_url` is required when `vendor == "openai"`;
+- `summary` is at most 400 characters and at most two sentences (only `.?!` followed by whitespace and a capital letter, or at the end, counts as a sentence end; `GPT-4.1`, `U.S. officials` and decimals don't count); `page_ref` is non-empty;
+- `disclosure_id` must be unique within a file and across all files.
 
-- [ ] **步骤 1：写失败的测试**
+- [ ] **Step 1: Write the failing test**
 
 ```python
 """Curated YAML: validation rules for disclosures, safety cards, FLI, org map and geo aliases."""
@@ -2663,12 +2657,12 @@ def test_geo_aliases_fail_loudly(tmp_path: Path) -> None:
         geo.require("Atlantis")
 ```
 
-- [ ] **步骤 2：运行，确认失败**
+- [ ] **Step 2: Run it and confirm it fails**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/knowledge/test_curated.py -v`
-预期：ImportError。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/knowledge/test_curated.py -v`
+Expected: ImportError.
 
-- [ ] **步骤 3：实现 `knowledge/curated.py`**
+- [ ] **Step 3: Implement `knowledge/curated.py`**
 
 ```python
 """Curated, versioned M8 data shipped with the package: vendor disclosures, safety cards, FLI
@@ -3009,12 +3003,12 @@ class CuratedLoader:
             ) from exc
 ```
 
-初始 YAML 文件：
-- 5 个 `disclosures/<vendor>.yaml`：`version: 1`、`vendor: <vendor>`、`entries: []`
-- `safety_cards.yaml`：`version: 1`、`cards: []`
-- `fli_index.yaml`：`version: 1`、`editions: []`
-- `geo_aliases.yaml`：`version: 1`、`aliases: {}`、`ignore: []`
-- `org_map.yaml`（只收确定的对应；`Google DeepMind` 对应 `google-deepmind`，不并到 `google`）：
+Initial YAML files:
+- 5 `disclosures/<vendor>.yaml` files: `version: 1`, `vendor: <vendor>`, `entries: []`
+- `safety_cards.yaml`: `version: 1`, `cards: []`
+- `fli_index.yaml`: `version: 1`, `editions: []`
+- `geo_aliases.yaml`: `version: 1`, `aliases: {}`, `ignore: []`
+- `org_map.yaml` (certain matches only; `Google DeepMind` maps to `google-deepmind`, not merged into `google`):
 
 ```yaml
 version: 1
@@ -3061,23 +3055,22 @@ families:
   - [google, google-deepmind]
 ```
 
-- [ ] **步骤 4：运行，确认通过**
+- [ ] **Step 4: Run it and confirm it passes**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/knowledge -v`
-预期：全部通过。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/knowledge -v`
+Expected: all pass.
+### Task 8: Source registry and `SourceCatalog`
 
-### 任务 8：引用登记表和 `SourceCatalog`
+**Files**:
+- Create: `src/risk_radar/knowledge/sources.yaml`, `src/risk_radar/knowledge/sources.py`
+- Test: `tests/unit/knowledge/test_sources.py`
 
-**文件**：
-- 新建：`src/risk_radar/knowledge/sources.yaml`、`src/risk_radar/knowledge/sources.py`
-- 测试：`tests/unit/knowledge/test_sources.py`
+**Interface**:
+- `SourceEntry` (pydantic; fields: `id`, `category`, `name`, `provider`, `version`, `retrieved`, `license`, `license_url`, `url`, `citation`, `bibtex`, `attribution`, `used_for`).
+- `SourceCatalog(path=None)`: `all() -> tuple[SourceEntry, ...]`; `get(id) -> SourceEntry` (missing → `NotFoundError`); `attribution(ids) -> tuple[str, ...]` (in the given order, deduplicated; missing → `ConfigurationError`); `registry_sha256 -> str` (sha256 of the YAML file bytes).
+- `category` values: `incidents`, `taxonomy`, `mitigations`, `incident_extras`, `benchmarks`, `security`, `legal`, `usage`, `disclosures`, `reference`, `methods`.
 
-**接口**：
-- `SourceEntry`（pydantic，字段：`id`、`category`、`name`、`provider`、`version`、`retrieved`、`license`、`license_url`、`url`、`citation`、`bibtex`、`attribution`、`used_for`）。
-- `SourceCatalog(path=None)`：`all() -> tuple[SourceEntry, ...]`；`get(id) -> SourceEntry`（不存在 → `NotFoundError`）；`attribution(ids) -> tuple[str, ...]`（按给定顺序、去重；不存在 → `ConfigurationError`）；`registry_sha256 -> str`（YAML 文件字节的 sha256）。
-- `category` 取值：`incidents`、`taxonomy`、`mitigations`、`incident_extras`、`benchmarks`、`security`、`legal`、`usage`、`disclosures`、`reference`、`methods`。
-
-- [ ] **步骤 1：写失败的测试**
+- [ ] **Step 1: Write the failing tests**
 
 ```python
 """Source registry: packaged file validity, coverage of pinned files, attribution lookup."""
@@ -3137,12 +3130,12 @@ def test_duplicate_ids_rejected(tmp_path: Path) -> None:
         SourceCatalog(path).all()
 ```
 
-- [ ] **步骤 2：运行，确认失败**
+- [ ] **Step 2: Run and confirm failure**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/knowledge/test_sources.py -v`
-预期：ImportError。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/knowledge/test_sources.py -v`
+Expected: ImportError.
 
-- [ ] **步骤 3：实现 `knowledge/sources.py`**
+- [ ] **Step 3: Implement `knowledge/sources.py`**
 
 ```python
 """Registry of every data source, taxonomy and method the product cites (`sources.yaml`)."""
@@ -3272,7 +3265,7 @@ class SourceCatalog:
         return self._load()[1]
 ```
 
-`knowledge/sources.yaml`（引用都已在 2026-12-07 核对过；`retrieved` 是取数日期）：
+`knowledge/sources.yaml` (all citations checked on 2026-12-07; `retrieved` is the date the data was fetched):
 
 ```yaml
 version: 1
@@ -3650,25 +3643,24 @@ sources:
     used_for: [risk model]
 ```
 
-- [ ] **步骤 4：运行，确认通过**
+- [ ] **Step 4: Run and confirm it passes**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/knowledge -v`
-预期：全部通过。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/knowledge -v`
+Expected: all pass.
+### Task 8a: Service cache version includes external loads
 
-### 任务 8a：服务缓存的版本包含外部导入
+**Why**: Imports run in a separate CLI process, so `notify_data_changed()` only clears that process's own cache. The API process decides whether its cache is stale from the version that `DataVersionProvider` reads. Today that version only looks at `load_relational`, so after re-importing mitigations or any external data, the API process's cache only refreshes when the TTL expires (`load_mitigations` already has this problem). **`data_version()` itself must not change**: `pipeline/stages.py:92` uses it as the input fingerprint for `index_vectors`, `sync_graph`, and `predict_risks`. Changing it would make every external import rerun those three stages and break the "unchanged input, no write" invariant. So we add a separate `cache_version()` used only for caching.
 
-**原因**：导入在单独的 CLI 进程里跑，`notify_data_changed()` 只清导入进程自己的缓存；API 进程靠 `DataVersionProvider` 读到的版本号判断缓存是否过期。现在这个版本号只看 `load_relational`，所以重新导入缓解措施或任何外部数据后，API 进程里的缓存要等 TTL 才更新（`load_mitigations` 现在已经有这个问题）。**`data_version()` 本身不能改**：`pipeline/stages.py:92` 用它做 `index_vectors`、`sync_graph`、`predict_risks` 的输入指纹，改了会让每次外部导入都触发这三个阶段重跑，破坏"输入不变就不写"的不变式。所以另加一个 `cache_version()`，只给缓存用。
+**Files**:
+- Modify: `src/risk_radar/db/repositories/runs.py` (add `EXTRA_DATA_STAGES`, `cache_version()`)
+- Modify: `src/risk_radar/services/versions.py:17,43` (read `cache_version()` instead)
+- Test: `tests/unit/db/test_repo_misc.py` (append), `tests/unit/services/test_versions_incidents.py` (append)
 
-**文件**：
-- 修改：`src/risk_radar/db/repositories/runs.py`（新增 `EXTRA_DATA_STAGES`、`cache_version()`）
-- 修改：`src/risk_radar/services/versions.py:17,43`（改为读 `cache_version()`）
-- 测试：`tests/unit/db/test_repo_misc.py`（追加）、`tests/unit/services/test_versions_incidents.py`（追加）
+**Interface**:
+- Produces: `IngestionRunRepository.cache_version() -> str`: equals `data_version()` when there are no external runs; otherwise `"<data_version>+<12-char hash>"`. `DataVersionProvider.current()` returns it.
+- Unchanged: `IngestionRunRepository.data_version()` and all its callers.
 
-**接口**：
-- 产出：`IngestionRunRepository.cache_version() -> str`：没有外部运行时等于 `data_version()`；有时为 `"<data_version>+<12 位哈希>"`。`DataVersionProvider.current()` 返回它。
-- 不变：`IngestionRunRepository.data_version()` 及其所有调用方。
-
-- [ ] **步骤 1：写失败的测试**（追加到 `tests/unit/db/test_repo_misc.py`；该文件已有 `Database`、`UnitOfWork` 的 import，fixture `sqlite_db` 来自 `tests/conftest.py`）
+- [ ] **Step 1: Write the failing tests** (append to `tests/unit/db/test_repo_misc.py`; the file already imports `Database` and `UnitOfWork`; the `sqlite_db` fixture comes from `tests/conftest.py`)
 
 ```python
 def _succeeded(uow: UnitOfWork, stage: str, fingerprint_value: str) -> str:
@@ -3698,7 +3690,7 @@ def test_cache_version_follows_external_loads(sqlite_db: Database) -> None:
         assert uow.runs.data_version() == base
 ```
 
-追加到 `tests/unit/services/test_versions_incidents.py`（import 加 `from risk_radar.db.unit_of_work import UnitOfWork`，如已存在则不重复）：
+Append to `tests/unit/services/test_versions_incidents.py` (add the import `from risk_radar.db.unit_of_work import UnitOfWork` unless it already exists):
 
 ```python
 def test_provider_returns_cache_version(sqlite_db: Database) -> None:
@@ -3715,14 +3707,14 @@ def test_provider_returns_cache_version(sqlite_db: Database) -> None:
     assert "+" in expected
 ```
 
-- [ ] **步骤 2：运行，确认失败**
+- [ ] **Step 2: Run and confirm failure**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/db/test_repo_misc.py tests/unit/services/test_versions_incidents.py -v`
-预期：`AttributeError: ... has no attribute 'cache_version'`。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/db/test_repo_misc.py tests/unit/services/test_versions_incidents.py -v`
+Expected: `AttributeError: ... has no attribute 'cache_version'`.
 
-- [ ] **步骤 3：实现**
+- [ ] **Step 3: Implement**
 
-`runs.py`（import 加 `from risk_radar.core.hashing import fingerprint`）：
+`runs.py` (add the import `from risk_radar.core.hashing import fingerprint`):
 
 ```python
 #: Stages besides load_relational whose successful runs change data served from MySQL (cache keys only).
@@ -3738,7 +3730,7 @@ EXTRA_DATA_STAGES: tuple[str, ...] = (
 )
 ```
 
-在 `data_version` 之后追加方法：
+Add the method after `data_version`:
 
 ```python
     def cache_version(self) -> str:
@@ -3750,25 +3742,25 @@ EXTRA_DATA_STAGES: tuple[str, ...] = (
         return base if not extra else f"{base}+{fingerprint(extra)[:12]}"
 ```
 
-`services/versions.py`：类 docstring 改为 "Returns `IngestionRunRepository.cache_version()` (data version plus external loads) cached for `ttl_seconds` (thread-safe)."；第 43 行改为 `value = uow.runs.cache_version()`；模块 docstring 改为 "Current data version for cache keys, cached briefly so every request does not hit MySQL."。
+`services/versions.py`: change the class docstring to "Returns `IngestionRunRepository.cache_version()` (data version plus external loads) cached for `ttl_seconds` (thread-safe)."; change line 43 to `value = uow.runs.cache_version()`; change the module docstring to "Current data version for cache keys, cached briefly so every request does not hit MySQL.".
 
-- [ ] **步骤 4：运行，确认通过**
+- [ ] **Step 4: Run and confirm pass**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/db tests/unit/services tests/unit/pipeline -v`
-预期：全部通过（流水线测试证明阶段指纹没有变）。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/db tests/unit/services tests/unit/pipeline -v`
+Expected: all pass (the pipeline tests prove the stage fingerprints did not change).
 
-`db/README.md` 的不变式一节加一句：`data_version()` 只看 `load_relational`，给阶段指纹用；`cache_version()` 另外包含 `EXTRA_DATA_STAGES` 的最新运行，给服务缓存用。`services/README.md` 的 `versions.py` 一行同步更新。
+Add one sentence to the invariants section of `db/README.md`: `data_version()` only looks at `load_relational` and is used for stage fingerprints; `cache_version()` also includes the latest runs of `EXTRA_DATA_STAGES` and is used for the service cache. Update the `versions.py` line in `services/README.md` to match.
 
-### 任务 9：组装根的共享组件、导出脚本、文档、版本号、提交
+### Task 9: Composition-root shared components, export script, docs, version, commit
 
-**文件**：
-- 修改：`src/risk_radar/container.py`（`external_downloader`、`curated`、`source_catalog`、`onet_vector_store`、`atlas_vector_store`、`disclosure_vector_store`；三个 vector store 共用一个私有构建函数 `_collection_store(name, prefix)`，`mitigation_vector_store` 也改为调用它）
-- 修改：`deploy/export-data.sh:24`
-- 新建：`src/risk_radar/external/README.md`；修改 `knowledge/README.md`、`pipeline/README.md`、`db/README.md`、`domain/README.md`、`ingestion/README.md`、`api/README.md`（组装根一节）、`mitigations/README.md`（下载改用 `PinnedDownloader`）
-- 修改：`src/risk_radar/__init__.py`（`0.2.4`）、`PROGRESS.md`
-- 测试：`tests/unit/test_container.py`（追加一个测试）
+**Files**:
+- Modify: `src/risk_radar/container.py` (`external_downloader`, `curated`, `source_catalog`, `onet_vector_store`, `atlas_vector_store`, `disclosure_vector_store`; the three vector stores share one private builder `_collection_store(name, prefix)`, and `mitigation_vector_store` switches to it too)
+- Modify: `deploy/export-data.sh:24`
+- Create: `src/risk_radar/external/README.md`; modify `knowledge/README.md`, `pipeline/README.md`, `db/README.md`, `domain/README.md`, `ingestion/README.md`, `api/README.md` (composition-root section), `mitigations/README.md` (downloads now use `PinnedDownloader`)
+- Modify: `src/risk_radar/__init__.py` (`0.2.4`), `PROGRESS.md`
+- Test: `tests/unit/test_container.py` (append one test)
 
-- [ ] **步骤 1：写失败的测试**（追加到 `tests/unit/test_container.py`，文件顶部 import 加 `from risk_radar.external.base import pinned_files`）
+- [ ] **Step 1: Write the failing test** (append to `tests/unit/test_container.py`; add `from risk_radar.external.base import pinned_files` to the imports at the top)
 
 ```python
 def test_external_components_are_wired(settings: Settings) -> None:
@@ -3785,14 +3777,14 @@ def test_external_components_are_wired(settings: Settings) -> None:
         container.close()
 ```
 
-- [ ] **步骤 2：运行，确认失败**
+- [ ] **Step 2: Run and confirm failure**
 
-运行：`.venv/Scripts/python.exe -m pytest tests/unit/test_container.py -v -k external`
-预期：AttributeError。
+Run: `.venv/Scripts/python.exe -m pytest tests/unit/test_container.py -v -k external`
+Expected: AttributeError.
 
-- [ ] **步骤 3：实现**
+- [ ] **Step 3: Implement**
 
-`container.py` 新增（import `PinnedDownloader`、`SourceCatalog`、`CuratedLoader`、`CuratedData`）：
+Add to `container.py` (import `PinnedDownloader`, `SourceCatalog`, `CuratedLoader`, `CuratedData`):
 
 ```python
     def _collection_store(self, name: str, prefix: str) -> VectorStore:
@@ -3858,28 +3850,28 @@ def test_external_components_are_wired(settings: Settings) -> None:
         return self._lazy("source_catalog", SourceCatalog)
 ```
 
-（原来的 `mitigation_vector_store` 实现删掉，换成上面这个。）
+(Delete the old `mitigation_vector_store` implementation and replace it with the one above.)
 
-`deploy/export-data.sh:24` 改为：
+Change `deploy/export-data.sh:24` to:
 
 ```bash
 readonly PREFIXES=("incidents__" "mitigations__" "onet__" "atlas__" "disclosures__")
 ```
 
-文件头注释第 7 行同步写上新的前缀。
+Update the header comment on line 7 to list the new prefixes.
 
-`external/README.md`：写明用途、`base.py` 和 `schema.py` 是主线所有的契约、`PinnedDownloader` 的两种模式和来源记录、各子包（S8.2–S8.5 完成时补齐）、错误类型、`Last updated: v0.2.4`。其余 README 只更新受影响的那一节和 `Last updated`。
+`external/README.md`: cover the purpose, that `base.py` and `schema.py` are contracts owned by the main thread, the two modes of `PinnedDownloader` and its provenance records, each subpackage (filled in as S8.2–S8.5 finish), error types, and `Last updated: v0.2.4`. For the other READMEs, update only the affected section and `Last updated`.
 
-`PROGRESS.md`：S8.1 打勾、版本号 v0.2.4，版本日志加一行（契约内容和测试结果），当前状态改为"S8.2–S8.5 可以并行开始"。
+`PROGRESS.md`: check off S8.1, set version to v0.2.4, add a Version log row (contract contents and test results), and change Status to "S8.2–S8.5 can start in parallel".
 
-- [ ] **步骤 4：运行全部单元测试和 lint**
+- [ ] **Step 4: Run all unit tests and lint**
 
-运行：`.venv/Scripts/python.exe -m pytest` 然后 `.venv/Scripts/python.exe -m ruff check src tests` 和 `.venv/Scripts/python.exe -m ruff format --check src tests`
-预期：全部通过（新增 lint 问题当场修复）。
+Run: `.venv/Scripts/python.exe -m pytest`, then `.venv/Scripts/python.exe -m ruff check src tests` and `.venv/Scripts/python.exe -m ruff format --check src tests`
+Expected: all pass (fix any new lint issues on the spot).
 
-- [ ] **步骤 5：提交并推送分支**
+- [ ] **Step 5: Commit and push the branch**
 
-用 eval 的 `commit` 命名空间（不要用 `git add`，否则会带上不属于 M8 的 `options.ts`）：
+Use eval's `commit` namespace (not `git add`, which would pick up `options.ts`, which is not part of M8):
 
 ```python
 d = await commit.draft()
@@ -3896,15 +3888,14 @@ await d.commit("v0.2.4 📌 M8 contracts: external sources, tables, pinned downl
 ])
 ```
 
-然后 `git push`（分支 `m8-vendor-data`）。
+Then `git push` (branch `m8-vendor-data`).
 
 ---
+## J1 Wire the ingest stages (main thread, after S8.2–S8.5 merge)
 
-## J1 导入阶段接线（主线，S8.2–S8.5 合并之后）
+**Files**: modify `src/risk_radar/container.py` (the `pipeline` property), `src/risk_radar/api/README.md`, `src/risk_radar/pipeline/README.md`; test `tests/unit/test_container.py`.
 
-**文件**：修改 `src/risk_radar/container.py`（`pipeline` 属性）、`src/risk_radar/api/README.md`、`src/risk_radar/pipeline/README.md`；测试 `tests/unit/test_container.py`。
-
-- [ ] **步骤 1：写失败的测试**
+- [ ] **Step 1: Write the failing test**
 
 ```python
 def test_pipeline_has_all_stages_in_order(settings: Settings) -> None:
@@ -3920,9 +3911,9 @@ def test_pipeline_has_all_stages_in_order(settings: Settings) -> None:
     ]
 ```
 
-- [ ] **步骤 2：运行，确认失败**：`.venv/Scripts/python.exe -m pytest tests/unit/test_container.py -v -k all_stages`
+- [ ] **Step 2: Run it and confirm it fails**: `.venv/Scripts/python.exe -m pytest tests/unit/test_container.py -v -k all_stages`
 
-- [ ] **步骤 3：实现**：在 `stages` 列表末尾按顺序追加：
+- [ ] **Step 3: Implement**: append these to the end of the `stages` list, in this order:
 
 ```python
                 ExternalTableStage(
@@ -3974,7 +3965,7 @@ def test_pipeline_has_all_stages_in_order(settings: Settings) -> None:
                 ),
 ```
 
-其中 `ext = self._settings.external`、`ext_pins = pinned_files(ext)`；`self._active_incident_ids` 是新加的私有方法：
+Here `ext = self._settings.external` and `ext_pins = pinned_files(ext)`. `self._active_incident_ids` is a new private method:
 
 ```python
     def _active_incident_ids(self) -> set[int]:
@@ -3983,29 +3974,29 @@ def test_pipeline_has_all_stages_in_order(settings: Settings) -> None:
             return uow.repo(IncidentExtrasRepository).active_incident_ids()
 ```
 
-`default_usage_readers(ext, curated)` 由 S8.4 在 `external/usage/source.py` 里提供（返回四家厂商 reader 的元组）。`pipeline` 的 docstring 改为 "with all eighteen stages wired"。
+S8.4 provides `default_usage_readers(ext, curated)` in `external/usage/source.py` (it returns a tuple of the four vendor readers). Change the `pipeline` docstring to "with all eighteen stages wired".
 
-- [ ] **步骤 4：运行单元测试和 lint**：`.venv/Scripts/python.exe -m pytest`，ruff 两条命令。
-- [ ] **步骤 5：本地完整导入**：`docker compose up -d`，然后 `.venv/Scripts/risk-radar.exe ingest`。记录每个阶段的耗时和行数；再跑一次，确认除 `acquire` 外全部 `skipped`。把两次的阶段表贴进 PROGRESS 版本日志。
-- [ ] **步骤 6：提交并推送**（下一个补丁版本号，主题 `vX.Y.Z 📌 M8 J1: wire external stages into the pipeline`）。
+- [ ] **Step 4: Run unit tests and lint**: `.venv/Scripts/python.exe -m pytest`, plus the two ruff commands.
+- [ ] **Step 5: Full local ingest**: `docker compose up -d`, then `.venv/Scripts/risk-radar.exe ingest`. Record each stage's duration and row count. Run it again and confirm every stage except `acquire` is `skipped`. Paste both stage tables into the PROGRESS version log.
+- [ ] **Step 6: Commit and push** (next patch version, subject `vX.Y.Z 📌 M8 J1: wire external stages into the pipeline`).
 
 ---
 
-## S8.8 集成验证（主线 + reviewer）
+## S8.8 Integration check (main thread + reviewer)
 
-- [ ] **步骤 1**：`.venv/Scripts/python.exe -m pytest` 和 `.venv/Scripts/python.exe -m pytest -m integration`（需要 `docker compose --profile test up -d`）全部通过。
-- [ ] **步骤 2**：`.venv/Scripts/python.exe tools/build_vendor_static.py --check` 通过；前端 `npm run typecheck`、`npm run lint`、`npm test`、`npm run build` 通过（在 `frontend/` 下）。
-- [ ] **步骤 3**：回归：拿 PROGRESS v0.1.0 里的银行客服聊天机器人示例，M8 前后各做一次评估（`git stash` 不可用时，用 v0.2.3 的 tag 或在临时 worktree 里跑旧版本），`ranked_risks` 必须完全一致。
-- [ ] **步骤 4**：浏览器检查（`npm run dev` + 本地 API）：新页面 `/labs/usage`、`/labs/disclosures`、`/sources` 看 1440 和 390 两个宽度；改过的旧页面（事故页、结果页、趋势页、公司页、模型页）看 1440。逐项对照设计文档 §6 和全局约束里的手机规则，截图留证。
-- [ ] **步骤 5**：派一个 reviewer 子代理，对 `git diff v0.2.3..HEAD` 做整体审查（正确性、许可和署名、共享契约、性能）；逐条修复或写明不修的理由。
-- [ ] **步骤 6**：确认导出 / 导入脚本：`bash deploy/export-data.sh`，检查归档里有 `onet__`、`atlas__`、`disclosures__` 三个快照，MySQL dump 里有 11 张新表。
-- [ ] **步骤 7**：更新根 README（数据来源与许可一节列出新来源，数据局限一节加上厂商数据的局限）、PLAN、PROGRESS；提交并推送分支。
+- [ ] **Step 1**: `.venv/Scripts/python.exe -m pytest` and `.venv/Scripts/python.exe -m pytest -m integration` (needs `docker compose --profile test up -d`) all pass.
+- [ ] **Step 2**: `.venv/Scripts/python.exe tools/build_vendor_static.py --check` passes; frontend `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` pass (run in `frontend/`).
+- [ ] **Step 3**: Regression: take the bank customer-service chatbot example from PROGRESS v0.1.0 and run a risk check before and after M8 (if `git stash` isn't usable, run the old version from the v0.2.3 tag or in a temporary worktree). `ranked_risks` must match exactly.
+- [ ] **Step 4**: Browser check (`npm run dev` + local API): check the new pages `/labs/usage`, `/labs/disclosures`, `/sources` at 1440 and 390 widths; check the changed existing pages (incident, results, trends, company, model) at 1440. Go item by item against design doc §6 and the mobile rules in the global constraints, and keep screenshots as evidence.
+- [ ] **Step 5**: Dispatch a reviewer subagent to review `git diff v0.2.3..HEAD` as a whole (correctness, licensing and attribution, shared contracts, performance). Fix each finding or write down why not.
+- [ ] **Step 6**: Verify the export / import scripts: run `bash deploy/export-data.sh`, check that the archive has the three snapshots `onet__`, `atlas__`, `disclosures__`, and that the MySQL dump has the 11 new tables.
+- [ ] **Step 7**: Update the root README (list the new sources in the data sources and licensing section; add vendor data limitations to the data limitations section), PLAN, and PROGRESS. Commit and push the branch.
 
-## S8.9 上线（主线）
+## S8.9 Ship (main thread)
 
-- [ ] **步骤 1**：版本号改为 `0.3.0`（`src/risk_radar/__init__.py`），前端 `frontend/package.json` 改为 `1.5.0`；PROGRESS 记录 M8 里程碑。
-- [ ] **步骤 2**：`git ls-files | grep -E '^(\.env$|data/|logs/|artifacts/)'` 必须没有输出（密钥扫描）。
-- [ ] **步骤 3**：合并到 `main`：`git switch main && git merge --no-ff m8-vendor-data`，`git push`。GitHub Actions 部署后端，Amplify 构建前端。
-- [ ] **步骤 4**：线上数据：本地 `bash deploy/export-data.sh` → `scp` 到 apps-1 → 管理员 SSH 运行 `sudo bash ./import-data.sh <归档>`（见 `deploy/README.md`）。
-- [ ] **步骤 5**：冒烟检查：`curl https://api.riskradar.ryan-yan.site/api/v1/ready`；`/api/v1/sources`、`/api/v1/disclosures?limit=5`、`/api/v1/organizations/openai/benchmarks` 有数据；打开 `https://riskradar.ryan-yan.site/labs/usage`、`/labs/disclosures`、`/sources`，以及一次完整评估。
-- [ ] **步骤 6**：PROGRESS 当前状态改为"M8 已上线"，提交并推送。
+- [ ] **Step 1**: Bump the version to `0.3.0` (`src/risk_radar/__init__.py`) and the frontend `frontend/package.json` to `1.5.0`. Record the M8 milestone in PROGRESS.
+- [ ] **Step 2**: `git ls-files | grep -E '^(\.env$|data/|logs/|artifacts/)'` must print nothing (secret scan).
+- [ ] **Step 3**: Merge into `main`: `git switch main && git merge --no-ff m8-vendor-data`, then `git push`. GitHub Actions deploys the backend; Amplify builds the frontend.
+- [ ] **Step 4**: Production data: locally run `bash deploy/export-data.sh` → `scp` to apps-1 → an admin runs `sudo bash ./import-data.sh <archive>` over SSH (see `deploy/README.md`).
+- [ ] **Step 5**: Smoke check: `curl https://api.riskradar.ryan-yan.site/api/v1/ready`; `/api/v1/sources`, `/api/v1/disclosures?limit=5`, `/api/v1/organizations/openai/benchmarks` return data; open `https://riskradar.ryan-yan.site/labs/usage`, `/labs/disclosures`, `/sources`, and run one full risk check.
+- [ ] **Step 6**: Set the PROGRESS status to "M8 shipped", then commit and push.

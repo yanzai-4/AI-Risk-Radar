@@ -1,10 +1,11 @@
 # AI Working Agreement — AI Risk Radar
 
-Read these first, every session: `PLAN.md` (design authority, Chinese), `PROGRESS.md` (status ledger, Chinese), then the `README.md` of every package you touch.
+Read these first, every session: `PLAN.md` (design authority), `PROGRESS.md` (status ledger), then the `README.md` of every package you touch.
 
 ## Language
-- Plans (`PLAN.md`, `PROGRESS.md`) and reports to the user: Chinese.
-- Everything inside the code base (code, comments, docstrings, package `README.md`, commit messages, API docs): English.
+- Everything in the repository is English: code, comments, docstrings, every Markdown file (including `PLAN.md`, `PROGRESS.md` and `design/`), commit messages, API docs, test data. No Chinese characters or full-width punctuation anywhere.
+- Style: plain, natural, direct. Say the point; no filler.
+- Replies to the user in chat: Chinese.
 
 ## Environment (Windows)
 - Python: `.venv/Scripts/python.exe` (create with `py -3 -m venv .venv`; the bare `python` command is a Microsoft Store stub).

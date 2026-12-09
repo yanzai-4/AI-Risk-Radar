@@ -227,7 +227,8 @@ def test_persisted_and_retrievable(make_service: Factory) -> None:
 
 def test_non_english_warning(make_service: Factory) -> None:
     """Mostly non-ASCII descriptions trigger the language warning."""
-    result = make_service().assess(AssessmentRequest(description="自动驾驶 公交车 事故 行人", k=3))
+    description = "беспилотный автобус сбил пешехода"
+    result = make_service().assess(AssessmentRequest(description=description, k=3))
     assert WARN_NON_ENGLISH in result.warnings
 
 

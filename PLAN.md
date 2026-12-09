@@ -1,40 +1,40 @@
-# AI Risk Radar：项目总体规划（PLAN）
+# AI Risk Radar: Project Plan (PLAN)
 
-> **给所有 AI 和组员**：开始任何工作前，先读本文件和 [`PROGRESS.md`](PROGRESS.md)，然后读 [`CLAUDE.md`](CLAUDE.md) 里的编码约定。
-> 规划和汇报用中文；代码、注释、docstring、包文档（`README.md`）一律用英文。
-> 本文件是**设计的权威来源**。如果实现时需要偏离设计，先把决定（Ruling）写进 `PROGRESS.md` 的决策记录，再改代码，最后同步更新本文件。
+> **For every AI and teammate**: before any work, read this file and [`PROGRESS.md`](PROGRESS.md), then the coding rules in [`CLAUDE.md`](CLAUDE.md).
+> Everything in the repo is written in English: plans, reports, code, comments, docstrings and package docs (`README.md`).
+> This file is the **design authority**. If the implementation has to deviate from the design, first record the decision (Ruling) in the Rulings section of `PROGRESS.md`, then change the code, then update this file.
 
 ---
 
-## 1. 产品定位
+## 1. Product
 
-| 项 | 内容 |
+| Item | Details |
 |---|---|
-| 用户 | 准备上线 AI 功能的产品经理或开发者；做 AI 供应商采购或合规审查的人 |
-| 要解决的问题 | 他们不知道"同类系统过去出过什么事"。AIID 自带的搜索只支持关键词，用户得先知道该搜什么 |
-| 输入 | 一段英文的系统描述，或一个公司名，或一个自然语言问题（交给聊天助手） |
-| 输出 | 最相似的历史事故（附原文链接）、风险领域的概率、风险子领域分布、检查清单、可导出的报告、有引用的对话回答 |
-| 数据 | AI Incident Database 快照，固定为 `backup-20261123100712`。共 1,834 个事故、8,191 篇报道，其中 1,498 个事故有 MIT 风险标签。M5.5 接入 MIT 缓解措施库；M8 接入外部数据源和 5 家 AI 厂商的公开数据（见 `design/M8-VENDOR-DATA-PLAN.md`） |
-| 本阶段范围 | **后端 + 数据库**（M0 到 M5）。前端在 M6 单独做；M7 上线；M8 扩充数据源 |
+| Users | Product managers or developers about to ship an AI feature; people doing AI vendor procurement or compliance review |
+| Problem | They don't know "what went wrong with similar systems before". AIID's built-in search is keyword-only, so users must already know what to search for |
+| Input | An English description of a system, a company name, or a natural-language question (handled by the chat assistant) |
+| Output | The most similar past incidents (with source links), risk domain probabilities, risk subdomain distribution, a checklist, an exportable report, and chat answers with citations |
+| Data | AI Incident Database snapshot, pinned to `backup-20261123100712`: 1,834 incidents and 8,191 reports; 1,498 incidents carry MIT risk labels. M5.5 adds the MIT mitigation repository; M8 adds external sources and public data from 5 AI vendors (see `design/M8-VENDOR-DATA-PLAN.md`) |
+| Scope of this phase | **Backend + databases** (M0 to M5). Frontend is M6; M7 ships; M8 adds data sources |
 
-## 2. 技术选型与决策
+## 2. Tech choices and decisions
 
-| 领域 | 选型 | 理由 / 说明 |
+| Area | Choice | Reason / notes |
 |---|---|---|
-| 语言 | Python 3.12 | 课程要求用 Python；本机已装 3.12.10，运行方式为 `py -3` / `.venv` |
-| Web API | FastAPI + Uvicorn，端点用同步函数 | 业务依赖（SQLAlchemy、neo4j、qdrant、openai）都用同步客户端，FastAPI 会把同步端点放进线程池执行，所以线程安全必须保证 |
-| 关系库 | MySQL 8.4 LTS（SQLAlchemy 2.1 + PyMySQL） | 单元测试改用 SQLite，方言差异集中在 `db/dialect.py` 一处处理 |
-| 向量库 | Qdrant v1.20.3 | 单元测试用 `QdrantClient(":memory:")`，行为和服务端一致 |
-| 图数据库 | Neo4j 2026.10 Community | 存知识图谱，给 agent 用来找关联事故和关联公司 |
-| 缓存 | **theine**（替代 Caffeine） | Caffeine 是 Java 库，Python 里不能用。theine 是参照 Caffeine 实现的 Python 库：同样用 W-TinyLFU 淘汰策略，Rust 核心，线程安全，自带防缓存击穿 |
-| LLM | OpenAI `gpt-6.2-sol`（Responses API + Structured Outputs，strict json_schema） | 模型固定不可切换；reasoning effort 设为 `low` 以控制成本（API 不接受 `none`）；key 只从环境变量 `OPENAI_API_KEY` 读取 |
-| Embedding | fastembed `BAAI/bge-small-en-v1.5`（384 维，本地 CPU） | 免费，没有网络或没有 key 时也能做相似检索，结果是确定的；通过 `Embedder` 接口可以替换 |
-| ML | scikit-learn | 用 TF-IDF 加三种分类器做对比，标签是 MIT 风险领域 |
-| 数据处理 | pandas 3 | 课程要求；导入、清洗、分析都用 pandas。注意 pandas 3 默认开启 Copy-on-Write，字符串默认是 `str` dtype |
-| 重试 / 超时 | tenacity + 各客户端自带的超时 + 线程池超时 + 自写的轻量熔断器 | 见 §5.3 |
-| 部署 | `docker compose` 启动 3 个数据库；后端在本机运行 | 不需要部署到服务器；所有端口只绑定 127.0.0.1 |
+| Language | Python 3.12 | The course requires Python; 3.12.10 is installed locally, run via `py -3` / `.venv` |
+| Web API | FastAPI + Uvicorn, sync endpoint functions | The dependencies (SQLAlchemy, neo4j, qdrant, openai) all use sync clients. FastAPI runs sync endpoints in a thread pool, so thread safety is mandatory |
+| Relational DB | MySQL 8.4 LTS (SQLAlchemy 2.1 + PyMySQL) | Unit tests use SQLite; dialect differences live in one place, `db/dialect.py` |
+| Vector DB | Qdrant v1.20.3 | Unit tests use `QdrantClient(":memory:")`, which behaves like the server |
+| Graph DB | Neo4j 2026.10 Community | Holds the knowledge graph the agent uses to find related incidents and companies |
+| Cache | **theine** (instead of Caffeine) | Caffeine is a Java library and can't be used from Python. theine is a Python library modeled on Caffeine: same W-TinyLFU eviction, Rust core, thread safe, built-in cache-stampede protection |
+| LLM | OpenAI `gpt-6.2-sol` (Responses API + Structured Outputs, strict json_schema) | The model is fixed and not switchable; reasoning effort is `low` to control cost (the API rejects `none`); the key is read only from the `OPENAI_API_KEY` env var |
+| Embedding | fastembed `BAAI/bge-small-en-v1.5` (384 dims, local CPU) | Free, works without network or key, deterministic results; swappable through the `Embedder` interface |
+| ML | scikit-learn | TF-IDF plus three classifiers compared; labels are MIT risk domains |
+| Data processing | pandas 3 | Required by the course; used for import, cleaning and analysis. Note pandas 3 enables Copy-on-Write by default and strings default to the `str` dtype |
+| Retry / timeout | tenacity + each client's own timeout + thread-pool timeout + a small home-grown circuit breaker | See §5.3 |
+| Deployment | `docker compose` starts the 3 databases; the backend runs locally | No server deployment needed; all ports bind to 127.0.0.1 only |
 
-## 3. 架构
+## 3. Architecture
 
 ```mermaid
 flowchart TB
@@ -66,17 +66,17 @@ flowchart TB
   CONT[container.py composition root] -.wires.-> API & SVC & INFRA
 ```
 
-**分层规则**：依赖只能从上往下。`core/` 不依赖任何业务包。`services/` 只依赖抽象接口（Protocol / ABC），具体实现统一在 `container.py` 里注入。
+**Layering rule**: dependencies only point downward. `core/` depends on no business package. `services/` depend only on abstract interfaces (Protocol / ABC); concrete implementations are injected in `container.py`.
 
-| SOLID 原则 | 落地方式 |
+| SOLID principle | How it's applied |
 |---|---|
-| S 单一职责 | 读 CSV（reader）、清洗（cleaner）、校验（validator）、持久化（repository）、编排（pipeline stage）分别放在不同的类里 |
-| O 开闭原则 | 新增 agent 工具、分类器候选、pipeline 阶段、taxonomy 时，只要注册一个新类，不改已有代码 |
-| L 里氏替换 | `Embedder`、`VectorStore`、`GraphStore`、`LLMClient`、`CacheBackend` 的每个实现（包括测试用的 Fake）都能互相替换 |
-| I 接口隔离 | 用小而专的 Protocol，不做大而全的"万能服务" |
-| D 依赖倒置 | 服务层在构造函数里接收接口；`container.py` 是唯一知道具体实现的地方 |
+| S Single responsibility | Reading CSV (reader), cleaning (cleaner), validation (validator), persistence (repository) and orchestration (pipeline stage) are separate classes |
+| O Open/closed | Adding an agent tool, classifier candidate, pipeline stage or taxonomy means registering a new class, not editing existing code |
+| L Liskov substitution | Every implementation of `Embedder`, `VectorStore`, `GraphStore`, `LLMClient`, `CacheBackend` (including test fakes) is interchangeable |
+| I Interface segregation | Small, focused Protocols; no do-everything "god services" |
+| D Dependency inversion | Services receive interfaces in their constructors; `container.py` is the only place that knows concrete classes |
 
-### 3.1 目录结构
+### 3.1 Directory layout
 
 ```
 src/risk_radar/
@@ -103,53 +103,53 @@ tests/
   integration/          marker `integration`; needs `docker compose up -d`
 ```
 
-## 4. 数据设计
+## 4. Data design
 
-### 4.1 MySQL 通用字段（mixins）
+### 4.1 MySQL common columns (mixins)
 
-| Mixin | 字段 | 用途 |
+| Mixin | Columns | Purpose |
 |---|---|---|
-| `AuditMixin` | `created_at`, `updated_at`（DATETIME(6)，存 UTC）, `created_by`, `updated_by`, `version`（乐观锁，同时等于修改次数） | 记录创建、修改的时间和操作者，防止并发覆盖 |
-| `SoftDeleteMixin` | `is_deleted`（加索引）, `deleted_at`, `deleted_by` | **所有删除都是假删除**；session 层禁止物理删除；默认查询会过滤掉已删除的行 |
-| `IngestedMixin` | `content_hash` CHAR(64), `source_snapshot_id`, `last_ingest_run_id` | 判断数据有没有变化（保证幂等），并能追溯每行来自哪个快照 |
-| `audit_log` 表 | `entity_table`, `entity_pk`, `action`（INSERT/UPDATE/SOFT_DELETE/RESTORE）, `changes`（JSON：字段 → [旧值, 新值]）, `actor`, `request_id`, `run_id`, `created_at` | 保存每一次修改的完整记录；"最近几次修改"直接查这张表 |
+| `AuditMixin` | `created_at`, `updated_at` (DATETIME(6), stored in UTC), `created_by`, `updated_by`, `version` (optimistic lock; also equals the edit count) | Records who created/changed a row and when; prevents concurrent overwrites |
+| `SoftDeleteMixin` | `is_deleted` (indexed), `deleted_at`, `deleted_by` | **Every deletion is a soft delete**; the session layer forbids hard deletes; default queries filter out deleted rows |
+| `IngestedMixin` | `content_hash` CHAR(64), `source_snapshot_id`, `last_ingest_run_id` | Detects whether data changed (idempotency) and traces each row to its snapshot |
+| `audit_log` table | `entity_table`, `entity_pk`, `action` (INSERT/UPDATE/SOFT_DELETE/RESTORE), `changes` (JSON: field → [old, new]), `actor`, `request_id`, `run_id`, `created_at` | Full record of every change; "recent changes" queries read this table directly |
 
-### 4.2 MySQL 表
+### 4.2 MySQL tables
 
-| 表 | 自然键 / 唯一约束 | 主要索引 | 说明 |
+| Table | Natural key / unique constraint | Main indexes | Notes |
 |---|---|---|---|
-| `snapshots` | `snapshot_id` | — | 快照下载记录：url、sha256、大小、状态 |
-| `ingestion_runs` | `run_id`（UUID） | (`stage`, `status`, `finished_at`) | 每个 pipeline 阶段的运行记录：输入指纹、统计、错误；用来实现幂等跳过 |
-| `incidents` | `incident_id` | (`is_deleted`,`year`), (`is_deleted`,`incident_date`), `mit_risk_domain`, FULLTEXT(`title`,`description`) | 把 MIT 标签反范式化存进本表，过滤时不用 join |
-| `organizations` | `slug` | `canonical_slug` | 部署方、开发方、受害方统一存成实体；通过别名映射合并重复（如 facebook → meta） |
-| `incident_entities` | (`incident_id`,`organization_id`,`role`) | (`organization_id`,`role`,`incident_id`) 覆盖索引 | 查公司相关事故时只走索引 |
-| `reports` | `report_number` | `source_domain`, `date_published` | **不存报道正文**（版权原因），只存标题、链接、来源、日期、语言 |
-| `incident_reports` | (`incident_id`,`report_number`) | `report_number` | 事故和报道的关联 |
-| `incident_duplicates` | `duplicate_incident_id` | `canonical_incident_id` | 已经解析好链式重复（342 → 88 → 1057） |
-| `classifications` | (`namespace`,`incident_id`) | `incident_id` | MIT、GMF、CSETv1 的原始属性存成 JSON，便于以后扩展 |
-| `ml_models` | `model_version` | `is_active` | 训练指标、混淆矩阵、模型文件路径 |
-| `risk_predictions` | (`incident_id`,`model_version`) | `predicted_domain` | 给缺少标签的事故补上预测结果，和人工标签分开存 |
-| `llm_cache` | `cache_key` | — | LLM 的二级持久缓存：已校验的 JSON、命中次数、最后命中时间 |
-| `llm_call_log` | `id` | (`cache_key`), (`purpose`,`created_at`), `request_id` | 每次调用尝试都记一行：状态、耗时、token 数、错误，用于复盘 |
-| `risk_assessments` | `assessment_id`（UUID） | `input_hash` | 评估的输入和结果快照，可以复现 |
-| `chat_sessions` / `chat_messages` | UUID | (`session_id`,`created_at`) | 对话记录：引用、执行计划、工具证据、关联的 LLM 调用 ID |
+| `snapshots` | `snapshot_id` | — | Snapshot download records: url, sha256, size, status |
+| `ingestion_runs` | `run_id` (UUID) | (`stage`, `status`, `finished_at`) | One row per pipeline stage run: input fingerprint, stats, errors; drives idempotent skipping |
+| `incidents` | `incident_id` | (`is_deleted`,`year`), (`is_deleted`,`incident_date`), `mit_risk_domain`, FULLTEXT(`title`,`description`) | MIT labels are denormalized into this table so filters need no join |
+| `organizations` | `slug` | `canonical_slug` | Deployers, developers and harmed parties stored as one entity type; duplicates merged via an alias map (e.g. facebook → meta) |
+| `incident_entities` | (`incident_id`,`organization_id`,`role`) | (`organization_id`,`role`,`incident_id`) covering index | Company-incident lookups hit the index only |
+| `reports` | `report_number` | `source_domain`, `date_published` | **Report body text is not stored** (copyright); only title, link, source, date, language |
+| `incident_reports` | (`incident_id`,`report_number`) | `report_number` | Incident-report links |
+| `incident_duplicates` | `duplicate_incident_id` | `canonical_incident_id` | Duplicate chains already resolved (342 → 88 → 1057) |
+| `classifications` | (`namespace`,`incident_id`) | `incident_id` | Raw MIT, GMF and CSETv1 attributes stored as JSON for future use |
+| `ml_models` | `model_version` | `is_active` | Training metrics, confusion matrix, model file path |
+| `risk_predictions` | (`incident_id`,`model_version`) | `predicted_domain` | Predictions for incidents missing labels, kept apart from human labels |
+| `llm_cache` | `cache_key` | — | Second-level persistent LLM cache: validated JSON, hit count, last hit time |
+| `llm_call_log` | `id` | (`cache_key`), (`purpose`,`created_at`), `request_id` | One row per call attempt: status, latency, token counts, error; for post-mortems |
+| `risk_assessments` | `assessment_id` (UUID) | `input_hash` | Snapshot of an assessment's input and result, reproducible |
+| `chat_sessions` / `chat_messages` | UUID | (`session_id`,`created_at`) | Chat history: citations, execution plan, tool evidence, linked LLM call ids |
 
-**SQL 性能规则**
-- 全部使用参数化查询（防注入）。
-- 分页用 keyset（`WHERE incident_id > :cursor`），不用 OFFSET。
-- 批量写入时每 1000 行一批，使用 SQLAlchemy 的 insertmanyvalues。
-- 按 ID 批量查询时用 `IN`，每批不超过 1000 个。
-- 大文件（reports.csv，45 MB）用 `chunksize` 分片读，并用 `usecols` 跳过正文列。
-- 统计分析用的 DataFrame 只用一次 SQL 取出，再按 `data_version` 缓存。
+**SQL performance rules**
+- All queries are parameterized (injection-safe).
+- Pagination is keyset (`WHERE incident_id > :cursor`), never OFFSET.
+- Bulk writes go in batches of 1000 rows using SQLAlchemy insertmanyvalues.
+- Bulk lookups by id use `IN`, at most 1000 ids per batch.
+- Large files (reports.csv, 45 MB) are read in slices with `chunksize`, and `usecols` skips the body column.
+- Analytics DataFrames are fetched with a single SQL query, then cached by `data_version`.
 
 ### 4.3 Qdrant
-- Collection 名称：`incidents__bge-small-en-v1.5__384`。名称里带模型和维度，更换模型时不会和旧向量冲突。
-- 距离用 cosine。point id 直接用 `incident_id`，所以 upsert 天然幂等。
-- Payload 字段：`incident_id, title, year, incident_date, mit_risk_domain, deployers, content_hash, snapshot_id, is_deleted`。
-- 给 `year`、`mit_risk_domain`、`deployers`、`is_deleted` 建 payload 索引。
-- 增量更新：如果 `content_hash` 没变，就不重新计算 embedding。删除采用假删除，即把 payload 里的 `is_deleted` 设为 true，检索时过滤掉。
+- Collection name: `incidents__bge-small-en-v1.5__384`. The name includes model and dimensions, so switching models never collides with old vectors.
+- Cosine distance. The point id is the `incident_id`, so upserts are naturally idempotent.
+- Payload fields: `incident_id, title, year, incident_date, mit_risk_domain, deployers, content_hash, snapshot_id, is_deleted`.
+- Payload indexes on `year`, `mit_risk_domain`, `deployers`, `is_deleted`.
+- Incremental updates: if `content_hash` hasn't changed, the embedding is not recomputed. Deletes are soft: set `is_deleted` to true in the payload and filter it out at search time.
 
-### 4.4 Neo4j 知识图谱
+### 4.4 Neo4j knowledge graph
 
 ```mermaid
 flowchart LR
@@ -160,315 +160,315 @@ flowchart LR
   R[Report] -- ABOUT --> I
   I -- DUPLICATE_OF --> I2[Incident]
 ```
-- 每类节点的主键都加唯一约束。写入用 `UNWIND $rows … MERGE`，每批 1000 行，天然幂等。
-- 删除采用假删除，即设置属性 `is_deleted=true`，所有查询都会过滤掉。
-- 典型查询有两个：
-  1. 关联事故：找共享同一部署方、开发方或风险子领域的事故，按共享程度加权排序。
-  2. 公司画像：公司涉及的事故按角色和风险领域统计，以及经常一起出现的公司。
+- Every node type's key has a unique constraint. Writes use `UNWIND $rows … MERGE` in batches of 1000, naturally idempotent.
+- Deletes are soft: set `is_deleted=true`; every query filters it out.
+- Two typical queries:
+  1. Related incidents: incidents sharing a deployer, developer or risk subdomain, ranked by weighted overlap.
+  2. Company profile: a company's incidents counted by role and risk domain, plus companies that often appear alongside it.
 
-### 4.5 幂等策略
-- Pipeline 每个阶段都先计算"输入指纹"。如果已经有同样指纹的成功运行记录，就直接跳过；传 `--force` 可以强制重跑。
-- 关系表的同步按 `content_hash` 把数据分成四类：新增、变化、未变、消失。消失的行做假删除；已经假删除的行如果重新出现，就恢复它。所以同一份快照导入两次，第二次是 0 写入。
-- Qdrant 和 Neo4j 的数据都从 MySQL 派生（MySQL 是唯一的数据源），point id 和 MERGE 都按主键进行。
-- LLM 调用：同样的输入得到同样的缓存 key，命中后直接返回已经校验过的结果。
-- 模型训练：模型版本号 = hash（训练数据 + 参数 + sklearn 版本）。版本已经存在时不会重新训练。
+### 4.5 Idempotency
+- Each pipeline stage first computes an "input fingerprint". If a successful run with the same fingerprint exists, the stage is skipped; `--force` reruns it.
+- Relational sync splits rows by `content_hash` into four groups: new, changed, unchanged, gone. Gone rows are soft-deleted; soft-deleted rows that reappear are restored. Importing the same snapshot twice gives 0 writes the second time.
+- Qdrant and Neo4j data are derived from MySQL (MySQL is the single source of truth); point ids and MERGE both key on primary keys.
+- LLM calls: the same input yields the same cache key; a hit returns the already validated result.
+- Model training: model version = hash(training data + params + sklearn version). An existing version is not retrained.
 
-## 5. 横切关注点
+## 5. Cross-cutting concerns
 
-### 5.1 日志（多级）
-| 级别 | 用在什么地方 |
+### 5.1 Logging (levels)
+| Level | Used for |
 |---|---|
-| DEBUG | 缓存命中或未命中、SQL 批次大小、外部调用的参数摘要 |
-| INFO | 阶段开始和结束（附带数量和耗时）、请求的访问日志、模型训练结果 |
-| WARNING | 重试、降级（离线模式）、数据质量问题（坏行被修复或丢弃）、熔断器打开 |
-| ERROR | 失败的阶段或请求（带 `exc_info`）、格式重试全部用尽 |
-| CRITICAL | 启动时配置无效，导致服务无法运行 |
+| DEBUG | Cache hit/miss, SQL batch sizes, parameter summaries of external calls |
+| INFO | Stage start and end (with counts and duration), request access log, model training results |
+| WARNING | Retries, fallbacks (offline mode), data quality issues (bad rows repaired or dropped), circuit breaker opening |
+| ERROR | Failed stages or requests (with `exc_info`), format retries exhausted |
+| CRITICAL | Invalid config at startup that prevents the service from running |
 
-- 每条日志都自动带上 `request_id`、`run_id`、`actor`（通过 contextvars 传递）。
-- 控制台输出人类可读格式；文件输出 JSON Lines：`logs/<进程名>.jsonl` 记 DEBUG 及以上，`logs/<进程名>-error.jsonl` 记 WARNING 及以上，按大小轮转。API 和 CLI 用不同的进程名，避免在 Windows 上两个进程轮转同一个文件时失败。
-- 用 `log_duration()` 上下文管理器统一记录耗时和失败。
+- Every log line automatically carries `request_id`, `run_id`, `actor` (passed via contextvars).
+- Console output is human-readable; file output is JSON Lines: `logs/<process-name>.jsonl` gets DEBUG and up, `logs/<process-name>-error.jsonl` gets WARNING and up, rotated by size. The API and CLI use different process names so two processes never rotate the same file on Windows (which fails).
+- The `log_duration()` context manager records duration and failures uniformly.
 
-### 5.2 错误体系
-基类是 `RiskRadarError(code, message, details, retryable, http_status)`，子类按领域划分：`InputValidationError`、`NotFoundError`、`ConflictError`、`ConfigurationError`、`DataQualityError`、`ExternalServiceError`（及其下的 `LLMUnavailableError`、`LLMFormatError`、`LLMRefusalError`、`VectorStoreError`、`GraphStoreError`、`DatabaseError`、`CircuitOpenError`）、`OperationTimeoutError`、`IngestionLockedError`。
-- 第三方库的异常只在适配层捕获，转换成上面的类型后用 `raise … from exc` 抛出，保留原始调用栈。
-- API 统一返回 `{"error": {"code", "message", "details", "request_id"}}`。
+### 5.2 Error hierarchy
+The base class is `RiskRadarError(code, message, details, retryable, http_status)`, with subclasses by domain: `InputValidationError`, `NotFoundError`, `ConflictError`, `ConfigurationError`, `DataQualityError`, `ExternalServiceError` (with `LLMUnavailableError`, `LLMFormatError`, `LLMRefusalError`, `VectorStoreError`, `GraphStoreError`, `DatabaseError`, `CircuitOpenError` under it), `OperationTimeoutError`, `IngestionLockedError`.
+- Third-party exceptions are caught only in adapters, converted to the types above and re-raised with `raise … from exc`, keeping the original traceback.
+- The API always returns `{"error": {"code", "message", "details", "request_id"}}`.
 
-### 5.3 超时、重试、熔断、限流
-| 调用 | 超时 | 重试 | 其他 |
+### 5.3 Timeouts, retries, circuit breaking, rate limiting
+| Call | Timeout | Retries | Other |
 |---|---|---|---|
-| OpenAI | 60s | 网络或 5xx 错误最多重试 3 次（指数退避加抖动）；**格式错误另外重试 3 次** | 熔断器：连续 5 次失败后打开 30s；`BoundedSemaphore(4)` 限制并发 |
-| Qdrant | 10s | 3 次 | 失败时抛 `VectorStoreError` |
-| Neo4j | 连接 5s，事务 15s | 驱动对瞬时错误自动重试 | 每次操作单独开 session |
-| MySQL | 连接 5s，读写 30s | 只对连接错误重试 | 开启 `pool_pre_ping`；连接池大小和 API 线程池匹配 |
-| 快照下载 | 120s | 3 次，支持 Range 断点续传 | 校验 sha256 |
-| Agent 工具 | 每个工具 15s | — | 用线程池并行执行；单个工具超时只会让这个工具的结果缺失，不会让整个请求失败 |
+| OpenAI | 60s | Network or 5xx errors retried up to 3 times (exponential backoff with jitter); **format errors get a separate 3 retries** | Circuit breaker opens for 30s after 5 consecutive failures; `BoundedSemaphore(4)` caps concurrency |
+| Qdrant | 10s | 3 times | Raises `VectorStoreError` on failure |
+| Neo4j | Connect 5s, transaction 15s | Driver auto-retries transient errors | One session per operation |
+| MySQL | Connect 5s, read/write 30s | Retries only connection errors | `pool_pre_ping` on; pool size matches the API thread pool |
+| Snapshot download | 120s | 3 times, Range resume supported | sha256 verified |
+| Agent tools | 15s per tool | — | Run in parallel on a thread pool; a tool timeout only drops that tool's result, it never fails the whole request |
 
-### 5.4 缓存
-- **一级缓存**：进程内的 theine `CacheService`，提供：
-  - 命名空间
-  - 缓存 key = `namespace:generation:data_version:sha256(参数)`
-  - `get_or_compute`：先检查，再按 key 加锁，再检查一次（single-flight），保证同一个 key 同时只计算一次
-  - 可按命名空间整体失效（把 generation 加一）
-- **二级缓存**：只给 LLM 用，存在 MySQL 的 `llm_cache` 表，进程重启后仍然有效，也便于追溯。
-- 缓存的值一律当作只读，调用方不能修改；DataFrame 依赖 pandas CoW 防止被误改。
+### 5.4 Caching
+- **Level 1**: in-process theine `CacheService`, providing:
+  - namespaces
+  - cache key = `namespace:generation:data_version:sha256(params)`
+  - `get_or_compute`: check, lock by key, check again (single-flight), so each key is computed only once at a time
+  - invalidation of a whole namespace (bump the generation)
+- **Level 2**: LLM only, stored in the MySQL `llm_cache` table; survives process restarts and is traceable.
+- Cached values are read-only; callers must not mutate them. DataFrames rely on pandas CoW against accidental edits.
 
-### 5.5 LLM 结构化输出流程
-1. 把 pydantic 模型转成 strict JSON Schema（`additionalProperties: false`，所有字段 required），以 `text.format = json_schema` 的方式发给 API。
-2. 依次查一级缓存、二级缓存。命中后重新用 schema 校验一次，不通过就当作未命中。
-3. 未命中时，在熔断器、并发限制和网络重试的保护下调用 API。
-4. **格式检查**：
-   - `status` 必须是 `completed`，并检查有没有被拒绝回答（refusal）。
-   - 用 `json.loads` 解析，再用 `schema.model_validate` 校验。
-   - 最后运行业务校验器，例如"引用的事故编号必须在上下文里"。
-5. 格式不合格时，把错误信息作为纠正提示追加到输入里再请求，**最多重试 3 次**（所以一共最多 4 次尝试）。全部失败就抛 `LLMFormatError`。
-6. 每次尝试都写入 `llm_call_log`；成功的结果写入二级缓存和一级缓存。
-7. Agent 采用"**先规划、后执行、再回答**"三步：
-   - 第一步：LLM 输出结构化的 `QueryPlan`，决定调用哪些工具、参数是什么。
-   - 第二步：工具按计划确定性地执行，可以并行。
-   - 第三步：LLM 输出结构化的 `ChatAnswer`，并校验其中的引用。
+### 5.5 LLM structured-output flow
+1. Convert the pydantic model to a strict JSON Schema (`additionalProperties: false`, all fields required) and send it as `text.format = json_schema`.
+2. Check the level 1 cache, then level 2. On a hit, revalidate against the schema; a failure counts as a miss.
+3. On a miss, call the API behind the circuit breaker, concurrency limit and network retries.
+4. **Format checks**:
+   - `status` must be `completed`; check for a refusal.
+   - Parse with `json.loads`, then validate with `schema.model_validate`.
+   - Finally run business validators, e.g. "cited incident ids must be in the context".
+5. If the format is bad, append the error as a correction prompt and ask again, **at most 3 retries** (so at most 4 attempts total). If all fail, raise `LLMFormatError`.
+6. Every attempt is written to `llm_call_log`; successful results go into the level 2 and level 1 caches.
+7. The agent works in three steps: **plan, execute, answer**:
+   - Step 1: the LLM outputs a structured `QueryPlan` choosing which tools to call and with what arguments.
+   - Step 2: tools run deterministically per the plan, possibly in parallel.
+   - Step 3: the LLM outputs a structured `ChatAnswer`, and its citations are validated.
 
-   两次 LLM 调用都是单轮请求，所以可以缓存、可以重试、可以测试。没有 key 或熔断器打开时，降级为启发式规划加模板回答。
+   Both LLM calls are single-turn requests, so they can be cached, retried and tested. With no key or an open circuit breaker, it falls back to a heuristic planner plus template answers.
 
-### 5.6 线程安全清单
-- SQLAlchemy：engine 全局共享；每个请求或工作单元单独创建 Session（UnitOfWork），不跨线程共享。
-- 容器里的单例：用带锁的懒加载（Python 3.12 的 `cached_property` 已经不再加锁，所以不能用它）。
-- theine 本身线程安全；single-flight 用按 key 的可重入锁（`KeyedLock`）。不用分段锁，因为不同 key 共用同一把锁时，嵌套加载可能死锁。
-- 分类器模型：只读的 `predict`；换模型时在锁内原子替换引用。
-- Neo4j、Qdrant、OpenAI 的客户端：全局共享（它们本身线程安全）；Neo4j 的 session 每次操作单独创建。
-- 导入：进程内用 `threading.Lock`，数据库层用 MySQL `GET_LOCK`，双重加锁，防止两个导入同时运行。
-- 禁止在模块级别存放可变状态。
+### 5.6 Thread-safety checklist
+- SQLAlchemy: one global engine; one Session (UnitOfWork) per request or unit of work, never shared across threads.
+- Container singletons: lazy loading behind a lock (Python 3.12's `cached_property` no longer locks, so it can't be used).
+- theine itself is thread safe; single-flight uses per-key reentrant locks (`KeyedLock`). No striped locks: when different keys share one lock, nested loads can deadlock.
+- Classifier model: read-only `predict`; swapping models atomically replaces the reference under a lock.
+- Neo4j, Qdrant, OpenAI clients: globally shared (they are thread safe); Neo4j sessions are created per operation.
+- Ingestion: double locking, `threading.Lock` in-process plus MySQL `GET_LOCK` at the database level, so two imports can never run at once.
+- No mutable state at module level.
 
-### 5.7 可追溯性
-- 每一行数据都能查到来自哪个快照、哪次 run。
-- 每一次修改都写进 `audit_log`。
-- 每次 LLM 调用都写进 `llm_call_log`。
-- 每次评估和对话都保存了输入、结果和引用。
-- 每个模型都登记了版本和指标。
+### 5.7 Traceability
+- Every row can be traced to its snapshot and run.
+- Every change is written to `audit_log`.
+- Every LLM call is written to `llm_call_log`.
+- Every risk check and chat stores its input, result and citations.
+- Every model is registered with its version and metrics.
 
-## 6. 里程碑与步骤（每一步都有小目标和验收标准）
+## 6. Milestones and steps (each step has a small goal and acceptance criteria)
 
-> 状态见 `PROGRESS.md`。版本号规则：小步骤加第三位，里程碑完成时加第二位。每一步完成后立即 commit，提交信息格式为 `vX.Y.Z 📌 <summary>`，正文写清楚改了什么，方便下一个 AI 理解。
+> Status lives in `PROGRESS.md`. Versioning: small steps bump the third number, milestones bump the second. Commit right after each step with subject `vX.Y.Z 📌 <summary>`; the body says what changed so the next AI can follow.
 
-### M0 仓库与规划 → v0.0.0
-- **S0.1 仓库骨架**：git init，建立 `.gitignore`（密钥、数据、模型、日志）、`.env.example`、`pyproject.toml`、`requirements.txt`、`docker-compose.yml`。
-  - 验收：`git status` 里看不到 `.env`、`data/`、`.venv/`。
-- **S0.2 规划文档**：`PLAN.md`、`PROGRESS.md`、`CLAUDE.md`、`README.md`。
-  - 验收：一个新的 AI 只读这几个文件，就能知道下一步做什么、怎么做。
+### M0 Repo and planning → v0.0.0
+- **S0.1 Repo skeleton**: git init; add `.gitignore` (secrets, data, models, logs), `.env.example`, `pyproject.toml`, `requirements.txt`, `docker-compose.yml`.
+  - Acceptance: `git status` does not show `.env`, `data/`, `.venv/`.
+- **S0.2 Planning docs**: `PLAN.md`, `PROGRESS.md`, `CLAUDE.md`, `README.md`.
+  - Acceptance: a fresh AI reading only these files knows what to do next and how.
 
-### M1 基础设施与共享契约 → v0.0.1（主线完成，不交给子代理）
-- **S1.1 core**：
-  - `Settings`（pydantic-settings，每组配置用独立的环境变量前缀，不可变）
-  - `configure_logging` 和 `log_duration`
-  - 错误体系
-  - contextvars 上下文
-  - `RetryPolicy`、`CircuitBreaker`、`run_with_timeout`、`KeyedLock`
-  - `stable_json` 和 `sha256_hex`
+### M1 Infrastructure and shared contracts → v0.0.1 (done on the main thread, not by subagents)
+- **S1.1 core**:
+  - `Settings` (pydantic-settings, a separate env var prefix per config group, immutable)
+  - `configure_logging` and `log_duration`
+  - error hierarchy
+  - contextvars context
+  - `RetryPolicy`, `CircuitBreaker`, `run_with_timeout`, `KeyedLock`
+  - `stable_json` and `sha256_hex`
   - `Clock`
-  - 验收：单元测试覆盖重试次数、熔断器的状态切换、超时、多线程下的按 key 加锁。
-- **S1.2 cache**：`CacheBackend` 协议、`TheineCacheBackend`、`CacheService`。
-  - 验收：16 个线程同时请求同一个 key 时，loader 只执行 1 次；命名空间失效生效；TTL 到期生效。
-- **S1.3 共享契约**：
-  - `domain/`：枚举、DTO、MIT 风险领域常量
-  - `ingestion/schema.py`：CleanSnapshot 每个 DataFrame 的列名常量
-  - `db/base.py`、`db/types.py`、`db/models.py`：全部表结构
-  - `db/session.py`：`Database` 和 `UnitOfWork` 的骨架
-  - `vector/base.py`、`graph/base.py`、`llm/base.py`：Protocol 定义
-  - 验收：`Base.metadata.create_all` 在 SQLite 上成功；ruff 检查通过。
+  - Acceptance: unit tests cover retry counts, circuit breaker state transitions, timeouts, per-key locking under multiple threads.
+- **S1.2 cache**: `CacheBackend` protocol, `TheineCacheBackend`, `CacheService`.
+  - Acceptance: with 16 threads requesting the same key at once, the loader runs exactly once; namespace invalidation works; TTL expiry works.
+- **S1.3 Shared contracts**:
+  - `domain/`: enums, DTOs, MIT risk domain constants
+  - `ingestion/schema.py`: column-name constants for each CleanSnapshot DataFrame
+  - `db/base.py`, `db/types.py`, `db/models.py`: all table definitions
+  - `db/session.py`: skeletons of `Database` and `UnitOfWork`
+  - `vector/base.py`, `graph/base.py`, `llm/base.py`: Protocol definitions
+  - Acceptance: `Base.metadata.create_all` succeeds on SQLite; ruff passes.
 
-### M2 并行模块（M1 完成后，5 个子代理各负责一个目录）→ v0.0.3 – v0.0.7
-> v0.0.2 插入了一步：测试隔离环境（MySQL 测试库、neo4j-test 容器）和 analytics/ml 帧契约，所以后续版本号整体后移一位。
-- **S2.1 ingestion**（v0.0.3）：
-  - 把组员的脚本改写成 `SnapshotCatalog`、`SnapshotDownloader`、`SnapshotExtractor` 三个类：
-    - 默认使用固定的快照；
-    - 支持 Range 续传；
-    - 下载后校验 sha256；
-    - 解压时防止路径穿越。
-  - 用 pandas 写各个 reader（reports 分片读取）、cleaner 和 validator，生成 `CleanSnapshot` 和 `DataQualityReport`。
-  - 清洗规则包括：
-    - JSON 列表列解析失败时修复或丢弃，并计数；
-    - 解析链式重复；
-    - 规范化 slug 并按别名合并；
-    - URL 缺少域名时从 url 推导 `source_domain`；
-    - 日期解析失败时计数；
-    - 计算每行的 content_hash。
-  - 测试用的 fixtures 从真实数据抽样，并加入已知的坏数据。
-  - 验收：
-    - 正常数据、边界情况、非法输入都有测试；
-    - 缺少必需列时抛 `DataQualityError`；
-    - 对 mini fixture 的统计结果正确；
-    - 对真实快照生成的 CleanSnapshot 行数和上面 §1 的数字一致。
-- **S2.2 db**（v0.0.4）：
-  - `Database`：连接池参数、超时、SQLite 的测试模式。
-  - `UnitOfWork`：创建各个 repository。
-  - 审计监听器：自动写 `audit_log`，并禁止物理删除。
-  - `dialect.py`：MySQL 和 SQLite 两种 upsert 写法、advisory lock。
-  - `BulkSynchronizer`：四类分组、按批写入、批量写审计。
-  - 各个 repository：采用 keyset 分页；按 ID 批量查询；FULLTEXT 查询（SQLite 上退化为 LIKE）；统计分析用的 DataFrame；查询修改历史。
-  - 验收：
-    - 同一数据导入两次，第二次是 0 写入；
-    - 改动一行，得到 1 次更新和 1 条审计记录；
-    - 删除一行，结果是假删除，默认查询看不到；
-    - 恢复一行，得到 RESTORE 审计记录；
-    - 乐观锁冲突时抛 `ConflictError`；
-    - 物理删除会被拒绝。
-- **S2.3 vector + graph**（v0.0.5）：
-  - vector：
-    - `FastEmbedEmbedder`：懒加载，加载时加锁，批量计算；
-    - `HashingEmbedder`：确定性实现，测试和离线兜底时用；
-    - `CachedEmbedder`：装饰器，缓存查询的 embedding；
-    - `QdrantVectorStore`：建 collection 和 payload 索引、增量 upsert、假删除、带过滤的检索。
-  - graph：
-    - `Neo4jGraphStore`：建约束、按批 MERGE、假删除、关联事故查询、公司画像查询。
-  - 验收：
-    - Qdrant 在 `:memory:` 模式下通过检索、过滤、幂等性测试；
-    - Neo4j 的集成测试在 docker 环境下通过（标记为 integration）。
-- **S2.4 llm**（v0.0.6）：
-  - strict schema 构建；
-  - `OpenAIResponsesClient`：把 openai 的异常转换成自己的错误类型；
-  - `StructuredOutputRunner`：两级缓存、single-flight、熔断器、并发限制、网络重试、3 次格式重试并追加纠正提示、每次尝试都写日志；
-  - `SqlLLMCallStore`。
-  - 验收（全部用 `ScriptedLLMClient`，不联网）：
-    - 连续 2 次格式错误后成功：共 3 次尝试，记录 3 条日志；
-    - 连续 4 次格式错误：抛 `LLMFormatError`；
-    - 被拒绝回答：抛 `LLMRefusalError`；
-    - 网络错误时会重试；
-    - 熔断器打开后快速失败；
-    - 二级缓存命中时不调用 client；
-    - 8 个线程并发请求同一个 key，client 只被调用 1 次。
-- **S2.5 ml + analytics**（v0.0.7）：
-  - 三个候选分类器：LogReg、校准过的 LinearSVC、ComplementNB。
-  - `ModelTrainer`：分层 5 折交叉验证，计算 macro-F1 和混淆矩阵。
-  - `ModelRegistry`：用 joblib 保存模型，在 `ml_models` 表登记，线程安全地切换当前模型。
-  - `IncidentAnalytics`（pandas）：
-    - 按年或月统计趋势；
-    - 输出 `partial_period_end`，标出 2026 年数据不完整；
-    - Top-N 公司；
-    - 风险分布；
-    - 各年标签覆盖率。
-  - 验收：
-    - 固定随机种子后结果可复现；
-    - 训练数据没变时不重新训练；
-    - 输入为空时返回空结果，不抛异常；
-    - 参数非法（年份范围起止颠倒、N≤0）时抛 `InputValidationError`。
+### M2 Parallel modules (after M1, 5 subagents, one directory each) → v0.0.3 – v0.0.7
+> v0.0.2 inserted an extra step: an isolated test environment (MySQL test database, neo4j-test container) and the analytics/ml frame contracts, so every later version shifted by one.
+- **S2.1 ingestion** (v0.0.3):
+  - Rewrite the teammate's script as three classes, `SnapshotCatalog`, `SnapshotDownloader`, `SnapshotExtractor`:
+    - use the pinned snapshot by default;
+    - support Range resume;
+    - verify sha256 after download;
+    - guard against path traversal when extracting.
+  - Write pandas readers (reports read in slices), cleaners and validators that produce `CleanSnapshot` and `DataQualityReport`.
+  - Cleaning rules:
+    - repair or drop JSON list columns that fail to parse, with counts;
+    - resolve duplicate chains;
+    - normalize slugs and merge by alias;
+    - derive `source_domain` from the url when the domain is missing;
+    - count date parse failures;
+    - compute each row's content_hash.
+  - Test fixtures are sampled from real data, with known bad data added.
+  - Acceptance:
+    - tests for normal data, edge cases and invalid input;
+    - missing required columns raise `DataQualityError`;
+    - stats on the mini fixture are correct;
+    - the CleanSnapshot built from the real snapshot matches the row counts in §1.
+- **S2.2 db** (v0.0.4):
+  - `Database`: pool settings, timeouts, SQLite test mode.
+  - `UnitOfWork`: creates the repositories.
+  - Audit listener: writes `audit_log` automatically and forbids hard deletes.
+  - `dialect.py`: MySQL and SQLite upsert variants, advisory lock.
+  - `BulkSynchronizer`: four-way grouping, batched writes, batched audit.
+  - Repositories: keyset pagination; bulk lookup by id; FULLTEXT search (falls back to LIKE on SQLite); analytics DataFrames; change-history queries.
+  - Acceptance:
+    - importing the same data twice gives 0 writes the second time;
+    - changing one row gives 1 update and 1 audit row;
+    - deleting a row is a soft delete, hidden from default queries;
+    - restoring a row gives a RESTORE audit row;
+    - an optimistic-lock conflict raises `ConflictError`;
+    - hard deletes are rejected.
+- **S2.3 vector + graph** (v0.0.5):
+  - vector:
+    - `FastEmbedEmbedder`: lazy loading, locked while loading, batched;
+    - `HashingEmbedder`: deterministic, for tests and offline fallback;
+    - `CachedEmbedder`: decorator that caches query embeddings;
+    - `QdrantVectorStore`: creates the collection and payload indexes, incremental upsert, soft delete, filtered search.
+  - graph:
+    - `Neo4jGraphStore`: constraints, batched MERGE, soft delete, related-incident query, company-profile query.
+  - Acceptance:
+    - Qdrant in `:memory:` mode passes search, filter and idempotency tests;
+    - Neo4j integration tests pass under docker (marked integration).
+- **S2.4 llm** (v0.0.6):
+  - strict schema builder;
+  - `OpenAIResponsesClient`: converts openai exceptions to our error types;
+  - `StructuredOutputRunner`: two-level cache, single-flight, circuit breaker, concurrency limit, network retries, 3 format retries with correction prompts, a log row per attempt;
+  - `SqlLLMCallStore`.
+  - Acceptance (all with `ScriptedLLMClient`, no network):
+    - 2 format errors then success: 3 attempts, 3 log rows;
+    - 4 format errors in a row: raises `LLMFormatError`;
+    - refusal: raises `LLMRefusalError`;
+    - network errors are retried;
+    - fast failure once the circuit breaker is open;
+    - a level 2 cache hit does not call the client;
+    - 8 threads requesting the same key call the client only once.
+- **S2.5 ml + analytics** (v0.0.7):
+  - Three candidate classifiers: LogReg, calibrated LinearSVC, ComplementNB.
+  - `ModelTrainer`: stratified 5-fold cross-validation, macro-F1 and confusion matrix.
+  - `ModelRegistry`: saves models with joblib, registers them in `ml_models`, switches the active model thread-safely.
+  - `IncidentAnalytics` (pandas):
+    - trends by year or month;
+    - outputs `partial_period_end` to flag that 2026 data is incomplete;
+    - Top-N companies;
+    - risk distribution;
+    - label coverage per year.
+  - Acceptance:
+    - results are reproducible with a fixed random seed;
+    - no retraining when training data hasn't changed;
+    - empty input returns an empty result, no exception;
+    - invalid params (reversed year range, N≤0) raise `InputValidationError`.
 
-### M3 业务层 → v0.0.8 – v0.0.10
-- **S3.1 services**（v0.0.8）：
-  - `DataVersionProvider`；
-  - `IncidentService`（详情、搜索、修改历史）；
-  - `SimilarIncidentSearch`；
-  - `RiskAssessmentService`：组合相似检索、分类器、子领域分布、检查清单、可选的 LLM 摘要（校验引用），保存评估结果，并带缓存；
-  - `OrganizationService`；
-  - `AnalyticsService`；
-  - `knowledge/checklists.yaml`：7 个 MIT 风险领域，每个领域 3 到 5 条检查项，注明参考了 MIT AI Risk Repository。
-  - 验收：
-    - 评估结果可以复现；
-    - 没有 key 时摘要使用确定性模板；
-    - 输入的描述为空、太长或不是英文时，返回明确的错误或警告。
-- **S3.2 agent + chat**（v0.0.9）：
-  - `Tool` 抽象基类和 `ToolRegistry`；
-  - 5 个工具：语义检索、事故详情、图谱中的关联事故、公司画像、风险统计；
-  - `LLMQueryPlanner` 和 `HeuristicPlanner`；
-  - `LLMAnswerComposer` 和 `TemplateAnswerComposer`；
-  - `ChatAgent`：并行执行工具，单个工具有超时；
-  - `ChatService`：保存会话，删除会话时做假删除。
-  - 验收：
-    - 计划里出现未知工具或非法参数时，降级处理并记录日志；
-    - 回答引用了不存在的编号时触发格式重试；
-    - 单个工具超时时，其他证据照常返回；
-    - 离线模式能完整回答。
-- **S3.3 pipeline**（v0.0.10）：
-  - `Stage` 协议；
-  - 6 个阶段：acquire、load_relational、index_vectors、sync_graph、train_model、predict_risks；
-  - `IngestionPipeline`：加导入锁，按输入指纹跳过已完成的阶段，记录 run，失败后可以续跑。
-  - 验收：
-    - 连续跑两次，第二次所有阶段都跳过；
-    - 中途失败后再跑，从失败的阶段继续；
-    - 两个线程同时跑，其中一个得到 `IngestionLockedError`。
+### M3 Business layer → v0.0.8 – v0.0.10
+- **S3.1 services** (v0.0.8):
+  - `DataVersionProvider`;
+  - `IncidentService` (detail, search, change history);
+  - `SimilarIncidentSearch`;
+  - `RiskAssessmentService`: combines similarity search, classifier, subdomain distribution, checklist and an optional LLM summary (citations validated); stores the risk check and caches it;
+  - `OrganizationService`;
+  - `AnalyticsService`;
+  - `knowledge/checklists.yaml`: 7 MIT risk domains, 3 to 5 checklist items each, crediting the MIT AI Risk Repository.
+  - Acceptance:
+    - risk checks are reproducible;
+    - without a key the summary uses a deterministic template;
+    - an empty, too long or non-English description returns a clear error or warning.
+- **S3.2 agent + chat** (v0.0.9):
+  - `Tool` abstract base class and `ToolRegistry`;
+  - 5 tools: semantic search, incident detail, related incidents from the graph, company profile, risk stats;
+  - `LLMQueryPlanner` and `HeuristicPlanner`;
+  - `LLMAnswerComposer` and `TemplateAnswerComposer`;
+  - `ChatAgent`: runs tools in parallel, each with a timeout;
+  - `ChatService`: stores sessions; deleting a session is a soft delete.
+  - Acceptance:
+    - an unknown tool or invalid arguments in the plan fall back and are logged;
+    - an answer citing a nonexistent id triggers a format retry;
+    - when one tool times out, the other evidence still comes back;
+    - offline mode answers end to end.
+- **S3.3 pipeline** (v0.0.10):
+  - `Stage` protocol;
+  - 6 stages: acquire, load_relational, index_vectors, sync_graph, train_model, predict_risks;
+  - `IngestionPipeline`: takes the ingestion lock, skips completed stages by input fingerprint, records runs, resumes after failure.
+  - Acceptance:
+    - running twice in a row skips every stage the second time;
+    - rerunning after a mid-way failure resumes from the failed stage;
+    - with two threads running at once, one gets `IngestionLockedError`.
 
-### M4 API 与组装 → v0.0.13（实际版本）
-- **S4.1 container**：
-  - 带锁的懒加载单例；
-  - 测试时可以替换组件；
-  - `close()` 按依赖的反向顺序释放资源。
-- **S4.2 API**：
-  - 中间件：request id、访问日志、耗时；
-  - 统一的异常处理；
-  - 8 组路由：health/ready、incidents、search、assessments、organizations、analytics、models、chat；
-  - 参数上限：`limit≤100`、`k≤50`、文本长度≤4000；
-  - OpenAPI 文档。
-- **S4.3 CLI**：`risk-radar init-db | ingest [--stages] [--force] | serve | doctor`。
-- 验收：
-  - 用 TestClient 加 SQLite、Qdrant `:memory:` 和各种 Fake，所有路由的正常、边界、错误三类情况都有测试；
-  - `/ready` 能反映每个依赖的状态。
+### M4 API and wiring → v0.0.13 (actual version)
+- **S4.1 container**:
+  - lazy singletons behind a lock;
+  - components replaceable in tests;
+  - `close()` releases resources in reverse dependency order.
+- **S4.2 API**:
+  - middleware: request id, access log, timing;
+  - unified exception handling;
+  - 8 router groups: health/ready, incidents, search, assessments, organizations, analytics, models, chat;
+  - parameter limits: `limit≤100`, `k≤50`, text length ≤4000;
+  - OpenAPI docs.
+- **S4.3 CLI**: `risk-radar init-db | ingest [--stages] [--force] | serve | doctor`.
+- Acceptance:
+  - with TestClient plus SQLite, Qdrant `:memory:` and fakes, every router has tests for normal, edge and error cases;
+  - `/ready` reports the state of each dependency.
 
-### M5 集成验证 → v0.1.0（后端里程碑）
-- **S5.1** 用 `docker compose up -d` 启动服务，三个依赖都健康；然后执行 `risk-radar ingest`，导入真实快照。
-  - 验收：MySQL、Qdrant、Neo4j 里的数量和快照一致；再跑一次是 0 写入。
-- **S5.2** 集成测试：`pytest -m integration` 全部通过。
-- **S5.3** 端到端冒烟测试：评估、对话、统计分析接口返回有意义的结果。离线模式要验证；有 `OPENAI_API_KEY` 时还要验证 LLM 模式，以及缓存命中时不产生费用。
-- **S5.4** 文档：README 写清楚安装和运行步骤；每个包的 README 是最新的；整体审查一遍（交给 reviewer 子代理）。
-- **完成情况（v0.1.0）**：S5.1、S5.2、S5.4 已完成，S5.3 的离线模式已完成。S5.3 中 LLM 模式的真实调用验证还没做，要等 `.env` 里配置了 `OPENAI_API_KEY` 再补测，结果记在 `PROGRESS.md` 的待办里。
+### M5 Integration check → v0.1.0 (backend milestone)
+- **S5.1** Start services with `docker compose up -d`, all three dependencies healthy; then run `risk-radar ingest` on the real snapshot.
+  - Acceptance: counts in MySQL, Qdrant and Neo4j match the snapshot; a second run gives 0 writes.
+- **S5.2** Integration tests: `pytest -m integration` all pass.
+- **S5.3** End-to-end smoke check: the risk check, chat and analytics endpoints return meaningful results. Verify offline mode; with `OPENAI_API_KEY` set, also verify LLM mode and that cache hits cost nothing.
+- **S5.4** Docs: README covers install and run; every package README is current; a full review (by a reviewer subagent).
+- **Status (v0.1.0)**: S5.1, S5.2, S5.4 done, and S5.3 offline mode done. The real-call check of S5.3 LLM mode is still open until `OPENAI_API_KEY` is set in `.env`; it is tracked in the to-do list in `PROGRESS.md`.
 
-### M5.5 接入 MIT 风险缓解措施库 → v0.1.3 – v0.1.5
-- **数据**：MIT AI Risk Mitigation Repository，固定快照 2026-10-08，sha256 已在配置里固定，许可 CC BY 4.0。共 2,206 条缓解措施，来自 47 篇文献。每条都标注了 MIT 风险领域（领域编码 1–7 和我们的 7 个领域一一对应，另有 27 条未编码）、实施方（Developer 894、Deployer 723、Governance Actor 403 等）、生命周期阶段、NIST AI RMF 职能和来源文献。
-- **S5.5a 契约（v0.1.3，主线）**：`MitigationSettings`、`mitigations` 表（审计、假删除、来源追溯、FULLTEXT 索引）、`MitigationRef` DTO、`mitigations/schema.py`（`MITIGATIONS` 帧规格、`mitigation_point_id` 稳定 id、领域编码映射、署名文本）。
-- **S5.5b 导入（v0.1.4，子代理）**：
-  - 下载工作簿（固定 URL，校验 sha256，原子写入，已存在且哈希一致就复用）；
-  - 用 pandas 读取 Mitigations 和 Documents 两个工作表并清洗；
-  - 新增两个 pipeline 阶段：`load_mitigations`（BulkSynchronizer 写入，指纹 = 工作簿哈希 + 清洗版本）和 `index_mitigations`（写入 Qdrant 独立 collection，只重算内容变化的向量）。
-  - 验收：重复导入 0 写入；真实工作簿 2,206 行；表头缺列时报 `DataQualityError`。
-- **S5.5c 服务和接口（v0.1.5，子代理）**：
-  - `MitigationService.recommend`：在排名靠前的风险领域里，按语义相似度挑选措施，默认只看部署方和开发方；
-  - 风险评估结果加入有出处的措施，Markdown 报告附 CC BY 署名，LLM 摘要的上下文里带上这些措施；
-  - 聊天新增 `mitigation_search` 工具；
-  - 新增 `GET /api/v1/mitigations` 接口；
-  - 原来手写的检查清单保留，作为每个领域的概要。
+### M5.5 MIT risk mitigation repository → v0.1.3 – v0.1.5
+- **Data**: MIT AI Risk Mitigation Repository, pinned snapshot 2026-10-08, sha256 pinned in config, license CC BY 4.0. 2,206 mitigations from 47 documents. Each is tagged with an MIT risk domain (domain codes 1–7 map one-to-one to our 7 domains; 27 are uncoded), actor (Developer 894, Deployer 723, Governance Actor 403, etc.), lifecycle stage, NIST AI RMF function and source document.
+- **S5.5a Contracts (v0.1.3, main thread)**: `MitigationSettings`, the `mitigations` table (audit, soft delete, provenance, FULLTEXT index), the `MitigationRef` DTO, `mitigations/schema.py` (`MITIGATIONS` frame spec, stable `mitigation_point_id`, domain code map, attribution text).
+- **S5.5b Import (v0.1.4, subagent)**:
+  - download the workbook (pinned URL, sha256 verified, atomic write, reused if present with a matching hash);
+  - read and clean the Mitigations and Documents sheets with pandas;
+  - two new pipeline stages: `load_mitigations` (written by BulkSynchronizer, fingerprint = workbook hash + cleaner version) and `index_mitigations` (writes a separate Qdrant collection, re-embedding only changed content).
+  - Acceptance: re-import gives 0 writes; the real workbook has 2,206 rows; missing header columns raise `DataQualityError`.
+- **S5.5c Service and endpoint (v0.1.5, subagent)**:
+  - `MitigationService.recommend`: picks mitigations by semantic similarity within the top-ranked risk domains, by default only deployer and developer ones;
+  - risk check results include sourced mitigations, the Markdown report carries the CC BY attribution, and the LLM summary context includes these mitigations;
+  - new chat tool `mitigation_search`;
+  - new endpoint `GET /api/v1/mitigations`;
+  - the original hand-written checklists stay, as a per-domain summary.
 
-### M6 前端 → v0.1.6（设计）、v0.2.0（实现）
-- 前端改用 **React**（用户指定，替代原来计划的 Gradio），调用后端 `/api/v1`：风险评估、公司查询、趋势看板（至少 4 个交互式图表）、事故库和措施库、模型说明、聊天侧栏，以及 404、500、503、离线错误页。
-- **S6.1 设计（v0.1.6）**：
-  - 按 impeccable 的 init 流程写 `PRODUCT.md`（受众、用途、约束）；
-  - 写 `design/M6-UX-PLAN.md`：用户场景、路由、交互原则、五个设计库、技术栈、需要后端配合的改动；
-  - 做风格实验页 `design/style-lab/`：5 种风格 × 8 套配色，全部使用真实数据；
-  - 用户拍板后，再写实现计划。
-- **S6.2 起（v0.2.0）**：实现阶段，按拍板的风格把五个库搬进 React，再搭页面；需要的后端改动（见 UX 计划第 6 节）一并完成。
-- **S6.3 打磨和安全（v0.2.1，web 1.0.0）**：按顺序做 unslop、make-interfaces-feel-better、web-design-guidelines 三轮打磨；用 security-guidance 做安全审查，再做模拟攻击测试；在手机、iPad、笔记本、超宽屏四种宽度下检查所有页面。前端版本号单独维护，在 `frontend/package.json` 里，交付版本为 1.0.0。
+### M6 Frontend → v0.1.6 (design), v0.2.0 (implementation)
+- The frontend uses **React** (user's choice, replacing the originally planned Gradio) and calls the backend `/api/v1`: risk check, company lookup, trends dashboard (at least 4 interactive charts), incident and mitigation libraries, model notes, chat side panel, plus 404, 500, 503 and offline error pages.
+- **S6.1 Design (v0.1.6)**:
+  - write `PRODUCT.md` (audience, purpose, constraints) following impeccable's init flow;
+  - write `design/M6-UX-PLAN.md`: user scenarios, routes, interaction principles, five design libraries, tech stack, required backend changes;
+  - build the style lab `design/style-lab/`: 5 styles × 8 palettes, all on real data;
+  - write the implementation plan after the user decides.
+- **S6.2 onward (v0.2.0)**: implementation. Port the five libraries into React in the chosen style, then build the pages; the required backend changes (see section 6 of the UX plan) are done alongside.
+- **S6.3 Polish and security (v0.2.1, web 1.0.0)**: three polish passes in order: unslop, make-interfaces-feel-better, web-design-guidelines; a security review with security-guidance, then simulated attack tests; check every page at four widths: phone, iPad, laptop, ultrawide. The frontend version is kept separately in `frontend/package.json`; the delivered version is 1.0.0.
 
-### M8 AI 厂商数据与外部数据源 → v0.3.0 / web 1.5.0
-- 设计权威：`design/M8-VENDOR-DATA-PLAN.md`（数据源清单、表结构、导入阶段、接口、页面、整理规则、步骤 S8.0–S8.9）。
-- 范围：
-  - P0：补全引用，新增 /sources 页面；展示 MIT 因果三维、GMF、CSETv1；加 OECD AIM 交叉链接。
-  - P1：法院 AI 幻觉案例、FMTI、FLI、Epoch、MITRE ATLAS、MIT Tracker 严重度。
-  - P2：OpenAI、Anthropic、Google、Microsoft、Meta 的四类公开数据：使用 / 经济、威胁报告、自报事故、安全评测目录（透明度统计在审阅时去掉）。
-- 架构（用户选定方案 C）：凡是要和事故、评估、检索、聊天、公司实体关联的数据走后端（MySQL + Qdrant）；只用来展示的汇总数据在构建时生成静态 JSON，随前端发布。两条路径共用 `external/` 的 reader；署名只有一份登记表 `knowledge/sources.yaml`。
-- 风险评分不变：厂商披露和外部数据都不参与评分，也不进 LLM 摘要。
-- 交付：在分支 `m8-vendor-data` 上逐步提交和推送，全部验收后合并 `main`，一次上线；线上数据由本地导出后导入 apps-1。
-- 实际交付（分支 v0.2.4–v0.2.26，详见 `PROGRESS.md` 版本日志和 Ruling）：新增 11 张表（事故交叉链接 1,166、事故严重度 1,832、O*NET 活动 2,460 和职业-活动 13,538、厂商使用指标 5,390 + 职业指标 519、公司评级 388、模型 1,103、ATLAS 337 个对象 / 1,302 条关系、厂商披露 285），3 组新向量集合（O*NET、ATLAS 248、披露 285），8 个静态 labs JSON；7 个新接口（`/sources`、`/disclosures`、`/disclosures/stats`、`/atlas/techniques`、`/organizations/{slug}/benchmarks`、`/usage/match`、`/analytics/causal`）和 4 个聊天工具；3 个新页面（`/labs/usage`、`/labs/disclosures`、`/sources`），结果页、事故页、公司页、趋势页、模型页补充了对应区块。整理数据 285 条披露、113 份安全评测文档，抽查报告见 `design/m8-curation-report.md`。回归：银行客服示例 M8 前后 `ranked_risks` 完全一致。
+### M8 AI vendor data and external sources → v0.3.0 / web 1.5.0
+- Design authority: `design/M8-VENDOR-DATA-PLAN.md` (source list, table schemas, import stages, endpoints, pages, curation rules, steps S8.0–S8.9).
+- Scope:
+  - P0: complete citations and add a /sources page; show MIT causal dimensions (3), GMF, CSETv1; add OECD AIM cross-links.
+  - P1: court AI hallucination cases, FMTI, FLI, Epoch, MITRE ATLAS, MIT Tracker severity.
+  - P2: four kinds of public data from OpenAI, Anthropic, Google, Microsoft, Meta: usage / economics, threat reports, self-reported incidents, safety eval catalogs (transparency stats were dropped during review).
+- Architecture (user chose option C): data that must link to incidents, risk checks, search, chat or company entities goes through the backend (MySQL + Qdrant); display-only aggregates are generated as static JSON at build time and shipped with the frontend. Both paths share the `external/` readers; attribution has a single source registry, `knowledge/sources.yaml`.
+- Risk scoring is unchanged: vendor disclosures and external data take no part in scoring and stay out of the LLM summary.
+- Delivery: step-by-step commits and pushes on branch `m8-vendor-data`, merged to `main` after full acceptance and shipped in one go; production data is exported locally and imported on apps-1.
+- Actual delivery (branch v0.2.4–v0.2.26; see the `PROGRESS.md` version log and Rulings): 11 new tables (incident cross-links 1,166, incident severity 1,832, O*NET activities 2,460 and occupation-activity 13,538, vendor usage metrics 5,390 + occupation metrics 519, company ratings 388, models 1,103, ATLAS 337 objects / 1,302 relations, vendor disclosures 285), 3 new vector collections (O*NET, ATLAS 248, disclosures 285), 8 static labs JSON files; 7 new endpoints (`/sources`, `/disclosures`, `/disclosures/stats`, `/atlas/techniques`, `/organizations/{slug}/benchmarks`, `/usage/match`, `/analytics/causal`) and 4 chat tools; 3 new pages (`/labs/usage`, `/labs/disclosures`, `/sources`), with matching sections added to the results, incident, company, trends and model pages. Curated data: 285 disclosures and 113 safety eval documents; spot-check report in `design/m8-curation-report.md`. Regression: the bank customer-service example's `ranked_risks` is identical before and after M8.
 
-### M9 M8 新界面的可视化升级与质感提升 → web 1.6.0
-- 设计权威：`design/M9-UI-POLISH-DESIGN.md`（用户在聊天里确认了范围、方案 A 和每一节）。
-- 范围：3 个新页面（`/labs/usage`、`/labs/disclosures`、`/sources`）和老页面里 M8 新加的区块（结果页、公司页、趋势页、事故页）。
-- 做法（用户选定方案 A）：
-  - 每个新页面开头放一个整屏宽的深色舞台，里面是用真实数据做的新特效：点阵世界地图、案例光点群、数据流向图；
-  - 其余图表按同一套质感规则提质感；
-  - 老页面的新区块改成小型可视化：ATLAS 攻击链、匹配度圆环、等级圆环、半圆仪表等。
-- 新数据：Natural Earth 1:50m（公共领域）在构建时转成点阵 `world-dots.json`；ATLAS 战术顺序 `atlas-tactics.json`。不加新依赖；线上不需要重新导入数据。
-- 交付：在分支 `m9-ui-polish` 上按 U0（主线：登记表、配置、静态文件、共用辅助函数）和 U1–U5（各页面，并行）分片，审查后合并 `main`。
+### M9 Visual upgrade and polish of the M8 UI → web 1.6.0
+- Design authority: `design/M9-UI-POLISH-DESIGN.md` (the user confirmed the scope, option A and every section in chat).
+- Scope: the 3 new pages (`/labs/usage`, `/labs/disclosures`, `/sources`) and the sections M8 added to existing pages (results, company, trends, incident).
+- Approach (user chose option A):
+  - each new page opens with a full-width dark stage holding a new effect built on real data: dot-matrix world map, case dot swarm, data flow diagram;
+  - the remaining charts get polished under one shared set of finish rules;
+  - the new sections on existing pages become small visualizations: ATLAS attack chain, match-score ring, grade ring, half-circle gauge, etc.
+- New data: Natural Earth 1:50m (public domain) converted at build time to the dot grid `world-dots.json`; ATLAS tactic order `atlas-tactics.json`. No new dependencies; production needs no data re-import.
+- Delivery: on branch `m9-ui-polish`, sliced into U0 (main thread: source registry, config, static files, shared helpers) and U1–U5 (one per page, in parallel), merged to `main` after review.
 
-## 7. 协作约定（摘要，细节见 `CLAUDE.md`）
-- 每个类、每个函数都要有一句英文 docstring。每个包都要有英文的 `README.md`，写明用途、主要类和 `Last updated: vX.Y.Z`。改了代码就要同步更新这些说明。
-- 每一步完成后：先运行这一步相关的测试和 ruff，再更新 `PROGRESS.md`，最后 commit，提交信息为 `vX.Y.Z 📌 …`。
-- 并行的子代理各自只改分配给自己的目录；共享的契约（M1 的产出）只能由主线修改。
-- 密钥只放在 `.env`（已被 git 忽略），代码里和测试里都不能出现真实的 key。
+## 7. Working agreement (summary; details in `CLAUDE.md`)
+- Every class and function gets a one-line English docstring. Every package has an English `README.md` stating purpose, main classes and `Last updated: vX.Y.Z`. Code changes update these docs too.
+- After each step: run that step's tests and ruff, update `PROGRESS.md`, then commit with subject `vX.Y.Z 📌 …`.
+- Parallel subagents edit only their assigned directories; shared contracts (the output of M1) change only on the main thread.
+- Secrets live only in `.env` (git-ignored); no real key ever appears in code or tests.
 
-## 8. 风险与对策
-| 风险 | 对策 |
+## 8. Risks and mitigations
+| Risk | Mitigation |
 |---|---|
-| 评分者的环境比较复杂（3 个数据库加 key） | 用 `docker compose up -d` 一条命令启动；没有 key 时走离线模式；单元测试不依赖任何外部服务 |
-| 答辩时被问到复杂架构的细节 | 每个包都有 README，配架构图和类图，两个人都要读一遍 |
-| LLM 费用 | 两级缓存、reasoning 设为 low、并发上限、熔断器 |
-| 报道内容的版权 | 不存、不展示报道正文，只给链接；数据集按 CC BY-SA 4.0 署名 |
-| 报道偏差、2026 年数据不完整 | 在统计接口里返回 `partial_period_end` 和标签覆盖率，前端需要标注出来 |
-| `openai.lib._pydantic.to_strict_json_schema` 是私有 API | 只在 `llm/schema.py` 一处调用，并有测试；升级 SDK 后如果它变了，测试会失败 |
-| 外部数据的许可和署名（M8） | 唯一登记表 `knowledge/sources.yaml` 同时生成接口的 `attribution` 字段和静态的 `sources.json`，测试校验两边一致；厂商报告只存事实、短标题、自己写的摘要和链接 |
-| 厂商使用数据口径不同（M8） | 只并排展示，不合成指标，也不和事故数算相关性；每个图注明口径和局限 |
+| Graders face a complex setup (3 databases plus a key) | One command, `docker compose up -d`; offline mode without a key; unit tests need no external services |
+| Being asked about architecture details at the defense | Every package has a README with architecture and class diagrams; both teammates read them all |
+| LLM cost | Two-level cache, reasoning set to low, concurrency cap, circuit breaker |
+| Copyright of report content | Report body text is never stored or shown, only linked; the dataset is credited under CC BY-SA 4.0 |
+| Reporting bias, incomplete 2026 data | Analytics endpoints return `partial_period_end` and label coverage; the frontend must flag them |
+| `openai.lib._pydantic.to_strict_json_schema` is a private API | Called in one place only, `llm/schema.py`, with tests; if an SDK upgrade changes it, the tests fail |
+| Licensing and attribution of external data (M8) | The single registry `knowledge/sources.yaml` generates both the endpoints' `attribution` field and the static `sources.json`, and a test checks they match; vendor reports store only facts, short titles, our own summaries and links |
+| Vendor usage data uses different definitions (M8) | Shown side by side only: no composite metric, no correlation with incident counts; each chart states its definition and limits |
