@@ -23,7 +23,6 @@ export const assess = {
   "assess.kpi.reports": "News reports",
   "assess.kpi.labeled": "Labeled by people",
   "assess.kpi.mitigations": "Known fixes",
-  "assess.latest.empty": "No incidents to show yet.",
   "assess.latest.open": "Open library",
   "assess.example.hr.text":
     "We screen job applicants with an AI model that reads resumes and ranks candidates for recruiters. It was trained on our past hiring decisions.",
@@ -49,6 +48,10 @@ export const assess = {
   "results.similar.emptyBody": "Add more detail about what your system does.",
   "results.risks.empty": "No risks scored",
   "results.summary.empty": "No summary for this check",
+  "results.summary.keyRisks": "Key risks",
+  "results.summary.beforeLaunch": "Before launch",
+  "results.summary.cites.one": "1 incident",
+  "results.summary.cites.many": "{n} incidents",
   "results.links.loading": "Finding links…",
   "results.links.empty": "No shared companies or kinds of harm",
   "results.links.emptyBody": "These incidents don’t share a company or a kind of harm.",

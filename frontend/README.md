@@ -3,7 +3,7 @@
 The AI Risk Radar web app: React 19 + Vite 8 + TypeScript (strict). Deployed separately from the API; it talks to
 `VITE_API_BASE_URL` over CORS. No login, no cookies, no secrets in the browser.
 
-Last updated: web 1.6.0
+Last updated: web 1.7.0
 
 ## Scripts
 
@@ -62,8 +62,15 @@ The Model page's "Where the data comes from" list is built from `sources.json` t
 AI labs: `features/labs/vendors.ts` fixes one series colour per vendor in every chart (OpenAI teal, Anthropic orange,
 Google blue, Microsoft green, Meta slate; series 4 is never used). `features/labs/chart.ts` holds the shared grid,
 the right-aligned last-point callout, `simpleTip` and the M9 chart helpers (below); `components/RouteTabs` renders
-route-link tab bars (Library and AI labs). i18n area files: `labs`, `usage`, `disclosures`, `company`, `extras`
-(`src/i18n/areas/`).
+route-link tab bars (Library and AI labs). i18n area files: `assess`, `home`, `labs`, `usage`, `disclosures`,
+`company`, `extras` (`src/i18n/areas/`).
+
+Home page (`/`) below the input card: Recent checks as compact cards, then a dark risk board: four headline counts
+(the incident count with a 24-month sparkline and its 12-month total), a hot list of the 7 risk types ranked by
+incidents in the last 12 complete months (change vs the 12 months before: percent when that count is 10 or more,
+otherwise a signed count; up in the stage accent, down muted, never red/green; 12-month sparkline; share; each row
+opens `/trends?risk=<i>&model=1`) and the newest-incident ticker on the dark stage. Aggregation is
+`features/assessment/board.ts` (`riskBoard`) over `/analytics/trend?granularity=month&include_predicted=true`.
 
 M8 pages and extensions (M9 added the dark stages and visuals):
 - `/labs/usage` (`features/usage/`: `data.ts` shaping, `options.ts` charts, `worldmap.ts` map measures,
@@ -88,9 +95,12 @@ M8 pages and extensions (M9 added the dark stages and visuals):
 - Incident page (`features/extras/IncidentExtras`): MIT severity as a five-cell meter "(AI-rated)", reference only;
   "More about this incident" with the OECD link, cause labels, GMF failures and CSET values as uniform tags, and
   source credits.
-- Results page (`features/extras/ResultsExtras`): causes of similar incidents (gradient 100% bars that grow in when
-  scrolled into view; shares sorted by value on the client, because stored JSON loses key order; fixed colour per
-  label); AI usage per vendor dataset (share of use as a number, Anthropic automation/augmentation `SplitBar`,
+- Results page: the Summary (`features/assessment/sections.tsx` `Evidence`, parsing in `evidence.ts`) shows one card
+  per key risk (domain bar, incident count, "(1281)"-style citations turned into chips in place) and numbered
+  "Before launch" actions ("Name (ID): step" split into a bold name, an id tag with the mitigation definition, and
+  the step). `features/extras/ResultsExtras`: causes of similar incidents as three cards (segmented ring of the
+  shares, the answers with bars, a one-line verdict; shares sorted by value on the client, because stored JSON loses
+  key order; fixed colour per label); AI usage per vendor dataset (share of use as a number, Anthropic automation/augmentation `SplitBar`,
   Microsoft completion/impact `Ring`s, autonomy `DotScale`; never on one scale); a MITRE ATLAS attack chain of the 16
   tactics from `atlas-tactics.json` (`atlasChain.ts`; hover/focus previews, click pins, Esc clears) above the
   technique rows with tactic and fix tags (links to `atlas.mitre.org/techniques/<id>`); vendor-disclosed cases with a

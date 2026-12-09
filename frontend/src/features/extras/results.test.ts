@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { VendorMetric } from "../../api/schemas";
-import { causalBars, formatMetric, metricsByVendor } from "./results";
+import { causalBars, causalVerdict, formatMetric, metricsByVendor, ringArcs } from "./results";
 
 describe("causalBars", () => {
   it("orders shares largest first, ties in label order, and drops zero shares", () => {
@@ -98,5 +98,48 @@ describe("vendorVisuals", () => {
     const { vendorVisuals } = await import("./results");
     expect(vendorVisuals([metric({ metric: "mystery", unit: "score", value: 3 })])).toEqual({});
     expect(vendorVisuals([metric({ metric: "automation_pct", unit: "pct", value: 40 })])).toEqual({});
+  });
+});
+
+describe("ringArcs", () => {
+  it("covers the ring minus one gap per arc, largest first from 12 o'clock", () => {
+    const arcs = ringArcs([{ value: "AI", share: 0.6 }, { value: "Human", share: 0.3 }, { value: "Other", share: 0.1 }], 0.02);
+    expect(arcs.map((a) => a.value)).toEqual(["AI", "Human", "Other"]);
+    expect(arcs[0].start).toBe(0);
+    const total = arcs.reduce((s, a) => s + a.length, 0);
+    expect(total).toBeCloseTo(1 - 3 * 0.02, 10);
+    expect(arcs[0].length / arcs[1].length).toBeCloseTo(2, 10);
+    expect(arcs[1].start).toBeCloseTo(arcs[0].length + 0.02, 10);
+    expect(arcs[2].start + arcs[2].length + 0.02).toBeCloseTo(1, 10);
+  });
+
+  it("draws a single part as a full ring without a gap", () => {
+    expect(ringArcs([{ value: "AI", share: 1 }], 0.02)).toEqual([{ value: "AI", share: 1, start: 0, length: 1 }]);
+  });
+
+  it("returns no arcs for no parts", () => {
+    expect(ringArcs([], 0.02)).toEqual([]);
+  });
+});
+
+describe("causalVerdict", () => {
+  it("says always/all when one part has everything", () => {
+    expect(causalVerdict("entity", [{ value: "AI", share: 1 }])).toBe("Always the AI itself");
+    expect(causalVerdict("timing", [{ value: "Pre-deployment", share: 0.9995 }, { value: "Other", share: 0.0005 }])).toBe("All before release");
+  });
+
+  it("says mostly from 60%", () => {
+    expect(causalVerdict("intent", [{ value: "Unintentional", share: 0.6 }, { value: "Intentional", share: 0.4 }])).toBe("Mostly by accident");
+    expect(causalVerdict("entity", [{ value: "Human", share: 0.75 }, { value: "AI", share: 0.25 }])).toBe("Mostly a person");
+  });
+
+  it("says mixed below 60%", () => {
+    expect(causalVerdict("intent", [{ value: "Intentional", share: 0.55 }, { value: "Unintentional", share: 0.45 }])).toBe("Mixed causes");
+  });
+
+  it("gives no verdict for unknown or Other leaders, or no parts", () => {
+    expect(causalVerdict("entity", [{ value: "Mystery", share: 0.9 }])).toBeNull();
+    expect(causalVerdict("entity", [{ value: "Other", share: 0.9 }])).toBeNull();
+    expect(causalVerdict("entity", [])).toBeNull();
   });
 });
