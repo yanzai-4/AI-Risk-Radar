@@ -33,6 +33,31 @@ export function causalColor(dim: "entity" | "intent" | "timing", value: string):
   return SEG_COLORS[i < 0 ? SEG_COLORS.length - 1 : i];
 }
 
+type Part = { value: string; share: number };
+
+/** Ring arcs (fractions of the circumference) for ordered parts: one gap after each arc, a single part fills the ring. */
+export function ringArcs(parts: Part[], gap: number): (Part & { start: number; length: number })[] {
+  if (parts.length === 1) return [{ ...parts[0], start: 0, length: 1 }];
+  const total = parts.reduce((s, p) => s + p.share, 0);
+  const room = 1 - parts.length * gap;
+  let at = 0;
+  return parts.map((p) => {
+    const length = (p.share / total) * room;
+    const arc = { ...p, start: at, length };
+    at += length + gap;
+    return arc;
+  });
+}
+
+/** Short verdict for a dimension's ordered parts: "always/all", "mostly" or "mixed"; null for unknown leaders. */
+export function causalVerdict(dim: "entity" | "intent" | "timing", parts: Part[]): string | null {
+  const top = parts[0];
+  if (!top) return null;
+  if (top.share < 0.6) return t("extras.causal.verdict.mixed");
+  if (top.value === "Other" || !ORDER[dim].includes(top.value)) return null;
+  return t(`extras.causal.verdict.${top.share >= 0.999 ? "all" : "mostly"}.${top.value}`);
+}
+
 /** Round to at most `d` decimals. */
 const round = (x: number, d: number) => Math.round(x * 10 ** d) / 10 ** d;
 

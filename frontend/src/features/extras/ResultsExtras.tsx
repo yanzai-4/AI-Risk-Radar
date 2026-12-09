@@ -13,7 +13,7 @@ import { KIND_GLYPH } from "../labs/glyphs";
 import { isVendor, vendorName, vendorVar } from "../labs/vendors";
 import { atlasChain, type ChainStep } from "./atlasChain";
 import { causalLabel } from "./incident";
-import { causalBars, causalColor, formatMetric, metricsByVendor, vendorVisuals, type VendorMetricGroup } from "./results";
+import { causalBars, causalColor, causalVerdict, formatMetric, metricsByVendor, ringArcs, vendorVisuals, type VendorMetricGroup } from "./results";
 import "../labs/labs.css";
 import "./extras.css";
 
@@ -34,7 +34,7 @@ function Vendor({ v }: { v: string }) {
   );
 }
 
-/** "Causes of similar incidents": three 100% bars (who, on purpose, when), weighted by similarity. */
+/** "Causes of similar incidents": one card per dimension (who, on purpose, when) with a segmented ring, weighted by similarity. */
 export function CausesSection({ a }: { a: AssessmentResult }) {
   const mix = a.causal_mix;
   const [ref, seen] = useSeen<HTMLDivElement>();
@@ -43,27 +43,70 @@ export function CausesSection({ a }: { a: AssessmentResult }) {
     <section className="at-wrap at-sec" aria-labelledby="extras-causes-h">
       <h2 id="extras-causes-h" className="ts-heading">{t("extras.results.causes")}</h2>
       <p className="ts-body-sm at-muted">{t("extras.results.causesBody", { n: mix.labelled })}</p>
-      <div ref={ref} className="extras-bars" data-seen={seen || undefined}>
-        {causalBars(mix).map((bar, b) => (
-          <div key={bar.dim} className="extras-bar">
-            <span className="ts-label">{t(`extras.causal.${bar.dim}`)}</span>
-            <div className="extras-bar-track" role="img" aria-label={`${t(`extras.causal.${bar.dim}`)}: ${bar.parts.map((p) => `${causalLabel(p.value)} ${pct(p.share)}%`).join(", ")}`}>
-              {bar.parts.map((p) => (
-                <span key={p.value} className="extras-bar-seg" style={{ width: `${p.share * 100}%`, ["--seg" as string]: causalColor(bar.dim, p.value), ["--i" as string]: b }} />
-              ))}
-            </div>
-            <span className="extras-bar-legend ts-caption">
-              {bar.parts.map((p) => (
-                <span key={p.value} className="labs-vendor">
-                  <span className="labs-dot" style={{ ["--dot" as string]: causalColor(bar.dim, p.value) }} aria-hidden="true" />
-                  {causalLabel(p.value)} <span className="tabular">{pct(p.share)}%</span>
-                </span>
-              ))}
-            </span>
-          </div>
+      <div ref={ref} className="extras-causes" data-seen={seen || undefined}>
+        {causalBars(mix).map((bar) => (
+          <CauseCard key={bar.dim} dim={bar.dim} parts={bar.parts} />
         ))}
       </div>
     </section>
+  );
+}
+
+const CAUSE_RING = 88;
+const CAUSE_STROKE = 9;
+
+/** One causal dimension: segmented ring with the top share, a part list with proportion bars, and a verdict line. */
+function CauseCard({ dim, parts }: { dim: "entity" | "intent" | "timing"; parts: { value: string; share: number }[] }) {
+  const title = t(`extras.causal.${dim}`);
+  const verdict = causalVerdict(dim, parts);
+  const c = CAUSE_RING / 2;
+  const r = c - CAUSE_STROKE / 2;
+  const circ = 2 * Math.PI * r;
+  const top = parts[0];
+  return (
+    <div className="extras-cause">
+      <span className="ts-label">{title}</span>
+      <div className="extras-cause-body">
+        <span className="extras-cause-ring">
+          <svg role="img" aria-label={`${title}: ${parts.map((p) => `${causalLabel(p.value)} ${pct(p.share)}%`).join(", ")}`} width={CAUSE_RING} height={CAUSE_RING} viewBox={`0 0 ${CAUSE_RING} ${CAUSE_RING}`}>
+            <circle cx={c} cy={c} r={r} className="extras-cause-track" strokeWidth={CAUSE_STROKE} />
+            <g transform={`rotate(-90 ${c} ${c})`}>
+              {ringArcs(parts, 0.015).map((arc) => (
+                <circle
+                  key={arc.value}
+                  cx={c}
+                  cy={c}
+                  r={r}
+                  className="extras-cause-arc"
+                  strokeWidth={CAUSE_STROKE}
+                  strokeDasharray={`${arc.length * circ} ${circ}`}
+                  transform={`rotate(${arc.start * 360} ${c} ${c})`}
+                  style={{ ["--seg" as string]: causalColor(dim, arc.value), ["--len" as string]: arc.length * circ, ["--at" as string]: arc.start }}
+                />
+              ))}
+            </g>
+          </svg>
+          {top && (
+            <b className="extras-cause-top tabular" aria-hidden="true">
+              {pct(top.share)}%
+            </b>
+          )}
+        </span>
+        <ul className="extras-cause-list">
+          {parts.map((p, i) => (
+            <li key={p.value} className="extras-cause-part" data-top={i === 0 || undefined}>
+              <span className="labs-dot" style={{ ["--dot" as string]: causalColor(dim, p.value) }} aria-hidden="true" />
+              <span className="extras-cause-name">{causalLabel(p.value)}</span>
+              <span className="extras-cause-pct tabular">{pct(p.share)}%</span>
+              <span className="extras-cause-bar" aria-hidden="true">
+                <span style={{ width: `${p.share * 100}%`, ["--seg" as string]: causalColor(dim, p.value) }} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {verdict && <p className="extras-cause-verdict ts-body-sm">{verdict}</p>}
+    </div>
   );
 }
 

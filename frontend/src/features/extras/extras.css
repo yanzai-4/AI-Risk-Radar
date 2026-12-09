@@ -28,19 +28,27 @@
 .extras-card { display: grid; gap: var(--s-3); align-content: start; min-width: 0; }
 .extras-card p { margin: 0; }
 
-/* Causes bars: gradient segments, rounded track, one entrance sweep. */
-.extras-bars { display: grid; gap: var(--s-3); }
-.extras-bar { display: grid; gap: 6px; }
-.extras-bar-track { display: flex; gap: 2px; height: 12px; border-radius: var(--r-pill); overflow: hidden; background: var(--c-surface-2); }
-.extras-bar-seg { height: 100%; background: linear-gradient(180deg, var(--seg), color-mix(in oklab, var(--seg) 60%, var(--c-surface))); transform-origin: left center; animation: extras-grow var(--m-reveal) var(--e-out) both; animation-delay: calc(var(--i, 0) * 30ms); }
-.extras-bar-seg:first-child { border-radius: var(--r-pill) 0 0 var(--r-pill); }
-.extras-bar-seg:last-child { border-radius: 0 var(--r-pill) var(--r-pill) 0; }
-.extras-bar-seg:only-child { border-radius: var(--r-pill); }
-.extras-bar-legend { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); }
-/* The sweep waits until the bars enter the viewport. */
-.extras-bar-seg { animation-play-state: paused; }
-.extras-bars[data-seen] .extras-bar-seg { animation-play-state: running; }
-@keyframes extras-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* Causes: one panel per dimension (segmented ring, part list, verdict), one clockwise draw-in. */
+.extras-causes { display: grid; gap: var(--s-3); margin-top: var(--s-3); }
+@media (min-width: 900px) { .extras-causes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.extras-cause { display: grid; grid-template-rows: auto 1fr auto; gap: var(--s-3); min-width: 0; padding: var(--s-4); background: var(--c-surface); border: var(--bw) solid var(--c-border); border-radius: var(--r-lg); }
+.extras-cause-body { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: var(--s-4); align-items: center; }
+.extras-cause-ring { position: relative; display: grid; place-items: center; width: 88px; height: 88px; }
+.extras-cause-ring svg { position: absolute; inset: 0; overflow: visible; }
+.extras-cause-track { fill: none; stroke: var(--c-surface-2); }
+/* Each arc draws in turn (delay = its start), paused until the block enters the viewport. */
+.extras-cause-arc { fill: none; stroke: var(--seg); animation: extras-draw calc(var(--m-reveal) * 0.6) var(--e-out) both paused; animation-delay: calc(var(--at, 0) * var(--m-reveal) * 0.4); }
+.extras-causes[data-seen] .extras-cause-arc { animation-play-state: running; }
+.extras-cause-top { position: relative; font: var(--w-strong) var(--t-lg) / 1 var(--f-ui); font-variant-numeric: tabular-nums; color: var(--c-text); }
+.extras-cause-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); min-width: 0; }
+.extras-cause-part { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px var(--s-2); font-size: var(--t-sm); color: var(--c-text-muted); }
+.extras-cause-part[data-top] { color: var(--c-text); font-weight: var(--w-strong); }
+.extras-cause-name { overflow-wrap: anywhere; }
+.extras-cause-pct { text-align: right; font-variant-numeric: tabular-nums; }
+.extras-cause-bar { grid-column: 1 / -1; height: 3px; border-radius: var(--r-pill); background: var(--c-surface-2); overflow: hidden; }
+.extras-cause-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--seg); }
+.extras-cause-verdict { margin: 0; padding-top: var(--s-2); border-top: var(--bw) solid var(--c-border); color: var(--c-text); font-weight: var(--w-medium); }
+@keyframes extras-draw { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
 
 /* Usage: one row per vendor dataset, visuals never share a scale across vendors. */
 .extras-act-head { display: grid; gap: 2px; padding-bottom: var(--s-2); border-bottom: var(--bw) solid var(--c-border); }
@@ -121,8 +129,8 @@
   .extras-atlas { padding: var(--s-4); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .extras-bar-seg { animation: none; }
+  .extras-cause-arc { animation: none; }
   .extras-chain-dot, .extras-tech-row { transition: none; }
 }
-[data-motion="reduced"] .extras-bar-seg { animation: none; }
+[data-motion="reduced"] .extras-cause-arc { animation: none; }
 [data-motion="reduced"] .extras-chain-dot, [data-motion="reduced"] .extras-tech-row { transition: none; }
