@@ -145,26 +145,25 @@ All 33 datasets, where each one is used, its licence and how to cite it.
 ## Architecture
 
 ```mermaid
-flowchart LR
-  web["frontend/<br/>React 19 + Vite<br/>(AWS Amplify)"] -- "REST /api/v1" --> api
-  subgraph backend["src/risk_radar/ (FastAPI, one process)"]
-    direction TB
-    api[api] --> services[services]
-    services --> ml["ml/ classifier"]
-    services --> vector["vector/ search"]
-    services --> graphq["graph/ queries"]
-    services --> agent["agent/ chat tools"]
-    services --> llm["llm/ structured output"]
-    services --> cache["cache/ theine"]
-  end
-  services --> mysql[("MySQL 8.4<br/>system of record")]
-  vector --> qdrant[("Qdrant<br/>incident vectors")]
-  graphq --> neo4j[("Neo4j<br/>knowledge graph")]
-  llm --> openai["OpenAI<br/>gpt-6.2-sol"]
-  ingest["pipeline/ ingest<br/>AIID snapshot + 33 sources"] --> mysql
-  ingest --> qdrant
-  ingest --> neo4j
-  static["tools/build_vendor_static.py"] --> labs["frontend/public/data/labs/*.json"] -. "served with the web app" .-> web
+flowchart TB
+  web["Web app<br/>React 19 · Vite · AWS Amplify"]
+  labs["Static data files<br/>frontend/public/data/labs"]
+  api["API · FastAPI<br/>src/risk_radar/api"]
+  services["Services<br/>risk check · search · chat agent · analytics"]
+  ml["Classifier<br/>TF-IDF + logistic regression"]
+  llm["LLM runner<br/>OpenAI Structured Outputs"]
+  mysql[("MySQL 8.4<br/>system of record")]
+  qdrant[("Qdrant<br/>incident vectors")]
+  neo4j[("Neo4j<br/>knowledge graph")]
+  ingest["Ingest pipeline<br/>AIID snapshot + 33 sources"]
+  static["Static builder<br/>tools/build_vendor_static.py"]
+
+  web -- "REST /api/v1" --> api --> services
+  labs --> web
+  services --> ml & llm
+  services --> mysql & qdrant & neo4j
+  ingest --> mysql & qdrant & neo4j
+  static --> labs
 ```
 
 MySQL is the system of record (audit columns, `audit_log`, soft deletes). Qdrant holds incident embeddings for
