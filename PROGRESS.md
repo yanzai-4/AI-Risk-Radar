@@ -4,7 +4,7 @@
 > When resuming work, trust this file + `git log`, not memory.
 
 ## Status
-- **Current version**: backend v0.3.30, frontend web 1.7.0 (production runs v0.3.29 until this step is pushed)
+- **Current version**: backend v0.3.30, frontend web 1.7.0, production on the same versions (pushed 2026-12-09 as `main` ef98a50; GitHub Actions `deploy-backend` run 48281482168 succeeded, `/api/v1/health` reports 0.3.30)
 - **Current phase**: the GitHub repo is now `yanzai-4/AI-Risk-Radar`; links and the ingestion User-Agent point there
 - **Next**: wait for the user's next request. Delete the old servers' snapshots and the temporary AMI a week out, as planned. The pre-ship production DB backup is on apps-1 at `/var/backups/riskradar-pre-m8-20261208T032536Z.sql.gz` (root-only); delete it once confirmed fine. Production `riskradar.service` shows `NeedDaemonReload=yes`; this predates M9 and is not handled yet.
 
