@@ -405,7 +405,11 @@ export default function AssessPage() {
         <div className="home-board">
           <div className="home-board-head">
             <span className="home-overline">{t("home.board.title")}</span>
-            {ov?.snapshot_date && <span className="home-overline home-mono">{t("home.board.asOf", { date: date(ov.snapshot_date) })}</span>}
+            {ov?.snapshot_date ? (
+              <span className="home-overline home-mono">{t("home.board.asOf", { date: date(ov.snapshot_date) })}</span>
+            ) : overview.isPending ? (
+              <span className="home-overline home-mono"><Skeleton width="18ch" height="1lh" /></span>
+            ) : null}
           </div>
           {overview.isError ? (
             <div className="assess-failed home-note">
