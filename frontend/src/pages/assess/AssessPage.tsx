@@ -1,16 +1,16 @@
 // Assess (route /): a still contour pattern behind the centered description card, examples, recent checks, the
 // newest-incident ticker and headline counts. Submitting runs a real check with a phase-driven reasoning console,
 // then opens its results.
-import { CornerDownRight, History, RotateCw, ScanSearch, Trash2, X } from "lucide-react";
+import { ArrowUpRight, CornerDownRight, History, RotateCw, ScanSearch, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { fetchers, qk, useCreateAssessment, useIncidentMap, useIncidents, useOverview } from "../../api/queries";
+import { fetchers, qk, useCreateAssessment, useIncidentMap, useIncidents, useOverview, useTrend } from "../../api/queries";
 import type { AssessmentResult } from "../../api/schemas";
 import { useRailControl } from "../../app/rail";
 import { morph } from "../../app/transition";
 import { notify, notifyError } from "../../app/toast";
-import { Button, Chip, Dialog, EmptyState, Kbd, Kpi, Note, PhasedProgress, ProgressBar } from "../../components";
+import { Button, Chip, Dialog, EmptyState, Kbd, Note, PhasedProgress, Skeleton } from "../../components";
 import { MOTION, prefersReducedMotion, STAGES } from "../../design/tokens";
 import { useEffectFx } from "../../fx";
 import { flowBurst } from "../../fx/burst";
@@ -22,9 +22,19 @@ import { fxCall } from "../../features/assessment/linker";
 import { FIELD_REST, FIELD_WORKING, WorkingConsole } from "../../features/assessment/parts";
 import { prevIdFrom } from "../../features/assessment/logic";
 import { onIdle } from "../../lib/idle";
+import { RollIn } from "../../features/labs/LabsStage";
+import { useSeen } from "../../features/labs/Gauges";
+import { riskBoard, type BoardChange, type RiskBoard } from "../../features/assessment/board";
 import "./assess.css";
 
 const EXAMPLES = ["hr", "triage", "school"] as const;
+const TREND_FILTER = { granularity: "month", include_predicted: true } as const;
+const KPIS = [
+  ["assess.kpi.incidents", "incidents"],
+  ["assess.kpi.reports", "reports"],
+  ["assess.kpi.labeled", "labeled_incidents"],
+  ["assess.kpi.mitigations", "mitigations"],
+] as const;
 const PHASES = STAGES.slice(0, 5).map((id, k) => ({ id, label: t(`fx.reasoning.s${k + 1}`) }));
 /** Waits longer than this show the calm "Still working" note. */
 const SLOW_MS = 15_000;
@@ -85,6 +95,7 @@ export default function AssessPage() {
   const overview = useOverview();
   const latestQ = useIncidents({ limit: 60 });
   const recent = useRecentChecks();
+  const trendQ = useTrend(TREND_FILTER);
 
   useEffect(() => {
     document.title = `${t("nav.assess")} · ${t("app.name")}`;
@@ -93,7 +104,7 @@ export default function AssessPage() {
   const openIncident = useCallback((id: number) => navigate(`/library/incidents/${id}`), [navigate]);
   const field = useEffectFx("field", fieldHost, useMemo(() => ({ kind: "contour", dense: true, intensity: FIELD_REST }), []));
   const latest = useMemo(() => newestIncidents(latestQ.data?.items ?? [], 20), [latestQ.data]);
-  useEffectFx("ticker", tickerHost, useMemo(() => (latest.length ? { items: latest, onStage: false, onPick: openIncident } : null), [latest, openIncident]), [latest]);
+  useEffectFx("ticker", tickerHost, useMemo(() => (latest.length ? { items: latest, onStage: true, onPick: openIncident } : null), [latest, openIncident]), [latest]);
   
   const working = engaged || done != null;
   useEffect(() => {
@@ -248,6 +259,8 @@ export default function AssessPage() {
   };
 
   const ov = overview.data;
+  const snapshot = ov?.snapshot_date;
+  const board = useMemo(() => (trendQ.data && snapshot ? riskBoard(trendQ.data.rows, snapshot) : null), [trendQ.data, snapshot]);
   const showProblem = showError && problem;
 
   return (
@@ -366,20 +379,17 @@ export default function AssessPage() {
           )}
         </div>
         {recent.items.length ? (
-          <>
-            <div className="at-recent-row">
-              {recent.items.slice(0, 8).map((r) => (
-                <Link
-                  key={r.id}
-                  className="at-recent"
-                  to={`/checks/${r.id}`}
-                >
-                  <span className="ts-label at-clamp" title={r.headline}>{r.headline}</span>
-                  <span className="ts-caption tabular">{date(r.createdAt)}</span>
-                </Link>
-              ))}
-            </div>
-          </>
+          <div className="home-recent-row">
+            {recent.items.slice(0, 4).map((r) => (
+              <Link key={r.id} className="home-recent" to={`/checks/${r.id}`}>
+                <span className="ts-label home-clamp" title={r.headline}>{r.headline}</span>
+                <span className="home-recent-foot">
+                  <span className="ts-caption tabular home-mono">{date(r.createdAt)}</span>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </span>
+              </Link>
+            ))}
+          </div>
         ) : (
           <EmptyState
             icon={History}
@@ -389,36 +399,63 @@ export default function AssessPage() {
         )}
       </section>
 
-      <section className="at-wrap assess-kpis" aria-label={t("assess.kpi.incidents")}>
-        {overview.isError ? (
-          <div className="assess-failed">
-            <Note tone="critical">{t("common.loadFailed")}</Note>
-            <Button size="sm" icon={RotateCw} onClick={() => overview.refetch()}>{t("common.retry")}</Button>
+      <section className="at-wrap home-board-wrap" aria-label={t("home.board.label")}>
+        <div className="home-board">
+          <div className="home-board-head">
+            <span className="home-overline">{t("home.board.title")}</span>
+            {ov?.snapshot_date && <span className="home-overline home-mono">{t("home.board.asOf", { date: date(ov.snapshot_date) })}</span>}
           </div>
-        ) : (
-          <>
-            <Kpi label={t("assess.kpi.incidents")} value={ov?.incidents} />
-            <Kpi label={t("assess.kpi.reports")} value={ov?.reports} />
-            <Kpi label={t("assess.kpi.labeled")} value={ov?.labeled_incidents} />
-            <Kpi label={t("assess.kpi.mitigations")} value={ov?.mitigations} hint={ov?.snapshot_date ? t("results.snapshot", { date: date(ov.snapshot_date) }) : undefined} />
-          </>
-        )}
-      </section>
-
-      <section className="at-wrap at-feed">
-        <p className="ts-label">{t("atlas.latest")}</p>
-        {latestQ.isPending ? (
-          <ProgressBar label={t("common.loading")} />
-        ) : latestQ.isError ? (
-          <div className="assess-failed">
-            <Note tone="critical">{t("common.loadFailed")}</Note>
-            <Button size="sm" icon={RotateCw} onClick={() => latestQ.refetch()}>{t("common.retry")}</Button>
+          {overview.isError ? (
+            <div className="assess-failed home-note">
+              <Note tone="critical">{t("common.loadFailed")}</Note>
+              <Button size="sm" icon={RotateCw} onClick={() => overview.refetch()}>{t("common.retry")}</Button>
+            </div>
+          ) : (
+            <div className="home-kpis">
+              {KPIS.map(([key, field], k) => (
+                <div key={key} className="home-kpi">
+                  <span className="home-kpi-label">{t(key)}</span>
+                  <span className="home-kpi-value tabular">{ov ? <RollIn value={ov[field]} /> : <Skeleton width="5ch" height="1em" />}</span>
+                  {k === 0 && (
+                    <span className="home-kpi-extra">
+                      {board ? (
+                        <>
+                          <Spark values={board.totals} w={120} h={28} className="home-kpi-spark" label={t("home.board.trend")} />
+                          <span className="home-chip tabular">{t("home.board.inYear", { n: board.currentTotal.toLocaleString("en-US") })}</span>
+                        </>
+                      ) : (
+                        <Skeleton width={120} height={28} />
+                      )}
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          {trendQ.isError ? (
+            <div className="assess-failed home-note">
+              <Note tone="critical">{t("home.board.trendFailed")}</Note>
+              <Button size="sm" icon={RotateCw} onClick={() => trendQ.refetch()}>{t("common.retry")}</Button>
+            </div>
+          ) : (
+            <HotList board={board} />
+          )}
+          <div className="home-tape">
+            <span className="home-tape-label">{t("home.board.newest")}</span>
+            {latestQ.isPending ? (
+              <Skeleton height={20} />
+            ) : latestQ.isError ? (
+              <div className="assess-failed">
+                <Note tone="critical">{t("common.loadFailed")}</Note>
+                <Button size="sm" icon={RotateCw} onClick={() => latestQ.refetch()}>{t("common.retry")}</Button>
+              </div>
+            ) : latest.length ? (
+              <div ref={tickerHost} className="at-ticker home-ticker" aria-label={t("atlas.latest")} />
+            ) : (
+              <Button size="sm" variant="quiet" onClick={() => navigate("/library/incidents")}>{t("assess.latest.open")}</Button>
+            )}
           </div>
-        ) : latest.length ? (
-          <div ref={tickerHost} className="at-ticker" />
-        ) : (
-          <EmptyState title={t("assess.latest.empty")} action={<Button size="sm" onClick={() => navigate("/library/incidents")}>{t("assess.latest.open")}</Button>} />
-        )}
+        </div>
       </section>
         </div>
       </div>
@@ -443,6 +480,83 @@ export default function AssessPage() {
           </Button>
         </div>
       </Dialog>
+    </div>
+  );
+}
+
+/** Short change text: "▲ 185%", "▼ 29%", "▲ 4" or "—". */
+function changeText(c: BoardChange): string {
+  if (c.dir === "flat") return t("home.board.flat");
+  return `${c.dir === "up" ? "▲" : "▼"} ${c.value}${c.mode === "pct" ? "%" : ""}`;
+}
+
+/** Tiny line chart with an end dot; colors come from the parent's `color`. */
+function Spark({ values, w, h, className, label }: { values: number[]; w: number; h: number; className?: string; label?: string }) {
+  const max = Math.max(1, ...values);
+  const pad = 3;
+  const pts = values.map((v, k) => [pad + (k * (w - 2 * pad)) / Math.max(1, values.length - 1), h - pad - (v / max) * (h - 2 * pad)] as const);
+  const last = pts[pts.length - 1];
+  return (
+    <svg className={className} width={w} height={h} viewBox={`0 0 ${w} ${h}`} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      <polyline points={pts.map((p) => p.join(",")).join(" ")} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={last[0]} cy={last[1]} r="2.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** The ranked risk-area table; skeleton rows of the final size while the trend loads. */
+function HotList({ board }: { board: RiskBoard | null }) {
+  const [ref, seen] = useSeen<HTMLDivElement>();
+  return (
+    <div ref={ref} role="table" aria-label={t("home.board.title")} className={`home-hot${seen && board ? " is-seen" : ""}`}>
+      <div role="row" className="home-hot-row home-hot-headrow">
+        <span role="columnheader">{t("home.board.col.rank")}</span>
+        <span role="columnheader">{t("home.board.col.domain")}</span>
+        <span role="columnheader" className="home-num">{t("home.board.col.count")}</span>
+        <span role="columnheader" className="home-num">{t("home.board.col.change")}</span>
+        <span role="columnheader" className="home-wide">{t("home.board.col.trend")}</span>
+        <span role="columnheader" className="home-wide">{t("home.board.col.share")}</span>
+      </div>
+      {board
+        ? board.domains.map((d, k) => {
+            const name = t(`domain.${d.i}.short`);
+            const change = changeText(d.change);
+            return (
+              <Link
+                key={d.i}
+                role="row"
+                to={`/trends?risk=${d.i}&model=1`}
+                className="home-hot-row home-hot-item"
+                style={{ "--k": k, "--dc": `var(--c-stage-series-${d.i})` } as React.CSSProperties}
+                aria-label={t("home.board.rowLabel", { name, count: d.current, change })}
+              >
+                <span role="cell" className="home-rank tabular">{k + 1}</span>
+                <span role="cell" className="home-name">
+                  <span className="home-dot" aria-hidden="true" />
+                  <span className="home-name-text">{name}</span>
+                </span>
+                <span role="cell" className="home-num home-count tabular">{d.current.toLocaleString("en-US")}</span>
+                <span role="cell" className={`home-num home-change tabular is-${d.change.dir}`}>{change}</span>
+                <span role="cell" className="home-wide home-spark">
+                  <Spark values={d.series} w={96} h={24} />
+                </span>
+                <span role="cell" className="home-wide home-share">
+                  <span className="home-share-bar"><span style={{ width: `${(d.share * 100).toFixed(1)}%` }} /></span>
+                  <span className="home-share-val tabular">{Math.round(d.share * 100)}%</span>
+                </span>
+              </Link>
+            );
+          })
+        : Array.from({ length: 7 }, (_, k) => (
+            <div key={k} role="row" className="home-hot-row home-hot-item is-skel" aria-hidden="true">
+              <span role="cell"><Skeleton width="1.2ch" /></span>
+              <span role="cell"><Skeleton width="60%" /></span>
+              <span role="cell" className="home-num"><Skeleton width="3ch" style={{ marginLeft: "auto" }} /></span>
+              <span role="cell" className="home-num"><Skeleton width="4ch" style={{ marginLeft: "auto" }} /></span>
+              <span role="cell" className="home-wide"><Skeleton width={96} height={24} /></span>
+              <span role="cell" className="home-wide"><Skeleton height={6} /></span>
+            </div>
+          ))}
     </div>
   );
 }
