@@ -7,7 +7,7 @@ Dear MIT AI Risk Initiative team,
 
 We are a student team in CS5130 at <university>, building AI Risk Radar, a free, non-commercial
 web app that helps people see which kinds of AI incidents have happened to systems similar to
-the one they are building. The app is open source (https://github.com/yanzai-4/cs5130-ai-risk-radar)
+the one they are building. The app is open source (https://github.com/yanzai-4/AI-Risk-Radar)
 and runs at https://riskradar.ryan-yan.site.
 
 What we use from the AI Incident Tracker

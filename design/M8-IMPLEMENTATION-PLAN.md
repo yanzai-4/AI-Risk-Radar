@@ -881,7 +881,7 @@ from risk_radar.core.resilience import RetryPolicy
 
 _logger = get_logger(__name__)
 
-USER_AGENT = "risk-radar/ingestion (+https://github.com/yanzai-4/cs5130-ai-risk-radar)"
+USER_AGENT = "risk-radar/ingestion (+https://github.com/yanzai-4/AI-Risk-Radar)"
 #: Suffix of the JSON provenance record written next to every acquired file.
 PROVENANCE_SUFFIX = ".provenance.json"
 _CHUNK = 1 << 20
