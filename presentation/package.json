@@ -1,0 +1,17 @@
+{
+  "name": "risk-radar-deck",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Builds the AI Risk Radar class presentation (PPTX, Google Slides friendly).",
+  "type": "commonjs",
+  "scripts": {
+    "build": "node build-assets.mjs && node build-deck.js"
+  },
+  "dependencies": {
+    "d3-contour": "^4.0.2",
+    "lucide-static": "^1.89.0",
+    "pptxgenjs": "^4.0.1",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.34.4"
+  }
+}

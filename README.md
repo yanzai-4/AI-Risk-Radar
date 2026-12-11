@@ -299,6 +299,7 @@ Secrets live only in `.env`, which is git-ignored. Keep its line endings LF.
 | `.venv\Scripts\python.exe tools\build_vendor_static.py` (`--check`) | Rebuild (or verify) the static files in `frontend/public/data/labs/`. |
 | `npm run dev` · `npm run build` (in `frontend/`) | Web dev server · production bundle. |
 | `npm run typecheck` · `npm run lint` · `npm test` | `tsc -b` · oxlint · vitest. |
+| `npm ci && npm run build` (in `presentation/`) | Rebuild the class presentation `AI-Risk-Radar.pptx` (see [`presentation/README.md`](presentation/README.md)). |
 
 ### Tests
 
