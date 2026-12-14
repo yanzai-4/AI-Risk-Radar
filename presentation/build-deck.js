@@ -26,7 +26,7 @@ const C = {
 // One color per MIT risk domain, exactly as in the app (light pages / dark stage).
 const SERIES = ["3B6FD8", "0F8F85", "C08A12", "C2508A", "4F9A3A", "D07A3C", "5F7391"];
 const SW = 13.333;
-const TOTAL = 24;
+const TOTAL = 23;
 const SECTIONS = ["Problem", "Design", "Code", "Demo", "Next"];
 
 const pres = new pptxgen();
@@ -459,10 +459,10 @@ async function slideFeatures() {
       "Finds past incidents that mean the same thing as your text, even when the words differ. It turns the text into numbers, asks Qdrant for the closest matches, then reads their titles, dates and companies from MySQL.",
       "“Closest incidents” on the result page; the chat's search tool"],
     ["message-circle", "Chat assistant", "ChatAgent",
-      "Answers free questions. It first decides which tools to use, runs them at the same time, then writes an answer that may cite only incidents the tools really found. Slide 12 shows the steps.",
+      "Answers free questions. It first decides which tools to use, runs them at the same time, then writes an answer that may cite only incidents the tools really found. Slide 11 shows the steps.",
       "“Ask” in the top bar, “Ask about this” on a result, company pages"],
     ["chart-column", "Statistics", "AnalyticsService",
-      "Counts incidents with pandas: per year, per risk type, per company. It reads the incident table from MySQL once, keeps it in memory until the data changes, and builds every chart from that copy. Slide 18 shows the pandas steps.",
+      "Counts incidents with pandas: per year, per risk type, per company. It reads the incident table from MySQL once, keeps it in memory until the data changes, and builds every chart from that copy. Slide 17 shows the pandas steps.",
       "Trends page, Companies pages, the chat's statistics tool"],
   ];
   const w = (12.13 - 0.3) / 2;
@@ -647,56 +647,10 @@ One, Tool, is an ABC, an abstract base class: a parent class with shared code. I
 Note the backups: an offline embedder, a disabled AI writer, and a graph store that connects lazily, so a Neo4j outage never stops the site from starting.`);
 }
 
-/** Slide 11: container.py, the composition root, in plain words. */
-async function slideContainer() {
-  const s = newSlide("light");
-  chrome(s, { n: 11, section: 1, kicker: "02 · OOP design · Composition root", title: "container.py: one place builds and connects every part" });
-  box(s, { x: 0.6, y: 1.7, w: 12.13, h: 0.66, fill: C.accentSoft, line: null, radius: 0.12 });
-  icon(s, "plug", 0.85, 1.81, 0.44, "teal");
-  text(s, [
-    { text: "Think of a stage manager.  ", options: { bold: true, color: C.accent } },
-    { text: "Actors never fetch their own props; one person hands each actor what it needs. Our features never build their own parts; container.py hands them in.", options: { color: C.ink } },
-  ], { x: 1.5, y: 1.7, w: 11.0, h: 0.66, fontSize: 12.5, valign: "middle" });
-  // Left: what it does, four points.
-  const points = [
-    ["Builds a part the first time it is needed", "Nothing is created at startup. The first request that needs the risk check builds it, so a database that is down cannot stop the site from starting."],
-    ["Builds each part only once", "All visitors share one risk check, one database connection pool, one model. A lock per part stops two requests from building it at the same time."],
-    ["Picks the right plug from the settings", "No OpenAI key: the disabled AI writer. Embedding set to “hashing”: the offline embedder. Every AI call also passes the per-visitor limits."],
-    ["Swaps parts for tests, cleans up at the end", "Tests call override() to put a fake part in before first use. At shutdown, close() releases connections in reverse order."],
-  ];
-  points.forEach(([head, body], i) => {
-    const y = 2.62 + i * 1.05;
-    numDot(s, i + 1, 0.6, y, 0.42, { size: 12 });
-    text(s, head, { x: 1.2, y: y - 0.02, w: 5.4, h: 0.32, fontSize: 14, bold: true });
-    text(s, body, { x: 1.2, y: y + 0.3, w: 5.45, h: 0.66, fontSize: 11.5, color: C.muted });
-  });
-  // Right: what one request for the risk check builds.
-  codeCard(s, {
-    x: 7.0, y: 2.62, w: 5.73, h: 2.95, file: "asking for the risk check builds what it needs, once", size: 10,
-    src: `container.assessments          # risk check
-├── search                     # similar cases
-│   ├── embedder               # text to numbers
-│   ├── vector_store           # Qdrant
-│   └── db                     # MySQL
-├── model_provider             # risk-type guesser
-├── checklists
-└── llm                        # AI writer + limits
-    └── llm_backend            # OpenAI, or disabled`,
-  });
-  box(s, { x: 7.0, y: 5.75, w: 5.73, h: 1.05, fill: C.surface, line: C.border, radius: 0.12 });
-  text(s, [
-    { text: "Who uses it: ", options: { bold: true, color: C.accent } },
-    { text: "the API creates one container at startup and closes it at shutdown (api/app.py); the command line does the same (cli.py). About 40 parts in total.", options: { color: C.ink } },
-  ], { x: 7.25, y: 5.75, w: 5.3, h: 1.05, fontSize: 11.5, valign: "middle" });
-  s.addNotes(`[Speaker B · 5:25-6:00]
-Who connects all these parts? One file: container.py. Think of a stage manager who hands every actor their props: our features never build their own parts, the container hands them in.
-It does four things. It builds a part only when it is first needed, so a database that is down cannot stop the site from starting. It builds each part only once, with a lock so two requests never build it twice. It picks the right plug from the settings, like the disabled AI writer when there is no key. And tests call override to put in a fake part; at shutdown, close releases everything.`);
-}
-
-/** Slide 12: the chat assistant: where it is used, its four steps and its ten tools. */
+/** Slide 11: the chat assistant: where it is used, its four steps and its ten tools. */
 async function slideChat() {
   const s = newSlide("light");
-  chrome(s, { n: 12, section: 1, kicker: "02 · Chat assistant (ChatAgent)", title: "How the chat assistant answers a question" });
+  chrome(s, { n: 11, section: 1, kicker: "02 · Chat assistant (ChatAgent)", title: "How the chat assistant answers a question" });
   // Left: where it is used.
   box(s, { x: 0.6, y: 1.7, w: 3.55, h: 2.45, fill: C.accentSoft, line: null, radius: 0.12 });
   label(s, "Where you open it", 0.85, 1.88, 3, C.accent);
@@ -750,23 +704,23 @@ async function slideChat() {
     text(s, n, { x: x + 0.15, y, w: 2.3, h: 0.34, fontFace: M, fontSize: 9.5, bold: true, color: C.accent, valign: "middle" });
     text(s, d, { x: x + 2.5, y, w: tw - 2.6, h: 0.34, fontSize: 11, valign: "middle" });
   });
-  s.addNotes(`[Speaker B · 6:00-6:40]
+  s.addNotes(`[Speaker B · 5:25-6:05]
 The chat assistant is the ChatAgent class. You open it from three places: the Ask button, "Ask about this" on a result, which passes your check along, and company pages.
 It answers in four steps. Plan: the AI chooses tools; without AI, keyword rules choose. Run: the tools run in parallel with one time limit; a broken tool only adds a warning. Collect: the incidents are merged and ranked. Answer: the AI writes, and may cite only those incidents.
 Below are its ten tools. Each is a small subclass of Tool, so adding a skill means adding one class; the assistant does not change.`);
 }
 
-/** Slide 13: the data loader in four plain steps. */
+/** Slide 12: the data loader in four plain steps. */
 async function slideData() {
   const s = newSlide("light");
-  chrome(s, { n: 13, section: 1, kicker: "02 · Data", title: "One loading job fills all three databases" });
+  chrome(s, { n: 12, section: 1, kicker: "02 · Data", title: "One loading job fills all three databases" });
   await shot(s, "sources-0.jpg", { x: 0.6, y: 1.72, w: 5.7, h: 3.45, crop: [0.03, 0.03, 0.97, 0.9], frame: null, align: "left", valign: "top", alt: "Sources page: 33 datasets flowing into six product areas" });
   text(s, "33 public sources, each shown with its licence and credit line", { x: 0.6, y: 5.22, w: 5.7, h: 0.28, fontSize: 11.5, color: C.muted });
   const PX = 6.75;
   label(s, "What the loader does, in order", PX, 1.75, 6);
   const steps = [
     ["Download", "Fetch a fixed copy of each source: incidents, news reports, fixes, ratings, usage data."],
-    ["Clean", "pandas repairs broken rows, merges duplicate company names and drops bad links (slide 17)."],
+    ["Clean", "pandas repairs broken rows, merges duplicate company names and drops bad links (slide 16)."],
     ["Load", "Write to MySQL, Qdrant and Neo4j in batches of 1,000 rows; only changed rows are written."],
     ["Learn", "Retrain the risk-type guesser when the labels change, then let it guess a type for every incident."],
   ];
@@ -782,16 +736,16 @@ async function slideData() {
     { text: "Safe to run again.  ", options: { bold: true, color: C.accent } },
     { text: "The loader has 18 small steps. Each remembers a fingerprint of its input and is skipped if nothing changed, so a second run with the same data writes 0 rows. If a step fails, the next run starts from there.", options: { color: C.ink } },
   ], { x: 1.55, y: 5.7, w: 11.0, h: 1.05, fontSize: 13, valign: "middle" });
-  s.addNotes(`[Speaker B · 6:40-7:10]
+  s.addNotes(`[Speaker B · 6:05-6:35]
 Where does the data come from? The sources page lists all 33 public datasets; every chart credits its source.
 One loading job fills the databases in four stages: download a fixed copy of each source, clean it with pandas, load it into MySQL, Qdrant and Neo4j, and retrain the model when labels change.
 It is safe to run again: each of its 18 steps remembers a fingerprint of its input and is skipped when nothing changed. Running it twice writes zero rows, and after a failure it continues where it stopped.`);
 }
 
-/** Slide 14: four design decisions. */
+/** Slide 13: four design decisions. */
 async function slideDecisions() {
   const s = newSlide("light");
-  chrome(s, { n: 14, section: 1, kicker: "02 · Design decisions", title: "Four rules keep the answers honest" });
+  chrome(s, { n: 13, section: 1, kicker: "02 · Design decisions", title: "Four rules keep the answers honest" });
   const cards = [
     ["quote", "The AI can only cite what we showed it", "We give it the 10 incident numbers. The answer format allows only those numbers, and a second check rejects anything else.", "services/summary.py"],
     ["wifi-off", "It still works without the AI", "No key, AI too slow, or AI down: a fixed template writes the summary instead, and the page says so.", "llm/runner.py"],
@@ -809,7 +763,7 @@ async function slideDecisions() {
     text(s, sub, { x: x + 1.45, y: y + 1.15, w: w - 1.75, h: 0.7, fontSize: 13.5, color: C.muted });
     text(s, file, { x: x + 1.45, y: y + h - 0.38, w: w - 1.75, h: 0.24, fontFace: M, fontSize: 9, color: C.accent });
   });
-  s.addNotes(`[Speaker B · 7:10-7:40]
+  s.addNotes(`[Speaker B · 6:35-7:05]
 Four rules keep the answers honest.
 One: early on, the AI cited incident numbers from memory that we never showed it. Now the answer format only allows the numbers we passed in, and a second check rejects anything else.
 Two: if the AI is missing, slow or down, a template writes the summary and the page says so.
@@ -817,10 +771,10 @@ Three: extra background, like company ratings, never changes the score, so the s
 Four: nothing is ever really deleted, and every change is logged.`);
 }
 
-/** Slide 15: from a code push to the live site. */
+/** Slide 14: from a code push to the live site. */
 async function slideDeploy() {
   const s = newSlide("dark");
-  chrome(s, { n: 15, section: 1, dark: true, kicker: "02 · Deployment", title: "From code to live website, automatically" });
+  chrome(s, { n: 14, section: 1, dark: true, kicker: "02 · Deployment", title: "From code to live website, automatically" });
   const steps = [
     ["git-branch", "Push code", "A teammate pushes to the main branch on GitHub."],
     ["check", "Automatic checks", "GitHub runs the style checker and 1,069 tests. Any failure stops here."],
@@ -853,15 +807,15 @@ async function slideDeploy() {
     if (i < 2) arrow(s, x + pw + 0.04, 5.17, x + pw + 0.36, 5.17, { color: C.glow, w: 1.5 });
   });
   text(s, "The website pages are built and hosted by AWS Amplify. Both addresses run through Cloudflare DNS.", { x: 0.6, y: 6.1, w: 12.1, h: 0.3, fontSize: 12, color: C.stageMuted });
-  s.addNotes(`[Speaker B · 7:40-8:05]
+  s.addNotes(`[Speaker B · 7:05-7:30]
 Releasing is automatic. A push to GitHub runs the style checker and all tests; any failure stops the release. If everything passes, the code is copied to our AWS server, the new version starts, and we check its health for 90 seconds. If it is not healthy, the server switches back to the old version by itself.
 On the server, nginx is the front door, our FastAPI app runs behind it, and the three databases sit next to it. The website pages are hosted by AWS Amplify.`);
 }
 
-/** Slide 16: OOP code walkthrough. */
+/** Slide 15: OOP code walkthrough. */
 async function slideOop() {
   const s = newSlide("light");
-  chrome(s, { n: 16, section: 2, kicker: "03 · Code walkthrough · OOP", title: "In code: a promise, a part, one place to connect them" });
+  chrome(s, { n: 15, section: 2, kicker: "03 · Code walkthrough · OOP", title: "In code: a promise, a part, one place to connect them" });
   label(s, "1  The promise: the RiskModel socket", 0.6, 1.72, 5.8, C.accent);
   label(s, "2  The connection: container.py builds the risk check", 6.88, 1.72, 5.8, C.accent);
   codeCard(s, {
@@ -903,15 +857,15 @@ def assessments(self) -> RiskAssessmentService:
     iconDot(s, "check", x, 5.95, 0.42, { fill: C.accent, color: "white" });
     text(s, t, { x: x + 0.6, y: 5.85, w: 5.2, h: 0.85, fontSize: 13, color: C.ink, valign: "middle" });
   });
-  s.addNotes(`[Speaker B · 8:05-8:35]
+  s.addNotes(`[Speaker B · 7:30-8:00]
 Here is the socket idea in real code. On the left, RiskModel is a Protocol: three members and no code. Our scikit-learn model fits it without inheriting from it, and so does any fake in a test.
 On the right is container.py. It builds the risk check and hands it its parts: the search, the model, the checklists and the AI writer, all as sockets. _lazy builds it only once, on first use, and a lock stops two requests from building it at the same time.`);
 }
 
-/** Slide 17: pandas cleaning code and its results. */
+/** Slide 16: pandas cleaning code and its results. */
 async function slidePandas() {
   const s = newSlide("light");
-  chrome(s, { n: 17, section: 2, kicker: "03 · Code walkthrough · Cleaning", title: "Cleaning: pandas turns messy data into clean tables" });
+  chrome(s, { n: 16, section: 2, kicker: "03 · Code walkthrough · Cleaning", title: "Cleaning: pandas turns messy data into clean tables" });
   codeCard(s, {
     x: 0.6, y: 1.72, w: 6.6, h: 3.3, file: "src/risk_radar/mitigations/reader.py  (abridged)", size: 10.5,
     src: `@staticmethod
@@ -953,16 +907,16 @@ def _repair_definitions(frame, quality):
   rules.forEach((r, i) => {
     chip(s, r, PX + (i % 2) * 2.6, 5.52 + Math.floor(i / 2) * 0.44, 2.45, { fill: C.surface, color: C.ink, line: C.border, size: 9.5 });
   });
-  s.addNotes(`[Speaker B · 8:35-9:05]
+  s.addNotes(`[Speaker B · 8:00-8:30]
 Public data is messy, so we clean it with pandas before loading.
 This function is a typical rule. It finds rows where the definition is empty but another column has the text, copies that text over, and writes down how many rows it fixed: 402 here. Nothing is fixed silently.
 On the right: 8,191 raw news-report rows become 7,379 clean ones. Other rules repair broken lists, merge duplicate reports and company name variants, and read messy dates. If a required column is missing, the load stops with a clear error.`);
 }
 
-/** Slide 18: pandas statistics behind the charts (AnalyticsService). */
+/** Slide 17: pandas statistics behind the charts (AnalyticsService). */
 async function slideStats() {
   const s = newSlide("light");
-  chrome(s, { n: 18, section: 2, kicker: "03 · Code walkthrough · Statistics", title: "Statistics: pandas counts incidents for every chart" });
+  chrome(s, { n: 17, section: 2, kicker: "03 · Code walkthrough · Statistics", title: "Statistics: pandas counts incidents for every chart" });
   // Left: a worked example.
   label(s, "A tiny example, with model guesses on", 0.6, 1.72, 5.6, C.accent);
   table(s, [
@@ -1003,16 +957,16 @@ async function slideStats() {
   box(s, { x: 6.3, y: 5.75, w: 6.43, h: 1.05, fill: C.surface, line: C.border, radius: 0.12 });
   icon(s, "memory-stick", 6.5, 6.02, 0.42, "teal");
   text(s, "The two input tables are read from MySQL once per data version and kept in memory. Every chart is computed from that copy, not from a new database query.", { x: 7.1, y: 5.75, w: 5.5, h: 1.05, fontSize: 11.5, color: C.ink, valign: "middle" });
-  s.addNotes(`[Speaker B · 9:05-9:40]
+  s.addNotes(`[Speaker B · 8:30-9:05]
 The statistics feature is pandas too. The example on the left has five incidents. We group the rows that share a year and a risk type and count each group; that is groupby and size, and each count becomes one bar on the Trends chart.
 Which label counts? A person's label first; the model's guess only if you switch it on; otherwise Unlabeled.
 On the right are the five calculations: yearly counts, top companies counted by distinct incidents, the share of each risk type, how many incidents are labeled each year, and a company timeline built with a merge. The input is read once and kept in memory.`);
 }
 
-/** Slide 19: classifier comparison and evaluation views. */
+/** Slide 18: classifier comparison and evaluation views. */
 async function slideModel() {
   const s = newSlide("light");
-  chrome(s, { n: 19, section: 2, kicker: "03 · Code walkthrough · Model", title: "Three models compete; the best all-round score wins" });
+  chrome(s, { n: 18, section: 2, kicker: "03 · Code walkthrough · Model", title: "Three models compete; the best all-round score wins" });
   label(s, "Score: macro-F1 · 0 to 1 · every risk type counts equally", 0.6, 1.75, 6);
   const models = [["TF-IDF + logistic regression", 0.609, true], ["TF-IDF + linear SVM", 0.584, false], ["TF-IDF + naive Bayes", 0.565, false]];
   const maxW = 4.0;
@@ -1030,16 +984,16 @@ async function slideModel() {
   await shot(s, "model-4.jpg", { x: 6.9, y: 1.72, w: 5.83, h: 2.6, valign: "top", alt: "Confusion matrix of the active classifier" });
   text(s, "Where it gets confused: rows = true risk type, columns = the model's guess", { x: 6.9, y: 4.4, w: 5.83, h: 0.28, fontSize: 11, color: C.muted });
   await shot(s, "model-5.jpg", { x: 6.9, y: 4.85, w: 5.83, h: 1.6, valign: "top", alt: "Per risk type scores" });
-  s.addNotes(`[Speaker B · 9:40-10:10]
+  s.addNotes(`[Speaker B · 9:05-9:35]
 This is the model behind half of every score. We train three scikit-learn models on the 1,496 incidents that people labeled. TF-IDF turns text into word weights, and each model learns which words point to which risk type.
 We test each one five times on data it has not seen, and pick by macro-F1, a score where every risk type counts equally, so the rare ones matter too. Logistic regression wins with 0.609.
 On the right you can see where it gets confused: misuse is easy, social harm is the hardest.`);
 }
 
-/** Slide 20: test suite numbers, a parametrized test and the release gate. */
+/** Slide 19: test suite numbers, a parametrized test and the release gate. */
 async function slideTesting() {
   const s = newSlide("light");
-  chrome(s, { n: 20, section: 2, kicker: "03 · Code walkthrough · Testing", title: "1,069 automatic tests check every layer" });
+  chrome(s, { n: 19, section: 2, kicker: "03 · Code walkthrough · Testing", title: "1,069 automatic tests check every layer" });
   const stats = [["1,069", "pytest cases", "run with no internet and no database"], ["9", "integration suites", "real MySQL, Qdrant, Neo4j, test-only data"], ["258", "website tests", "pages and logic of the web app"]];
   stats.forEach(([num, head, sub], i) => {
     const y = 1.75 + i * 1.32;
@@ -1071,16 +1025,16 @@ def test_normalize_risk_domain(raw, expected):
     cx += cw + 0.32;
   });
   text(s, "Unit tests plug fake parts into container.py with override(): fast, offline, same result every time.", { x: 4.75, y: 6.5, w: 8, h: 0.3, fontSize: 11.5, color: C.muted });
-  s.addNotes(`[Speaker B · 10:10-10:40]
+  s.addNotes(`[Speaker B · 9:35-10:05]
 Testing. We have 1,069 automatic test cases. This one is typical: one test, five inputs. A normal value, two odd but valid ones, a missing one, and a wrong one that must be rejected.
 Unit tests plug fake parts into the container, so they need no internet and no database. Nine more suites run against real databases, but only on throw-away test data. The website has 258 tests of its own.
 Every release runs the style check, the format check and all tests first; any failure stops it.`);
 }
 
-/** Slide 21: live demo storyboard. */
+/** Slide 20: live demo storyboard. */
 async function slideDemo() {
   const s = newSlide("dark");
-  chrome(s, { n: 21, section: 3, dark: true, kicker: "04 · Live demo", title: "Live: check a hospital triage chatbot" });
+  chrome(s, { n: 20, section: 3, dark: true, kicker: "04 · Live demo", title: "Live: check a hospital triage chatbot" });
   const steps = [
     ["home-filled.jpg", [0, 0, 1, 1], "Describe", "Paste one paragraph, press Check risks"],
     ["result-top.jpg", [0, 0, 1, 1], "Read", "Top risks, a summary with sources, the closest incidents"],
@@ -1103,19 +1057,19 @@ async function slideDemo() {
   icon(s, "globe", 0.88, 5.92, 0.4, "glow");
   text(s, link("riskradar.ryan-yan.site", "https://riskradar.ryan-yan.site"), { x: 1.45, y: 5.65, w: 5, h: 0.95, fontFace: M, fontSize: 20, bold: true, color: C.stageText, valign: "middle" });
   text(s, "no sign-up · about 15 s per check · works without an AI key", { x: 6.2, y: 5.65, w: 6.3, h: 0.95, fontSize: 13, color: C.stageMuted, valign: "middle", align: "right" });
-  s.addNotes(`[Speakers A + B · 10:40-14:00 · LIVE DEMO, about 3 minutes 20]
+  s.addNotes(`[Speakers A + B · 10:05-14:00 · LIVE DEMO, about 4 minutes]
 Speaker A drives steps 1-2, Speaker B drives steps 3-4. Open https://riskradar.ryan-yan.site in a second tab before the talk.
-1 Describe (A, 35 s): click "Hospital triage chatbot" under the box, then Check risks. Point at the six steps lighting up, the same six from slide 8.
-2 Read (A, 1:15): the AI summary over the star map; lines go to the closest incidents. Scroll: Top risks (each bar = model guess + similar cases), summary cards with incident chips (click one), What to do. Mention Export report.
-3 Explore (B, 0:45): Trends page: change the year range, toggle a risk-type chip and "Include model guesses"; all charts update together (the pandas counts from slide 18).
-4 Ask (B, 0:45): back on the result, "Ask about this", click "What should I fix first?". Show the cited incident chips and the Sources list (the tools from slide 12).
-Fallback if the network fails: slide 22 shows the same views as screenshots.`);
+1 Describe (A, 40 s): click "Hospital triage chatbot" under the box, then Check risks. Point at the six steps lighting up, the same six from slide 8.
+2 Read (A, 1:25): the AI summary over the star map; lines go to the closest incidents. Scroll: Top risks (each bar = model guess + similar cases), summary cards with incident chips (click one), the connection graph, What to do. Mention Export report.
+3 Explore (B, 1:00): Trends page: change the year range, toggle a risk-type chip and "Include model guesses"; all charts update together (the pandas counts from slide 17). Optionally open Companies > OpenAI.
+4 Ask (B, 0:50): back on the result, "Ask about this", click "What should I fix first?". Show the cited incident chips and the Sources list (the tools from slide 11).
+Fallback if the network fails: slide 21 shows the same views as screenshots.`);
 }
 
-/** Slide 22: six interactive visualizations and their controls. */
+/** Slide 21: six interactive visualizations and their controls. */
 async function slideViz() {
   const s = newSlide("light");
-  chrome(s, { n: 22, section: 3, kicker: "04 · Visualizations", title: "Every chart answers one question, and you can steer it" });
+  chrome(s, { n: 21, section: 3, kicker: "04 · Visualizations", title: "Every chart answers one question, and you can steer it" });
   const tiles = [
     ["trends-stage.jpg", [0.3, 0.12, 1, 0.84], "Incidents per year", "filter years and risk types", true],
     ["trends-card-2.jpg", [0.38, 0.1, 1, 0.95], "Year × risk type heatmap", "show model guesses, chart or table", true],
@@ -1139,10 +1093,10 @@ async function slideViz() {
 Six of our interactive charts, all on real data. On the Trends page, the year range and risk-type filters drive every chart at once, and each chart can switch to a table for screen readers. The heatmap shows misuse growing fast after 2023. The connection graph and the flow diagram explain one risk check. The AI labs pages show how people use AI on a world map, and 285 misuse cases that AI companies disclosed, each with filters and search.`);
 }
 
-/** Slide 23: limitations and next steps. */
+/** Slide 22: limitations and next steps. */
 async function slideLimits() {
   const s = newSlide("light");
-  chrome(s, { n: 23, section: 4, kicker: "05 · Limitations and next steps", title: "What the radar cannot see yet" });
+  chrome(s, { n: 22, section: 4, kicker: "05 · Limitations and next steps", title: "What the radar cannot see yet" });
   const colW = 5.85;
   label(s, "Limitations", 0.6, 1.75, 4, C.caution);
   label(s, "Next steps", 6.88, 1.75, 4, C.accent);
@@ -1172,7 +1126,7 @@ What the radar cannot see yet. The dates record when a case became public, so tr
 Next steps follow from these limits: non-English sources, sending the model's least confident guesses to people for labeling, moving the per-visitor AI limits into Redis so we can run several servers, and saved checks that alert you when a new similar incident appears.`);
 }
 
-/** Slide 24: thank you, Q&A, QR code. */
+/** Slide 23: thank you, Q&A, QR code. */
 async function slideClose() {
   const s = newSlide("galaxy");
   text(s, "Thank you", { x: 0.8, y: 1.8, w: 7, h: 1.2, fontSize: 60, bold: true, color: C.stageText, valign: "middle" });
@@ -1209,7 +1163,6 @@ Likely questions:
   await slideFlow();
   await slideClasses();
   await slideInterfaces();
-  await slideContainer();
   await slideChat();
   await slideData();
   await slideDecisions();
