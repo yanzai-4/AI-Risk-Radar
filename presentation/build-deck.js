@@ -26,7 +26,7 @@ const C = {
 // One color per MIT risk domain, exactly as in the app (light pages / dark stage).
 const SERIES = ["3B6FD8", "0F8F85", "C08A12", "C2508A", "4F9A3A", "D07A3C", "5F7391"];
 const SW = 13.333;
-const TOTAL = 18;
+const TOTAL = 24;
 const SECTIONS = ["Problem", "Design", "Code", "Demo", "Next"];
 
 const pres = new pptxgen();
@@ -234,6 +234,51 @@ function codeCard(s, { x, y, w, h, file, src, size = 11 }) {
   text(s, pyRuns(src, size), { x: x + 0.3, y: y + 0.66, w: w - 0.6, h: h - 0.8, lineSpacingMultiple: 1.12, color: CODE.text });
 }
 
+// ================================================================= slide helpers
+
+/** A numbered circle used as a step marker. */
+function numDot(s, n, x, y, d, { fill = C.accent, color = "FFFFFF", size = 13 } = {}) {
+  s.addShape(pres.shapes.OVAL, { x, y, w: d, h: d, fill: { color: fill }, line: { type: "none" } });
+  text(s, String(n), { x, y, w: d, h: d, fontFace: M, fontSize: size, bold: true, color, align: "center", valign: "middle" });
+}
+
+/** A white card: icon, plain-language title, optional code name, body text and an optional "where you see it" footer. */
+function explainCard(s, { x, y, w, h, ic, head, code, body, foot, bodySize = 12, headSize = 15, iconD = 0.56 }) {
+  box(s, { x, y, w, h, fill: C.surface, line: C.border, radius: 0.1 });
+  iconDot(s, ic, x + 0.2, y + 0.2, iconD);
+  const tx = x + 0.2 + iconD + 0.18;
+  const tw = x + w - tx - 0.12;
+  text(s, head, { x: tx, y: y + 0.16, w: tw, h: 0.34, fontSize: headSize, bold: true, valign: "middle" });
+  if (code) text(s, code, { x: tx, y: y + 0.5, w: tw, h: 0.24, fontFace: M, fontSize: 9, color: C.accent });
+  const by = y + 0.2 + iconD + 0.14;
+  text(s, body, { x: x + 0.22, y: by, w: w - 0.44, h: y + h - by - (foot ? 0.5 : 0.12), fontSize: bodySize, color: C.ink });
+  if (foot) {
+    icon(s, "mouse-pointer-click", x + 0.22, y + h - 0.38, 0.2, "teal");
+    text(s, foot, { x: x + 0.5, y: y + h - 0.44, w: w - 0.7, h: 0.32, fontSize: 10.5, color: C.muted, valign: "middle" });
+  }
+}
+
+/** Adds a native table: tinted header row, white body rows, hairline borders. Cells are strings or { text, mono, bold, color, size }. */
+function table(s, rows, { x, y, w, colW, rowH, fontSize = 10.5 }) {
+  const data = rows.map((r, i) => r.map((cell) => {
+    const c = typeof cell === "string" ? { text: cell } : cell;
+    const head = i === 0;
+    return {
+      text: c.text,
+      options: {
+        fontFace: c.mono ? M : F,
+        fontSize: head ? fontSize - 0.5 : c.size || fontSize,
+        bold: head || !!c.bold,
+        color: head ? C.accent : c.color || C.ink,
+        fill: { color: head ? C.accentSoft : C.surface },
+        valign: "middle",
+        margin: [0.05, 0.1, 0.05, 0.1],
+      },
+    };
+  }));
+  s.addTable(data, { x, y, w, colW, rowH, border: { type: "solid", pt: 0.75, color: C.border } });
+}
+
 // ================================================================= slides
 
 /** Slide 1: title over the real incident galaxy. */
@@ -242,8 +287,8 @@ async function slideTitle() {
   s.addImage({ path: A("logo.png"), x: 0.8, y: 1.15, w: 0.62, h: 0.62, altText: "AI Risk Radar logo" });
   text(s, "CS5130  ·  FINAL PROJECT", { x: 1.6, y: 1.29, w: 5, h: 0.34, fontFace: M, fontSize: 12, bold: true, color: C.glow, charSpacing: 1, valign: "middle" });
   text(s, "AI Risk Radar", { x: 0.8, y: 2.15, w: 7.5, h: 1.2, fontSize: 64, bold: true, color: C.stageText, valign: "middle" });
-  text(s, "See how systems like yours failed, before you ship.", { x: 0.8, y: 3.4, w: 6.4, h: 1.0, fontSize: 24, color: C.stageMuted });
-  const chips = [["1,832", "real incidents"], ["7", "MIT risk types"], ["2,124", "known fixes"]];
+  text(s, "See how AI products like yours already failed, before you launch.", { x: 0.8, y: 3.4, w: 6.6, h: 1.0, fontSize: 24, color: C.stageMuted });
+  const chips = [["1,832", "real AI failures"], ["7", "types of risk"], ["2,124", "known fixes"]];
   chips.forEach(([num, lab], i) => {
     const x = 0.8 + i * 2.15;
     box(s, { x, y: 4.75, w: 1.95, h: 0.95, fill: C.stage2, line: C.stageLine, radius: 0.1, transparency: 10 });
@@ -251,43 +296,48 @@ async function slideTitle() {
     text(s, lab, { x: x + 0.2, y: 5.3, w: 1.7, h: 0.28, fontSize: 11.5, color: C.stageMuted });
   });
   text(s, link("riskradar.ryan-yan.site", "https://riskradar.ryan-yan.site"), { x: 0.8, y: 6.55, w: 5, h: 0.3, fontFace: M, fontSize: 12, color: C.glow });
-  text(s, "Each dot is one real incident, placed by meaning (t-SNE of its embedding) and colored by risk type.", { x: 5.3, y: 6.95, w: 7.5, h: 0.3, fontSize: 9.5, color: C.stageMuted, align: "right" });
+  text(s, "Each dot is one real incident. Similar stories sit close together; the color shows the type of risk.", { x: 5.3, y: 6.95, w: 7.5, h: 0.3, fontSize: 9.5, color: C.stageMuted, align: "right" });
   s.addNotes(`[Speaker A · 0:00-0:20]
-Hi, we are presenting AI Risk Radar. The background is real data: every dot is one of the 1,832 incidents in the AI Incident Database, placed by the meaning of its description and colored by the MIT risk type it belongs to.
-One sentence: you describe the AI system you plan to launch, and we show you how systems like it already failed, and what to do about it.`);
+Hi, we are presenting AI Risk Radar. Every dot behind us is one real case where an AI system caused harm, 1,832 in total. Cases that tell a similar story sit close together, and the color shows the type of risk.
+In one sentence: you describe the AI product you plan to launch, and we show you how similar products already failed, and what to do about it.`);
 }
 
-/** Slide 2: the hook, incidents per year. */
+/** Slide 2: the hook, incidents per year, and what an incident is. */
 async function slideHook() {
   const s = newSlide("dark");
   chrome(s, { n: 2, section: 0, dark: true, kicker: "01 · The problem", title: "AI failures are piling up in public" });
-  await shot(s, "trends-stage.jpg", { x: 0.6, y: 2.05, w: 8.6, h: 3.4, frame: C.stageLine, valign: "top", alt: "Incidents per year, one dot per incident, 2012 to 2026" });
-  text(s, "One dot per incident, in the year it became public. 2026 is partial.", { x: 0.6, y: 5.6, w: 8.6, h: 0.28, fontSize: 11, color: C.stageMuted });
+  await shot(s, "trends-stage.jpg", { x: 0.6, y: 1.95, w: 8.6, h: 3.3, frame: C.stageLine, valign: "top", alt: "Incidents per year, one dot per incident, 2012 to 2026" });
+  text(s, "Each dot is one incident, placed in the year it became public. 2026 is not over yet.", { x: 0.6, y: 5.4, w: 8.6, h: 0.28, fontSize: 11, color: C.stageMuted });
+  box(s, { x: 0.6, y: 5.85, w: 8.6, h: 0.95, fill: C.stage2, line: C.stageLine, radius: 0.1 });
+  text(s, [
+    { text: "What is an AI incident?  ", options: { bold: true, color: C.stageText } },
+    { text: "A real event where an AI system caused harm, or nearly did, and the news reported it. Example: a chatbot that gave dangerous medical advice.", options: { color: C.stageMuted } },
+  ], { x: 0.85, y: 5.85, w: 8.1, h: 0.95, fontSize: 12.5, valign: "middle" });
   text(s, "59×", { x: 9.75, y: 1.8, w: 3, h: 1.05, fontFace: M, fontSize: 60, bold: true, color: C.bright });
-  text(s, "more incidents went public in 2025 than in 2012 (8 → 474)", { x: 9.75, y: 2.9, w: 3, h: 0.8, fontSize: 14, color: C.stageText });
+  text(s, "more incidents became public in 2025 than in 2012 (8 → 474)", { x: 9.75, y: 2.9, w: 3, h: 0.8, fontSize: 14, color: C.stageText });
   s.addShape(pres.shapes.LINE, { x: 9.75, y: 3.95, w: 2.95, h: 0, line: { color: C.stageLine, width: 1 } });
   text(s, "1,832", { x: 9.75, y: 4.2, w: 3, h: 1.05, fontFace: M, fontSize: 54, bold: true, color: C.stageText });
-  text(s, "documented incidents, 7,379 news reports, in the AI Incident Database", { x: 9.75, y: 5.25, w: 3, h: 0.8, fontSize: 14, color: C.stageMuted });
-  s.addNotes(`[Speaker A · 0:20-1:00]
-This is our trends page. Each dot is one incident from the AI Incident Database, stacked in the year it became public. In 2012 there were 8. In 2025 there were 474, about 59 times more.
-Chatbots giving harmful advice, deepfake fraud, biased hiring tools: most of these failures repeat patterns that already happened somewhere else.
-Caveat we will come back to: dates are when an incident became public, so this also reflects media attention.`);
+  text(s, "incidents in the AI Incident Database, a public collection built from 7,379 news reports", { x: 9.75, y: 5.25, w: 3, h: 1.1, fontSize: 14, color: C.stageMuted });
+  s.addNotes(`[Speaker A · 0:20-0:50]
+This chart is from our Trends page. Each dot is one AI incident, placed in the year it became public. An incident is a real event where an AI system caused harm or nearly did, for example a chatbot giving dangerous medical advice.
+In 2012 there were 8. In 2025 there were 474, about 59 times more. Most of these failures repeat a pattern that already happened somewhere else.
+One caveat: the year is when a case became public, so the chart also reflects media attention.`);
 }
 
-/** Slide 3: why teams cannot use that history, and who needs it. */
+/** Slide 3: why teams cannot use that history, and who it is for. */
 async function slideGap() {
   const s = newSlide("light");
-  chrome(s, { n: 3, section: 0, kicker: "01 · The problem", title: "Teams can't learn from that history before they ship" });
+  chrome(s, { n: 3, section: 0, kicker: "01 · The problem", title: "Teams can't easily learn from those past failures" });
   // Left: the builder's question.
   box(s, { x: 0.6, y: 1.8, w: 4.6, h: 3.05, fill: C.stage, line: C.stage, radius: 0.14 });
   icon(s, "quote", 0.95, 2.1, 0.5, "glow");
   text(s, "We launch a hospital triage chatbot next month. What could go wrong?", { x: 0.95, y: 2.75, w: 3.95, h: 1.4, fontSize: 21, italic: true, color: C.stageText });
   text(s, "A product manager, the week before launch", { x: 0.95, y: 4.3, w: 3.9, h: 0.3, fontSize: 11.5, color: C.stageMuted });
-  // Right: three obstacles.
+  // Right: three obstacles, in plain words.
   const rows = [
-    ["list-checks", "Checklists are generic", "The same questions for a chatbot and a self-driving car."],
-    ["search", "Incident search is keyword-only", "You must already know what to look for."],
-    ["layers", "Evidence is scattered", "Incidents, taxonomies, fixes and ratings live in 33 places."],
+    ["list-checks", "Checklists are one-size-fits-all", "A chatbot and a self-driving car get the same questions."],
+    ["search", "Search needs the exact words", "You only find cases that use the same words you typed."],
+    ["layers", "The facts are spread out", "Past failures, risk lists and fixes sit in 33 separate sources."],
   ];
   rows.forEach(([ic, head, sub], i) => {
     const y = 1.8 + i * 1.07;
@@ -296,135 +346,181 @@ async function slideGap() {
     text(s, head, { x: 6.6, y: y + 0.14, w: 5.9, h: 0.34, fontSize: 16, bold: true });
     text(s, sub, { x: 6.6, y: y + 0.5, w: 5.9, h: 0.3, fontSize: 13, color: C.muted });
   });
-  // Bottom: who it is for.
-  label(s, "Who needs the answer", 0.6, 5.25, 4);
-  const users = [
-    ["briefcase", "Builders", "PMs and developers about to ship an AI feature"],
-    ["scale", "Reviewers", "procurement and compliance checking a vendor"],
-    ["graduation-cap", "Students and public", "anyone curious about how AI goes wrong"],
-  ];
-  users.forEach(([ic, head, sub], i) => {
-    const x = 0.6 + i * 4.1;
-    iconDot(s, ic, x, 5.62, 0.62);
-    text(s, head, { x: x + 0.8, y: 5.62, w: 3.2, h: 0.3, fontSize: 15, bold: true });
-    text(s, sub, { x: x + 0.8, y: 5.94, w: 3.2, h: 0.55, fontSize: 12, color: C.muted });
-  });
-  s.addNotes(`[Speaker A · 1:00-1:40]
-Picture a product manager a week before launching a hospital triage chatbot. What could go wrong?
-Today they have three bad options. Generic checklists ask the same questions for every system. The AI Incident Database search is keyword-only, so you must already know what to search for. And the evidence is spread over dozens of datasets: incidents, risk taxonomies, mitigations, company ratings.
-Our users: builders before launch, reviewers doing procurement or compliance, and students or the public who want to understand AI harm.`);
+  // Bottom: who it is for, one sentence.
+  box(s, { x: 0.6, y: 5.3, w: 12.13, h: 1.3, fill: C.accentSoft, line: null, radius: 0.12 });
+  iconDot(s, "users", 0.9, 5.58, 0.74, { fill: C.surface });
+  text(s, "Who it is for", { x: 1.95, y: 5.5, w: 6, h: 0.34, fontSize: 16, bold: true, color: C.accent });
+  text(s, "Anyone who builds, buys or studies AI: a team before launch, a reviewer checking a vendor, a student who wants to understand AI harm.", { x: 1.95, y: 5.88, w: 10.5, h: 0.55, fontSize: 13.5, color: C.ink });
+  s.addNotes(`[Speaker A · 0:50-1:20]
+Picture a product manager one week before launching a hospital triage chatbot. They ask: what could go wrong?
+Today that is hard to answer. Checklists ask every product the same questions. Incident search only finds cases that use the exact words you typed. And the facts are spread over 33 separate sources: past failures, risk lists, fixes, company ratings.
+This matters to anyone who builds, buys or studies AI.`);
 }
 
 /** Slide 4: our answer, input to result. */
 async function slideAnswer() {
   const s = newSlide("light");
-  chrome(s, { n: 4, section: 0, kicker: "01 · Our answer", title: "One paragraph in, the whole risk picture out" });
+  chrome(s, { n: 4, section: 0, kicker: "01 · Our answer", title: "Our idea: describe your product, get a risk report" });
   await shot(s, "home-filled.jpg", { x: 0.6, y: 1.75, w: 5.0, h: 3.45, crop: [0.215, 0.215, 0.78, 0.795], alt: "Risk check input with the hospital triage description" });
-  text(s, "Describe your system in plain English", { x: 0.6, y: 5.35, w: 5.0, h: 0.3, fontSize: 12.5, color: C.muted, align: "center" });
+  text(s, "1  You describe your AI product in plain English", { x: 0.6, y: 5.35, w: 5.0, h: 0.3, fontSize: 12.5, color: C.muted, align: "center" });
   arrow(s, 5.78, 3.47, 6.42, 3.47, { color: C.accent, w: 2.25 });
   await shot(s, "result-top.jpg", { x: 6.6, y: 1.75, w: 6.13, h: 3.45, alt: "Result: AI summary over the incident star map" });
-  text(s, "Get the closest real incidents and what to do", { x: 6.6, y: 5.35, w: 6.13, h: 0.3, fontSize: 12.5, color: C.muted, align: "center" });
+  text(s, "2  About 15 seconds later, you get a report", { x: 6.6, y: 5.35, w: 6.13, h: 0.3, fontSize: 12.5, color: C.muted, align: "center" });
   const outs = [
-    ["gauge", "7 risk types scored"],
-    ["file-search", "closest real incidents"],
-    ["message-square-quote", "summary with citations"],
-    ["shield-check", "fixes for the top 3 risks"],
+    ["gauge", "A score for 7 risk types"],
+    ["file-search", "The most similar real failures"],
+    ["message-square-quote", "A summary that cites sources"],
+    ["shield-check", "Fixes for the top 3 risks"],
   ];
   outs.forEach(([ic, lab], i) => {
     const x = 0.6 + i * 3.08;
     box(s, { x, y: 6.0, w: 2.88, h: 0.66, fill: C.accentSoft, line: null, radius: 0.33 });
     icon(s, ic, x + 0.22, 6.15, 0.36, "teal");
-    text(s, lab, { x: x + 0.7, y: 6.0, w: 2.1, h: 0.66, fontSize: 13.5, bold: true, color: C.accent, valign: "middle" });
+    text(s, lab, { x: x + 0.7, y: 6.0, w: 2.1, h: 0.66, fontSize: 12, bold: true, color: C.accent, valign: "middle" });
   });
-  s.addNotes(`[Speaker A · 1:40-2:00]
-So we built AI Risk Radar. You paste one paragraph. In about 15 seconds you get the closest real incidents, a score for each of the 7 MIT risk types, a summary where every claim cites an incident you can open, and concrete mitigations for the top risks. No sign-up, no API key.
+  s.addNotes(`[Speaker A · 1:20-1:40]
+So we built AI Risk Radar. You type one paragraph about your product. About 15 seconds later you get four things: a score for each of 7 risk types, the most similar real failures, a short summary where every claim links to a real incident, and fixes for the top three risks. No sign-up, no API key.
 Next: how it is built.`);
 }
 
-/** Slide 5: layered architecture diagram. */
+/** Slide 5: the five layers, in plain words. */
 async function slideArchitecture() {
   const s = newSlide("light");
-  chrome(s, { n: 5, section: 1, kicker: "02 · Architecture", title: "Four layers, three stores, one composition root" });
+  chrome(s, { n: 5, section: 1, kicker: "02 · Architecture", title: "The big picture: five layers, top to bottom" });
   const X = 2.45;
   const W = 7.85;
   const rowH = 0.74;
   const rows = [1.7, 2.75, 3.8, 4.85, 5.9];
-  // Layer labels on the left.
-  ["Client", "API", "Services", "Engines", "Stores"].forEach((l, i) => label(s, l, 0.6, rows[i] + 0.26, 0.9));
-  // Row 1: client.
+  // Layer names on the left: plain name plus what it means.
+  [["Website", "what you see"], ["Server", "takes requests"], ["Features", "the logic"], ["Helpers", "shared skills"], ["Storage", "the data"]].forEach(([h, sub], i) => {
+    text(s, h, { x: 0.6, y: rows[i] + 0.1, w: 1.7, h: 0.3, fontSize: 14, bold: true, color: C.accent });
+    text(s, sub, { x: 0.6, y: rows[i] + 0.42, w: 1.7, h: 0.25, fontSize: 10.5, color: C.muted });
+  });
+  // Row 1: website.
   box(s, { x: X, y: rows[0], w: W, h: rowH, fill: C.surface, line: C.accent, lineW: 1.25 });
-  text(s, "React 19 web app", { x: X + 0.25, y: rows[0] + 0.1, w: 3.6, h: 0.3, fontSize: 14, bold: true });
-  text(s, "Vite · TypeScript · ECharts · TanStack Query · zod", { x: X + 0.25, y: rows[0] + 0.42, w: 4.5, h: 0.25, fontSize: 10.5, color: C.muted });
+  text(s, "React web app", { x: X + 0.25, y: rows[0] + 0.1, w: 3.6, h: 0.3, fontSize: 14, bold: true });
+  text(s, "The pages, charts and chat window in your browser", { x: X + 0.25, y: rows[0] + 0.42, w: 5.4, h: 0.25, fontSize: 10.5, color: C.muted });
   chip(s, "AWS Amplify", X + W - 1.75, rows[0] + 0.21, 1.5, { size: 9.5 });
-  // Row 2: API.
+  // Row 2: server.
   box(s, { x: X, y: rows[1], w: W, h: rowH, fill: C.surface, line: C.border });
-  text(s, "FastAPI  /api/v1", { x: X + 0.25, y: rows[1] + 0.1, w: 3.6, h: 0.3, fontSize: 14, bold: true });
-  text(s, "33 endpoints · request ids · one error format · per-IP AI limits", { x: X + 0.25, y: rows[1] + 0.42, w: 6, h: 0.25, fontSize: 10.5, color: C.muted });
-  // Row 3: services.
-  const svc = [["RiskAssessmentService", "the risk check"], ["SimilarIncidentSearch", "vector search"], ["ChatAgent", "10 cited tools"], ["AnalyticsService", "pandas trends"]];
+  text(s, "FastAPI server", { x: X + 0.25, y: rows[1] + 0.1, w: 3.6, h: 0.3, fontSize: 14, bold: true });
+  text(s, "33 web addresses the website calls · answers in JSON · limits AI use per visitor", { x: X + 0.25, y: rows[1] + 0.42, w: 7.3, h: 0.25, fontSize: 10.5, color: C.muted });
+  // Row 3: features (service classes).
   const sw = (W - 0.3 * 3) / 4;
-  svc.forEach(([n, d], i) => {
+  [["Risk check", "RiskAssessmentService"], ["Similar cases", "SimilarIncidentSearch"], ["Chat assistant", "ChatAgent"], ["Statistics", "AnalyticsService"]].forEach(([n, code], i) => {
     const x = X + i * (sw + 0.3);
     box(s, { x, y: rows[2], w: sw, h: rowH, fill: C.surface, line: C.border });
-    text(s, n, { x: x + 0.12, y: rows[2] + 0.12, w: sw - 0.16, h: 0.28, fontFace: M, fontSize: 8.5, bold: true });
-    text(s, d, { x: x + 0.12, y: rows[2] + 0.42, w: sw - 0.2, h: 0.25, fontSize: 10.5, color: C.muted });
+    text(s, n, { x: x + 0.12, y: rows[2] + 0.1, w: sw - 0.2, h: 0.3, fontSize: 12.5, bold: true });
+    text(s, code, { x: x + 0.12, y: rows[2] + 0.44, w: sw - 0.16, h: 0.22, fontFace: M, fontSize: 8, color: C.muted });
   });
-  // Row 4: engines.
-  const eng = [["Embedder", "bge-small-en · 384-d"], ["Classifier", "TF-IDF + logistic reg."], ["LLM runner", "strict JSON schema"], ["Cache", "theine L1 · MySQL L2"]];
-  eng.forEach(([n, d], i) => {
+  // Row 4: helpers (engines).
+  [["Text → numbers", "Embedder"], ["Risk-type guesser", "Classifier"], ["AI writer", "LLM runner"], ["Quick memory", "Cache"]].forEach(([n, code], i) => {
     const x = X + i * (sw + 0.3);
     box(s, { x, y: rows[3], w: sw, h: rowH, fill: C.accentSoft, line: null });
-    text(s, n, { x: x + 0.12, y: rows[3] + 0.12, w: sw - 0.2, h: 0.28, fontSize: 13, bold: true, color: C.accent });
-    text(s, d, { x: x + 0.12, y: rows[3] + 0.42, w: sw - 0.2, h: 0.25, fontSize: 10.5, color: C.ink });
+    text(s, n, { x: x + 0.12, y: rows[3] + 0.1, w: sw - 0.2, h: 0.3, fontSize: 12, bold: true, color: C.accent });
+    text(s, code, { x: x + 0.12, y: rows[3] + 0.44, w: sw - 0.16, h: 0.22, fontFace: M, fontSize: 8, color: C.ink });
   });
-  // Row 5: stores.
-  const st = [["MySQL 8.4", "29 tables, audited"], ["Qdrant", "5 vector collections"], ["Neo4j", "incident graph"]];
+  // Row 5: storage.
   const tw = (W - 0.3 * 2) / 3;
-  st.forEach(([n, d], i) => {
+  [["MySQL", "the main records"], ["Qdrant", "search by meaning"], ["Neo4j", "who is connected"]].forEach(([n, d], i) => {
     const x = X + i * (tw + 0.3);
     box(s, { x, y: rows[4], w: tw, h: rowH, fill: C.stage, line: null });
     icon(s, "database", x + 0.15, rows[4] + 0.2, 0.34, "glow");
     text(s, n, { x: x + 0.6, y: rows[4] + 0.1, w: tw - 0.7, h: 0.3, fontSize: 14, bold: true, color: C.stageText });
     text(s, d, { x: x + 0.6, y: rows[4] + 0.42, w: tw - 0.7, h: 0.25, fontSize: 10.5, color: C.stageMuted });
   });
-  // Vertical flow arrows between layers.
   for (let i = 0; i < 4; i++) arrow(s, X + W / 2, rows[i] + rowH + 0.02, X + W / 2, rows[i + 1] - 0.02, { color: C.borderStrong });
-  text(s, "REST + JSON", { x: X + W / 2 + 0.12, y: rows[0] + rowH + 0.04, w: 2, h: 0.24, fontFace: M, fontSize: 9, color: C.muted });
-  // Right: offline ingest pipeline feeding the stores.
+  text(s, "requests and answers as JSON", { x: X + W / 2 + 0.12, y: rows[0] + rowH + 0.04, w: 3, h: 0.24, fontFace: M, fontSize: 9, color: C.muted });
+  // Right: the offline data loader.
   const PX = 10.55;
   box(s, { x: PX, y: rows[0], w: 2.18, h: 3.85, fill: C.surface, line: C.border, dash: "dash" });
   icon(s, "workflow", PX + 0.2, rows[0] + 0.2, 0.42, "teal");
-  text(s, "Ingest pipeline", { x: PX + 0.2, y: rows[0] + 0.72, w: 1.85, h: 0.3, fontSize: 14, bold: true });
-  text(s, "AIID snapshot + 33 registered sources, cleaned with pandas", { x: PX + 0.2, y: rows[0] + 1.08, w: 1.8, h: 0.95, fontSize: 11, color: C.muted });
-  chip(s, "18 stages", PX + 0.2, rows[0] + 2.2, 1.3, { size: 9.5 });
-  chip(s, "idempotent", PX + 0.2, rows[0] + 2.62, 1.3, { size: 9.5 });
-  chip(s, "audited", PX + 0.2, rows[0] + 3.04, 1.3, { size: 9.5 });
+  text(s, "Data loader", { x: PX + 0.2, y: rows[0] + 0.72, w: 1.85, h: 0.3, fontSize: 14, bold: true });
+  text(s, "Runs ahead of time, not per visit. Downloads 33 public sources, cleans them with pandas, fills all three databases.", { x: PX + 0.2, y: rows[0] + 1.08, w: 1.85, h: 1.45, fontSize: 11, color: C.muted });
+  chip(s, "18 steps", PX + 0.2, rows[0] + 2.62, 1.5, { size: 9.5 });
+  chip(s, "safe to re-run", PX + 0.2, rows[0] + 3.04, 1.5, { size: 9.5 });
   arrow(s, PX + 1.09, rows[0] + 3.87, PX + 1.09, rows[4] + 0.3, { color: C.accent, w: 1.5 });
   arrow(s, PX + 1.09, rows[4] + 0.37, X + W + 0.03, rows[4] + 0.37, { color: C.accent, w: 1.5 });
-  // Left: the composition root.
-  const ch = rows[3] + rowH - rows[1];
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 1.55, y: rows[1], w: 0.75, h: ch, rectRadius: 0.1, fill: { color: C.surface2 }, line: { color: C.border, width: 1 } });
-  // Rotated horizontal text box instead of vertical text: Google Slides ignores vertical text direction.
-  text(s, "container.py", { x: 1.925 - ch / 2, y: rows[1] + ch / 2 - 0.375, w: ch, h: 0.75, fontFace: M, fontSize: 10.5, bold: true, color: C.ink, align: "center", valign: "middle", rotate: 270 });
-  s.addNotes(`[Speaker A · 2:00-2:50]
-Four layers. The React app talks JSON over REST to a FastAPI backend with 33 endpoints. FastAPI only handles HTTP; the logic is in service classes like RiskAssessmentService, the vector search, the chat agent and the pandas analytics.
-Services use engines: a local embedding model, a scikit-learn classifier, an LLM runner that forces a strict JSON schema, and a two-level cache.
-Data lives in three stores, each for what it does best: MySQL is the system of record, Qdrant does similarity search on vectors, Neo4j holds the incident graph.
-On the right, an offline ingest pipeline loads the AI Incident Database plus 33 other sources into all three stores.
-On the left, container.py is the one file that creates concrete objects. That is our OOP backbone, next slide after the request flow.`);
+  s.addNotes(`[Speaker A · 1:40-2:15]
+Here is the whole system on one page. A request travels from top to bottom.
+At the top is the website you see. When you click something, it sends a request to our server, built with FastAPI. The server itself does not think; it hands the work to one of four features: the risk check, finding similar cases, the chat assistant and statistics. The features share four helpers, and all data lives in three databases.
+On the right, a separate loader fills those databases ahead of time. The next two slides explain every box.`);
 }
 
-/** Slide 6: the six-step risk check algorithm and score formula. */
+/** Slide 6: the four features (service classes), one card each. */
+async function slideFeatures() {
+  const s = newSlide("light");
+  chrome(s, { n: 6, section: 1, kicker: "02 · Architecture · Features", title: "Four features do the real work" });
+  const cards = [
+    ["gauge", "Risk check", "RiskAssessmentService",
+      "Builds the whole report for one description. It gets the 10 closest incidents from “Similar cases”, asks the risk-type guesser for its opinion, combines both into 7 scores, lets the AI writer draft a summary, and adds fixes for the top 3 risks.",
+      "Home page → Check risks → result page"],
+    ["scan-search", "Similar cases", "SimilarIncidentSearch",
+      "Finds past incidents that mean the same thing as your text, even when the words differ. It turns the text into numbers, asks Qdrant for the closest matches, then reads their titles, dates and companies from MySQL.",
+      "“Closest incidents” on the result page; the chat's search tool"],
+    ["message-circle", "Chat assistant", "ChatAgent",
+      "Answers free questions. It first decides which tools to use, runs them at the same time, then writes an answer that may cite only incidents the tools really found. Slide 12 shows the steps.",
+      "“Ask” in the top bar, “Ask about this” on a result, company pages"],
+    ["chart-column", "Statistics", "AnalyticsService",
+      "Counts incidents with pandas: per year, per risk type, per company. It reads the incident table from MySQL once, keeps it in memory until the data changes, and builds every chart from that copy. Slide 18 shows the pandas steps.",
+      "Trends page, Companies pages, the chat's statistics tool"],
+  ];
+  const w = (12.13 - 0.3) / 2;
+  const h = 2.45;
+  cards.forEach(([ic, head, code, body, foot], i) => {
+    const x = 0.6 + (i % 2) * (w + 0.3);
+    const y = 1.7 + Math.floor(i / 2) * (h + 0.2);
+    explainCard(s, { x, y, w, h, ic, head, code, body, foot });
+  });
+  s.addNotes(`[Speaker A · 2:15-2:55]
+These four features are four service classes in our code.
+The risk check builds the whole report: it combines similar cases with our model's guess into scores, then adds a summary and fixes.
+Similar cases finds incidents with the same meaning even when the words differ.
+The chat assistant answers questions with tools and cites its sources; you open it from the Ask buttons.
+Statistics uses pandas to count incidents for the Trends and Companies pages; we show the exact pandas steps later.`);
+}
+
+/** Slide 7: the four helpers (engines) and the three databases. */
+async function slideHelpers() {
+  const s = newSlide("light");
+  chrome(s, { n: 7, section: 1, kicker: "02 · Architecture · Helpers and storage", title: "Helpers and databases, in plain words" });
+  label(s, "Helpers: skills the features share", 0.6, 1.72, 6);
+  const helpers = [
+    ["binary", "Text → numbers", "Embedder", "A small AI model (bge-small) on our own server turns any text into 384 numbers. Similar meaning gives similar numbers."],
+    ["brain", "Risk-type guesser", "Classifier", "Learned from 1,496 incidents that people labeled. Reads a text and gives a chance for each of the 7 risk types."],
+    ["sparkles", "AI writer", "LLM runner", "Our only door to OpenAI. Forces a fixed answer format, retries on errors, and uses a template if the AI is down."],
+    ["memory-stick", "Quick memory", "Cache", "Remembers recent results, so a repeated request is instant. AI answers are also saved in MySQL."],
+  ];
+  const hw = (12.13 - 0.3 * 3) / 4;
+  helpers.forEach(([ic, head, code, body], i) => {
+    explainCard(s, { x: 0.6 + i * (hw + 0.3), y: 2.02, w: hw, h: 2.05, ic, head, code, body, bodySize: 11, headSize: 13.5, iconD: 0.46 });
+  });
+  label(s, "Storage: three databases, one job each", 0.6, 4.35, 6);
+  const stores = [
+    ["database", "MySQL", "the main records", "Every incident, news report, company and fix, in 29 tables. Each change is logged, and nothing is ever truly deleted, only marked."],
+    ["scan-search", "Qdrant", "search by meaning", "Holds the 384-number version of every incident and fix, and quickly finds the ones closest to your text."],
+    ["network", "Neo4j", "who is connected", "A network of incidents and companies: who built the AI, who used it, who was harmed. Used to find related incidents."],
+  ];
+  const sw = (12.13 - 0.3 * 2) / 3;
+  stores.forEach(([ic, head, code, body], i) => {
+    explainCard(s, { x: 0.6 + i * (sw + 0.3), y: 4.65, w: sw, h: 2.1, ic, head, code, body, bodySize: 11.5, iconD: 0.5 });
+  });
+  s.addNotes(`[Speaker A · 2:55-3:35]
+Under the features sit four helpers. The first turns text into 384 numbers, so texts with similar meaning get similar numbers; that is what makes search by meaning possible. The second is our trained risk-type guesser. The third is the only way our code talks to OpenAI, with a fixed answer format and a backup template. The fourth is a cache.
+Data lives in three databases, each with one job: MySQL keeps the records and a history of every change, Qdrant finds the closest number versions, and Neo4j stores who is connected to whom.`);
+}
+
+/** Slide 8: the six-step risk check and how a score is made. */
 async function slideFlow() {
   const s = newSlide("dark");
-  chrome(s, { n: 6, section: 1, dark: true, kicker: "02 · Algorithm", title: "Six visible steps turn text into fixes" });
+  chrome(s, { n: 8, section: 1, dark: true, kicker: "02 · How a risk check works", title: "Six steps from your description to fixes" });
   const steps = [
-    ["pen-line", "Describe", "≤ 4,000 chars"],
-    ["binary", "Embed", "bge-small · 384-d"],
-    ["scan-search", "Search", "cosine · top 10"],
-    ["gauge", "Score", "model + neighbours"],
-    ["message-square-quote", "Explain", "cites shown IDs only"],
-    ["shield-check", "Act", "MIT fixes · top 3"],
+    ["pen-line", "Describe", "You write up to 4,000 characters"],
+    ["binary", "Convert", "Text becomes 384 numbers that capture its meaning"],
+    ["scan-search", "Search", "Keep the 10 closest of 1,832 incidents"],
+    ["gauge", "Score", "Rate each of the 7 risk types (right)"],
+    ["message-square-quote", "Explain", "AI writes a summary citing only those 10"],
+    ["shield-check", "Fix", "Suggest fixes for the top 3 risks"],
   ];
   const w = 2.0;
   const gap = (12.13 - 6 * w) / 5;
@@ -434,144 +530,273 @@ async function slideFlow() {
     s.addShape(pres.shapes.OVAL, { x, y: 1.75, w: 0.64, h: 0.64, fill: { color: C.stage2 }, line: { color: C.bright, width: 1.25 } });
     icon(s, ic, x + 0.16, 1.91, 0.32, "glow");
     text(s, `${i + 1}  ${head}`, { x, y: 2.5, w: w + 0.1, h: 0.32, fontSize: 15, bold: true, color: C.stageText });
-    text(s, sub, { x, y: 2.84, w: w + 0.1, h: 0.28, fontFace: M, fontSize: 9.5, color: C.stageMuted });
+    text(s, sub, { x, y: 2.84, w: w + 0.05, h: 0.55, fontSize: 10.5, color: C.stageMuted });
   });
-  await shot(s, "res-6.jpg", { x: 0.6, y: 3.45, w: 8.4, h: 3.35, crop: [0.12, 0.205, 0.88, 0.905], frame: C.stageLine, align: "left", alt: "Flow from the description through risk types to fixes" });
-  // Formula card.
-  box(s, { x: 9.35, y: 3.45, w: 3.38, h: 3.35, fill: C.stage2, line: C.stageLine, radius: 0.12 });
-  label(s, "Risk score per type", 9.6, 3.68, 3, C.glow);
+  await shot(s, "res-6.jpg", { x: 0.6, y: 3.6, w: 8.4, h: 3.2, crop: [0.12, 0.205, 0.88, 0.905], frame: C.stageLine, align: "left", alt: "Flow from the description through risk types to fixes" });
+  // How a score is made.
+  box(s, { x: 9.35, y: 3.6, w: 3.38, h: 3.2, fill: C.stage2, line: C.stageLine, radius: 0.12 });
+  label(s, "How each risk score is made", 9.6, 3.8, 3, C.glow);
   text(s, [
-    { text: "0.5 × ", options: { color: C.stageText } },
-    { text: "classifier", options: { color: C.bright, bold: true, breakLine: true } },
-    { text: "+ 0.5 × ", options: { color: C.stageText } },
-    { text: "similar share", options: { color: "F3C64F", bold: true } },
-  ], { x: 9.6, y: 4.02, w: 3.0, h: 0.85, fontFace: M, fontSize: 15, lineSpacingMultiple: 1.2 });
-  text(s, "Similar share: risk types of the closest incidents, weighted by how close they are.", { x: 9.6, y: 5.0, w: 2.95, h: 0.8, fontSize: 11.5, color: C.stageMuted });
-  chip(s, "High ≥ 25", 9.6, 6.1, 1.35, { fill: C.stage, color: "FF8A80", line: "FF8A80", size: 10 });
-  chip(s, "Elevated ≥ 12", 11.05, 6.1, 1.5, { fill: C.stage, color: "F0A23B", line: "F0A23B", size: 10 });
-  s.addNotes(`[Speaker A · 2:50-3:40]
-The app shows these six steps live while it works.
-Describe: up to 4,000 characters. Embed: a local model, bge-small, turns the text into 384 numbers. Search: Qdrant finds the 10 closest of the 1,832 incident vectors by cosine similarity.
-Score: for each of the 7 risk types we average two halves: what our trained classifier says about your text, and the share of that type among your closest incidents, weighted by closeness. 25 and up is High, 12 and up is Elevated.
-Explain: the LLM writes the summary but can only cite incident IDs we showed it. Act: we pull mitigations from the MIT repository for the top three risks.
-The screenshot is the result page view of exactly that: description, risk bands, fixes.`);
+    { text: "½ × ", options: { color: C.stageText } },
+    { text: "model guess", options: { color: C.bright, bold: true, breakLine: true } },
+    { text: "+ ½ × ", options: { color: C.stageText } },
+    { text: "similar cases", options: { color: "F3C64F", bold: true } },
+  ], { x: 9.6, y: 4.1, w: 3.0, h: 0.8, fontFace: M, fontSize: 15, lineSpacingMultiple: 1.2 });
+  text(s, "Model guess: what our trained model thinks your text is about. Similar cases: the risk types of your 10 closest incidents; closer ones count more.", { x: 9.6, y: 4.95, w: 2.95, h: 1.15, fontSize: 11, color: C.stageMuted });
+  chip(s, "High ≥ 25%", 9.6, 6.2, 1.35, { fill: C.stage, color: "FF8A80", line: "FF8A80", size: 10 });
+  chip(s, "Elevated ≥ 12%", 11.05, 6.2, 1.5, { fill: C.stage, color: "F0A23B", line: "F0A23B", size: 10 });
+  s.addNotes(`[Speaker A · 3:35-4:15]
+This is what happens when you press Check risks; the app lights up these six steps while it works.
+You describe your product. A small AI model turns the text into 384 numbers. We compare them with all 1,832 incidents and keep the 10 closest.
+Then each of the 7 risk types gets a score: half from our trained model's guess, half from the risk types of those 10 neighbours, where closer ones count more. 25% or more is High.
+Finally the AI writes a summary that may only cite those 10 incidents, and we add fixes for the top three risks.`);
 }
 
-/** Slide 7: class diagram of Protocols, implementations and the composition root. */
+/** Slide 9: sockets and plugs: interfaces, the parts that fit them, and the composition root. */
 async function slideClasses() {
   const s = newSlide("light");
-  chrome(s, { n: 7, section: 1, kicker: "02 · OOP design", title: "Services depend on interfaces, never on vendors" });
-  const protos = [
-    ["Embedder", ["FastEmbedEmbedder", "HashingEmbedder", "CachedEmbedder"]],
-    ["VectorStore", ["QdrantVectorStore"]],
-    ["RiskModel", ["SklearnRiskModel"]],
-    ["StructuredOutputPort", ["StructuredOutputRunner", "DisabledStructuredOutput"]],
-    ["Tool", ["SemanticSearchTool", "MitigationSearchTool", "+ 8 more tools"]],
-    ["GraphStore", ["Neo4jGraphStore", "LazyGraphStore"]],
+  chrome(s, { n: 9, section: 1, kicker: "02 · OOP design", title: "The code talks to sockets, not to brands" });
+  const cols = [
+    ["Embedder", "Protocol", "turn text into numbers", [["FastEmbedEmbedder", "real model"], ["HashingEmbedder", "backup, no internet"], ["CachedEmbedder", "adds memory"]]],
+    ["VectorStore", "Protocol", "search by meaning", [["QdrantVectorStore", "Qdrant database"]]],
+    ["RiskModel", "Protocol", "guess the risk type", [["SklearnRiskModel", "scikit-learn model"]]],
+    ["StructuredOutputPort", "Protocol", "ask the AI writer", [["StructuredOutputRunner", "OpenAI"], ["DisabledStructuredOutput", "backup, no key"]]],
+    ["Tool", "ABC", "one chat skill", [["SemanticSearchTool", ""], ["MitigationSearchTool", ""], ["+ 8 more tools", ""]]],
+    ["GraphStore", "Protocol", "find connections", [["Neo4jGraphStore", "Neo4j database"], ["LazyGraphStore", "connects when needed"]]],
   ];
-  const n = protos.length;
   const gap = 0.22;
-  const w = (12.13 - gap * (n - 1)) / n;
-  const pY = 3.15;
-  const iY = 4.5;
+  const w = (12.13 - gap * (cols.length - 1)) / cols.length;
   const cx = (i) => 0.6 + i * (w + gap) + w / 2;
-  // Services row with their dependencies.
-  const services = [
-    ["RiskAssessmentService", 3.0, [0, 1, 2, 3]],
-    ["ChatAgent", 7.6, [3, 4]],
-    ["OrganizationService", 11.1, [5]],
-  ];
-  services.forEach(([name, mid, deps]) => {
-    const sw = 2.75;
-    box(s, { x: mid - sw / 2, y: 1.7, w: sw, h: 0.62, fill: C.ink, line: null });
-    text(s, name, { x: mid - sw / 2, y: 1.7, w: sw, h: 0.62, fontFace: M, fontSize: 11, bold: true, color: C.stageText, align: "center", valign: "middle" });
-    deps.forEach((d) => arrow(s, mid, 2.34, cx(d), pY - 0.03, { color: C.borderStrong, w: 1, dash: "dash", head: "arrow" }));
-  });
-  protos.forEach(([name, impls], i) => {
+  // Features bar: the classes that use the sockets.
+  box(s, { x: 0.6, y: 1.7, w: 12.13, h: 0.58, fill: C.ink, line: null });
+  text(s, [
+    { text: "Features  ", options: { bold: true, color: C.stageText } },
+    { text: "RiskAssessmentService · ChatAgent · OrganizationService", options: { fontFace: M, fontSize: 10.5, color: C.glow } },
+    { text: "   only use the sockets below", options: { color: C.stageMuted } },
+  ], { x: 0.85, y: 1.7, w: 11.7, h: 0.58, fontSize: 13, valign: "middle" });
+  const pY = 2.68;
+  const pH = 1.12;
+  const iY = 4.22;
+  const iH = 1.3;
+  cols.forEach(([name, kind, role, parts], i) => {
     const x = 0.6 + i * (w + gap);
-    box(s, { x, y: pY, w, h: 0.78, fill: C.surface, line: C.accent, lineW: 1.25, dash: "dash" });
-    text(s, name === "Tool" ? "«ABC»" : "«Protocol»", { x, y: pY + 0.08, w, h: 0.24, fontFace: M, fontSize: 8.5, color: C.accent, align: "center" });
-    text(s, name, { x, y: pY + 0.32, w, h: 0.36, fontFace: M, fontSize: name.length > 14 ? 9.5 : 11, bold: true, align: "center", valign: "middle" });
-    box(s, { x, y: iY, w, h: 1.12, fill: C.surface, line: C.border });
-    text(s, impls.map((t, k) => ({ text: t, options: { breakLine: k < impls.length - 1, color: t.startsWith("+") ? C.muted : C.ink } })), {
-      x: x + 0.06, y: iY + 0.12, w: w - 0.12, h: 0.9, fontFace: M, fontSize: 8, align: "center", valign: "middle", paraSpaceAfter: 3,
+    arrow(s, cx(i), 2.3, cx(i), pY - 0.03, { color: C.borderStrong, w: 1, dash: "dash", head: "arrow" });
+    box(s, { x, y: pY, w, h: pH, fill: C.surface, line: C.accent, lineW: 1.25, dash: "dash" });
+    text(s, `«${kind}»`, { x, y: pY + 0.08, w, h: 0.22, fontFace: M, fontSize: 8.5, color: C.accent, align: "center" });
+    text(s, name, { x, y: pY + 0.3, w, h: 0.34, fontFace: M, fontSize: name.length > 14 ? 9 : 11, bold: true, align: "center", valign: "middle" });
+    text(s, role, { x: x + 0.05, y: pY + 0.68, w: w - 0.1, h: 0.36, fontSize: 11, color: C.muted, align: "center", valign: "middle" });
+    box(s, { x, y: iY, w, h: iH, fill: C.surface, line: C.border });
+    const runs = [];
+    parts.forEach(([cls, tag], k) => {
+      const last = k === parts.length - 1;
+      runs.push({ text: cls, options: { fontFace: M, fontSize: 8, bold: !cls.startsWith("+"), color: cls.startsWith("+") ? C.muted : C.ink, breakLine: !last || !!tag } });
+      if (tag) runs.push({ text: tag, options: { fontFace: F, fontSize: 9, color: C.muted, breakLine: !last } });
     });
-    arrow(s, x + w / 2, iY - 0.02, x + w / 2, pY + 0.8, { color: C.accent, w: 1.25, head: "triangle" });
+    text(s, runs, { x: x + 0.06, y: iY + 0.08, w: w - 0.12, h: iH - 0.16, align: "center", valign: "middle", paraSpaceAfter: 2 });
+    arrow(s, cx(i), iY - 0.02, cx(i), pY + pH + 0.02, { color: C.accent, w: 1.25, head: "triangle" });
   });
-  text(s, "implements", { x: 0.6 + w / 2 + 0.08, y: 4.07, w: 1.2, h: 0.22, fontFace: M, fontSize: 8.5, color: C.accent });
-  text(s, "uses", { x: 1.15, y: 2.55, w: 0.8, h: 0.22, fontFace: M, fontSize: 8.5, color: C.muted });
+  text(s, "uses", { x: cx(0) + 0.08, y: 2.36, w: 0.8, h: 0.22, fontFace: M, fontSize: 8.5, color: C.muted });
+  text(s, "plugs in", { x: cx(0) + 0.08, y: 3.88, w: 1.0, h: 0.22, fontFace: M, fontSize: 8.5, color: C.accent });
+  text(s, "Socket = an interface: a list of methods a part must have.   Plug = a class that has those methods.", { x: 0.6, y: 5.6, w: 12.13, h: 0.28, fontSize: 11.5, color: C.muted, align: "center" });
   // Composition root.
-  box(s, { x: 0.6, y: 5.95, w: 12.13, h: 0.8, fill: C.accentSoft, line: null, radius: 0.12 });
-  icon(s, "boxes", 0.85, 6.13, 0.44, "teal");
+  box(s, { x: 0.6, y: 6.0, w: 12.13, h: 0.8, fill: C.accentSoft, line: null, radius: 0.12 });
+  icon(s, "plug", 0.85, 6.18, 0.44, "teal");
   text(s, [
     { text: "container.py ", options: { fontFace: M, bold: true, color: C.accent } },
-    { text: "is the only file that calls constructors: lazy, thread-safe singletons. Tests swap in fakes with ", options: { color: C.ink } },
+    { text: "is the one place that picks the plug for each socket. Tests plug in fakes with ", options: { color: C.ink } },
     { text: "override()", options: { fontFace: M, bold: true, color: C.accent } },
-    { text: ". No key? The offline classes plug into the same slot.", options: { color: C.ink } },
-  ], { x: 1.5, y: 5.95, w: 11.0, h: 0.8, fontSize: 13, valign: "middle" });
-  s.addNotes(`[Speaker B · 3:40-4:40]
-This is the class design. Top row: services, the use cases. Middle row: interfaces, written as Python Protocols, plus one abstract base class for chat tools. Bottom row: the concrete classes.
-RiskAssessmentService only knows "an Embedder", "a VectorStore", "a RiskModel", "a StructuredOutputPort". It never imports Qdrant, scikit-learn or OpenAI. That is dependency inversion.
-It also gives us graceful degradation for free: with no OpenAI key, DisabledStructuredOutput takes the same slot; with no network, HashingEmbedder replaces the real embedder.
-And container.py is the composition root: the single place that calls constructors. Tests call override() to inject fakes, so unit tests never touch a real database.`);
+    { text: ". No OpenAI key or no internet? The backup plug goes in; nothing else changes.", options: { color: C.ink } },
+  ], { x: 1.5, y: 6.0, w: 11.0, h: 0.8, fontSize: 12.5, valign: "middle" });
+  s.addNotes(`[Speaker B · 4:15-4:50]
+Now the design idea behind the code. Think of wall sockets. A feature like the risk check never talks to Qdrant or OpenAI directly. It only knows a socket: an interface that lists what a part must do, for example "turn text into numbers". Any class with those methods fits. That is dependency inversion.
+It gives us backups for free: with no OpenAI key, a disabled writer plugs in and the app uses templates; with no internet, a simple offline embedder plugs in. And one file, container.py, decides which plug goes where.`);
 }
 
-/** Slide 8: ingest pipeline stages and the three stores. */
+/** Slide 10: every interface, one row each, plus Protocol versus ABC. */
+async function slideInterfaces() {
+  const s = newSlide("light");
+  chrome(s, { n: 10, section: 1, kicker: "02 · OOP design · Interfaces", title: "Each socket, one by one" });
+  const name = (n, kind) => ({ text: [
+    { text: n, options: { fontFace: M, fontSize: 10, bold: true, color: C.ink, breakLine: true } },
+    { text: `«${kind}»`, options: { fontFace: M, fontSize: 8.5, color: C.accent } },
+  ] });
+  table(s, [
+    ["Socket", "What it promises", "Real part", "Backup or extra"],
+    [name("Embedder", "Protocol"), "embed_query(text): turn a text into 384 numbers that capture its meaning", "FastEmbedEmbedder: the bge-small model", "HashingEmbedder: works with no download · CachedEmbedder: remembers recent texts"],
+    [name("VectorStore", "Protocol"), "search(numbers, 10): return the closest stored items; also save and soft-delete them", "QdrantVectorStore", "One class serves all 5 collections: incidents, fixes, jobs, attacks, disclosures"],
+    [name("RiskModel", "Protocol"), "predict_proba(texts): a chance for each of the 7 risk types", "SklearnRiskModel", "Tests use a tiny fake model"],
+    [name("StructuredOutputPort", "Protocol"), "run(question, format): an AI answer, checked against that format", "StructuredOutputRunner: OpenAI with retries and a cache", "DisabledStructuredOutput: no key, so features use templates"],
+    [name("Tool", "ABC"), "run(action): evidence for the chat, meaning incidents plus extra data", "10 tools, one per skill (next slide)", "Shared input checks live in the parent class"],
+    [name("GraphStore", "Protocol"), "related_incidents(id): incidents that share companies or risk types", "Neo4jGraphStore", "LazyGraphStore: connects on first use, so a Neo4j outage never blocks startup"],
+  ], { x: 0.6, y: 1.7, w: 12.13, colW: [2.25, 3.8, 2.75, 3.33], rowH: [0.34, 0.56, 0.56, 0.56, 0.56, 0.56, 0.56], fontSize: 10.5 });
+  const boxes = [
+    ["Protocol = a promise", "It lists the methods a part must have. Any class that has them fits, no family tree needed, so a fake for tests is just a small class."],
+    ["ABC = a parent class with shared code", "ABC means abstract base class. Tool already checks the inputs in run(); each of the 10 tools only writes its own _run()."],
+  ];
+  const bw = (12.13 - 0.3) / 2;
+  boxes.forEach(([head, body], i) => {
+    const x = 0.6 + i * (bw + 0.3);
+    box(s, { x, y: 5.65, w: bw, h: 1.15, fill: C.accentSoft, line: null, radius: 0.12 });
+    text(s, head, { x: x + 0.25, y: 5.75, w: bw - 0.5, h: 0.32, fontSize: 14, bold: true, color: C.accent });
+    text(s, body, { x: x + 0.25, y: 6.08, w: bw - 0.5, h: 0.62, fontSize: 11.5, color: C.ink });
+  });
+  s.addNotes(`[Speaker B · 4:50-5:25]
+Here are the six sockets one by one: what each promises, the real part we plug in, and the backup.
+Five are Python Protocols. A Protocol is a promise: any class with the right methods fits, without inheriting anything, which makes fakes for tests trivial.
+One, Tool, is an ABC, an abstract base class: a parent class with shared code. It already checks a tool's inputs, so each of our ten chat tools only writes its own part.
+Note the backups: an offline embedder, a disabled AI writer, and a graph store that connects lazily, so a Neo4j outage never stops the site from starting.`);
+}
+
+/** Slide 11: container.py, the composition root, in plain words. */
+async function slideContainer() {
+  const s = newSlide("light");
+  chrome(s, { n: 11, section: 1, kicker: "02 · OOP design · Composition root", title: "container.py: one place builds and connects every part" });
+  box(s, { x: 0.6, y: 1.7, w: 12.13, h: 0.66, fill: C.accentSoft, line: null, radius: 0.12 });
+  icon(s, "plug", 0.85, 1.81, 0.44, "teal");
+  text(s, [
+    { text: "Think of a stage manager.  ", options: { bold: true, color: C.accent } },
+    { text: "Actors never fetch their own props; one person hands each actor what it needs. Our features never build their own parts; container.py hands them in.", options: { color: C.ink } },
+  ], { x: 1.5, y: 1.7, w: 11.0, h: 0.66, fontSize: 12.5, valign: "middle" });
+  // Left: what it does, four points.
+  const points = [
+    ["Builds a part the first time it is needed", "Nothing is created at startup. The first request that needs the risk check builds it, so a database that is down cannot stop the site from starting."],
+    ["Builds each part only once", "All visitors share one risk check, one database connection pool, one model. A lock per part stops two requests from building it at the same time."],
+    ["Picks the right plug from the settings", "No OpenAI key: the disabled AI writer. Embedding set to “hashing”: the offline embedder. Every AI call also passes the per-visitor limits."],
+    ["Swaps parts for tests, cleans up at the end", "Tests call override() to put a fake part in before first use. At shutdown, close() releases connections in reverse order."],
+  ];
+  points.forEach(([head, body], i) => {
+    const y = 2.62 + i * 1.05;
+    numDot(s, i + 1, 0.6, y, 0.42, { size: 12 });
+    text(s, head, { x: 1.2, y: y - 0.02, w: 5.4, h: 0.32, fontSize: 14, bold: true });
+    text(s, body, { x: 1.2, y: y + 0.3, w: 5.45, h: 0.66, fontSize: 11.5, color: C.muted });
+  });
+  // Right: what one request for the risk check builds.
+  codeCard(s, {
+    x: 7.0, y: 2.62, w: 5.73, h: 2.95, file: "asking for the risk check builds what it needs, once", size: 10,
+    src: `container.assessments          # risk check
+├── search                     # similar cases
+│   ├── embedder               # text to numbers
+│   ├── vector_store           # Qdrant
+│   └── db                     # MySQL
+├── model_provider             # risk-type guesser
+├── checklists
+└── llm                        # AI writer + limits
+    └── llm_backend            # OpenAI, or disabled`,
+  });
+  box(s, { x: 7.0, y: 5.75, w: 5.73, h: 1.05, fill: C.surface, line: C.border, radius: 0.12 });
+  text(s, [
+    { text: "Who uses it: ", options: { bold: true, color: C.accent } },
+    { text: "the API creates one container at startup and closes it at shutdown (api/app.py); the command line does the same (cli.py). About 40 parts in total.", options: { color: C.ink } },
+  ], { x: 7.25, y: 5.75, w: 5.3, h: 1.05, fontSize: 11.5, valign: "middle" });
+  s.addNotes(`[Speaker B · 5:25-6:00]
+Who connects all these parts? One file: container.py. Think of a stage manager who hands every actor their props: our features never build their own parts, the container hands them in.
+It does four things. It builds a part only when it is first needed, so a database that is down cannot stop the site from starting. It builds each part only once, with a lock so two requests never build it twice. It picks the right plug from the settings, like the disabled AI writer when there is no key. And tests call override to put in a fake part; at shutdown, close releases everything.`);
+}
+
+/** Slide 12: the chat assistant: where it is used, its four steps and its ten tools. */
+async function slideChat() {
+  const s = newSlide("light");
+  chrome(s, { n: 12, section: 1, kicker: "02 · Chat assistant (ChatAgent)", title: "How the chat assistant answers a question" });
+  // Left: where it is used.
+  box(s, { x: 0.6, y: 1.7, w: 3.55, h: 2.45, fill: C.accentSoft, line: null, radius: 0.12 });
+  label(s, "Where you open it", 0.85, 1.88, 3, C.accent);
+  const entries = [
+    ["message-circle", "Ask button, top bar", "any question, from any page"],
+    ["file-search", "“Ask about this” on a result", "it already knows your check"],
+    ["building-2", "A company page", "a question about that company"],
+  ];
+  entries.forEach(([ic, head, sub], i) => {
+    const y = 2.25 + i * 0.62;
+    icon(s, ic, 0.85, y + 0.04, 0.3, "teal");
+    text(s, head, { x: 1.3, y, w: 2.75, h: 0.26, fontSize: 12, bold: true });
+    text(s, sub, { x: 1.3, y: y + 0.27, w: 2.75, h: 0.24, fontSize: 10.5, color: C.muted });
+  });
+  // Right: four steps.
+  const steps = [
+    ["Plan", "The AI picks the tools this question needs. No AI? Simple keyword rules pick them."],
+    ["Run", "All chosen tools run at the same time, with one shared time limit. A failed tool only adds a warning."],
+    ["Collect", "The incidents found by every tool are merged: duplicates removed, best matches first."],
+    ["Answer", "The AI writes the answer and may cite only those incidents. No AI? A list with links."],
+  ];
+  const x0 = 4.45;
+  const sw = (12.73 - x0 - 0.25 * 3) / 4;
+  steps.forEach(([head, body], i) => {
+    const x = x0 + i * (sw + 0.25);
+    box(s, { x, y: 1.7, w: sw, h: 2.45, fill: C.surface, line: C.border, radius: 0.1 });
+    numDot(s, i + 1, x + 0.18, 1.88, 0.42, { size: 12 });
+    text(s, head, { x: x + 0.7, y: 1.88, w: sw - 0.8, h: 0.42, fontSize: 15, bold: true, valign: "middle" });
+    text(s, body, { x: x + 0.18, y: 2.45, w: sw - 0.32, h: 1.6, fontSize: 11, color: C.ink });
+    if (i < 3) arrow(s, x + sw + 0.02, 2.92, x + sw + 0.23, 2.92, { color: C.accent, w: 1.25 });
+  });
+  // Bottom: the ten tools.
+  label(s, "Its 10 tools: each one is a small class built on the Tool parent class (ABC)", 0.6, 4.42, 9);
+  const tools = [
+    ["semantic_search", "find incidents with a similar meaning"],
+    ["incident_lookup", "open one incident by its number"],
+    ["related_incidents", "incidents linked to it in the graph"],
+    ["organization_profile", "one company's incident record"],
+    ["risk_statistics", "counts per year and per risk type"],
+    ["mitigation_search", "fixes from the MIT fix list"],
+    ["ai_usage", "how much people use AI for this work"],
+    ["vendor_disclosures", "misuse cases AI companies reported"],
+    ["atlas_techniques", "known attack methods (MITRE ATLAS)"],
+    ["company_benchmarks", "a company's published safety ratings"],
+  ];
+  const tw = (12.13 - 0.3) / 2;
+  tools.forEach(([n, d], i) => {
+    const x = 0.6 + Math.floor(i / 5) * (tw + 0.3);
+    const y = 4.75 + (i % 5) * 0.41;
+    box(s, { x, y, w: tw, h: 0.34, fill: C.surface, line: C.border, radius: 0.06 });
+    text(s, n, { x: x + 0.15, y, w: 2.3, h: 0.34, fontFace: M, fontSize: 9.5, bold: true, color: C.accent, valign: "middle" });
+    text(s, d, { x: x + 2.5, y, w: tw - 2.6, h: 0.34, fontSize: 11, valign: "middle" });
+  });
+  s.addNotes(`[Speaker B · 6:00-6:40]
+The chat assistant is the ChatAgent class. You open it from three places: the Ask button, "Ask about this" on a result, which passes your check along, and company pages.
+It answers in four steps. Plan: the AI chooses tools; without AI, keyword rules choose. Run: the tools run in parallel with one time limit; a broken tool only adds a warning. Collect: the incidents are merged and ranked. Answer: the AI writes, and may cite only those incidents.
+Below are its ten tools. Each is a small subclass of Tool, so adding a skill means adding one class; the assistant does not change.`);
+}
+
+/** Slide 13: the data loader in four plain steps. */
 async function slideData() {
   const s = newSlide("light");
-  chrome(s, { n: 8, section: 1, kicker: "02 · Data", title: "One idempotent import feeds three stores" });
+  chrome(s, { n: 13, section: 1, kicker: "02 · Data", title: "One loading job fills all three databases" });
   await shot(s, "sources-0.jpg", { x: 0.6, y: 1.72, w: 5.7, h: 3.45, crop: [0.03, 0.03, 0.97, 0.9], frame: null, align: "left", valign: "top", alt: "Sources page: 33 datasets flowing into six product areas" });
-  text(s, "33 registered sources, each with licence and citation", { x: 0.6, y: 5.22, w: 5.7, h: 0.28, fontSize: 11.5, color: C.muted });
-  // Pipeline stages grid.
+  text(s, "33 public sources, each shown with its licence and credit line", { x: 0.6, y: 5.22, w: 5.7, h: 0.28, fontSize: 11.5, color: C.muted });
   const PX = 6.75;
-  label(s, "18 stages, skipped when their input fingerprint is unchanged", PX, 1.72, 6);
-  const stages = ["acquire", "load_relational", "index_vectors", "sync_graph", "train_model", "predict_risks", "load_mitigations", "index_mitigations",
-    "load_incident_links", "load_incident_ratings", "load_onet", "index_onet", "load_usage", "load_benchmarks", "load_atlas", "index_atlas", "load_disclosures", "index_disclosures"];
-  const cw = 1.9;
-  const ch = 0.34;
-  stages.forEach((st, i) => {
-    const col = i % 3;
-    const row = Math.floor(i / 3);
-    const x = PX + col * (cw + 0.1);
-    const y = 2.05 + row * (ch + 0.12);
-    const core = i < 8;
-    box(s, { x, y, w: cw, h: ch, fill: core ? C.accentSoft : C.surface, line: core ? null : C.border, radius: 0.06 });
-    text(s, `${String(i + 1).padStart(2, "0")} ${st}`, { x: x + 0.1, y, w: cw - 0.15, h: ch, fontFace: M, fontSize: 8.5, color: core ? C.accent : C.ink, valign: "middle" });
-  });
-  text(s, [
-    { text: "Re-run with the same data: ", options: { color: C.muted } },
-    { text: "every stage skipped, 0 rows written.", options: { bold: true, color: C.ink } },
-  ], { x: PX, y: 4.85, w: 6, h: 0.3, fontSize: 12.5 });
-  // Store cards.
-  const cards = [
-    ["MySQL 8.4", "System of record", "29 tables · audit columns · audit_log row for every change · soft delete only"],
-    ["Qdrant", "Meaning search", "incident, fix, O*NET, ATLAS and disclosure vectors · cosine · 384-d"],
-    ["Neo4j", "Relationships", "Incident, Entity, RiskDomain nodes · DEPLOYED, DEVELOPED, HARMED edges"],
+  label(s, "What the loader does, in order", PX, 1.75, 6);
+  const steps = [
+    ["Download", "Fetch a fixed copy of each source: incidents, news reports, fixes, ratings, usage data."],
+    ["Clean", "pandas repairs broken rows, merges duplicate company names and drops bad links (slide 17)."],
+    ["Load", "Write to MySQL, Qdrant and Neo4j in batches of 1,000 rows; only changed rows are written."],
+    ["Learn", "Retrain the risk-type guesser when the labels change, then let it guess a type for every incident."],
   ];
-  const w = (12.13 - 0.3 * 2) / 3;
-  cards.forEach(([n, role, d], i) => {
-    const x = 0.6 + i * (w + 0.3);
-    box(s, { x, y: 5.65, w, h: 1.2, fill: C.surface, line: C.border, radius: 0.1 });
-    iconDot(s, i === 0 ? "database" : i === 1 ? "scan-search" : "network", x + 0.2, 5.83, 0.5);
-    text(s, n, { x: x + 0.85, y: 5.8, w: 1.6, h: 0.3, fontSize: 15, bold: true });
-    text(s, role, { x: x + 2.3, y: 5.82, w: w - 2.45, h: 0.28, fontFace: M, fontSize: 9, color: C.accent, align: "right" });
-    text(s, d, { x: x + 0.85, y: 6.14, w: w - 1.0, h: 0.62, fontSize: 10.5, color: C.muted });
+  steps.forEach(([head, body], i) => {
+    const y = 2.1 + i * 0.82;
+    numDot(s, i + 1, PX, y, 0.42, { size: 12 });
+    text(s, head, { x: PX + 0.6, y: y - 0.02, w: 5.3, h: 0.3, fontSize: 14, bold: true });
+    text(s, body, { x: PX + 0.6, y: y + 0.3, w: 5.38, h: 0.48, fontSize: 11.5, color: C.muted });
   });
-  s.addNotes(`[Speaker B · 4:40-5:30]
-Data first. The sources page shows all 33 registered datasets and where each one is used; every chart carries its source's attribution line.
-The ingest pipeline has 18 stages. Each stage records a fingerprint of its inputs; if the fingerprint has not changed, the stage is skipped. Rows are compared by content hash and written in batches of 1,000, so re-running with the same data writes zero rows. If a stage fails, the next run resumes there.
-MySQL is the system of record: every table has audit columns, every change writes an audit_log row, and nothing is ever hard-deleted. Qdrant stores the vectors for meaning search. Neo4j stores who built, deployed or was harmed, so we can find related incidents.`);
+  box(s, { x: 0.6, y: 5.7, w: 12.13, h: 1.05, fill: C.accentSoft, line: null, radius: 0.12 });
+  icon(s, "history", 0.85, 5.98, 0.48, "teal");
+  text(s, [
+    { text: "Safe to run again.  ", options: { bold: true, color: C.accent } },
+    { text: "The loader has 18 small steps. Each remembers a fingerprint of its input and is skipped if nothing changed, so a second run with the same data writes 0 rows. If a step fails, the next run starts from there.", options: { color: C.ink } },
+  ], { x: 1.55, y: 5.7, w: 11.0, h: 1.05, fontSize: 13, valign: "middle" });
+  s.addNotes(`[Speaker B · 6:40-7:10]
+Where does the data come from? The sources page lists all 33 public datasets; every chart credits its source.
+One loading job fills the databases in four stages: download a fixed copy of each source, clean it with pandas, load it into MySQL, Qdrant and Neo4j, and retrain the model when labels change.
+It is safe to run again: each of its 18 steps remembers a fingerprint of its input and is skipped when nothing changed. Running it twice writes zero rows, and after a failure it continues where it stopped.`);
 }
 
-/** Slide 9: four design decisions. */
+/** Slide 14: four design decisions. */
 async function slideDecisions() {
   const s = newSlide("light");
-  chrome(s, { n: 9, section: 1, kicker: "02 · Design decisions", title: "Four rules keep the answers honest" });
+  chrome(s, { n: 14, section: 1, kicker: "02 · Design decisions", title: "Four rules keep the answers honest" });
   const cards = [
-    ["quote", "The AI can only cite what it was shown", "Incident IDs in the prompt become a JSON-schema enum; a validator checks again.", "services/summary.py"],
-    ["wifi-off", "It still works without an LLM", "No key, timeout or open circuit breaker → a deterministic template summary.", "llm/runner.py"],
-    ["split", "Context never moves the score", "Vendor data, ratings and MITRE ATLAS sit beside the result, outside the formula.", "services/assessment.py"],
-    ["history", "Nothing is ever hard-deleted", "Soft deletes plus an audit_log row for every insert, update and restore.", "db/audit.py"],
+    ["quote", "The AI can only cite what we showed it", "We give it the 10 incident numbers. The answer format allows only those numbers, and a second check rejects anything else.", "services/summary.py"],
+    ["wifi-off", "It still works without the AI", "No key, AI too slow, or AI down: a fixed template writes the summary instead, and the page says so.", "llm/runner.py"],
+    ["split", "Extra background never changes the score", "Company ratings, usage data and attack lists appear next to the result, but the score uses only its two halves.", "services/assessment.py"],
+    ["history", "Nothing is ever really deleted", "Records are only marked as deleted, and every add, change and restore is written to a log table.", "db/audit.py"],
   ];
   const w = (12.13 - 0.35) / 2;
   const h = 2.3;
@@ -581,69 +806,66 @@ async function slideDecisions() {
     box(s, { x, y, w, h, fill: C.surface, line: C.border, radius: 0.12 });
     iconDot(s, ic, x + 0.35, y + 0.35, 0.8);
     text(s, head, { x: x + 1.45, y: y + 0.38, w: w - 1.75, h: 0.75, fontSize: 19, bold: true });
-    text(s, sub, { x: x + 1.45, y: y + 1.15, w: w - 1.75, h: 0.65, fontSize: 13.5, color: C.muted });
-    text(s, file, { x: x + 1.45, y: y + h - 0.42, w: w - 1.75, h: 0.24, fontFace: M, fontSize: 9, color: C.accent });
+    text(s, sub, { x: x + 1.45, y: y + 1.15, w: w - 1.75, h: 0.7, fontSize: 13.5, color: C.muted });
+    text(s, file, { x: x + 1.45, y: y + h - 0.38, w: w - 1.75, h: 0.24, fontFace: M, fontSize: 9, color: C.accent });
   });
-  s.addNotes(`[Speaker B · 5:30-6:10]
-Four design decisions we want to highlight.
-One: early on the model cited incident numbers from memory that were not in the prompt. Now the allowed IDs are an enum in the JSON schema, so it physically cannot, and a validator checks again.
-Two: every LLM call goes through one runner with timeouts, retries and a circuit breaker; if anything fails, a template writes the summary and the UI says so.
-Three: extra context like vendor usage data never changes the score, so scores stay reproducible.
-Four: data is never hard-deleted; every change is audited.`);
+  s.addNotes(`[Speaker B · 7:10-7:40]
+Four rules keep the answers honest.
+One: early on, the AI cited incident numbers from memory that we never showed it. Now the answer format only allows the numbers we passed in, and a second check rejects anything else.
+Two: if the AI is missing, slow or down, a template writes the summary and the page says so.
+Three: extra background, like company ratings, never changes the score, so the same description always gets the same score.
+Four: nothing is ever really deleted, and every change is logged.`);
 }
 
-/** Slide 10: CI/CD and hosting. */
+/** Slide 15: from a code push to the live site. */
 async function slideDeploy() {
   const s = newSlide("dark");
-  chrome(s, { n: 10, section: 1, dark: true, kicker: "02 · Deployment", title: "Push to main, tested, live, with automatic rollback" });
-  const card = (x, y, w, h, head, sub, ic) => {
-    box(s, { x, y, w, h, fill: C.stage2, line: C.stageLine, radius: 0.1 });
-    if (ic) icon(s, ic, x + 0.2, y + 0.2, 0.36, "glow");
-    text(s, head, { x: x + (ic ? 0.7 : 0.2), y: y + 0.17, w: w - (ic ? 0.85 : 0.35), h: 0.4, fontSize: 13, bold: true, color: C.stageText, valign: "middle" });
-    if (sub) text(s, sub, { x: x + 0.2, y: y + 0.66, w: w - 0.35, h: h - 0.75, fontSize: 10.5, color: C.stageMuted });
-  };
-  // Source and CI.
-  card(0.6, 2.75, 1.9, 1.35, "git push", "to main on GitHub", "git-branch");
-  card(3.0, 1.75, 2.8, 1.5, "GitHub Actions: test", "ruff check · ruff format · pytest (unit) · bash -n on deploy scripts", "check");
-  card(3.0, 3.6, 2.8, 1.5, "GitHub Actions: deploy", "git archive → scp with a restricted key → riskradar-release <sha>", "rocket");
-  arrow(s, 2.52, 3.2, 2.98, 2.5, { color: C.glow });
-  arrow(s, 4.4, 3.27, 4.4, 3.58, { color: C.glow });
-  // EC2 host.
-  box(s, { x: 6.3, y: 1.75, w: 6.43, h: 3.35, fill: null, line: C.glow, lineW: 1, dash: "dash", radius: 0.12 });
-  text(s, "AWS EC2 apps-1 · m7i-flex.large · 8 GB", { x: 6.55, y: 1.88, w: 6, h: 0.3, fontFace: M, fontSize: 10, bold: true, color: C.glow });
-  card(6.55, 2.35, 1.85, 1.15, "nginx", "TLS · HSTS · 10 req/s per IP", "lock");
-  card(8.65, 2.35, 1.9, 1.15, "uvicorn", "FastAPI under systemd, 1 GB cap", "server");
-  card(10.8, 2.35, 1.7, 1.15, "MySQL", "8.4, native", "database");
-  card(10.8, 3.7, 1.7, 1.15, "Qdrant · Neo4j", "docker compose", "boxes");
-  card(6.55, 3.7, 4.0, 1.15, "api.riskradar.ryan-yan.site", "behind Cloudflare DNS", "globe");
-  arrow(s, 8.42, 2.92, 8.63, 2.92, { color: C.glow });
-  arrow(s, 10.57, 2.92, 10.78, 2.92, { color: C.glow });
-  arrow(s, 10.57, 3.2, 10.78, 4.1, { color: C.glow });
-  arrow(s, 5.82, 4.35, 6.28, 4.35, { color: C.glow });
-  // Release steps.
-  label(s, "riskradar-release on the host", 0.6, 5.5, 5, C.glow);
-  const steps = ["new venv", "init-db", "switch symlink", "restart service", "poll /ready 90 s", "rollback if red"];
-  const sw = (12.13 - 0.35 * 5) / 6;
-  steps.forEach((st, i) => {
-    const x = 0.6 + i * (sw + 0.35);
-    const last = i === steps.length - 1;
-    chip(s, st, x, 5.85, sw, { fill: C.stage2, color: last ? "F0A23B" : C.stageText, line: last ? "F0A23B" : C.stageLine, size: 10.5, h: 0.42 });
-    if (!last) arrow(s, x + sw + 0.03, 6.06, x + sw + 0.32, 6.06, { color: C.stageMuted, w: 1 });
+  chrome(s, { n: 15, section: 1, dark: true, kicker: "02 · Deployment", title: "From code to live website, automatically" });
+  const steps = [
+    ["git-branch", "Push code", "A teammate pushes to the main branch on GitHub."],
+    ["check", "Automatic checks", "GitHub runs the style checker and 1,069 tests. Any failure stops here."],
+    ["rocket", "Copy to server", "The new code is sent to our AWS server with a key that can do only this."],
+    ["shield-check", "Switch safely", "Start the new version and check its health for 90 s. Not healthy? Switch back automatically."],
+  ];
+  const w = (12.13 - 0.4 * 3) / 4;
+  steps.forEach(([ic, head, body], i) => {
+    const x = 0.6 + i * (w + 0.4);
+    box(s, { x, y: 1.75, w, h: 2.15, fill: C.stage2, line: C.stageLine, radius: 0.1 });
+    numDot(s, i + 1, x + 0.22, 1.95, 0.42, { fill: C.bright, color: C.stage, size: 12 });
+    icon(s, ic, x + w - 0.6, 1.98, 0.36, "glow");
+    text(s, head, { x: x + 0.22, y: 2.5, w: w - 0.44, h: 0.36, fontSize: 15, bold: true, color: C.stageText });
+    text(s, body, { x: x + 0.22, y: 2.9, w: w - 0.44, h: 0.95, fontSize: 12, color: C.stageMuted });
+    if (i < 3) arrow(s, x + w + 0.04, 2.82, x + w + 0.36, 2.82, { color: C.glow, w: 1.5 });
   });
-  text(s, "Frontend: AWS Amplify builds frontend/ on every push and serves riskradar.ryan-yan.site with CSP and HSTS headers.", { x: 0.6, y: 6.5, w: 12.1, h: 0.3, fontSize: 11, color: C.stageMuted });
-  s.addNotes(`[Speaker B · 6:10-6:40]
-Deployment. A push to main triggers GitHub Actions: lint and the unit test suite first; only if they pass does the deploy job ship a git archive to our EC2 server over a restricted SSH key.
-On the server, nginx terminates TLS and rate-limits, uvicorn runs FastAPI under systemd, MySQL runs natively, Qdrant and Neo4j in Docker.
-The release script builds a fresh virtualenv, migrates the schema, switches a symlink, restarts, and polls the readiness endpoint for 90 seconds. If it does not come up healthy, it rolls back automatically.
-The frontend is built and hosted by AWS Amplify.`);
+  label(s, "On the server (AWS EC2)", 0.6, 4.25, 5, C.glow);
+  const parts = [
+    ["lock", "nginx", "the front door: HTTPS, and at most 10 requests per second per visitor"],
+    ["server", "FastAPI app", "our Python code, run as a system service"],
+    ["database", "Databases", "MySQL, plus Qdrant and Neo4j in Docker"],
+  ];
+  const pw = (12.13 - 0.4 * 2) / 3;
+  parts.forEach(([ic, head, body], i) => {
+    const x = 0.6 + i * (pw + 0.4);
+    box(s, { x, y: 4.6, w: pw, h: 1.15, fill: C.stage2, line: C.stageLine, radius: 0.1 });
+    icon(s, ic, x + 0.22, 4.8, 0.36, "glow");
+    text(s, head, { x: x + 0.75, y: 4.76, w: pw - 0.95, h: 0.36, fontSize: 14, bold: true, color: C.stageText, valign: "middle" });
+    text(s, body, { x: x + 0.22, y: 5.2, w: pw - 0.44, h: 0.48, fontSize: 11, color: C.stageMuted });
+    if (i < 2) arrow(s, x + pw + 0.04, 5.17, x + pw + 0.36, 5.17, { color: C.glow, w: 1.5 });
+  });
+  text(s, "The website pages are built and hosted by AWS Amplify. Both addresses run through Cloudflare DNS.", { x: 0.6, y: 6.1, w: 12.1, h: 0.3, fontSize: 12, color: C.stageMuted });
+  s.addNotes(`[Speaker B · 7:40-8:05]
+Releasing is automatic. A push to GitHub runs the style checker and all tests; any failure stops the release. If everything passes, the code is copied to our AWS server, the new version starts, and we check its health for 90 seconds. If it is not healthy, the server switches back to the old version by itself.
+On the server, nginx is the front door, our FastAPI app runs behind it, and the three databases sit next to it. The website pages are hosted by AWS Amplify.`);
 }
 
-/** Slide 11: OOP code walkthrough. */
+/** Slide 16: OOP code walkthrough. */
 async function slideOop() {
   const s = newSlide("light");
-  chrome(s, { n: 11, section: 2, kicker: "03 · Code walkthrough · OOP", title: "A contract, an implementation, one place to wire them" });
+  chrome(s, { n: 16, section: 2, kicker: "03 · Code walkthrough · OOP", title: "In code: a promise, a part, one place to connect them" });
+  label(s, "1  The promise: the RiskModel socket", 0.6, 1.72, 5.8, C.accent);
+  label(s, "2  The connection: container.py builds the risk check", 6.88, 1.72, 5.8, C.accent);
   codeCard(s, {
-    x: 0.6, y: 1.72, w: 5.85, h: 3.95, file: "src/risk_radar/ml/base.py",
+    x: 0.6, y: 2.05, w: 5.85, h: 3.6, file: "src/risk_radar/ml/base.py",
     src: `class RiskModel(Protocol):
     """A trained, read-only risk-domain classifier."""
 
@@ -658,7 +880,7 @@ async function slideOop() {
     ) -> list[dict[str, float]]: ...`,
   });
   codeCard(s, {
-    x: 6.88, y: 1.72, w: 5.85, h: 3.95, file: "src/risk_radar/container.py  (abridged)",
+    x: 6.88, y: 2.05, w: 5.85, h: 3.6, file: "src/risk_radar/container.py  (abridged)",
     src: `@property
 def assessments(self) -> RiskAssessmentService:
     """Return the risk assessment service."""
@@ -674,25 +896,24 @@ def assessments(self) -> RiskAssessmentService:
     )`,
   });
   const notes = [
-    ["SklearnRiskModel matches RiskModel by shape: no inheritance, easy to fake in tests.", 0.6],
-    ["_lazy() builds each service once, behind a per-name lock (double-checked locking).", 6.88],
+    ["Any class with these three members counts as a RiskModel. Our scikit-learn model fits, and so does a five-line fake in tests.", 0.6],
+    ["The risk check gets its parts here. _lazy() builds it once, on first use; a lock stops two requests from building it twice.", 6.88],
   ];
   notes.forEach(([t, x]) => {
     iconDot(s, "check", x, 5.95, 0.42, { fill: C.accent, color: "white" });
-    text(s, t, { x: x + 0.6, y: 5.9, w: 5.2, h: 0.75, fontSize: 13.5, color: C.ink, valign: "middle" });
+    text(s, t, { x: x + 0.6, y: 5.85, w: 5.2, h: 0.85, fontSize: 13, color: C.ink, valign: "middle" });
   });
-  s.addNotes(`[Speaker B · 6:40-7:40]
-Here is that design in real code. On the left, RiskModel is a Protocol: three members, no implementation. Our SklearnRiskModel satisfies it structurally, without inheriting from it, and so can any fake in a test.
-On the right, the container property for the assessment service. It passes in the search, the model provider, the checklists and the LLM port, all as interfaces. _lazy creates the service once, on first use, using a per-name lock so two threads cannot build it twice.
-Every class and function in the codebase has a one-line docstring; ruff enforces formatting and lint in CI.`);
+  s.addNotes(`[Speaker B · 8:05-8:35]
+Here is the socket idea in real code. On the left, RiskModel is a Protocol: three members and no code. Our scikit-learn model fits it without inheriting from it, and so does any fake in a test.
+On the right is container.py. It builds the risk check and hands it its parts: the search, the model, the checklists and the AI writer, all as sockets. _lazy builds it only once, on first use, and a lock stops two requests from building it at the same time.`);
 }
 
-/** Slide 12: pandas data processing code and cleaning results. */
+/** Slide 17: pandas cleaning code and its results. */
 async function slidePandas() {
   const s = newSlide("light");
-  chrome(s, { n: 12, section: 2, kicker: "03 · Code walkthrough · Data processing", title: "pandas turns messy public data into clean tables" });
+  chrome(s, { n: 17, section: 2, kicker: "03 · Code walkthrough · Cleaning", title: "Cleaning: pandas turns messy data into clean tables" });
   codeCard(s, {
-    x: 0.6, y: 1.72, w: 6.6, h: 3.7, file: "src/risk_radar/mitigations/reader.py  (abridged)", size: 10.5,
+    x: 0.6, y: 1.72, w: 6.6, h: 3.3, file: "src/risk_radar/mitigations/reader.py  (abridged)", size: 10.5,
     src: `@staticmethod
 def _repair_definitions(frame, quality):
     """Use 'Additional information' when definition is blank."""
@@ -705,74 +926,121 @@ def _repair_definitions(frame, quality):
         frame.loc[repair, "additional_information"])
     return frame`,
   });
+  label(s, "What this code does", 0.6, 5.22, 4, C.accent);
+  ["Find rows whose definition is empty but whose extra-info column is not", "Copy the extra info into the definition", "Count the repaired rows in a quality report: 402 this time"].forEach((t, i) => {
+    const y = 5.55 + i * 0.42;
+    numDot(s, i + 1, 0.6, y, 0.3, { size: 10 });
+    text(s, t, { x: 1.05, y: y - 0.03, w: 6.1, h: 0.36, fontSize: 12.5, valign: "middle" });
+  });
   // Before / after bars.
   const PX = 7.65;
-  label(s, "Rows in → rows kept after cleaning", PX, 1.75, 5);
+  label(s, "Rows before → rows kept after cleaning", PX, 1.75, 5);
   const bars = [
     ["News reports", 8191, 7379],
-    ["Mitigations", 2206, 2124],
+    ["Fixes (mitigations)", 2206, 2124],
     ["Incidents", 1834, 1832],
   ];
   const maxW = 3.55;
   bars.forEach(([name, raw, kept], i) => {
     const y = 2.15 + i * 1.02;
-    text(s, name, { x: PX, y, w: 2.4, h: 0.28, fontSize: 13, bold: true });
-    const rw = maxW * (raw / raw);
-    const kw = maxW * (kept / raw);
-    box(s, { x: PX, y: y + 0.36, w: rw, h: 0.2, fill: C.surface2, line: null, radius: 0.04 });
-    box(s, { x: PX, y: y + 0.36, w: kw, h: 0.2, fill: C.accent, line: null, radius: 0.04 });
+    text(s, name, { x: PX, y, w: 2.8, h: 0.28, fontSize: 13, bold: true });
+    box(s, { x: PX, y: y + 0.36, w: maxW, h: 0.2, fill: C.surface2, line: null, radius: 0.04 });
+    box(s, { x: PX, y: y + 0.36, w: maxW * (kept / raw), h: 0.2, fill: C.accent, line: null, radius: 0.04 });
     text(s, `${raw.toLocaleString("en-US")} → ${kept.toLocaleString("en-US")}`, { x: PX + maxW + 0.15, y: y + 0.28, w: 1.4, h: 0.34, fontFace: M, fontSize: 11, bold: true, color: C.accent, valign: "middle" });
   });
-  const rules = ["JSON-list repair", "duplicate chains", "company aliases", "date parsing", "orphan links dropped", "402 definitions repaired"];
+  label(s, "Other cleaning rules", PX, 5.22, 5);
+  const rules = ["fix broken lists", "merge duplicate reports", "merge company name variants", "read messy dates", "drop links to missing rows", "402 empty definitions filled"];
   rules.forEach((r, i) => {
-    const col = i % 2;
-    const row = Math.floor(i / 2);
-    chip(s, r, PX + col * 2.6, 5.2 + row * 0.44, 2.45, { fill: C.surface, color: C.ink, line: C.border, size: 9.5 });
+    chip(s, r, PX + (i % 2) * 2.6, 5.52 + Math.floor(i / 2) * 0.44, 2.45, { fill: C.surface, color: C.ink, line: C.border, size: 9.5 });
   });
-  text(s, "Every repair and drop is counted in a DataQualityReport and logged as a warning; bad input raises a typed error instead of failing silently.", { x: 0.6, y: 5.65, w: 6.6, h: 0.8, fontSize: 12.5, color: C.muted });
-  s.addNotes(`[Speaker B · 7:40-8:20]
-Data processing is pandas end to end. Readers load CSVs and the MIT Excel workbook as all-string frames, in chunks, skipping heavy columns we do not store.
-This function is a typical cleaning rule: a boolean mask finds rows whose definition is blank but which have "additional information", moves that text over, and records how many rows it repaired in a data-quality report. 402 mitigations were fixed this way.
-On the right: 8,191 raw report records become 7,379 clean ones; 2,206 mitigation rows become 2,124. Other rules repair malformed JSON lists, resolve duplicate chains, merge company aliases and parse dates.
-Missing required columns raise a typed DataQualityError, so a broken download never loads silently.`);
+  s.addNotes(`[Speaker B · 8:35-9:05]
+Public data is messy, so we clean it with pandas before loading.
+This function is a typical rule. It finds rows where the definition is empty but another column has the text, copies that text over, and writes down how many rows it fixed: 402 here. Nothing is fixed silently.
+On the right: 8,191 raw news-report rows become 7,379 clean ones. Other rules repair broken lists, merge duplicate reports and company name variants, and read messy dates. If a required column is missing, the load stops with a clear error.`);
 }
 
-/** Slide 13: classifier comparison and evaluation views. */
+/** Slide 18: pandas statistics behind the charts (AnalyticsService). */
+async function slideStats() {
+  const s = newSlide("light");
+  chrome(s, { n: 18, section: 2, kicker: "03 · Code walkthrough · Statistics", title: "Statistics: pandas counts incidents for every chart" });
+  // Left: a worked example.
+  label(s, "A tiny example, with model guesses on", 0.6, 1.72, 5.6, C.accent);
+  table(s, [
+    ["Incident", "Year", "Risk type"],
+    ["#101", "2024", "Misuse"],
+    ["#102", "2024", "Misuse"],
+    ["#103", "2024", "Privacy"],
+    ["#104", "2025", "Misuse"],
+    ["#105", "2025", { text: "Privacy (model)", color: C.muted }],
+  ], { x: 0.6, y: 2.05, w: 2.75, colW: [0.8, 0.65, 1.3], rowH: 0.3, fontSize: 10.5 });
+  arrow(s, 3.42, 2.95, 3.78, 2.95, { color: C.accent, w: 2 });
+  table(s, [
+    ["Year", "Risk type", "Count"],
+    ["2024", "Misuse", { text: "2", bold: true }],
+    ["2024", "Privacy", { text: "1", bold: true }],
+    ["2025", "Misuse", { text: "1", bold: true }],
+    ["2025", "Privacy", { text: "1", bold: true }],
+  ], { x: 3.85, y: 2.05, w: 2.25, colW: [0.6, 0.9, 0.75], rowH: 0.3, fontSize: 10.5 });
+  text(s, `df.groupby(["year", "risk_domain"]).size()`, { x: 0.6, y: 4.0, w: 5.4, h: 0.3, fontFace: M, fontSize: 11, bold: true, color: C.accent });
+  text(s, "Put rows with the same year and risk type in one group, then count each group. Each count becomes one bar on the chart.", { x: 0.6, y: 4.32, w: 5.4, h: 0.55, fontSize: 11.5, color: C.muted });
+  box(s, { x: 0.6, y: 5.05, w: 5.4, h: 1.75, fill: C.accentSoft, line: null, radius: 0.12 });
+  text(s, "Which label counts?", { x: 0.85, y: 5.15, w: 5, h: 0.32, fontSize: 14, bold: true, color: C.accent });
+  ["A person's label, if the incident has one", "Else the model's guess, only if “Include model guesses” is on", "Else “Unlabeled”"].forEach((t, i) => {
+    const y = 5.55 + i * 0.38;
+    numDot(s, i + 1, 0.85, y, 0.28, { size: 9.5 });
+    text(s, t, { x: 1.25, y: y - 0.03, w: 4.65, h: 0.34, fontSize: 11.5, valign: "middle" });
+  });
+  // Right: the five calculations.
+  label(s, "Five calculations behind the charts", 6.3, 1.72, 6, C.accent);
+  table(s, [
+    ["Result", "pandas steps", "Shown on"],
+    ["Incidents per year", "filter years and risk types → groupby(year, type).size()", "Trends"],
+    ["Top companies", "keep one role → groupby(company) → nunique(incident) → sort, top N", "Trends, Companies"],
+    ["Share of each risk type", "groupby(type).size() ÷ number of labeled incidents", "Trends, chat"],
+    ["How many are labeled", "mark each row human / model / none → groupby(year).sum()", "Trends"],
+    ["Company timeline", "merge(company links, incidents) → sort by date", "Company page"],
+  ], { x: 6.3, y: 2.05, w: 6.43, colW: [1.75, 3.18, 1.5], rowH: [0.34, 0.6, 0.6, 0.6, 0.6, 0.6], fontSize: 10.5 });
+  box(s, { x: 6.3, y: 5.75, w: 6.43, h: 1.05, fill: C.surface, line: C.border, radius: 0.12 });
+  icon(s, "memory-stick", 6.5, 6.02, 0.42, "teal");
+  text(s, "The two input tables are read from MySQL once per data version and kept in memory. Every chart is computed from that copy, not from a new database query.", { x: 7.1, y: 5.75, w: 5.5, h: 1.05, fontSize: 11.5, color: C.ink, valign: "middle" });
+  s.addNotes(`[Speaker B · 9:05-9:40]
+The statistics feature is pandas too. The example on the left has five incidents. We group the rows that share a year and a risk type and count each group; that is groupby and size, and each count becomes one bar on the Trends chart.
+Which label counts? A person's label first; the model's guess only if you switch it on; otherwise Unlabeled.
+On the right are the five calculations: yearly counts, top companies counted by distinct incidents, the share of each risk type, how many incidents are labeled each year, and a company timeline built with a merge. The input is read once and kept in memory.`);
+}
+
+/** Slide 19: classifier comparison and evaluation views. */
 async function slideModel() {
   const s = newSlide("light");
-  chrome(s, { n: 13, section: 2, kicker: "03 · Code walkthrough · Model", title: "Three classifiers compete; the best macro-F1 wins" });
-  label(s, "Macro-F1, stratified 5-fold CV on 1,496 human labels", 0.6, 1.75, 6);
+  chrome(s, { n: 19, section: 2, kicker: "03 · Code walkthrough · Model", title: "Three models compete; the best all-round score wins" });
+  label(s, "Score: macro-F1 · 0 to 1 · every risk type counts equally", 0.6, 1.75, 6);
   const models = [["TF-IDF + logistic regression", 0.609, true], ["TF-IDF + linear SVM", 0.584, false], ["TF-IDF + naive Bayes", 0.565, false]];
   const maxW = 4.0;
   models.forEach(([n, v, win], i) => {
-    const y = 2.2 + i * 1.0;
+    const y = 2.2 + i * 0.95;
     text(s, n, { x: 0.6, y, w: 4.5, h: 0.3, fontSize: 14, bold: win, color: win ? C.ink : C.muted });
     box(s, { x: 0.6, y: y + 0.4, w: maxW, h: 0.32, fill: C.surface2, line: null, radius: 0.05 });
     box(s, { x: 0.6, y: y + 0.4, w: maxW * (v / 0.7), h: 0.32, fill: win ? C.accent : C.borderStrong, line: null, radius: 0.05 });
     text(s, v.toFixed(3), { x: 0.6 + maxW + 0.2, y: y + 0.36, w: 1.0, h: 0.4, fontFace: M, fontSize: 16, bold: true, color: win ? C.accent : C.muted, valign: "middle" });
     if (win) iconDot(s, "check", 0.6 + maxW + 1.2, y + 0.38, 0.36, { fill: C.accent, color: "white" });
   });
-  text(s, "Bar scale 0 to 0.70", { x: 0.6, y: 5.1, w: 3, h: 0.24, fontSize: 10, color: C.muted });
-  box(s, { x: 0.6, y: 5.6, w: 5.8, h: 1.15, fill: C.accentSoft, line: null, radius: 0.1 });
-  text(s, [
-    { text: "Model version = ", options: { color: C.ink } },
-    { text: "hash(data, params, library versions)", options: { fontFace: M, bold: true, color: C.accent, breakLine: true } },
-    { text: "Same data, same model; the API hot-swaps a new one.", options: { color: C.muted } },
-  ], { x: 0.85, y: 5.6, w: 5.4, h: 1.15, fontSize: 13, valign: "middle", lineSpacingMultiple: 1.15 });
+  text(s, "All three learn from 1,496 incidents that people labeled. TF-IDF turns a text into word weights; each model learns which words point to which risk type. Each is tested 5 times on data it has not seen.", { x: 0.6, y: 5.05, w: 5.8, h: 0.75, fontSize: 11.5, color: C.muted });
+  box(s, { x: 0.6, y: 5.9, w: 5.8, h: 0.9, fill: C.accentSoft, line: null, radius: 0.1 });
+  text(s, "Same data + same settings = same model. The version is a fingerprint of both, so nothing is retrained when nothing changed.", { x: 0.85, y: 5.9, w: 5.4, h: 0.9, fontSize: 12.5, color: C.ink, valign: "middle" });
   await shot(s, "model-4.jpg", { x: 6.9, y: 1.72, w: 5.83, h: 2.6, valign: "top", alt: "Confusion matrix of the active classifier" });
-  text(s, "Where it gets confused: rows are true risk types, columns are guesses", { x: 6.9, y: 4.4, w: 5.83, h: 0.28, fontSize: 11, color: C.muted });
+  text(s, "Where it gets confused: rows = true risk type, columns = the model's guess", { x: 6.9, y: 4.4, w: 5.83, h: 0.28, fontSize: 11, color: C.muted });
   await shot(s, "model-5.jpg", { x: 6.9, y: 4.85, w: 5.83, h: 1.6, valign: "top", alt: "Per risk type scores" });
-  s.addNotes(`[Speaker B · 8:20-9:00]
-The classifier that produces half of each score. We train three scikit-learn candidates on TF-IDF features of the 1,496 incidents that people labeled with an MIT risk type, and evaluate them with stratified 5-fold cross-validation. We pick by macro-F1, because the 7 classes are imbalanced and we care about the small ones too. Logistic regression wins with 0.609.
-On the right is the confusion matrix from our Model page: misuse is easy, social harm is the hardest.
-The model version is a fingerprint of data, parameters and library versions, so retraining on the same data is skipped and results are reproducible.`);
+  s.addNotes(`[Speaker B · 9:40-10:10]
+This is the model behind half of every score. We train three scikit-learn models on the 1,496 incidents that people labeled. TF-IDF turns text into word weights, and each model learns which words point to which risk type.
+We test each one five times on data it has not seen, and pick by macro-F1, a score where every risk type counts equally, so the rare ones matter too. Logistic regression wins with 0.609.
+On the right you can see where it gets confused: misuse is easy, social harm is the hardest.`);
 }
 
-/** Slide 14: test suite numbers, a parametrized test and the CI gate. */
+/** Slide 20: test suite numbers, a parametrized test and the release gate. */
 async function slideTesting() {
   const s = newSlide("light");
-  chrome(s, { n: 14, section: 2, kicker: "03 · Code walkthrough · Testing", title: "1,069 pytest cases guard every layer" });
-  const stats = [["1,069", "pytest cases", "880 test functions, 107 unit files"], ["9", "integration suites", "real MySQL, Qdrant, Neo4j, test-only data"], ["258", "frontend tests", "vitest + Testing Library"]];
+  chrome(s, { n: 20, section: 2, kicker: "03 · Code walkthrough · Testing", title: "1,069 automatic tests check every layer" });
+  const stats = [["1,069", "pytest cases", "run with no internet and no database"], ["9", "integration suites", "real MySQL, Qdrant, Neo4j, test-only data"], ["258", "website tests", "pages and logic of the web app"]];
   stats.forEach(([num, head, sub], i) => {
     const y = 1.75 + i * 1.32;
     text(s, num, { x: 0.6, y, w: 2.3, h: 0.7, fontFace: M, fontSize: 36, bold: true, color: i === 0 ? C.accent : C.ink });
@@ -780,7 +1048,7 @@ async function slideTesting() {
     text(s, sub, { x: 0.6, y: y + 0.95, w: 3.8, h: 0.28, fontSize: 11.5, color: C.muted });
   });
   codeCard(s, {
-    x: 4.75, y: 1.72, w: 7.98, h: 3.6, file: "tests/unit/domain/test_domain_models.py  (case labels added)", size: 10,
+    x: 4.75, y: 1.72, w: 7.98, h: 3.6, file: "tests/unit/domain/test_domain_models.py: one test, five inputs", size: 10,
     src: `@pytest.mark.parametrize(
     ("raw", "expected"),
     [
@@ -794,29 +1062,28 @@ async function slideTesting() {
 def test_normalize_risk_domain(raw, expected):
     assert normalize_risk_domain(raw) == expected`,
   });
-  // CI gate.
-  label(s, "CI gate before every deploy", 4.75, 5.62, 5);
-  const ci = [["ruff check", 1.5], ["ruff format --check", 2.3], ["pytest -q", 1.5], ["deploy", 1.4]];
+  label(s, "Before every release", 4.75, 5.62, 5);
+  const ci = [["style check", 1.5], ["format check", 1.6], ["all tests", 1.4], ["release", 1.4]];
   let cx = 4.75;
   ci.forEach(([t, cw], i) => {
     chip(s, t, cx, 5.95, cw, { fill: i === 3 ? C.accent : C.surface, color: i === 3 ? "FFFFFF" : C.ink, line: i === 3 ? null : C.border, size: 10.5, h: 0.42 });
     if (i < 3) arrow(s, cx + cw + 0.03, 6.16, cx + cw + 0.29, 6.16, { color: C.borderStrong, w: 1 });
     cx += cw + 0.32;
   });
-  text(s, "Unit tests use fakes from tests/, injected with container.override(); no network, deterministic.", { x: 4.75, y: 6.5, w: 8, h: 0.3, fontSize: 11.5, color: C.muted });
-  s.addNotes(`[Speaker B · 9:00-9:40]
-Testing. 1,069 pytest cases from 880 test functions cover normal, edge and invalid inputs. This example is typical: one parametrized test checks a normal label, a bare number, blank input, a missing value, and an unknown domain that must be rejected.
-Unit tests use fakes injected through container.override, so they need no network and no database. Nine integration suites run against real MySQL, Qdrant and Neo4j, but only on throw-away test databases. The frontend adds 258 vitest tests.
-CI runs ruff and the unit suite on every push, and the deploy only happens if they pass.`);
+  text(s, "Unit tests plug fake parts into container.py with override(): fast, offline, same result every time.", { x: 4.75, y: 6.5, w: 8, h: 0.3, fontSize: 11.5, color: C.muted });
+  s.addNotes(`[Speaker B · 10:10-10:40]
+Testing. We have 1,069 automatic test cases. This one is typical: one test, five inputs. A normal value, two odd but valid ones, a missing one, and a wrong one that must be rejected.
+Unit tests plug fake parts into the container, so they need no internet and no database. Nine more suites run against real databases, but only on throw-away test data. The website has 258 tests of its own.
+Every release runs the style check, the format check and all tests first; any failure stops it.`);
 }
 
-/** Slide 15: live demo storyboard. */
+/** Slide 21: live demo storyboard. */
 async function slideDemo() {
   const s = newSlide("dark");
-  chrome(s, { n: 15, section: 3, dark: true, kicker: "04 · Live demo", title: "Live: check a hospital triage chatbot" });
+  chrome(s, { n: 21, section: 3, dark: true, kicker: "04 · Live demo", title: "Live: check a hospital triage chatbot" });
   const steps = [
     ["home-filled.jpg", [0, 0, 1, 1], "Describe", "Paste one paragraph, press Check risks"],
-    ["result-top.jpg", [0, 0, 1, 1], "Read", "Top risks, cited summary, closest incidents"],
+    ["result-top.jpg", [0, 0, 1, 1], "Read", "Top risks, a summary with sources, the closest incidents"],
     ["trends-top.jpg", [0, 0, 1, 1], "Explore", "Trends filters, a company page, AI labs"],
     ["chat-full.jpg", [0, 0, 1, 1], "Ask", "“What should I fix first?”, answered with sources"],
   ];
@@ -835,27 +1102,27 @@ async function slideDemo() {
   box(s, { x: 0.6, y: 5.65, w: 12.13, h: 0.95, fill: C.stage2, line: C.stageLine, radius: 0.12 });
   icon(s, "globe", 0.88, 5.92, 0.4, "glow");
   text(s, link("riskradar.ryan-yan.site", "https://riskradar.ryan-yan.site"), { x: 1.45, y: 5.65, w: 5, h: 0.95, fontFace: M, fontSize: 20, bold: true, color: C.stageText, valign: "middle" });
-  text(s, "no sign-up · about 15 s per check · works offline without an API key", { x: 6.2, y: 5.65, w: 6.3, h: 0.95, fontSize: 13, color: C.stageMuted, valign: "middle", align: "right" });
-  s.addNotes(`[Speakers A + B · 9:40-14:00 · LIVE DEMO, about 4.5 minutes]
+  text(s, "no sign-up · about 15 s per check · works without an AI key", { x: 6.2, y: 5.65, w: 6.3, h: 0.95, fontSize: 13, color: C.stageMuted, valign: "middle", align: "right" });
+  s.addNotes(`[Speakers A + B · 10:40-14:00 · LIVE DEMO, about 3 minutes 20]
 Speaker A drives steps 1-2, Speaker B drives steps 3-4. Open https://riskradar.ryan-yan.site in a second tab before the talk.
-1 Describe (A, 45 s): click "Hospital triage chatbot" under the box, then Check risks. Point at the six steps lighting up on the rail and the progress panel.
-2 Read (A, 1:30): AI summary over the star map; lines go to the closest incidents. Scroll: Top risks (each bar = model part + similar-incidents part), Summary cards with incident chips (click one), knowledge graph, attack chain if shown, What to do. Mention Export report.
-3 Explore (B, 1:15): Trends page: change the year range, toggle a risk-type chip and "Include model guesses"; all charts update together. Optionally open Companies > OpenAI, or AI labs > usage map (switch the vendor measure).
-4 Ask (B, 1:00): back on the result, "Ask about this", click "What should I fix first?". Show the cited incident chips and the Sources list in the answer.
-Fallback if the network fails: slide 16 shows the same views as screenshots.`);
+1 Describe (A, 35 s): click "Hospital triage chatbot" under the box, then Check risks. Point at the six steps lighting up, the same six from slide 8.
+2 Read (A, 1:15): the AI summary over the star map; lines go to the closest incidents. Scroll: Top risks (each bar = model guess + similar cases), summary cards with incident chips (click one), What to do. Mention Export report.
+3 Explore (B, 0:45): Trends page: change the year range, toggle a risk-type chip and "Include model guesses"; all charts update together (the pandas counts from slide 18).
+4 Ask (B, 0:45): back on the result, "Ask about this", click "What should I fix first?". Show the cited incident chips and the Sources list (the tools from slide 12).
+Fallback if the network fails: slide 22 shows the same views as screenshots.`);
 }
 
-/** Slide 16: six interactive visualizations and their controls. */
+/** Slide 22: six interactive visualizations and their controls. */
 async function slideViz() {
   const s = newSlide("light");
-  chrome(s, { n: 16, section: 3, kicker: "04 · Visualizations", title: "Every chart answers one question, and you can steer it" });
+  chrome(s, { n: 22, section: 3, kicker: "04 · Visualizations", title: "Every chart answers one question, and you can steer it" });
   const tiles = [
     ["trends-stage.jpg", [0.3, 0.12, 1, 0.84], "Incidents per year", "filter years and risk types", true],
-    ["trends-card-2.jpg", [0.38, 0.1, 1, 0.95], "Year × risk type heatmap", "toggle model guesses, chart or table", true],
-    ["res-4.jpg", [0, 0.1, 0.72, 0.8], "How incidents connect", "hover a node to light its links", true],
+    ["trends-card-2.jpg", [0.38, 0.1, 1, 0.95], "Year × risk type heatmap", "show model guesses, chart or table", true],
+    ["res-4.jpg", [0, 0.1, 0.72, 0.8], "How incidents connect", "hover a dot to light its links", true],
     ["res-6.jpg", [0.12, 0.205, 0.88, 0.905], "From description to fixes", "wider band = higher risk score"],
-    ["usage-0.jpg", [0, 0.08, 1, 0.78], "How people use AI", "switch vendor measure, search countries"],
-    ["disc-0.jpg", [0, 0.2, 1, 0.84], "What vendors disclosed", "vendor chips, risk filter, search"],
+    ["usage-0.jpg", [0, 0.08, 1, 0.78], "How people use AI", "switch the measure, search countries"],
+    ["disc-0.jpg", [0, 0.2, 1, 0.84], "What AI companies disclosed", "company chips, risk filter, search"],
   ];
   const w = (12.13 - 0.3 * 2) / 3;
   const h = 1.95;
@@ -868,28 +1135,28 @@ async function slideViz() {
     icon(s, "mouse-pointer-click", x, y + h + 0.43, 0.2, "teal");
     text(s, ctl, { x: x + 0.28, y: y + h + 0.4, w: w - 0.3, h: 0.26, fontSize: 11, color: C.muted });
   }
-  s.addNotes(`[Speaker B · backup during the demo, or 14:00 if time]
-Six of our interactive visualizations, all ECharts or canvas, all on real data. Trends: year range and risk-type filters drive every chart on the page, and each chart can flip to a table for screen readers. The heatmap shows misuse exploding after 2023. The knowledge graph and the flow diagram explain one risk check. The AI labs pages show vendor-published usage data on a dot-matrix world map and 285 vendor-disclosed misuse cases, each with filters and search.`);
+  s.addNotes(`[Speaker B · backup during the demo, or at the end if time allows]
+Six of our interactive charts, all on real data. On the Trends page, the year range and risk-type filters drive every chart at once, and each chart can switch to a table for screen readers. The heatmap shows misuse growing fast after 2023. The connection graph and the flow diagram explain one risk check. The AI labs pages show how people use AI on a world map, and 285 misuse cases that AI companies disclosed, each with filters and search.`);
 }
 
-/** Slide 17: limitations and next steps. */
+/** Slide 23: limitations and next steps. */
 async function slideLimits() {
   const s = newSlide("light");
-  chrome(s, { n: 17, section: 4, kicker: "05 · Limitations and next steps", title: "What the radar cannot see yet" });
+  chrome(s, { n: 23, section: 4, kicker: "05 · Limitations and next steps", title: "What the radar cannot see yet" });
   const colW = 5.85;
   label(s, "Limitations", 0.6, 1.75, 4, C.caution);
   label(s, "Next steps", 6.88, 1.75, 4, C.accent);
   const limits = [
-    ["calendar-clock", "Dates mean “made public”", "Trends partly measure media attention."],
-    ["languages", "Over 95% of reports are English", "Harm elsewhere is under-counted."],
-    ["tags", "Labels are thin for 2026", "~30% labeled; classifier macro-F1 is 0.61."],
-    ["triangle-alert", "Not a safety certificate", "A quiet result means no similar history, not no risk."],
+    ["calendar-clock", "Dates mean “became public”", "Trends partly measure how much the media paid attention."],
+    ["languages", "Over 95% of reports are in English", "Harm reported in other languages is under-counted."],
+    ["tags", "Few labels for 2026", "About 30% labeled by people; the model scores 0.61 out of 1."],
+    ["triangle-alert", "Not a safety certificate", "No similar past failure does not mean no risk."],
   ];
   const next = [
-    ["languages", "Add non-English incident sources", "e.g. full OECD AIM coverage, translated."],
-    ["user-check", "Active learning for labels", "Send low-confidence predictions to human review."],
-    ["server", "Scale past one API worker", "Move per-IP AI limits from memory to Redis."],
-    ["history", "Saved checks with alerts", "Re-check when new matching incidents arrive."],
+    ["languages", "Add non-English sources", "For example the full OECD incident monitor, translated."],
+    ["user-check", "Ask people to label the hard cases", "Send the model's least confident guesses to human review."],
+    ["server", "Handle more visitors", "Move the per-visitor AI limits into Redis, so several servers can share them."],
+    ["history", "Saved checks with alerts", "Re-check a product when a new similar incident appears."],
   ];
   const draw = (items, x, warn) => items.forEach(([ic, head, sub], i) => {
     const y = 2.15 + i * 1.18;
@@ -901,11 +1168,11 @@ async function slideLimits() {
   draw(limits, 0.6, true);
   draw(next, 6.88, false);
   s.addNotes(`[Speaker A · 14:00-15:00]
-Limits. The incident dates record when something became public, so trends partly reflect media attention. Over 95% of reports are in English. Only about 30% of 2026 incidents have human labels, and our classifier's macro-F1 is 0.61, so we always show both halves of the score. And a quiet result means no similar history, not that a system is safe.
-Next steps map to those limits: non-English sources, active learning that sends uncertain predictions to human labelers, moving the in-memory AI rate limits to Redis so we can run more than one API worker, and saved checks that alert you when a new matching incident appears.`);
+What the radar cannot see yet. The dates record when a case became public, so trends partly measure media attention. Over 95% of reports are in English. Only about 30% of 2026 incidents have a person's label, and our model scores 0.61, so we always show both halves of every score. And a quiet result means no similar history, not that a product is safe.
+Next steps follow from these limits: non-English sources, sending the model's least confident guesses to people for labeling, moving the per-visitor AI limits into Redis so we can run several servers, and saved checks that alert you when a new similar incident appears.`);
 }
 
-/** Slide 18: thank you, Q&A, QR code. */
+/** Slide 24: thank you, Q&A, QR code. */
 async function slideClose() {
   const s = newSlide("galaxy");
   text(s, "Thank you", { x: 0.8, y: 1.8, w: 7, h: 1.2, fontSize: 60, bold: true, color: C.stageText, valign: "middle" });
@@ -921,13 +1188,13 @@ async function slideClose() {
   box(s, { x: 9.55, y: 2.15, w: 2.75, h: 3.2, fill: "FFFFFF", line: null, radius: 0.16 });
   s.addImage({ path: A("qr-site.png"), x: 9.8, y: 2.4, w: 2.25, h: 2.25, altText: "QR code to riskradar.ryan-yan.site" });
   text(s, "Try it on your phone", { x: 9.55, y: 4.78, w: 2.75, h: 0.35, fontSize: 12.5, bold: true, color: C.ink, align: "center", valign: "middle" });
-  text(s, "Data: AI Incident Database (CC BY-SA 4.0) · MIT AI Risk Repository and Mitigations (CC BY 4.0) · 31 more sources on /sources", { x: 0.8, y: 6.75, w: 11.9, h: 0.3, fontSize: 9.5, color: C.stageMuted });
+  text(s, "Data: AI Incident Database (CC BY-SA 4.0) · MIT AI Risk Repository and Mitigations (CC BY 4.0) · 30 more sources on /sources", { x: 0.8, y: 6.75, w: 11.9, h: 0.3, fontSize: 9.5, color: C.stageMuted });
   s.addNotes(`[Both · Q&A, 5 minutes]
 Thank you. The QR code opens the live site; the code is on GitHub.
 Likely questions:
-- Why not let the LLM score risks? Scores must be reproducible and explainable; the LLM only writes the summary and can only cite what we retrieved.
-- How accurate is it? Classifier macro-F1 0.609 on 7 classes; the other half of the score comes straight from the closest real incidents, and both halves are shown.
-- Why three databases? Each does one job: relational truth with audit (MySQL), similarity search (Qdrant), relationships (Neo4j).
+- Why not let the AI decide the scores? Scores must be repeatable and explainable. The AI only writes the summary, and it can only cite incidents we found.
+- How accurate is it? The model scores 0.609 macro-F1 over 7 risk types; the other half of each score comes straight from the closest real incidents, and both halves are shown.
+- Why three databases? Each does one job: records with a change history (MySQL), search by meaning (Qdrant), connections (Neo4j).
 - What did AI tools do? Covered in the report: they helped write code and reviews; every output was checked by tests, linters and manual review in the browser.`);
 }
 
@@ -937,13 +1204,19 @@ Likely questions:
   await slideGap();
   await slideAnswer();
   await slideArchitecture();
+  await slideFeatures();
+  await slideHelpers();
   await slideFlow();
   await slideClasses();
+  await slideInterfaces();
+  await slideContainer();
+  await slideChat();
   await slideData();
   await slideDecisions();
   await slideDeploy();
   await slideOop();
   await slidePandas();
+  await slideStats();
   await slideModel();
   await slideTesting();
   await slideDemo();

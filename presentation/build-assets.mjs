@@ -137,7 +137,8 @@ const ICONS = [
   "file-search", "message-square-quote", "shield-check", "database", "workflow", "pen-line", "binary",
   "scan-search", "boxes", "network", "wifi-off", "split", "history", "git-branch", "check", "rocket",
   "lock", "server", "globe", "mouse-pointer-click", "calendar-clock", "languages", "tags",
-  "triangle-alert", "user-check",
+  "triangle-alert", "user-check", "users", "plug", "message-circle", "chart-column", "brain", "sparkles",
+  "memory-stick", "building-2",
 ];
 const ICON_COLORS = { teal: "#0d7480", glow: "#86c5cc", white: "#eef2f8", warn: "#a35a00" };
 

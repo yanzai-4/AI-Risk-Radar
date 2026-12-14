@@ -1,13 +1,16 @@
 # presentation
 
 The 15-minute class presentation for AI Risk Radar, built as code. Output: `AI-Risk-Radar.pptx`
-(18 slides, 16:9, speaker notes on every slide with timing and presenter).
+(24 slides, 16:9, speaker notes on every slide with timing and presenter). Text is written for a
+general audience: every technical term comes with a one-line plain meaning.
 
 ## Story
 
-Problem (slides 2-4) → architecture and design (5-10) → code walkthrough: OOP, pandas, model,
-tests (11-14) → live demo (15-16) → limitations and next steps (17) → Q&A (18). The section rail at
-the top of each slide mirrors the app's process rail.
+Problem (slides 2-4) → architecture: five layers, the four features, helpers and databases (5-7) →
+how a risk check works (8) → OOP design: sockets, each interface, `container.py`, the chat
+assistant (9-12) → data, design rules, deployment (13-15) → code walkthrough: OOP, pandas cleaning,
+pandas statistics, model, tests (16-20) → live demo (21-22) → limitations and next steps (23) → Q&A
+(24). The section rail at the top of each slide mirrors the app's process rail.
 
 ## Files
 
@@ -39,4 +42,4 @@ py -3 render.py               # optional visual QA
 - Colors come from the Frost Teal tokens in `frontend/src/design/colors.css`; the dark stage and
   the seven risk-domain series match the app.
 
-Last updated: v0.3.30
+Last updated: v0.3.30 (deck 2)
