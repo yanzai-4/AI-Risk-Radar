@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, create_model
+from pydantic import BaseModel, ConfigDict, Field, computed_field, create_model
 
 from risk_radar.agent.agent import MAX_QUESTION_CHARS
 from risk_radar.core.config import ApiSettings
@@ -418,6 +418,12 @@ class ModelReportOut(OutModel):
     confusion_matrix: list[list[int]]
     per_class: dict[str, dict[str, float]]
     dropped_labels: list[str]
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def candidates_macro_f1(self) -> dict[str, float]:
+        """Deprecated: mean macro-F1 per candidate, kept for web builds older than 1.7.1."""
+        return {name: score.macro_f1_mean for name, score in self.candidates.items()}
 
 
 # --------------------------------------------------------------------- chat

@@ -99,6 +99,9 @@ def test_active_model_report(client: TestClient) -> None:
         "accuracy_mean",
     }
     assert set(body["baselines"]) == {"majority", "random"}
+    assert body["candidates_macro_f1"] == {
+        "tfidf_logreg": body["candidates"]["tfidf_logreg"]["macro_f1_mean"]
+    }
     size = len(body["confusion_labels"])
     assert len(body["confusion_matrix"]) == size
 

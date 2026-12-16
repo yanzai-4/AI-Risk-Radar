@@ -60,4 +60,4 @@ git-ignored.
   this one. The backgrounds, logo, QR code and icons in `assets/` were rendered by it and are now
   static files; it is still available in git history at commit `91ae783`.
 
-Last updated: v0.3.31 (deck 3)
+Last updated: v0.3.32 (deck 4)

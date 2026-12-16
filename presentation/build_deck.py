@@ -1052,7 +1052,7 @@ def slide_quality(prs, img) -> None:
         """
 [Speaker B · 7:55-8:50]
 Third, testing and code quality. Every change passes four checks.
-One, tests. We have 1,075 pytest tests. Here are three, for the pandas class you just saw.
+One, tests. We have 1,075 pytest tests. All of them pass, and they run 97% of the code lines. Here are three, for the pandas class you just saw.
 A normal case: five incidents give a total of five.
 An edge case: empty tables give an empty result, not an exception.
 Invalid input: an unsupported time unit, zero companies, or a start year after the end year must each raise an error.
@@ -1080,7 +1080,11 @@ Four, GitHub Actions runs all of this on every push. If anything fails, the vers
 
     gx, gw = X0 + w + 0.25, CW - w - 0.25
     gates = (
-        ("1,075", "pytest tests", "Normal, edge and invalid cases."),
+        (
+            "1,075",
+            "pytest tests",
+            "All pass, 97% of code lines covered. Normal, edge and invalid cases.",
+        ),
         ("0", "missing docstrings", "All 1,689 classes and functions are documented."),
         ("ruff", "linting and formatting", "One code style. Common bugs are caught early."),
         (
@@ -1357,7 +1361,7 @@ Six backup slides follow this one. Jump to the one that fits the question.
 Likely questions, short answers:
 - How is a score calculated? Does the LLM score? -> backup B1. Half of each score comes from our trained model, half from the most similar real incidents. The LLM only writes the summary, and it can cite only the incidents we retrieved.
 - How does semantic search work? What is the retrieval step of RAG? -> backup B2. A model converts each text to a vector of 384 numbers. Texts about the same thing get close vectors. We keep the 10 closest incidents.
-- How accurate is the model? -> backup B3. It scores 0.61 out of 1 (macro-F1) across 7 risk types, trained on 1,496 human-labeled incidents. That is why the model is only half of each score.
+- How accurate is the model? -> backup B3. Macro-F1 is 0.61 across 7 unbalanced risk types; random guessing would get about 0.14, and accuracy is 74%. Strong on common types (misuse 0.87), weak on rare ones (social harm 0.25, only 24 examples). That is why the model is only half of each score.
 - How does the chat work? Which tools use SQL, vector search or the graph? -> backup B4. The LLM picks tools, the tools run, and the answer may cite only what they found.
 - What does GraphRAG add over RAG? RAG finds incidents with similar text. The graph finds incidents that share a company, a risk subtype or a harmed party, even when the text is different.
 - How do you know the pipeline is idempotent? Each step stores a fingerprint of its input and skips input it has already processed. Tests run a step twice and check that the second run writes nothing.
@@ -1545,76 +1549,101 @@ def backup_model(prs, img) -> None:
     s = new_slide(
         prs,
         """
-[Backup B3 · for: "How accurate is the model?" or "How did you train it?"]
-We trained three scikit-learn models on the 1,496 human-labeled incidents.
-Each one is evaluated with five-fold cross-validation.
-We compare them with macro-F1, a score from 0 to 1 where every risk type counts equally, so the rare types matter too.
-Logistic regression scores highest, 0.61.
-That is useful but not perfect. So the model is only half of each score. The other half comes from similar incidents.
+[Backup B3 · for: "How accurate is the model?", "How did you validate it?" or "How would you improve it?"]
+Short answer: Macro-F1 is 0.61 across seven unbalanced risk types. Random guessing would get about 0.14, and accuracy is 74%. It is strong on common types, like misuse at 0.87, and weak on rare ones, like social harm at 0.25, which had only 24 labeled examples. That is why the model is only half of each score. The other half comes from real similar incidents, and the app shows both.
+Method: 1,496 human-labeled incidents, 5-fold stratified cross-validation. TF-IDF is refit inside each split, so no test text leaks into training. We compared three models and chose macro-F1 on purpose, because accuracy hides the rare types: always guessing "misuse" already gets 38% accuracy but only 0.08 macro-F1.
+The ± is the spread over the five splits, 0.04 to 0.06. That is larger than the gaps between the models, so they are close to tied; the SVM even has about the same accuracy. We chose logistic regression because it scored highest on macro-F1 and gives each risk type a probability directly, which the risk score needs. The SVM needs an extra calibration step for that.
+F1 by risk type: F1 is the balance of precision and recall for one type, and macro-F1 is the average of the seven. Highest is misuse, 0.87 with 566 examples; lowest is social harm, 0.25 with only 24. The weak spots follow the amount of data, not a bug.
+The mistakes make sense: misinformation and misuse are confused most, because a deepfake scam is both, but each incident has only one label.
+How to improve: more labels for the rare types (our next step, human review of uncertain labels); train on the 384-number vectors from semantic search instead of word counts; tune the 50/50 split on labeled data.
+If they dig deeper: open the Model page on the live site. It shows these numbers, the confusion matrix and precision and recall per risk type.
 """,
     )
     backup_chrome(s, img, 3, "Risk-type model")
     lw_ = 7.2
     box(s, X0, 1.8, lw_, 4.93)
-    label(s, X0 + 0.3, 2.02, lw_ - 0.6, "Three candidate models · macro-F1, from 0 to 1")
-    models = (
-        ("TF-IDF + logistic regression", 0.609),
-        ("TF-IDF + linear SVM", 0.584),
-        ("TF-IDF + naive Bayes", 0.565),
+    label(s, X0 + 0.3, 2.02, lw_ - 0.6, "Three candidate models · 5-fold cross-validation")
+    # Source: GET /api/v1/models/active (v0.3.31): fold means, macro-F1 spread, no-model baselines.
+    rows = (
+        ("TF-IDF + logistic regression", "0.609 ± 0.041", "74%", "best"),
+        ("TF-IDF + linear SVM", "0.584 ± 0.057", "75%", "model"),
+        ("TF-IDF + naive Bayes", "0.565 ± 0.060", "74%", "model"),
+        ("Always guess “misuse”", "0.078", "38%", "baseline"),
+        ("Random guess by frequency", "0.143", "24%", "baseline"),
     )
-    bar_w = lw_ - 0.6 - 0.95
-    for i, (name, f1) in enumerate(models):
-        y, best = 2.55 + i * 1.05, i == 0
-        text(s, X0 + 0.3, y, 4.2, 0.3, name, size=13.5, bold=best, color=INK if best else MUTED)
-        if best:
-            pill(s, X0 + 0.3 + bar_w - 0.95, y, 0.95, 0.28, "selected", size=9)
-        box(s, X0 + 0.3, y + 0.4, bar_w, 0.26, fill=BORDER, line=None, radius=0.13)
-        box(
-            s,
-            X0 + 0.3,
-            y + 0.4,
-            bar_w * f1,
-            0.26,
-            fill=TEAL if best else TEAL_SOFT,
-            line=None,
-            radius=0.13,
-        )
-        text(
-            s,
-            X0 + 0.3 + bar_w + 0.15,
-            y + 0.36,
-            0.8,
-            0.34,
-            f"{f1:.3f}",
-            size=13.5,
-            bold=True,
-            font=MONO,
-            anchor="m",
-        )
+    nx, right = X0 + 0.3, X0 + lw_ - 0.3
+    f1_x, f1_r = nx + 3.3, right - 1.4
+    columns = (("Model", nx, 3.2, "l"), ("Macro-F1 (± spread)", f1_x - 0.5, f1_r - f1_x + 0.5, "r"))
+    for head, x, w, align in (*columns, ("Accuracy", f1_r + 0.1, right - f1_r - 0.1, "r")):
+        text(s, x, 2.45, w, 0.2, head.upper(), size=9, color=MUTED, font=MONO, spc=120, align=align)
+    hline(s, nx, 2.74, right - nx)
+    y, rh = 2.86, 0.49
+    for i, (name, f1, acc, kind) in enumerate(rows):
+        if i == 3:
+            hline(s, nx, y + 0.03, right - nx)
+            y += 0.13
+        if kind == "best":
+            box(s, nx - 0.1, y, right - nx + 0.2, rh - 0.06, fill=TEAL_PALE, line=None, radius=0.1)
+            pill(s, nx + 2.5, y + 0.08, 0.85, 0.27, "selected", fill=WHITE, size=9)
+        ink = MUTED if kind == "baseline" else INK
+        value = TEAL if kind == "best" else ink
+        ty = y + 0.065
+        text(s, nx, ty, 3.2, 0.3, name, size=12.5, bold=kind == "best", color=ink)
+        for v, x, w in ((f1, f1_x, f1_r - f1_x), (acc, f1_r + 0.1, right - f1_r - 0.1)):
+            text(
+                s,
+                x,
+                ty,
+                w,
+                0.3,
+                v,
+                size=12.5,
+                bold=kind != "baseline",
+                color=value,
+                font=MONO,
+                align="r",
+            )
+        y += rh
     text(
         s,
-        X0 + 0.3,
-        5.8,
+        nx,
+        y + 0.12,
         lw_ - 0.6,
-        0.7,
-        "Macro-F1 counts every risk type equally, so the rare types matter as much as the "
-        "common ones.",
-        size=12.5,
+        6.73 - 0.18 - y - 0.12,
+        "The three models differ by less than their ± spread over the five splits, so they are "
+        "close to tied. Logistic regression was chosen: highest macro-F1, and it gives each risk "
+        "type a probability directly. Macro-F1 counts every risk type equally; accuracy alone "
+        "flatters the common ones.",
+        size=10.5,
         color=MUTED,
         line=1.2,
     )
 
     gx, gw = X0 + lw_ + 0.25, CW - lw_ - 0.25
     facts = (
-        ("1,496", "human-labeled incidents", "The training data for all three models."),
-        ("5×", "cross-validation", "Each model is trained and tested on five splits."),
-        ("½", "of each score", "The other half comes from similar real incidents."),
+        (
+            "1,496",
+            "human-labeled incidents",
+            "7 risk types, very unbalanced: misuse is 38% of them, social harm 1.6%.",
+        ),
+        (
+            "5×",
+            "stratified cross-validation",
+            "TF-IDF is refit inside each split, so no test text leaks into training.",
+        ),
+        (
+            [P(R("0.87", color=TEAL)), P(R("0.25", color=MUTED))],
+            "F1 by risk type",
+            "Highest: misuse 0.87 (566 examples). Lowest: social harm 0.25 (only 24). "
+            "Rare types score low.",
+        ),
     )
     fh = (4.93 - 2 * 0.215) / 3
     for i, (big, head, what) in enumerate(facts):
         gy = 1.8 + i * (fh + 0.215)
         box(s, gx, gy, gw, fh)
-        text(s, gx + 0.1, gy, 1.5, fh, big, size=25, bold=True, color=TEAL, align="c", anchor="m")
+        size = 25 if isinstance(big, str) else 18
+        text(s, gx + 0.1, gy, 1.5, fh, big, size=size, bold=True, color=TEAL, align="c", anchor="m")
         text(s, gx + 1.62, gy + 0.3, gw - 1.8, 0.3, head, size=13.5, bold=True)
         text(s, gx + 1.62, gy + 0.66, gw - 1.8, 0.7, what, size=11, color=MUTED, line=1.15)
 

@@ -535,6 +535,7 @@ export const ModelReportOutSchema = z.looseObject({
   "confusion_matrix": z.array(z.array(z.number().int())),
   "per_class": z.record(z.string(), z.record(z.string(), z.number())),
   "dropped_labels": z.array(z.string()),
+  "candidates_macro_f1": z.record(z.string(), z.number()),
 });
 
 /** One external rating of an organization (e.g. FMTI total score, FLI grade). */
