@@ -355,6 +355,7 @@ REST under `/api/v1`; interactive docs at `/docs`.
 | [`deploy/`](deploy/README.md) | Server setup, release and data export/import scripts. |
 | `design/` | Milestone plans and design specs. |
 | `docs/media/` | README screenshots. |
+| [`docs/report/`](docs/report/report.md) | Course technical report: Markdown source, figures and the built PDF. |
 | [`PLAN.md`](PLAN.md) · [`PROGRESS.md`](PROGRESS.md) | Design authority; status ledger, version log and rulings. |
 
 ## Contributing
