@@ -36,7 +36,7 @@ changes the score.
 
 | | |
 |---|---|
-| 🔎 **Real incidents, not opinions** | The score comes from 1,832 documented incidents and 1,496 human labels, not a questionnaire. |
+| 🔎 **Real incidents, not opinions** | The score comes from 1,832 documented incidents and the 1,496 risk labels the MIT AI Incident Tracker gave them, not a questionnaire. |
 | 🔗 **Every claim is cited** | The model can only cite incident ids it was shown (schema enum), and a validator checks again. |
 | 🧭 **A known taxonomy** | Risks use the 7 MIT risk domains; the classifier was picked by macro-F1 (logistic regression 0.609 vs SVM 0.584 vs Naive Bayes 0.565). |
 | 🛠 **Fixes you can act on** | 2,124 mitigations from the MIT AI Risk Mitigation Repository, matched to your top risks, with who does them. |

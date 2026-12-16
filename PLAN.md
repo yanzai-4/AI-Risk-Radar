@@ -128,7 +128,7 @@ tests/
 | `incident_duplicates` | `duplicate_incident_id` | `canonical_incident_id` | Duplicate chains already resolved (342 → 88 → 1057) |
 | `classifications` | (`namespace`,`incident_id`) | `incident_id` | Raw MIT, GMF and CSETv1 attributes stored as JSON for future use |
 | `ml_models` | `model_version` | `is_active` | Training metrics, confusion matrix, model file path |
-| `risk_predictions` | (`incident_id`,`model_version`) | `predicted_domain` | Predictions for incidents missing labels, kept apart from human labels |
+| `risk_predictions` | (`incident_id`,`model_version`) | `predicted_domain` | Predictions for incidents missing labels, kept apart from the source labels (MIT AI Incident Tracker; stored as `human`) |
 | `llm_cache` | `cache_key` | — | Second-level persistent LLM cache: validated JSON, hit count, last hit time |
 | `llm_call_log` | `id` | (`cache_key`), (`purpose`,`created_at`), `request_id` | One row per call attempt: status, latency, token counts, error; for post-mortems |
 | `risk_assessments` | `assessment_id` (UUID) | `input_hash` | Snapshot of an assessment's input and result, reproducible |

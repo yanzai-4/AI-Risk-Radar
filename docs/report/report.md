@@ -12,7 +12,7 @@ AI Risk Radar is a web app for teams that are about to launch an AI product and 
 
 The data comes from the AI Incident Database (AIID), a public collection of real cases where an AI system caused harm, and from the MIT AI Risk Repository, which supplies the seven risk types and a list of known mitigations. A pandas pipeline cleans these files and writes them to MySQL, Qdrant (vector search) and Neo4j (a graph of incidents and companies). The backend is Python with FastAPI, 17 packages and about 26,000 lines. The frontend is React with ECharts.
 
-Each risk score is computed in code. Half comes from a scikit-learn classifier we trained on the 1,496 incidents that have a human-assigned risk type, and half from the labels of the ten retrieved incidents. A language model only writes the summary text. Main results:
+Each risk score is computed in code. Half comes from a scikit-learn classifier trained on the 1,496 incidents that the MIT AI Incident Tracker has labeled (with a language-model pipeline, not by hand), and half from the labels of the ten retrieved incidents. A language model only writes the summary text. Main results:
 
 - The cleaned dataset holds 1,832 incidents, 7,379 news reports and 2,124 mitigations, and every dropped or repaired row is counted (Section 4).
 - The best of three classifiers reaches a macro-F1 of 0.609 over seven classes in 5-fold cross-validation. That is too low to trust alone, which is why it is only half of the score.
@@ -98,7 +98,7 @@ frame = (
 )
 ```
 
-Top organizations use `groupby("organization_slug")["incident_id"].nunique()`, and the company timeline is a `merge` of the links table with the incidents table. Only 82% of incidents have a human label. The charts show the classifier's prediction for the rest only when the user turns on "Include model guesses", and those rows keep a separate `label_source`.
+Top organizations use `groupby("organization_slug")["incident_id"].nunique()`, and the company timeline is a `merge` of the links table with the incidents table. Only 82% of incidents have a risk label in the snapshot. The charts show the classifier's prediction for the rest only when the user turns on "Include model guesses", and those rows keep a separate `label_source`.
 
 **Validation.** Checks happen at three points: required columns when a file is loaded, a column contract on the clean frames before they are written to the database, and user parameters before any computation. A start year after the end year, an unknown risk type or a top-N outside 1 to 100 raises `InputValidationError`, which the API returns as a 400 response with a readable message.
 
@@ -159,7 +159,7 @@ Other edge cases with tests include a pipeline stage that is run twice (the seco
 
 - AIID dates mostly record when an incident became public, so the trend partly measures media attention.
 - Over 95% of the reports are in English. Harm reported in other languages is under-counted.
-- 2026 is a partial year, and only about 30% of its incidents have a human label so far.
+- 2026 is a partial year, and only about 30% of its incidents have a tracker label so far.
 - The High and Elevated thresholds (0.25 and 0.12) are fixed values that we have not checked against expert judgment, and we have no measure of search quality yet.
 
 **Proposed improvements.** First, build a small labeled set of descriptions with their relevant incidents and report precision at 10 for the search. Second, send the classifier's least confident predictions to human reviewers and retrain. Third, add incident sources in other languages. Fourth, let users save a check and get an alert when a new similar incident is added.

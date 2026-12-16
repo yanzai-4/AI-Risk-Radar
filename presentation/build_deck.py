@@ -1361,7 +1361,7 @@ Six backup slides follow this one. Jump to the one that fits the question.
 Likely questions, short answers:
 - How is a score calculated? Does the LLM score? -> backup B1. Half of each score comes from our trained model, half from the most similar real incidents. The LLM only writes the summary, and it can cite only the incidents we retrieved.
 - How does semantic search work? What is the retrieval step of RAG? -> backup B2. A model converts each text to a vector of 384 numbers. Texts about the same thing get close vectors. We keep the 10 closest incidents.
-- How accurate is the model? -> backup B3. Macro-F1 is 0.61 across 7 unbalanced risk types; random guessing would get about 0.14, and accuracy is 74%. Strong on common types (misuse 0.87), weak on rare ones (social harm 0.25, only 24 examples). That is why the model is only half of each score.
+- How accurate is the model? -> backup B3. Macro-F1 is 0.61 across 7 unbalanced risk types; random guessing would get about 0.14, and accuracy is 74%. That is agreement with the MIT AI Incident Tracker's labels, which come from an LLM pipeline, not from human reviewers. Strong on common types (misuse 0.87), weak on rare ones (social harm 0.25, only 24 examples). That is why the model is only half of each score.
 - How does the chat work? Which tools use SQL, vector search or the graph? -> backup B4. The LLM picks tools, the tools run, and the answer may cite only what they found.
 - What does GraphRAG add over RAG? RAG finds incidents with similar text. The graph finds incidents that share a company, a risk subtype or a harmed party, even when the text is different.
 - How do you know the pipeline is idempotent? Each step stores a fingerprint of its input and skips input it has already processed. Tests run a step twice and check that the second run writes nothing.
@@ -1551,7 +1551,7 @@ def backup_model(prs, img) -> None:
         """
 [Backup B3 · for: "How accurate is the model?", "How did you validate it?" or "How would you improve it?"]
 Short answer: Macro-F1 is 0.61 across seven unbalanced risk types. Random guessing would get about 0.14, and accuracy is 74%. It is strong on common types, like misuse at 0.87, and weak on rare ones, like social harm at 0.25, which had only 24 labeled examples. That is why the model is only half of each score. The other half comes from real similar incidents, and the app shows both.
-Method: 1,496 human-labeled incidents, 5-fold stratified cross-validation. TF-IDF is refit inside each split, so no test text leaks into training. We compared three models and chose macro-F1 on purpose, because accuracy hides the rare types: always guessing "misuse" already gets 38% accuracy but only 0.08 macro-F1.
+Method: trained on 1,496 incidents labeled by the MIT AI Incident Tracker, which is an LLM pipeline and not human reviewers. Our model only sees the title and description; the tracker read every news report. Validation is 5-fold stratified cross-validation. TF-IDF is refit inside each split, so no test text leaks into training. We compared three models and chose macro-F1 on purpose, because accuracy hides the rare types: always guessing "misuse" already gets 38% accuracy but only 0.08 macro-F1.
 The ± is the spread over the five splits, 0.04 to 0.06. That is larger than the gaps between the models, so they are close to tied; the SVM even has about the same accuracy. We chose logistic regression because it scored highest on macro-F1 and gives each risk type a probability directly, which the risk score needs. The SVM needs an extra calibration step for that.
 F1 by risk type: F1 is the balance of precision and recall for one type, and macro-F1 is the average of the seven. Highest is misuse, 0.87 with 566 examples; lowest is social harm, 0.25 with only 24. The weak spots follow the amount of data, not a bug.
 The mistakes make sense: misinformation and misuse are confused most, because a deepfake scam is both, but each incident has only one label.
@@ -1623,8 +1623,9 @@ If they dig deeper: open the Model page on the live site. It shows these numbers
     facts = (
         (
             "1,496",
-            "human-labeled incidents",
-            "7 risk types, very unbalanced: misuse is 38% of them, social harm 1.6%.",
+            "training incidents",
+            "Labeled by the MIT AI Incident Tracker, an LLM pipeline. Unbalanced: "
+            "misuse 38%, social harm 1.6%.",
         ),
         (
             "5×",

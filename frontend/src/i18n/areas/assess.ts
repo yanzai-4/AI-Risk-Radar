@@ -21,7 +21,7 @@ export const assess = {
   "assess.recent.keep": "Keep",
   "assess.kpi.incidents": "Incidents",
   "assess.kpi.reports": "News reports",
-  "assess.kpi.labeled": "Labeled by people",
+  "assess.kpi.labeled": "Labeled by MIT tracker",
   "assess.kpi.mitigations": "Known fixes",
   "assess.latest.open": "Open library",
   "assess.example.hr.text":
