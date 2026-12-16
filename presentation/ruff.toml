@@ -1,0 +1,5 @@
+extend = "../pyproject.toml"
+
+[lint.per-file-ignores]
+# Speaker notes are prose inside triple-quoted strings, one sentence group per line.
+"build_deck.py" = ["E501"]
