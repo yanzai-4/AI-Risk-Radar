@@ -16,7 +16,7 @@ Each risk score is computed in code. Half comes from a scikit-learn classifier w
 
 - The cleaned dataset holds 1,832 incidents, 7,379 news reports and 2,124 mitigations, and every dropped or repaired row is counted (Section 4).
 - The best of three classifiers reaches a macro-F1 of 0.609 over seven classes in 5-fold cross-validation. That is too low to trust alone, which is why it is only half of the score.
-- 1,069 unit tests pass and cover 97% of the backend lines. Another 25 integration tests run against real databases.
+- 1,075 unit tests pass and cover 97% of the backend lines. Another 25 integration tests run against real databases.
 - The app is deployed, and GitHub Actions deploys a backend change only after the linter and the tests pass.
 
 ## 2. Problem Statement & Use Case
@@ -60,7 +60,7 @@ Inheritance is clearest in the chat. `Tool` is an abstract base class whose publ
 
 **Design rationale.** Four decisions shaped the code.
 
-- *Interfaces instead of concrete classes.* Unit tests replace Qdrant, Neo4j and the language model with small in-memory fakes. That is why 1,069 tests run in about two minutes with no database and no network.
+- *Interfaces instead of concrete classes.* Unit tests replace Qdrant, Neo4j and the language model with small in-memory fakes. That is why 1,075 tests run in about two minutes with no database and no network.
 - *Scores come from code.* A language model can give a different number for the same text on two runs, and we could not write a test for that. With the formula, the same input gives the same score, and each score traces back to a probability and ten named incidents.
 - *The pipeline is idempotent.* Each stage stores a fingerprint of its input and skips input it has already processed, and writes are upserts keyed by ID. The first full import took about 106 seconds. A second run on the same snapshot took 0.2 seconds, so a failed run can simply be started again.
 - *One failure should not take down the page.* Every external call has a timeout and a retry policy. If Neo4j is down, an incident page loads without its related incidents and shows a warning. If the language model is down, a template writes the summary and the page says so.
@@ -142,7 +142,7 @@ What we took from this is that passing tests were necessary but not enough. The 
 
 ## 7. Testing & Future Enhancements
 
-The backend has 1,069 unit tests and 25 integration tests in 116 test files. Line coverage of the unit suite is 97% (12,443 statements, 377 missed). Unit tests need no services. Integration tests are marked with `@pytest.mark.integration` and run against MySQL, Qdrant and Neo4j in Docker.
+The backend has 1,075 unit tests and 25 integration tests in 117 test files. Line coverage of the unit suite is 97% (12,466 statements, 377 missed). Unit tests need no services. Integration tests are marked with `@pytest.mark.integration` and run against MySQL, Qdrant and Neo4j in Docker.
 
 *Table 4. Examples of tests for normal, edge and invalid input, and for a failing service.*
 

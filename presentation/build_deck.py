@@ -498,7 +498,7 @@ Notice the three stores at the bottom. There is one for each way we retrieve dat
         ("ml/", "train the risk-type model"),
         ("services/", "application features"),
         ("api/", "the API the web app calls"),
-        ("tests/", "1,069 tests, same layout"),
+        ("tests/", "1,075 tests, same layout"),
     )
     for i, (name, job) in enumerate(packages):
         y = 2.45 + i * 0.58
@@ -1052,11 +1052,11 @@ def slide_quality(prs, img) -> None:
         """
 [Speaker B · 7:55-8:50]
 Third, testing and code quality. Every change passes four checks.
-One, tests. We have 1,069 pytest tests. Here are three, for the pandas class you just saw.
+One, tests. We have 1,075 pytest tests. Here are three, for the pandas class you just saw.
 A normal case: five incidents give a total of five.
 An edge case: empty tables give an empty result, not an exception.
 Invalid input: an unsupported time unit, zero companies, or a start year after the end year must each raise an error.
-Two, documentation. All 1,686 classes and functions have a docstring.
+Two, documentation. All 1,689 classes and functions have a docstring.
 Three, ruff checks the style and catches common bugs.
 Four, GitHub Actions runs all of this on every push. If anything fails, the version is not released.
 """,
@@ -1080,8 +1080,8 @@ Four, GitHub Actions runs all of this on every push. If anything fails, the vers
 
     gx, gw = X0 + w + 0.25, CW - w - 0.25
     gates = (
-        ("1,069", "pytest tests", "Normal, edge and invalid cases."),
-        ("0", "missing docstrings", "All 1,686 classes and functions are documented."),
+        ("1,075", "pytest tests", "Normal, edge and invalid cases."),
+        ("0", "missing docstrings", "All 1,689 classes and functions are documented."),
         ("ruff", "linting and formatting", "One code style. Common bugs are caught early."),
         (
             "CI",
@@ -1744,7 +1744,7 @@ def backup_deploy(prs, img) -> None:
         """
 [Backup B6 · for: "How is it deployed?" or "What happens when you push code?"]
 Releases are automatic.
-A push to GitHub runs the linter and all 1,069 tests. Any failure stops the release.
+A push to GitHub runs the linter and all 1,075 tests. Any failure stops the release.
 If everything passes, the code is copied to our server on AWS and the new version starts.
 Then a health check runs. If it fails, the server rolls back to the previous version automatically.
 The web app is hosted by AWS Amplify. The Python backend and the three databases run on one AWS server.
@@ -1757,7 +1757,7 @@ The web app is hosted by AWS Amplify. The Python backend and the three databases
             ("Push", "A commit is pushed to GitHub.", None),
             (
                 "Check",
-                "GitHub Actions runs the linter and all 1,069 tests. A failure stops the release.",
+                "GitHub Actions runs the linter and all 1,075 tests. A failure stops the release.",
                 None,
             ),
             ("Deploy", "The new code is copied to the server on AWS.", None),
