@@ -69,8 +69,10 @@ _logger = get_logger(__name__)
 
 ASSESSMENT_NAMESPACE = "assessment"
 SUMMARY_PURPOSE = "assessment_summary"
-CLASSIFIER_WEIGHT = 0.5
-NEIGHBOUR_WEIGHT = 0.5
+#: Blend weights of the ranking score; chosen offline with tools/evaluate_risk_model.py (0.75 beat
+#: the earlier 0.5 on macro-F1 and top-3 hit rate, see design/M10-EVAL-RESULTS.md).
+CLASSIFIER_WEIGHT = 0.75
+NEIGHBOUR_WEIGHT = 0.25
 CHECKLIST_DOMAINS = 3
 MIN_ASCII_LETTER_SHARE = 0.5
 
@@ -189,7 +191,7 @@ def rank_risks(
     shares: Mapping[str, float],
     support: Mapping[str, Sequence[int]],
 ) -> list[RankedRisk]:
-    """Combine classifier and neighbour evidence: `0.5 * p + 0.5 * share` (share only, no model)."""
+    """Blend classifier and neighbour evidence: `0.75 * p + 0.25 * share` (share only, no model)."""
     ranked: list[RankedRisk] = []
     for domain in MIT_RISK_DOMAINS:
         share = shares.get(domain, 0.0)
@@ -209,6 +211,13 @@ def rank_risks(
     order = {d: i for i, d in enumerate(MIT_RISK_DOMAINS)}
     ranked.sort(key=lambda r: (-r.score, order[r.domain]))
     return ranked
+
+
+def request_fingerprint(request: AssessmentRequest) -> str:
+    """Fingerprint a request with the score weights, so results of other weights are not reused."""
+    return fingerprint(
+        {**request.to_dict(), "score_weights": [CLASSIFIER_WEIGHT, NEIGHBOUR_WEIGHT]}
+    )
 
 
 def _shares(weights: Mapping[str, float]) -> dict[str, float]:
@@ -305,7 +314,7 @@ class RiskAssessmentService:
         model = self._models.current()
         ctx = _Context(
             request=request,
-            input_hash=fingerprint(request.to_dict()),
+            input_hash=request_fingerprint(request),
             data_version=self._versions.current(),
             model=model,
             model_version=None if model is None else model.version,

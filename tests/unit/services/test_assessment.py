@@ -127,14 +127,33 @@ def test_offline_assessment_without_model(make_service: Factory) -> None:
 def test_combined_score_uses_classifier_and_neighbours(
     make_service: Factory, fakes: SimpleNamespace
 ) -> None:
-    """With a model the score is 0.5 * probability + 0.5 * neighbour share."""
+    """With a model the score is 0.75 * probability + 0.25 * neighbour share."""
     model = fakes.FixedModel({DT: 0.9, SAFETY: 0.1})
     result = make_service(model=model).assess(AssessmentRequest(description=TEXT, k=5))
     assert result.model_version == "abc123"
     assert WARN_NO_MODEL not in result.warnings
     for r in result.ranked_risks:
-        assert r.score == pytest.approx(0.5 * r.classifier_probability + 0.5 * r.neighbour_share)
+        blend = 0.75 * r.classifier_probability + 0.25 * r.neighbour_share
+        assert r.score == pytest.approx(blend, abs=2e-6)
     assert result.ranked_risks[0].domain == DT
+
+
+def test_stored_result_of_other_score_weights_is_not_reused(
+    make_service: Factory, fakes: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After the score weights change, the same request is computed again, not read back."""
+    model = fakes.FixedModel({DT: 0.9, SAFETY: 0.1})
+    request = AssessmentRequest(description=TEXT, k=5)
+    first = make_service(model=model).assess(request)
+    monkeypatch.setattr("risk_radar.services.assessment.CLASSIFIER_WEIGHT", 0.5)
+    monkeypatch.setattr("risk_radar.services.assessment.NEIGHBOUR_WEIGHT", 0.5)
+    fresh_cache = CacheService(TheineCacheBackend(100), default_ttl=timedelta(minutes=1))
+    second = make_service(model=model, cache_=fresh_cache).assess(request)
+    assert model.calls == 2
+    assert second.assessment_id != first.assessment_id
+    for r in second.ranked_risks:
+        blend = 0.5 * r.classifier_probability + 0.5 * r.neighbour_share
+        assert r.score == pytest.approx(blend, abs=2e-6)
 
 
 def test_identical_requests_are_reproducible_and_cached(

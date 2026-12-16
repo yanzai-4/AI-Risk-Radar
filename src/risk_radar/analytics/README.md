@@ -19,6 +19,10 @@ pandas analytics over active incidents: trends, top organizations, risk distribu
 
 ## Invariants
 - Input frames are never mutated (pandas Copy-on-Write, only derived frames are built).
+- `label_source = "human"` (and `human_labeled`, `human_coverage`, "human label" in this package) means the source
+  label: the MIT risk domain or causal label that the AIID snapshot publishes for the incident. Those labels come
+  from the MIT AI Incident Tracker, an LLM classification pipeline with spot checks; no person labeled them. The
+  identifier is kept because it is part of the API (see the ruling in `PROGRESS.md`). `model` is our own classifier.
 - The effective label is the human MIT domain (`human`); a prediction (`model`) is used only when there is no human
   label and `include_predicted` is true (timelines always include predictions); otherwise `Unlabeled` / `none`.
 - Shares are computed over labelled rows only; the subdomain level uses human labels only.
@@ -32,4 +36,4 @@ pandas analytics over active incidents: trends, top organizations, risk distribu
 - Reversed or out-of-range years, unknown risk domain, `n` outside 1..100, unknown role/granularity/level, blank slug →
   `InputValidationError`.
 
-Last updated: v0.2.8
+Last updated: v0.3.33

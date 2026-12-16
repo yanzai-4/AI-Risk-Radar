@@ -29,6 +29,18 @@ export function domainIndex(label: string | null | undefined): number {
   return m ? Number(m[1]) : 0;
 }
 
+/** Weights of a risk score (same as the API: 0.75 x model probability + 0.25 x similar-incident share). */
+export const MODEL_WEIGHT = 0.75;
+export const SIMILAR_WEIGHT = 0.25;
+
+/** Split a score into its model part and its similar-incident part; the two always add up to the score. */
+export function scoreParts(score: number, probability: number | null | undefined, share: number): { model: number; similar: number } {
+  const model = MODEL_WEIGHT * (probability ?? 0);
+  const similar = (probability == null ? 1 : SIMILAR_WEIGHT) * share;
+  const total = model + similar;
+  return total > 0 ? { model: (score * model) / total, similar: (score * similar) / total } : { model: 0, similar: 0 };
+}
+
 /** Map a ranked-risk score to a level (same thresholds as the API: >= 0.25 high, >= 0.12 elevated). */
 export function level(score: number): RiskLevel {
   if (score >= 0.25) return "high";

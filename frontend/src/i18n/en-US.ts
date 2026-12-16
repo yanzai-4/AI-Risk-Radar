@@ -176,7 +176,7 @@ export const enUS = {
   "atlas.closest": "Closest incidents",
   "atlas.split.model": "Model",
   "atlas.split.similar": "Similar incidents",
-  "atlas.split.tip": "Score {score}: half from the model ({model}) and half from similar incidents ({share}).",
+  "atlas.split.tip": "Score {score} = {mw}% of the model's guess ({model}) + {sw}% of the similar-incident share ({share}).",
   "atlas.timeline": "When the closest incidents happened",
   "atlas.timeline.body": "Higher dots match your system more closely. Bigger dots had more news reports.",
   "atlas.timeline.tip": "{year} · {pct}% match",

@@ -96,4 +96,13 @@ the same numbers.
 
 Production trainer on the same rows (single 5-fold run): `tfidf_logreg` 0.609, `tfidf_linear_svc` 0.584, `tfidf_complement_nb` 0.565.
 
-Last updated: v0.3.32
+## After the change (v0.3.33)
+T3 set `CLASSIFIER_WEIGHT = 0.75` and `NEIGHBOUR_WEIGHT = 0.25`. The tool reads those constants, so a
+rerun compares every other weight against the new one. All numbers above are unchanged, and:
+- no other weight passes the gate: against 0.75, w=0.5 is 0.028 lower (better in 2 of 25 folds) and
+  w=1.0, the classifier alone, is 0.007 lower (better in 6 of 25 folds);
+- with the production pool (incidents without a tracker label vote with their predicted label), the
+  shipped blend scores 0.603 ± 0.044 macro-F1, accuracy 0.743 and top-3 0.941; the same pool scored
+  0.574 and 0.934 with the old weights.
+
+Last updated: v0.3.33

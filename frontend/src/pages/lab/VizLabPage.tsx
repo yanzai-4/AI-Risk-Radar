@@ -5,7 +5,7 @@ import { useSearchParams } from "react-router";
 import { useActiveModel, useIncidents, useOrgTimeline, useTopOrganizations, useTrend } from "../../api/queries";
 import { DOMAINS } from "../../design/tokens";
 import { t } from "../../i18n";
-import { domainIndex, num } from "../../lib/risk";
+import { MODEL_WEIGHT, SIMILAR_WEIGHT, domainIndex, num, pct } from "../../lib/risk";
 import { vizClass, type VizDirection } from "../../lib/viz/theme";
 import { Chart, Segmented } from "../../components";
 import { partialYear, topRows, trendRows } from "../../features/trends/data";
@@ -217,9 +217,9 @@ export default function VizLabPage() {
             ))}
           </ol>
           <h3 className="vl-subtitle">{t("model.formula")}</h3>
-          <div className="vl-split" role="img" aria-label={t("model.formula.aria")}>
-            <span className="vl-split-part is-a"><b>50%</b>{t("model.formula.model")}</span>
-            <span className="vl-split-part is-b"><b>50%</b>{t("model.formula.similar")}</span>
+          <div className="vl-split" role="img" aria-label={t("model.formula.aria", { mw: pct(MODEL_WEIGHT), sw: pct(SIMILAR_WEIGHT) })}>
+            <span className="vl-split-part is-a" style={{ flexGrow: MODEL_WEIGHT }}><b>{pct(MODEL_WEIGHT)}%</b>{t("model.formula.model")}</span>
+            <span className="vl-split-part is-b" style={{ flexGrow: SIMILAR_WEIGHT }}><b>{pct(SIMILAR_WEIGHT)}%</b>{t("model.formula.similar")}</span>
           </div>
         </Card>
         <Card title={t("model.confusion")} note="Color = share of the true row. Diagonal = right.">

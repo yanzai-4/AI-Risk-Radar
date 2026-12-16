@@ -498,7 +498,7 @@ Notice the three stores at the bottom. There is one for each way we retrieve dat
         ("ml/", "train the risk-type model"),
         ("services/", "application features"),
         ("api/", "the API the web app calls"),
-        ("tests/", "1,075 tests, same layout"),
+        ("tests/", "1,076 tests, same layout"),
     )
     for i, (name, job) in enumerate(packages):
         y = 2.45 + i * 0.58
@@ -715,7 +715,7 @@ def slide_decisions(prs, img) -> None:
 [Speaker A · 4:35-5:20]
 Four design decisions.
 One: services depend on interfaces, not implementations. We can replace one part without touching the rest, and tests plug in fakes.
-Two: risk scores are repeatable. Half is our trained model's probability, and half comes from the retrieved incidents. The language model never scores.
+Two: risk scores are repeatable. Three quarters of a score is our trained model's probability, and one quarter comes from the retrieved incidents. The language model never scores.
 Three: the data pipeline is idempotent. That means running it twice gives the same result as running it once. Each step skips input it has already processed, so a failed run can simply be started again.
 Four: robustness. Every external call has a timeout and retries. If the language model or the graph database is down, a fallback takes over and the rest of the app keeps working.
 """,
@@ -730,8 +730,8 @@ Four: robustness. Every external call has a timeout and retries. If the language
         ),
         (
             "Repeatable risk scores",
-            "Half of each score is our model's probability, half comes from the retrieved "
-            "incidents. The LLM never scores.",
+            "Each score is 75% our model's probability and 25% the retrieved incidents. "
+            "The LLM never scores.",
             "Same input, same score. Every score is traceable.",
         ),
         (
@@ -1052,11 +1052,11 @@ def slide_quality(prs, img) -> None:
         """
 [Speaker B · 7:55-8:50]
 Third, testing and code quality. Every change passes four checks.
-One, tests. We have 1,075 pytest tests. All of them pass, and they run 97% of the code lines. Here are three, for the pandas class you just saw.
+One, tests. We have 1,076 pytest tests. All of them pass, and they run 97% of the code lines. Here are three, for the pandas class you just saw.
 A normal case: five incidents give a total of five.
 An edge case: empty tables give an empty result, not an exception.
 Invalid input: an unsupported time unit, zero companies, or a start year after the end year must each raise an error.
-Two, documentation. All 1,689 classes and functions have a docstring.
+Two, documentation. All 1,691 classes and functions have a docstring.
 Three, ruff checks the style and catches common bugs.
 Four, GitHub Actions runs all of this on every push. If anything fails, the version is not released.
 """,
@@ -1081,11 +1081,11 @@ Four, GitHub Actions runs all of this on every push. If anything fails, the vers
     gx, gw = X0 + w + 0.25, CW - w - 0.25
     gates = (
         (
-            "1,075",
+            "1,076",
             "pytest tests",
             "All pass, 97% of code lines covered. Normal, edge and invalid cases.",
         ),
-        ("0", "missing docstrings", "All 1,689 classes and functions are documented."),
+        ("0", "missing docstrings", "All 1,691 classes and functions are documented."),
         ("ruff", "linting and formatting", "One code style. Common bugs are caught early."),
         (
             "CI",
@@ -1359,9 +1359,9 @@ Thank you. The QR code opens the live site. The code is on GitHub.
 Six backup slides follow this one. Jump to the one that fits the question.
 
 Likely questions, short answers:
-- How is a score calculated? Does the LLM score? -> backup B1. Half of each score comes from our trained model, half from the most similar real incidents. The LLM only writes the summary, and it can cite only the incidents we retrieved.
+- How is a score calculated? Does the LLM score? -> backup B1. Three quarters of each score comes from our trained model, one quarter from the most similar real incidents. We picked that mix by testing five mixes on held-out incidents. The LLM only writes the summary, and it can cite only the incidents we retrieved.
 - How does semantic search work? What is the retrieval step of RAG? -> backup B2. A model converts each text to a vector of 384 numbers. Texts about the same thing get close vectors. We keep the 10 closest incidents.
-- How accurate is the model? -> backup B3. Macro-F1 is 0.61 across 7 unbalanced risk types; random guessing would get about 0.14, and accuracy is 74%. That is agreement with the MIT AI Incident Tracker's labels, which come from an LLM pipeline, not from human reviewers. Strong on common types (misuse 0.87), weak on rare ones (social harm 0.25, only 24 examples). That is why the model is only half of each score.
+- How accurate is the model? -> backup B3. Macro-F1 is 0.61 across 7 unbalanced risk types; random guessing would get about 0.14, and accuracy is 74%. That is agreement with the MIT AI Incident Tracker's labels, which come from an LLM pipeline, not from human reviewers. Strong on common types (misuse 0.87), weak on rare ones (social harm 0.25, only 24 examples). That is why the score also uses the similar incidents, and why the app shows the top three risks: on held-out incidents the true type is among the top three 94% of the time.
 - How does the chat work? Which tools use SQL, vector search or the graph? -> backup B4. The LLM picks tools, the tools run, and the answer may cite only what they found.
 - What does GraphRAG add over RAG? RAG finds incidents with similar text. The graph finds incidents that share a company, a risk subtype or a harmed party, even when the text is different.
 - How do you know the pipeline is idempotent? Each step stores a fingerprint of its input and skips input it has already processed. Tests run a step twice and check that the second run writes nothing.
@@ -1429,10 +1429,12 @@ def backup_score(prs, img) -> None:
         """
 [Backup B1 · for: "How is the score calculated?" or "Does the LLM decide the score?"]
 Each of the 7 risk types gets its own score, from 0 to 100.
-Half is our trained model's probability: how likely the text belongs to that risk type.
-Half comes from the retrieved incidents: the risk types of the 10 closest incidents, where closer ones count more.
+Three quarters is our trained model's probability: how likely the text belongs to that risk type.
+One quarter comes from the retrieved incidents: the risk types of the 10 closest incidents, where closer ones count more.
 25 or more is High. 12 or more is Elevated.
 The LLM never assigns a score. So the same input always gives the same score, and every score traces back to real incidents.
+Why three quarters and one quarter: we tested five mixes on incidents the model had not seen, over 25 train and test splits. Macro-F1 measures how often the top score names the right risk type, counting all seven types equally. The model alone scores 0.60, the similar incidents alone 0.53, an even mix 0.58 and this mix 0.61. With this mix the right type is among the top three scores 94% of the time. We started with an even mix and changed it after this test; it won in 23 of the 25 splits.
+The similar incidents stay in the score because they are the evidence the user can open and read.
 """,
     )
     backup_chrome(s, img, 1, "Risk score calculation")
@@ -1445,9 +1447,9 @@ The LLM never assigns a score. So the same input always gives the same score, an
         1.45,
         P(
             R("score  =  "),
-            R("½ × trained model", color=TEAL),
+            R("¾ × trained model", color=TEAL),
             R("  +  "),
-            R("½ × similar incidents", color=TEAL),
+            R("¼ × similar incidents", color=TEAL),
         ),
         size=30,
         bold=True,
@@ -1468,7 +1470,7 @@ The LLM never assigns a score. So the same input always gives the same score, an
     for i, (head, what) in enumerate(halves):
         x = X0 + i * (hw + 0.25)
         box(s, x, 3.45, hw, 1.65)
-        dot(s, x + 0.3, 3.72, 0.56, label="½", size=17)
+        dot(s, x + 0.3, 3.72, 0.56, label="¾¼"[i], size=17)
         text(s, x + 1.1, 3.67, hw - 1.35, 0.35, head, size=17, bold=True)
         text(s, x + 1.1, 4.1, hw - 1.35, 0.85, what, size=13, color=MUTED, line=1.2)
 
@@ -1481,15 +1483,35 @@ The LLM never assigns a score. So the same input always gives the same score, an
         box(s, x, 5.83, lw_, 0.7, fill=PAPER)
         text(s, x, 5.89, lw_, 0.28, name, size=13, bold=True, align="c")
         text(s, x, 6.18, lw_, 0.25, rule, size=11, color=MUTED, align="c")
-    side_note(
-        s,
-        X0 + hw + 0.25,
-        5.3,
-        hw,
-        1.43,
-        "Repeatable by design",
-        "The LLM never assigns a score. Every score traces back to real incidents.",
+    # Source: tools/evaluate_risk_model.py, 25 folds (design/M10-EVAL-RESULTS.md).
+    mx = X0 + hw + 0.25
+    box(s, mx, 5.3, hw, 1.43)
+    label(s, mx + 0.3, 5.47, hw - 0.6, "Mixes tested on held-out incidents · macro-F1")
+    mixes = (
+        ("Model only", "0.600"),
+        ("Similar only", "0.528"),
+        ("½ + ½", "0.580"),
+        ("¾ + ¼", "0.608"),
     )
+    mw = (hw - 0.6 - 3 * 0.12) / 4
+    for i, (name, score) in enumerate(mixes):
+        x = mx + 0.3 + i * (mw + 0.12)
+        best = i == len(mixes) - 1
+        box(s, x, 5.83, mw, 0.7, fill=TEAL_PALE if best else PAPER, line=None if best else BORDER)
+        text(s, x, 5.89, mw, 0.28, name, size=12, bold=True, align="c")
+        text(
+            s,
+            x,
+            6.18,
+            mw,
+            0.25,
+            score,
+            size=11.5,
+            bold=best,
+            color=TEAL if best else MUTED,
+            font=MONO,
+            align="c",
+        )
 
 
 def backup_meaning(prs, img) -> None:
@@ -1550,12 +1572,13 @@ def backup_model(prs, img) -> None:
         prs,
         """
 [Backup B3 · for: "How accurate is the model?", "How did you validate it?" or "How would you improve it?"]
-Short answer: Macro-F1 is 0.61 across seven unbalanced risk types. Random guessing would get about 0.14, and accuracy is 74%. It is strong on common types, like misuse at 0.87, and weak on rare ones, like social harm at 0.25, which had only 24 labeled examples. That is why the model is only half of each score. The other half comes from real similar incidents, and the app shows both.
+Short answer: Macro-F1 is 0.61 across seven unbalanced risk types. Random guessing would get about 0.14, and accuracy is 74%. It is strong on common types, like misuse at 0.87, and weak on rare ones, like social harm at 0.25, which had only 24 labeled examples. That is why the score also uses real similar incidents, one quarter of it, and the app shows both.
 Method: trained on 1,496 incidents labeled by the MIT AI Incident Tracker, which is an LLM pipeline and not human reviewers. Our model only sees the title and description; the tracker read every news report. Validation is 5-fold stratified cross-validation. TF-IDF is refit inside each split, so no test text leaks into training. We compared three models and chose macro-F1 on purpose, because accuracy hides the rare types: always guessing "misuse" already gets 38% accuracy but only 0.08 macro-F1.
 The ± is the spread over the five splits, 0.04 to 0.06. That is larger than the gaps between the models, so they are close to tied; the SVM even has about the same accuracy. We chose logistic regression because it scored highest on macro-F1 and gives each risk type a probability directly, which the risk score needs. The SVM needs an extra calibration step for that.
 F1 by risk type: F1 is the balance of precision and recall for one type, and macro-F1 is the average of the seven. Highest is misuse, 0.87 with 566 examples; lowest is social harm, 0.25 with only 24. The weak spots follow the amount of data, not a bug.
 The mistakes make sense: misinformation and misuse are confused most, because a deepfake scam is both, but each incident has only one label.
-How to improve: more labels for the rare types (our next step, human review of uncertain labels); train on the 384-number vectors from semantic search instead of word counts; tune the 50/50 split on labeled data.
+What we already tried, on 25 train and test splits: the same model scores 0.600 there, a tighter estimate than the 0.609 from five splits. Training on the 384-number vectors from semantic search instead of word counts scores lower, 0.58. Word counts plus vectors gains 0.02, less than our bar of 0.03, so we kept the simpler model. Tuning the mix of model and similar incidents did help: 75/25 beats the old 50/50 by about 0.03 (backup B1).
+How to improve: more labels for the rare types (our next step, human review of uncertain labels), and a human-checked sample to measure how noisy the tracker's labels are.
 If they dig deeper: open the Model page on the live site. It shows these numbers, the confusion matrix and precision and recall per risk type.
 """,
     )
@@ -1774,7 +1797,7 @@ def backup_deploy(prs, img) -> None:
         """
 [Backup B6 · for: "How is it deployed?" or "What happens when you push code?"]
 Releases are automatic.
-A push to GitHub runs the linter and all 1,075 tests. Any failure stops the release.
+A push to GitHub runs the linter and all 1,076 tests. Any failure stops the release.
 If everything passes, the code is copied to our server on AWS and the new version starts.
 Then a health check runs. If it fails, the server rolls back to the previous version automatically.
 The web app is hosted by AWS Amplify. The Python backend and the three databases run on one AWS server.
@@ -1787,7 +1810,7 @@ The web app is hosted by AWS Amplify. The Python backend and the three databases
             ("Push", "A commit is pushed to GitHub.", None),
             (
                 "Check",
-                "GitHub Actions runs the linter and all 1,075 tests. A failure stops the release.",
+                "GitHub Actions runs the linter and all 1,076 tests. A failure stops the release.",
                 None,
             ),
             ("Deploy", "The new code is copied to the server on AWS.", None),

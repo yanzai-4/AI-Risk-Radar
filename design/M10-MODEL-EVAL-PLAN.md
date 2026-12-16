@@ -1,7 +1,10 @@
 # M10: risk-model evaluation and label provenance
 
-Status: planned 2026-12-16 (v0.3.32). Written so another machine and another session can pick it up
-cold. Read `CLAUDE.md`, `PLAN.md` and `PROGRESS.md` first, as usual.
+Status: done 2026-12-16. T0 and T1 in v0.3.32 (ruling with sources in `PROGRESS.md`), T2 in v0.3.32
+(results in `design/M10-EVAL-RESULTS.md`), T3 in v0.3.33: the blend weight passed the gate and is now
+0.75 / 0.25; no new candidate passed, so the embedding candidate was not built. Finding 3 below was
+wrong on one point: incidents without a tracker label do vote, with the model's predicted label.
+The text below is the plan as written.
 
 ## Why another round, and what it is not
 
@@ -163,4 +166,4 @@ classifier alone Y, the neighbours alone Z").
 5. Deck: `cd presentation`, own venv, `pip install -r requirements.txt`, `build_deck.py`
    (see `presentation/README.md`).
 
-Last updated: v0.3.32
+Last updated: v0.3.33

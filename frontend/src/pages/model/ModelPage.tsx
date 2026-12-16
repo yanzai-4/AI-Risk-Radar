@@ -21,7 +21,7 @@ import { ChartCard, InfoTip } from "../../features/trends/ChartCard";
 import { confusionOption } from "../../features/trends/options";
 import { RankRows } from "../../lib/viz/Rank";
 import { t } from "../../i18n";
-import { date, domainIndex, num, pct } from "../../lib/risk";
+import { MODEL_WEIGHT, SIMILAR_WEIGHT, date, domainIndex, num, pct } from "../../lib/risk";
 import "./model.css";
 
 /** Friendly name of a training method (raw id when unknown). */
@@ -232,9 +232,9 @@ export default function ModelPage() {
             <section className="model-formula" aria-labelledby="model-formula">
               <h2 id="model-formula" className="ts-subheading">{t("model.formula")}</h2>
               <p className="ts-body-sm ts-muted">{t("model.formula.lead")}</p>
-              <div className="model-split" role="img" aria-label={t("model.formula.aria")}>
-                <span className="model-split-part is-model"><b className="tabular">50%</b><span>{t("model.formula.model")}</span></span>
-                <span className="model-split-part is-similar"><b className="tabular">50%</b><span>{t("model.formula.similar")}</span></span>
+              <div className="model-split" role="img" aria-label={t("model.formula.aria", { mw: pct(MODEL_WEIGHT), sw: pct(SIMILAR_WEIGHT) })}>
+                <span className="model-split-part is-model" style={{ flexBasis: `calc(${pct(MODEL_WEIGHT)}% - 1.5px)` }}><b className="tabular">{pct(MODEL_WEIGHT)}%</b><span>{t("model.formula.model")}</span></span>
+                <span className="model-split-part is-similar" style={{ flexBasis: `calc(${pct(SIMILAR_WEIGHT)}% - 1.5px)` }}><b className="tabular">{pct(SIMILAR_WEIGHT)}%</b><span>{t("model.formula.similar")}</span></span>
               </div>
               <div className="model-split-legend">
                 <div>

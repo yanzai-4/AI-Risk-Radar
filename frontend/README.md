@@ -3,7 +3,7 @@
 The AI Risk Radar web app: React 19 + Vite 8 + TypeScript (strict). Deployed separately from the API; it talks to
 `VITE_API_BASE_URL` over CORS. No login, no cookies, no secrets in the browser.
 
-Last updated: web 1.7.2
+Last updated: web 1.7.3
 
 ## Scripts
 
@@ -40,7 +40,7 @@ src/
   fx/                 effects (galaxy, radar, flow, reasoning, stream, graph, field, ticker, backdrop, worlddots, swarm,
                       lineage; geo.ts Equal Earth projection) + useEffectFx
   i18n/               en-US.ts text library, t()/useT()
-  lib/                risk.ts (domain/level helpers), storage.ts (localStorage), echarts.ts (tree-shaken build)
+  lib/                risk.ts (domain/level helpers, score weights mirroring the API), storage.ts (localStorage), echarts.ts (tree-shaken build)
   pages/<area>/       one lazy page module per route (default export)
   features/<area>/    page-specific pieces; features/chat/ChatPanel.tsx is the chat drawer slot
 ```

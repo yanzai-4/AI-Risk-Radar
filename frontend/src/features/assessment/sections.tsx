@@ -8,7 +8,7 @@ import { Cite, EmptyState, ExternalLink, LevelBadge, Tooltip } from "../../compo
 import { reduced } from "../../fx";
 import { t } from "../../i18n";
 import { echarts } from "../../lib/echarts";
-import { domainIndex, mitigations, pct } from "../../lib/risk";
+import { MODEL_WEIGHT, SIMILAR_WEIGHT, domainIndex, mitigations, pct, scoreParts } from "../../lib/risk";
 import { fxCall } from "./linker";
 import type { FxInstance } from "../../fx";
 import { hubDomain, hubName, hubNode, type LinkHub } from "./logic";
@@ -137,15 +137,16 @@ export function StagePanel({
   );
 }
 
-/** Two-part score meter: model half (solid) and similar-incident half (light). */
+/** Two-part score meter: model part (solid) and similar-incident part (light). */
 function Split({ r, k }: { r: Risk; k: number }) {
-  const tip = t("atlas.split.tip", { model: pct(r.classifier_probability ?? 0), share: pct(r.neighbour_share), score: pct(r.score) });
+  const tip = t("atlas.split.tip", { model: pct(r.classifier_probability ?? 0), share: pct(r.neighbour_share), score: pct(r.score), mw: pct(MODEL_WEIGHT), sw: pct(SIMILAR_WEIGHT) });
+  const parts = scoreParts(r.score, r.classifier_probability, r.neighbour_share);
   return (
     <Tooltip content={tip}>
       <span className="at-score" tabIndex={0}>
         <span className="at-split" role="img" aria-label={tip} style={{ ["--d" as string]: `var(--c-series-${r.i || 6})`, ["--k" as string]: k }}>
-          <i className="at-seg at-seg-m" style={{ width: `${50 * (r.classifier_probability ?? 0)}%` }} />
-          <i className="at-seg at-seg-n" style={{ width: `${50 * r.neighbour_share}%` }} />
+          <i className="at-seg at-seg-m" style={{ width: `${100 * parts.model}%` }} />
+          <i className="at-seg at-seg-n" style={{ width: `${100 * parts.similar}%` }} />
         </span>
         <span className="tabular ts-data">{pct(r.score)}</span>
       </span>
