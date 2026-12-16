@@ -389,6 +389,21 @@ class AnalyticsOut(OutModel):
     attribution: list[str] = []
 
 
+class CandidateScoreOut(OutModel):
+    """Cross-validation scores of one candidate: fold means plus the macro-F1 spread."""
+
+    macro_f1_mean: float
+    macro_f1_std: float
+    accuracy_mean: float
+
+
+class BaselineScoreOut(OutModel):
+    """Expected macro-F1 and accuracy of a trivial guesser on the same class counts."""
+
+    macro_f1: float
+    accuracy: float
+
+
 class ModelReportOut(OutModel):
     """Evaluation report of the active model."""
 
@@ -397,7 +412,8 @@ class ModelReportOut(OutModel):
     model_version: str
     best_candidate: str
     n_samples: int
-    candidates_macro_f1: dict[str, float]
+    candidates: dict[str, CandidateScoreOut]
+    baselines: dict[str, BaselineScoreOut]
     confusion_labels: list[str]
     confusion_matrix: list[list[int]]
     per_class: dict[str, dict[str, float]]

@@ -18,6 +18,7 @@ from risk_radar.db.repositories.incident_extras import IncidentExtrasRepository
 from risk_radar.db.session import Database
 from risk_radar.db.unit_of_work import UnitOfWork
 from risk_radar.domain.enums import EntityRole, Granularity
+from risk_radar.ml.baselines import chance_baselines
 from risk_radar.ml.registry import ModelRegistry
 from risk_radar.services._json import to_jsonable
 from risk_radar.services.versions import DataVersionProvider
@@ -25,6 +26,8 @@ from risk_radar.services.versions import DataVersionProvider
 FRAMES_NAMESPACE = "analytics_frames"
 #: Cache params of the causal frame inside FRAMES_NAMESPACE.
 CAUSAL_FRAME_PARAMS: Mapping[str, str] = MappingProxyType({"frame": "causal"})
+#: Cross-validation scores of each candidate that the model report exposes.
+CANDIDATE_SCORE_KEYS = ("macro_f1_mean", "macro_f1_std", "accuracy_mean")
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,7 +72,8 @@ class ModelReport:
     model_version: str
     best_candidate: str
     n_samples: int
-    candidates_macro_f1: dict[str, float]
+    candidates: dict[str, dict[str, float]]
+    baselines: dict[str, dict[str, float]]
     confusion_labels: tuple[str, ...]
     confusion_matrix: tuple[tuple[int, ...], ...]
     per_class: dict[str, dict[str, float]]
@@ -212,18 +216,24 @@ class AnalyticsService:
         if version is None:
             raise NotFoundError("no active model")
         metrics = self._registry.report(version)
+        per_class = dict(metrics.get("per_class", {}))
         return ModelReport(
             model_version=version,
             best_candidate=str(metrics.get("best_candidate", "")),
             n_samples=int(metrics.get("n_samples", 0)),
-            candidates_macro_f1={
-                name: float(values["macro_f1_mean"])
+            candidates={
+                name: {key: float(values[key]) for key in CANDIDATE_SCORE_KEYS}
                 for name, values in metrics.get("candidates", {}).items()
             },
+            baselines=chance_baselines(
+                {label: int(values["support"]) for label, values in per_class.items()}
+            )
+            if per_class
+            else {},
             confusion_labels=tuple(metrics.get("confusion_labels", ())),
             confusion_matrix=tuple(
                 tuple(int(v) for v in row) for row in metrics.get("confusion_matrix", ())
             ),
-            per_class=dict(metrics.get("per_class", {})),
+            per_class=per_class,
             dropped_labels=tuple(metrics.get("dropped_labels", ())),
         )

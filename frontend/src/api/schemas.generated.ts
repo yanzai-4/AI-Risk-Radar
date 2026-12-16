@@ -268,6 +268,19 @@ export const AuditHistoryOutSchema = z.looseObject({
   "items": z.array(AuditEntryOutSchema),
 });
 
+/** Expected macro-F1 and accuracy of a trivial guesser on the same class counts. */
+export const BaselineScoreOutSchema = z.looseObject({
+  "macro_f1": z.number(),
+  "accuracy": z.number(),
+});
+
+/** Cross-validation scores of one candidate: fold means plus the macro-F1 spread. */
+export const CandidateScoreOutSchema = z.looseObject({
+  "macro_f1_mean": z.number(),
+  "macro_f1_std": z.number(),
+  "accuracy_mean": z.number(),
+});
+
 /** Human MIT causal taxonomy labels. */
 export const CausalLabelsOutSchema = z.looseObject({
   "entity": z.string().nullable(),
@@ -516,7 +529,8 @@ export const ModelReportOutSchema = z.looseObject({
   "model_version": z.string(),
   "best_candidate": z.string(),
   "n_samples": z.number().int(),
-  "candidates_macro_f1": z.record(z.string(), z.number()),
+  "candidates": z.record(z.string(), CandidateScoreOutSchema),
+  "baselines": z.record(z.string(), BaselineScoreOutSchema),
   "confusion_labels": z.array(z.string()),
   "confusion_matrix": z.array(z.array(z.number().int())),
   "per_class": z.record(z.string(), z.record(z.string(), z.number())),

@@ -37,12 +37,20 @@ const shortLabel = (label: string): string => {
   return d ? t(`domain.${d}.short`) : label;
 };
 
-/** One method score row. */
+/** One method score row: a trained candidate (with its spread over folds) or a no-model baseline. */
 interface Cand {
   id: string;
+  name: string;
   f1: number;
+  /** Macro-F1 on the 0-100 scale, with its spread over the CV folds for trained candidates. */
+  score: string;
+  acc: number;
   best: boolean;
+  baseline: boolean;
 }
+
+/** Score on the page's 0-100 scale with one decimal (spreads are a few points). */
+const points = (x: number): string => (x * 100).toFixed(1);
 
 /** One per-class metric row. */
 interface ClassRow {
@@ -79,10 +87,14 @@ export default function ModelPage() {
 
   const m = model.data;
   const cands = useMemo<Cand[]>(
-    () =>
-      Object.entries(m?.candidates_macro_f1 ?? {})
-        .map(([id, f1]) => ({ id, f1, best: id === m?.best_candidate }))
+    () => [
+      ...Object.entries(m?.candidates ?? {})
+        .map(([id, s]) => ({ id, name: methodName(id), f1: s.macro_f1_mean, score: `${points(s.macro_f1_mean)} ± ${points(s.macro_f1_std)}`, acc: s.accuracy_mean, best: id === m?.best_candidate, baseline: false }))
         .sort((a, b) => b.f1 - a.f1),
+      ...Object.entries(m?.baselines ?? {})
+        .map(([id, s]) => ({ id: `baseline-${id}`, name: t(`model.baseline.${id}`), f1: s.macro_f1, score: points(s.macro_f1), acc: s.accuracy, best: false, baseline: true }))
+        .sort((a, b) => b.f1 - a.f1),
+    ],
     [m],
   );
   const classes = useMemo<ClassRow[]>(
@@ -102,8 +114,9 @@ export default function ModelPage() {
   const retry = () => void model.refetch();
 
   const candCols: Column<Cand>[] = [
-    { id: "method", header: t("model.method"), cell: (r) => methodName(r.id), sortValue: (r) => methodName(r.id) },
-    { id: "score", header: t("model.score"), cell: (r) => pct(r.f1), sortValue: (r) => r.f1, numeric: true },
+    { id: "method", header: t("model.method"), cell: (r) => r.name, sortValue: (r) => r.name },
+    { id: "score", header: t("model.score"), cell: (r) => r.score, sortValue: (r) => r.f1, numeric: true },
+    { id: "accuracy", header: t("model.accuracy"), cell: (r) => `${pct(r.acc)}%`, sortValue: (r) => r.acc, numeric: true },
   ];
   const confRows = (m?.confusion_labels ?? []).map((label, i) => ({ label, i }));
   const confCols: Column<{ label: string; i: number }>[] = [
@@ -195,12 +208,19 @@ export default function ModelPage() {
                 <RankRows
                   label={t("model.candidates")}
                   max={100}
-                  items={cands.map((c) => ({ key: c.id, label: methodName(c.id), value: pct(c.f1), display: `${pct(c.f1)}%`, color: c.best ? undefined : "var(--v-muted)", aside: c.best ? "✓" : "" }))}
+                  items={cands.map((c) => ({
+                    key: c.id,
+                    label: c.name,
+                    value: pct(c.f1),
+                    display: c.score,
+                    color: c.best ? undefined : "var(--v-muted)",
+                    aside: c.best ? "✓" : c.baseline ? t("model.baseline.tag") : "",
+                  }))}
                 />
               }
               label={t("model.candidates")}
-              summary={cands[0] ? `${methodName(cands[0].id)}: ${pct(cands[0].f1)}` : undefined}
-              height={200}
+              summary={cands[0] ? t("model.candidates.summary", { name: cands[0].name, score: points(cands[0].f1), acc: pct(cands[0].acc) }) : undefined}
+              height={300}
               loading={loading}
               error={failed}
               onRetry={retry}

@@ -99,13 +99,14 @@ M8 external-data endpoints (all under `/api/v1`; attribution lines always come f
   `GET /analytics/incident-map` (`method`, `columns` = id/x/y/domain/year/title, `rows`, `data_version`; 503
   `map_unavailable` with `details.retry_after_seconds` and `Retry-After` when the vector store is down or the first
   build is still running);
-  `GET /models/active` (404 without a model); `POST /chat/sessions` (201; optional `assessment_id` UUID, 400 when
-  malformed, 404 when unknown), `GET|POST
-  /chat/sessions/{id}/messages`, `DELETE /chat/sessions/{id}` (204, soft delete). No ingestion endpoint.
+  `GET /models/active` (404 without a model; `candidates` = name → `CandidateScoreOut` with fold-mean macro-F1, its
+  spread and fold-mean accuracy; `baselines` = `majority` / `random` → `BaselineScoreOut`);
+  `POST /chat/sessions` (201; optional `assessment_id` UUID, 400 when malformed, 404 when unknown),
+  `GET|POST /chat/sessions/{id}/messages`, `DELETE /chat/sessions/{id}` (204, soft delete). No ingestion endpoint.
 
 ## CLI — `risk-radar` (`risk_radar/cli.py`)
 `init-db`, `ingest [--snapshot ID] [--stages a,b] [--force]` (prints the stage table), `serve [--host] [--port]
 [--reload]` (uvicorn with the `create_app` factory), `doctor` (same checks as `/ready`). Exit codes: 0 success,
 1 domain error (message on stderr, details logged), 2 usage error. The container is always closed.
 
-Last updated: v0.2.27
+Last updated: v0.3.31

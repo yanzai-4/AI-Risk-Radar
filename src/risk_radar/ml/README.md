@@ -13,6 +13,9 @@ Risk-domain text classifiers: candidate comparison, training, model registry and
   `evaluate(frame) -> TrainingReport` runs shuffled `StratifiedKFold` CV (`n_jobs=1`) for every candidate; the best is
   the highest mean macro-F1 (ties: first listed). `train(frame)` also fits the best candidate on all rows.
   `training_fingerprint(frame)` lets callers skip retraining unchanged data.
+- `baselines.py`: `chance_baselines(class_counts)` returns the expected `macro_f1` and `accuracy` of two no-model
+  guessers, `majority` (always the most common class) and `random` (each class as often as it occurs, macro-F1 = 1/K).
+  Fewer than two classes, a zero total or a negative count raise `InputValidationError`.
 - `registry.py`: `ModelRegistry(db, models_dir)` stores joblib artifacts (`<version>.joblib`, written to a temp file then
   `os.replace`) and `ml_models` rows; `find_by_fingerprint`, `register` (idempotent), `activate` (exactly one active
   row, one transaction), `active_version`, `load`, `load_active`, `report`.
@@ -34,4 +37,4 @@ Risk-domain text classifiers: candidate comparison, training, model registry and
 - Missing training columns → `DataQualityError`; empty frame, no labelled rows or < 2 usable classes → `InputValidationError`.
 - Unknown version or missing artifact file → `NotFoundError`; unreadable/mismatched artifact → `DataQualityError`.
 
-Last updated: v0.0.12
+Last updated: v0.3.31

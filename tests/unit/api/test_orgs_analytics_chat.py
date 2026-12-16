@@ -92,7 +92,13 @@ def test_active_model_report(client: TestClient) -> None:
     """The active model report lists candidates and the confusion matrix."""
     body = client.get(f"{API}/models/active").json()
     assert body["best_candidate"] == "tfidf_logreg"
-    assert set(body["candidates_macro_f1"]) == {"tfidf_logreg"}
+    assert set(body["candidates"]) == {"tfidf_logreg"}
+    assert set(body["candidates"]["tfidf_logreg"]) == {
+        "macro_f1_mean",
+        "macro_f1_std",
+        "accuracy_mean",
+    }
+    assert set(body["baselines"]) == {"majority", "random"}
     size = len(body["confusion_labels"])
     assert len(body["confusion_matrix"]) == size
 

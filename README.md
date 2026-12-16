@@ -330,7 +330,7 @@ REST under `/api/v1`; interactive docs at `/docs`.
 | `GET /atlas/techniques` | MITRE ATLAS techniques matching a text |
 | `POST /usage/match` | O*NET work activities matching a description, with vendor usage metrics |
 | `GET /sources` | Source registry: version, licence, citation, attribution |
-| `GET /models/active` | Classifier comparison (macro-F1, confusion matrix) |
+| `GET /models/active` | Classifier comparison (macro-F1 ± spread, accuracy, no-model baselines, confusion matrix) |
 | `POST /chat/sessions` (optional `assessment_id`), `POST /chat/sessions/{id}/messages` | Citation-backed chat assistant, optionally about one risk check |
 | `GET /health`, `GET /ready` | Version; dependency health |
 

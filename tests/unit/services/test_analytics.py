@@ -89,12 +89,19 @@ def test_model_report_not_found_without_model(service: AnalyticsService) -> None
 
 
 def test_model_report_of_active_model(service: AnalyticsService, registry: ModelRegistry) -> None:
-    """The active model's candidates' macro-F1 and confusion matrix are returned."""
+    """The active model's candidate scores, baselines and confusion matrix are returned."""
     report, model = ModelTrainer(cv_folds=3).train(_corpus())
     registry.activate(registry.register(report, model))
     result = service.model_report()
     assert result.model_version == model.version
-    assert set(result.candidates_macro_f1) == set(report.candidates)
+    assert set(result.candidates) == set(report.candidates)
+    for name, scores in result.candidates.items():
+        assert scores == {
+            key: report.candidates[name][key]
+            for key in ("macro_f1_mean", "macro_f1_std", "accuracy_mean")
+        }
+    assert set(result.baselines) == {"majority", "random"}
+    assert result.baselines["random"]["macro_f1"] == pytest.approx(1 / len(report.class_counts))
     assert result.confusion_labels == tuple(report.confusion_labels)
     assert [list(r) for r in result.confusion_matrix] == report.confusion_matrix
     json.dumps(result.to_dict())

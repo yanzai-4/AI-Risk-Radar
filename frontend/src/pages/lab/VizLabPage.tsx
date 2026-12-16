@@ -139,7 +139,9 @@ export default function VizLabPage() {
   const leaders = topRows(top.data?.rows);
   const leadMax = Math.max(1, ...leaders.map((r) => r.incidents));
   const years = m?.years ?? [];
-  const methods = Object.entries(model.data?.candidates_macro_f1 ?? {}).sort((a, b) => b[1] - a[1]);
+  const methods = Object.entries(model.data?.candidates ?? {})
+    .map(([id, s]): [string, number] => [id, s.macro_f1_mean])
+    .sort((a, b) => b[1] - a[1]);
 
   return (
     <div className={`vl ${vizClass(dir)}`}>
