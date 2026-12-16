@@ -4,7 +4,7 @@
 > When resuming work, trust this file + `git log`, not memory.
 
 ## Status
-- **Current version**: backend v0.3.33, frontend web 1.7.3 in git but production still serves the 2026-12-09 web build (Amplify has not deployed since; see known issues)
+- **Current version**: backend v0.3.33, production runs it (deploy run 49924771796, `/api/v1/health` reports 0.3.33, and the report's example check returns 26 / 22 / 18 there); frontend web 1.7.3 in git but production still serves the 2026-12-09 web build (Amplify has not deployed since; see known issues)
 - **Current phase**: the GitHub repo is now `yanzai-4/AI-Risk-Radar`; links and the ingestion User-Agent point there
 - **Next**: M10 (`design/M10-MODEL-EVAL-PLAN.md`) is done: label wording fixed (T0/T1), offline evaluation run (T2, `design/M10-EVAL-RESULTS.md`), blend weight changed to 0.75 / 0.25 (T3); the embedding candidate did not pass the gate and was not built. Open: get Amplify to deploy the web app (the live site still says "half and half" and "labeled by people"). Then wait for the user's next request. Delete the old servers' snapshots and the temporary AMI a week out, as planned. The pre-ship production DB backup is on apps-1 at `/var/backups/riskradar-pre-m8-20261208T032536Z.sql.gz` (root-only); delete it once confirmed fine. Production `riskradar.service` shows `NeedDaemonReload=yes`; this predates M9 and is not handled yet.
 
