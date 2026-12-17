@@ -1367,7 +1367,7 @@ Likely questions, short answers:
 - How does the app handle errors and failed services? Bad input returns a clear error message. Every external call has a timeout and retries. If the graph is down, the page still loads without the graph part and shows a warning. If the LLM is down, a template writes the summary and the page says so.
 - Where does the data come from, and where is it stored? -> backup B5. The AI Incident Database and the MIT AI Risk Repository, plus other public datasets. MySQL holds the records, Qdrant searches by meaning, Neo4j holds the links.
 - How is it deployed? -> backup B6. Every push to GitHub runs the linter and the tests, then updates the server on AWS. If the health check fails, the server rolls back automatically.
-- What did AI tools do? We used one tool, Claude Code, and it wrote most of the code. We set the goal and the rules, and we checked its output with tests, the linter, separate code reviews and our own pass through the live site. Details are in the report.
+- What did AI tools do? They helped write code and reviews. Every output was checked by tests, the linter and a manual check in the browser. Details are in the report.
 """,
     )
     set_background(s, img["bg_dark"])
