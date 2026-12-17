@@ -266,9 +266,9 @@ def slide_problem(prs, img) -> None:
 [Speaker A · 0:20-1:10]
 First, the problem.
 An AI incident is a real case where an AI system harmed someone, or almost did. For example, a chatbot that gave dangerous medical advice.
-On this chart, each dot is one incident, placed in the year it became public. In 2012 there were 8. In 2025 there were 474. That is 59 times more.
+On this chart, each dot is one incident, placed in the year it became public. In 2012 there were 8. In 2025 there were 474. That is 59 times as many.
 The same patterns repeat: unsafe chatbot advice, deepfake fraud, biased hiring tools.
-So many of these failures are not new. The same mistake was already made, and it is on record.
+That means many of these failures are not new. The same mistake was already made, and it is on record.
 """,
     )
     chrome(s, img, 0, "01 · Problem", "AI incidents are rising", 2, dark=True)
@@ -424,7 +424,7 @@ def slide_architecture(prs, img) -> None:
 [Speaker A · 2:00-2:50]
 Here is how it is built. Three layers.
 On top is the web app. It runs in the browser and requests data from the backend.
-The backend is Python. It has one service class per feature: the risk check, similar-case search, statistics, and chat.
+The backend is Python. It has one service class per feature: the risk check, similar-incident search, statistics, and chat.
 At the bottom is the data. A pandas pipeline loads the public files, cleans them, and saves them to storage. It runs ahead of time, not on each visit.
 On the right is the code layout: 17 Python packages, each with one responsibility, and a tests folder with the same layout.
 One rule: upper layers call lower layers, never the reverse.
@@ -529,7 +529,7 @@ def slide_retrieval(prs, img) -> None:
 [Speaker A · 2:50-3:50]
 We retrieve data in three ways, because users ask three kinds of questions.
 First, a traditional SQL query on MySQL. It finds exact facts: show incident 631, or count the incidents in 2025. It serves the incident and company pages, the keyword search, and the statistics.
-Second, RAG, retrieval-augmented generation. We convert your description to a vector, a list of numbers that captures its meaning, and find the ten nearest incidents in Qdrant. Then the language model writes the summary from those ten incidents only. It finds similar cases even when the words differ.
+Second, RAG, retrieval-augmented generation. We convert your description to a vector, a list of numbers that captures its meaning, and find the ten nearest incidents in Qdrant. This finds similar cases even when the words differ. Then the language model writes the summary from those ten incidents only.
 Third, GraphRAG. Neo4j stores incidents, companies and risk types as a graph. Starting from one incident, we follow the links to incidents that share a company, a risk subtype or a harmed party, and pass those to the language model.
 In every case the model may cite only what retrieval returned. A validator rejects any other citation. In the chat, the agent picks the methods each question needs.
 """,
@@ -717,7 +717,7 @@ Four design decisions.
 One: services depend on interfaces, not implementations. We can replace one part without touching the rest, and tests plug in fakes.
 Two: risk scores are repeatable. 85% of a score is our trained model's probability, and 15% comes from the retrieved incidents. The language model never scores.
 Three: the data pipeline is idempotent. That means running it twice gives the same result as running it once. Each step skips input it has already processed, so a failed run can simply be started again.
-Four: robustness. Every external call has a timeout and retries. If the language model or the graph database is down, a fallback takes over and the rest of the app keeps working.
+Four: the app is robust to failures. Every external call has a timeout and retries. If the language model or the graph database is down, a fallback takes over and the rest of the app keeps working.
 """,
     )
     chrome(s, img, 1, "02 · Design", "Design decisions", 7)
@@ -1052,7 +1052,7 @@ def slide_quality(prs, img) -> None:
         """
 [Speaker B · 7:55-8:50]
 Third, testing and code quality. Every change passes four checks.
-One, tests. We have 1,076 pytest tests. All of them pass, and they run 97% of the code lines. Here are three, for the pandas class you just saw.
+One, tests. We have 1,076 pytest tests. All of them pass, and together they cover 97% of the lines of code. Here are three, for the pandas class you just saw.
 A normal case: five incidents give a total of five.
 An edge case: empty tables give an empty result, not an exception.
 Invalid input: an unsupported time unit, zero companies, or a start year after the end year must each raise an error.
@@ -1291,11 +1291,10 @@ def slide_limits(prs, img) -> None:
         """
 [Speaker B · 14:00-15:00]
 Three limitations.
-First, our dates are when an incident became public. So the trend partly reflects media coverage, not only real growth.
+First, each date is when the incident became public, not when it happened. So the trend partly reflects media coverage, not only real growth.
 Second, over 95% of the reports are in English, so harm reported in other languages is under-counted.
 Third, this is not a safety guarantee. If we find no similar incident, that does not mean the product is safe.
 The next steps follow from that: add sources in other languages, send the model's low-confidence labels to human review, and let users save a check and get an alert when a new similar incident appears.
-Thank you.
 """,
     )
     chrome(s, img, 4, "05 · Next", "Limitations and next steps", 14)
@@ -1354,22 +1353,21 @@ def slide_thanks(prs, img) -> None:
         prs,
         """
 [Both · Q&A, 5 minutes]
-Thank you. The QR code opens the live site. The code is on GitHub.
+Thank you. We are happy to take questions. The QR code opens the live site, and the code is on GitHub.
 
 Six backup slides follow this one. Jump to the one that fits the question.
 
 Likely questions, short answers:
 - How is a score calculated? Does the LLM score? -> backup B1. 85% of each score comes from our trained model, 15% from the most similar real incidents. We picked that mix by testing every mix from 0 to 100% on held-out incidents. The LLM only writes the summary, and it can cite only the incidents we retrieved.
 - How does semantic search work? What is the retrieval step of RAG? -> backup B2. A model converts each text to a vector of 384 numbers. Texts about the same thing get close vectors. We keep the 10 closest incidents.
-- How accurate is the model? -> backup B3. Macro-F1 is 0.64 across 7 unbalanced risk types; random guessing would get about 0.14, and accuracy is 76%. That is agreement with the MIT AI Incident Tracker's labels, which come from an LLM pipeline, not from human reviewers. Strong on common types (misuse 0.87), weak on rare ones (social harm 0.31, only 24 examples). That is why the score also uses the similar incidents, and why the app shows the top three risks: on held-out incidents the true type is among the top three 95% of the time.
+- How accurate is the model? -> backup B3. Macro-F1 is 0.64 across 7 unbalanced risk types, and accuracy is 76%. Random guessing would get a macro-F1 of about 0.14. These numbers measure agreement with the MIT AI Incident Tracker's labels, which come from an LLM pipeline, not from human reviewers. The model is strong on common types (misuse 0.87) and weak on rare ones (social harm 0.31, only 24 examples). That is why the score also uses the similar incidents, and why the app shows the top three risks: on held-out incidents the true type is among the top three 95% of the time.
 - How does the chat work? Which tools use SQL, vector search or the graph? -> backup B4. The LLM picks tools, the tools run, and the answer may cite only what they found.
 - What does GraphRAG add over RAG? RAG finds incidents with similar text. The graph finds incidents that share a company, a risk subtype or a harmed party, even when the text is different.
 - How do you know the pipeline is idempotent? Each step stores a fingerprint of its input and skips input it has already processed. Tests run a step twice and check that the second run writes nothing.
-- What happens when a service fails? Every external call has a timeout and retries. If the graph is down, the page still loads without the graph part and shows a warning. If the LLM is down, a template writes the summary.
+- How does the app handle errors and failed services? Bad input returns a clear error message. Every external call has a timeout and retries. If the graph is down, the page still loads without the graph part and shows a warning. If the LLM is down, a template writes the summary and the page says so.
 - Where does the data come from, and where is it stored? -> backup B5. The AI Incident Database and the MIT AI Risk Repository, plus other public datasets. MySQL holds the records, Qdrant searches by meaning, Neo4j holds the links.
 - How is it deployed? -> backup B6. Every push to GitHub runs the linter and the tests, then updates the server on AWS. If the health check fails, the server rolls back automatically.
-- How does the app handle errors? Bad input returns a clear message. If the AI is down, a template writes the summary and the page says so.
-- What did AI tools do? They helped write code and reviews. Every output was checked by tests, the linter and a manual check in the browser. Details are in the report.
+- What did AI tools do? We used one tool, Claude Code, and it wrote most of the code. We set the goal and the rules, and we checked its output with tests, the linter, separate code reviews and our own pass through the live site. Details are in the report.
 """,
     )
     set_background(s, img["bg_dark"])
@@ -1436,11 +1434,11 @@ def backup_score(prs, img) -> None:
         """
 [Backup B1 · for: "How is the score calculated?" or "Does the LLM decide the score?"]
 Each of the 7 risk types gets its own score, from 0 to 100.
-85% is our trained model's probability: how likely the text belongs to that risk type.
+85% is our trained model's probability: how likely it is that the text belongs to that risk type.
 15% comes from the retrieved incidents: the risk types of the 10 closest incidents, where closer ones count more.
 25 or more is High. 12 or more is Elevated.
 The LLM never assigns a score. So the same input always gives the same score, and every score traces back to real incidents.
-Why 85 and 15: we tested every mix from 0 to 100% in steps of 5, on incidents the model had not seen, over 25 train and test splits. Macro-F1 measures how often the top score names the right risk type, counting all seven types equally. The similar incidents alone score MIX_SIMILAR, an even mix MIX_EVEN, and from 85% model upward the score is flat at about MIX_SHIPPED, the same as the model alone. So we took 85, the lowest mix on the flat part. With it the right type is among the top three scores 95% of the time. We started with an even mix and changed it after this test.
+Why 85 and 15: we tested every mix from 0 to 100% in steps of 5, on incidents the model had not seen, over 25 train and test splits. Macro-F1 measures how often the top score names the right risk type, counting all seven types equally. The similar incidents alone get MIX_SIMILAR, and an even mix gets MIX_EVEN. From 85% model upward the result stays flat at about MIX_SHIPPED, the same as the model alone. So we took 85, the lowest value on the flat part. With it the right type is among the top three scores 95% of the time. We started with an even mix and changed it after this test.
 The similar incidents stay in the score, and on the page, because they are the evidence the user can open and read.
 """.replace("MIX_SIMILAR", MIX_SIMILAR)
         .replace("MIX_EVEN", MIX_EVEN)
@@ -1581,12 +1579,12 @@ def backup_model(prs, img) -> None:
         prs,
         """
 [Backup B3 · for: "How accurate is the model?", "How did you validate it?" or "How would you improve it?"]
-Short answer: Macro-F1 is 0.64 across seven unbalanced risk types. Random guessing would get about 0.14, and accuracy is 76%. It is strong on common types, like misuse at 0.87, and weak on rare ones, like social harm at 0.31, which had only 24 labeled examples. That is why the app shows the top three risks and the real similar incidents next to the scores.
-Method: trained on 1,496 incidents labeled by the MIT AI Incident Tracker, which is an LLM pipeline and not human reviewers. Our model only sees the title and description; the tracker read every news report. Validation is 5-fold stratified cross-validation. TF-IDF is refit inside each split, so no test text leaks into training. We compared four models and chose macro-F1 on purpose, because accuracy hides the rare types: always guessing "misuse" already gets 38% accuracy but only 0.08 macro-F1.
+Short answer: macro-F1 is 0.64 across seven unbalanced risk types, and accuracy is 76%. Random guessing would get a macro-F1 of about 0.14. The model is strong on common types, like misuse at 0.87, and weak on rare ones, like social harm at 0.31, which has only 24 labeled examples. That is why the app shows the top three risks and the real similar incidents next to the scores.
+Method: the model is trained on 1,496 incidents labeled by the MIT AI Incident Tracker, an LLM pipeline, not human reviewers. Our model only sees the title and description; the tracker read every news report. Validation is 5-fold stratified cross-validation. TF-IDF is refit inside each split, so no test text leaks into training. We compared four models and ranked them by macro-F1 on purpose, because accuracy hides the rare types: always guessing "misuse" already gets 38% accuracy but only 0.08 macro-F1.
 Left chart: one bar per model, longer is better. The ± is the spread over the five splits, 0.03 to 0.06; on the slide it is the thin line at the end of each bar. The two grey bars are blind guesses with no model. The three models that only count words are within one spread of each other, so they are close to tied. The fourth uses the same logistic regression but also counts character patterns, pieces of words three to five letters long. That catches word variants, like "deepfake" and "deepfakes", that word counts treat as unrelated. It scores 0.64. To be sure the gain is real, we repeated the comparison on 25 splits: it beat the word-only model in WC_WINS of 25, by 0.03 on average. That is the model we serve.
-Right chart, F1 by risk type: F1 is the balance of precision and recall for one type, and macro-F1 is the average of the seven. Highest is misuse, 0.87 with 566 examples; lowest is social harm, 0.31 with only 24. The two orange bars are the rare types. The weak spots follow the amount of data, not a bug.
+Right chart, F1 by risk type: F1 is the balance of precision and recall for one type, and macro-F1 is the average of the seven. Highest is misuse, 0.87 with 566 examples; lowest is social harm, 0.31 with only 24. The two orange bars are the rare types. The weak spots come from too little data, not from a bug.
 The mistakes make sense: misinformation and misuse are confused most, because a deepfake scam is both, but each incident has only one label.
-What else we tried on the 25 splits: training on the 384-number vectors from semantic search instead of word counts scores lower, 0.58. Word counts plus those vectors scores 0.62, less than word counts plus character patterns. Tuning the mix of model and similar incidents also helped: 85/15 beats the old 50/50 by about 0.03 (backup B1).
+What else we tried on the 25 splits: training on the 384-number vectors from semantic search instead of word counts scored lower, 0.58. Adding those vectors to the word counts scored 0.62, still below word counts plus character patterns. Tuning the mix of model and similar incidents also helped: 85/15 beats the old 50/50 by about 0.03 (backup B1).
 How to improve: more labels for the rare types (our next step, human review of uncertain labels), and a human-checked sample to measure how noisy the tracker's labels are.
 If they dig deeper: open the Model page on the live site. It shows these numbers, the confusion matrix and precision and recall per risk type.
 """.replace("WC_WINS", WC_WINS),
@@ -1799,7 +1797,7 @@ def backup_chat(prs, img) -> None:
 [Backup B4 · for: "How does the chat work?", "Can it make things up?" or "Where are SQL, RAG and GraphRAG in the chat?"]
 The chat answers in four steps.
 Plan: the LLM picks the tools this question needs.
-Run: the chosen tools run in parallel. If one fails, the answer only gets a warning.
+Run: the chosen tools run in parallel. If one fails, the answer still comes back, with a warning.
 Merge: the incidents the tools found are merged, duplicates removed, best matches first.
 Answer: the LLM writes the answer, and it may cite only those incidents.
 There are ten tools, each a subclass of Tool from the code slide. The tag on each tool shows how it retrieves: SQL, vector search, or the graph. So one answer can combine all three.
@@ -1862,7 +1860,7 @@ def backup_data(prs, img) -> None:
         """
 [Backup B5 · for: "Where does the data come from?" or "Where is it stored?"]
 Two main sources. The AI Incident Database provides the incidents and their news reports. The MIT AI Risk Repository provides the 7 risk types and the list of known fixes.
-We add other public datasets, such as AI use by country and company disclosures. All 33 datasets are listed on the Sources page with their license.
+We add other public datasets, such as AI use by country and company disclosures. All 33 datasets are listed on the Sources page, each with its license.
 The clean data is stored in three places, one per retrieval method. MySQL holds the main records, for SQL queries. Qdrant is a vector index, for semantic search. Neo4j is a graph that links incidents to companies and risk types.
 """,
     )
