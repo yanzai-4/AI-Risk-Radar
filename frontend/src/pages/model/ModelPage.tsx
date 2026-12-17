@@ -24,6 +24,9 @@ import { t } from "../../i18n";
 import { MODEL_WEIGHT, SIMILAR_WEIGHT, date, domainIndex, num, pct } from "../../lib/risk";
 import "./model.css";
 
+/** Smallest share of a score whose bar segment still has room for its name. */
+const NAMED_PART = 0.3;
+
 /** Friendly name of a training method (raw id when unknown). */
 const methodName = (id: string): string => {
   const key = `model.cand.${id}`;
@@ -233,8 +236,9 @@ export default function ModelPage() {
               <h2 id="model-formula" className="ts-subheading">{t("model.formula")}</h2>
               <p className="ts-body-sm ts-muted">{t("model.formula.lead")}</p>
               <div className="model-split" role="img" aria-label={t("model.formula.aria", { mw: pct(MODEL_WEIGHT), sw: pct(SIMILAR_WEIGHT) })}>
-                <span className="model-split-part is-model" style={{ flexBasis: `calc(${pct(MODEL_WEIGHT)}% - 1.5px)` }}><b className="tabular">{pct(MODEL_WEIGHT)}%</b><span>{t("model.formula.model")}</span></span>
-                <span className="model-split-part is-similar" style={{ flexBasis: `calc(${pct(SIMILAR_WEIGHT)}% - 1.5px)` }}><b className="tabular">{pct(SIMILAR_WEIGHT)}%</b><span>{t("model.formula.similar")}</span></span>
+                {/* The legend below names both parts; a part too narrow for its name shows the number only. */}
+                <span className="model-split-part is-model" style={{ flexBasis: `calc(${pct(MODEL_WEIGHT)}% - 1.5px)` }}><b className="tabular">{pct(MODEL_WEIGHT)}%</b>{MODEL_WEIGHT >= NAMED_PART && <span>{t("model.formula.model")}</span>}</span>
+                <span className="model-split-part is-similar" style={{ flexBasis: `calc(${pct(SIMILAR_WEIGHT)}% - 1.5px)` }}><b className="tabular">{pct(SIMILAR_WEIGHT)}%</b>{SIMILAR_WEIGHT >= NAMED_PART && <span>{t("model.formula.similar")}</span>}</span>
               </div>
               <div className="model-split-legend">
                 <div>

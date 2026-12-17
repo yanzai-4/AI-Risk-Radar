@@ -33,9 +33,10 @@ def _dummy_spec() -> CandidateSpec:
 
 
 def test_default_candidates_have_expected_names() -> None:
-    """The three documented candidates exist and build pipelines with probabilities."""
+    """The four documented candidates exist and build pipelines with probabilities."""
     assert [c.name for c in DEFAULT_CANDIDATES] == [
         "tfidf_logreg",
+        "tfidf_wordchar_logreg",
         "tfidf_linear_svc",
         "tfidf_complement_nb",
     ]

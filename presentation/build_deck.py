@@ -715,7 +715,7 @@ def slide_decisions(prs, img) -> None:
 [Speaker A · 4:35-5:20]
 Four design decisions.
 One: services depend on interfaces, not implementations. We can replace one part without touching the rest, and tests plug in fakes.
-Two: risk scores are repeatable. Three quarters of a score is our trained model's probability, and one quarter comes from the retrieved incidents. The language model never scores.
+Two: risk scores are repeatable. 85% of a score is our trained model's probability, and 15% comes from the retrieved incidents. The language model never scores.
 Three: the data pipeline is idempotent. That means running it twice gives the same result as running it once. Each step skips input it has already processed, so a failed run can simply be started again.
 Four: robustness. Every external call has a timeout and retries. If the language model or the graph database is down, a fallback takes over and the rest of the app keeps working.
 """,
@@ -730,7 +730,7 @@ Four: robustness. Every external call has a timeout and retries. If the language
         ),
         (
             "Repeatable risk scores",
-            "Each score is 75% our model's probability and 25% the retrieved incidents. "
+            "Each score is 85% our model's probability and 15% the retrieved incidents. "
             "The LLM never scores.",
             "Same input, same score. Every score is traceable.",
         ),
@@ -1056,7 +1056,7 @@ One, tests. We have 1,076 pytest tests. All of them pass, and they run 97% of th
 A normal case: five incidents give a total of five.
 An edge case: empty tables give an empty result, not an exception.
 Invalid input: an unsupported time unit, zero companies, or a start year after the end year must each raise an error.
-Two, documentation. All 1,691 classes and functions have a docstring.
+Two, documentation. All 1,692 classes and functions have a docstring.
 Three, ruff checks the style and catches common bugs.
 Four, GitHub Actions runs all of this on every push. If anything fails, the version is not released.
 """,
@@ -1085,7 +1085,7 @@ Four, GitHub Actions runs all of this on every push. If anything fails, the vers
             "pytest tests",
             "All pass, 97% of code lines covered. Normal, edge and invalid cases.",
         ),
-        ("0", "missing docstrings", "All 1,691 classes and functions are documented."),
+        ("0", "missing docstrings", "All 1,692 classes and functions are documented."),
         ("ruff", "linting and formatting", "One code style. Common bugs are caught early."),
         (
             "CI",
@@ -1359,9 +1359,9 @@ Thank you. The QR code opens the live site. The code is on GitHub.
 Six backup slides follow this one. Jump to the one that fits the question.
 
 Likely questions, short answers:
-- How is a score calculated? Does the LLM score? -> backup B1. Three quarters of each score comes from our trained model, one quarter from the most similar real incidents. We picked that mix by testing five mixes on held-out incidents. The LLM only writes the summary, and it can cite only the incidents we retrieved.
+- How is a score calculated? Does the LLM score? -> backup B1. 85% of each score comes from our trained model, 15% from the most similar real incidents. We picked that mix by testing every mix from 0 to 100% on held-out incidents. The LLM only writes the summary, and it can cite only the incidents we retrieved.
 - How does semantic search work? What is the retrieval step of RAG? -> backup B2. A model converts each text to a vector of 384 numbers. Texts about the same thing get close vectors. We keep the 10 closest incidents.
-- How accurate is the model? -> backup B3. Macro-F1 is 0.61 across 7 unbalanced risk types; random guessing would get about 0.14, and accuracy is 74%. That is agreement with the MIT AI Incident Tracker's labels, which come from an LLM pipeline, not from human reviewers. Strong on common types (misuse 0.87), weak on rare ones (social harm 0.25, only 24 examples). That is why the score also uses the similar incidents, and why the app shows the top three risks: on held-out incidents the true type is among the top three 94% of the time.
+- How accurate is the model? -> backup B3. Macro-F1 is 0.64 across 7 unbalanced risk types; random guessing would get about 0.14, and accuracy is 76%. That is agreement with the MIT AI Incident Tracker's labels, which come from an LLM pipeline, not from human reviewers. Strong on common types (misuse 0.87), weak on rare ones (social harm 0.31, only 24 examples). That is why the score also uses the similar incidents, and why the app shows the top three risks: on held-out incidents the true type is among the top three 95% of the time.
 - How does the chat work? Which tools use SQL, vector search or the graph? -> backup B4. The LLM picks tools, the tools run, and the answer may cite only what they found.
 - What does GraphRAG add over RAG? RAG finds incidents with similar text. The graph finds incidents that share a company, a risk subtype or a harmed party, even when the text is different.
 - How do you know the pipeline is idempotent? Each step stores a fingerprint of its input and skips input it has already processed. Tests run a step twice and check that the second run writes nothing.
@@ -1422,6 +1422,13 @@ def side_note(slide, x, y, w, h, head: str, body: str) -> None:
     text(slide, x + 0.3, y + 0.58, w - 0.6, h - 0.7, body, size=13, line=1.2)
 
 
+# Macro-F1 of four mixes of model and similar incidents on 25 held-out folds, production
+# neighbour pool. Source: tools/evaluate_risk_model.py (design/M10-EVAL-RESULTS.md).
+MIX_MODEL, MIX_SIMILAR, MIX_EVEN, MIX_SHIPPED = "0.632", "0.526", "0.599", "0.631"
+# Of 25 held-out folds, the number where the served model beat the word-only logistic regression.
+WC_WINS = "25"
+
+
 def backup_score(prs, img) -> None:
     """Backup 1: how a risk score is made."""
     s = new_slide(
@@ -1429,13 +1436,15 @@ def backup_score(prs, img) -> None:
         """
 [Backup B1 · for: "How is the score calculated?" or "Does the LLM decide the score?"]
 Each of the 7 risk types gets its own score, from 0 to 100.
-Three quarters is our trained model's probability: how likely the text belongs to that risk type.
-One quarter comes from the retrieved incidents: the risk types of the 10 closest incidents, where closer ones count more.
+85% is our trained model's probability: how likely the text belongs to that risk type.
+15% comes from the retrieved incidents: the risk types of the 10 closest incidents, where closer ones count more.
 25 or more is High. 12 or more is Elevated.
 The LLM never assigns a score. So the same input always gives the same score, and every score traces back to real incidents.
-Why three quarters and one quarter: we tested five mixes on incidents the model had not seen, over 25 train and test splits. Macro-F1 measures how often the top score names the right risk type, counting all seven types equally. The model alone scores 0.60, the similar incidents alone 0.53, an even mix 0.58 and this mix 0.61. With this mix the right type is among the top three scores 94% of the time. We started with an even mix and changed it after this test; it won in 23 of the 25 splits.
-The similar incidents stay in the score because they are the evidence the user can open and read.
-""",
+Why 85 and 15: we tested every mix from 0 to 100% in steps of 5, on incidents the model had not seen, over 25 train and test splits. Macro-F1 measures how often the top score names the right risk type, counting all seven types equally. The similar incidents alone score MIX_SIMILAR, an even mix MIX_EVEN, and from 85% model upward the score is flat at about MIX_SHIPPED, the same as the model alone. So we took 85, the lowest mix on the flat part. With it the right type is among the top three scores 95% of the time. We started with an even mix and changed it after this test.
+The similar incidents stay in the score, and on the page, because they are the evidence the user can open and read.
+""".replace("MIX_SIMILAR", MIX_SIMILAR)
+        .replace("MIX_EVEN", MIX_EVEN)
+        .replace("MIX_SHIPPED", MIX_SHIPPED),
     )
     backup_chrome(s, img, 1, "Risk score calculation")
     box(s, X0, 1.8, CW, 1.45, fill=TEAL_PALE, line=None, radius=0.14)
@@ -1447,9 +1456,9 @@ The similar incidents stay in the score because they are the evidence the user c
         1.45,
         P(
             R("score  =  "),
-            R("¾ × trained model", color=TEAL),
+            R("85% × trained model", color=TEAL),
             R("  +  "),
-            R("¼ × similar incidents", color=TEAL),
+            R("15% × similar incidents", color=TEAL),
         ),
         size=30,
         bold=True,
@@ -1470,7 +1479,7 @@ The similar incidents stay in the score because they are the evidence the user c
     for i, (head, what) in enumerate(halves):
         x = X0 + i * (hw + 0.25)
         box(s, x, 3.45, hw, 1.65)
-        dot(s, x + 0.3, 3.72, 0.56, label="¾¼"[i], size=17)
+        dot(s, x + 0.3, 3.72, 0.56, label=("85", "15")[i], size=15)
         text(s, x + 1.1, 3.67, hw - 1.35, 0.35, head, size=17, bold=True)
         text(s, x + 1.1, 4.1, hw - 1.35, 0.85, what, size=13, color=MUTED, line=1.2)
 
@@ -1488,10 +1497,10 @@ The similar incidents stay in the score because they are the evidence the user c
     box(s, mx, 5.3, hw, 1.43)
     label(s, mx + 0.3, 5.47, hw - 0.6, "Mixes tested on held-out incidents · macro-F1")
     mixes = (
-        ("Model only", "0.600"),
-        ("Similar only", "0.528"),
-        ("½ + ½", "0.580"),
-        ("¾ + ¼", "0.608"),
+        ("Model only", MIX_MODEL),
+        ("Similar only", MIX_SIMILAR),
+        ("50 + 50", MIX_EVEN),
+        ("85 + 15", MIX_SHIPPED),
     )
     mw = (hw - 0.6 - 3 * 0.12) / 4
     for i, (name, score) in enumerate(mixes):
@@ -1572,46 +1581,49 @@ def backup_model(prs, img) -> None:
         prs,
         """
 [Backup B3 · for: "How accurate is the model?", "How did you validate it?" or "How would you improve it?"]
-Short answer: Macro-F1 is 0.61 across seven unbalanced risk types. Random guessing would get about 0.14, and accuracy is 74%. It is strong on common types, like misuse at 0.87, and weak on rare ones, like social harm at 0.25, which had only 24 labeled examples. That is why the score also uses real similar incidents, one quarter of it, and the app shows both.
-Method: trained on 1,496 incidents labeled by the MIT AI Incident Tracker, which is an LLM pipeline and not human reviewers. Our model only sees the title and description; the tracker read every news report. Validation is 5-fold stratified cross-validation. TF-IDF is refit inside each split, so no test text leaks into training. We compared three models and chose macro-F1 on purpose, because accuracy hides the rare types: always guessing "misuse" already gets 38% accuracy but only 0.08 macro-F1.
-The ± is the spread over the five splits, 0.04 to 0.06. That is larger than the gaps between the models, so they are close to tied; the SVM even has about the same accuracy. We chose logistic regression because it scored highest on macro-F1 and gives each risk type a probability directly, which the risk score needs. The SVM needs an extra calibration step for that.
-F1 by risk type: F1 is the balance of precision and recall for one type, and macro-F1 is the average of the seven. Highest is misuse, 0.87 with 566 examples; lowest is social harm, 0.25 with only 24. The weak spots follow the amount of data, not a bug.
+Short answer: Macro-F1 is 0.64 across seven unbalanced risk types. Random guessing would get about 0.14, and accuracy is 76%. It is strong on common types, like misuse at 0.87, and weak on rare ones, like social harm at 0.31, which had only 24 labeled examples. That is why the app shows the top three risks and the real similar incidents next to the scores.
+Method: trained on 1,496 incidents labeled by the MIT AI Incident Tracker, which is an LLM pipeline and not human reviewers. Our model only sees the title and description; the tracker read every news report. Validation is 5-fold stratified cross-validation. TF-IDF is refit inside each split, so no test text leaks into training. We compared four models and chose macro-F1 on purpose, because accuracy hides the rare types: always guessing "misuse" already gets 38% accuracy but only 0.08 macro-F1.
+The ± is the spread over the five splits, 0.03 to 0.06. The three models that only count words are within one spread of each other, so they are close to tied. The fourth uses the same logistic regression but also counts character patterns, pieces of words three to five letters long. That catches word variants, like "deepfake" and "deepfakes", that word counts treat as unrelated. It scores 0.64. To be sure the gain is real, we repeated the comparison on 25 splits: it beat the word-only model in WC_WINS of 25, by 0.03 on average. That is the model we serve.
+F1 by risk type: F1 is the balance of precision and recall for one type, and macro-F1 is the average of the seven. Highest is misuse, 0.87 with 566 examples; lowest is social harm, 0.31 with only 24. The weak spots follow the amount of data, not a bug.
 The mistakes make sense: misinformation and misuse are confused most, because a deepfake scam is both, but each incident has only one label.
-What we already tried, on 25 train and test splits: the same model scores 0.600 there, a tighter estimate than the 0.609 from five splits. Training on the 384-number vectors from semantic search instead of word counts scores lower, 0.58. Word counts plus vectors gains 0.02, less than our bar of 0.03, so we kept the simpler model. Tuning the mix of model and similar incidents did help: 75/25 beats the old 50/50 by about 0.03 (backup B1).
+What else we tried on the 25 splits: training on the 384-number vectors from semantic search instead of word counts scores lower, 0.58. Word counts plus those vectors scores 0.62, less than word counts plus character patterns. Tuning the mix of model and similar incidents also helped: 85/15 beats the old 50/50 by about 0.03 (backup B1).
 How to improve: more labels for the rare types (our next step, human review of uncertain labels), and a human-checked sample to measure how noisy the tracker's labels are.
 If they dig deeper: open the Model page on the live site. It shows these numbers, the confusion matrix and precision and recall per risk type.
-""",
+""".replace("WC_WINS", WC_WINS),
     )
     backup_chrome(s, img, 3, "Risk-type model")
     lw_ = 7.2
     box(s, X0, 1.8, lw_, 4.93)
-    label(s, X0 + 0.3, 2.02, lw_ - 0.6, "Three candidate models · 5-fold cross-validation")
-    # Source: GET /api/v1/models/active (v0.3.31): fold means, macro-F1 spread, no-model baselines.
+    label(s, X0 + 0.3, 2.02, lw_ - 0.6, "Four candidate models · 5-fold cross-validation")
+    # Source: GET /api/v1/models/active (v0.3.34): fold means, macro-F1 spread, no-model baselines.
     rows = (
-        ("TF-IDF + logistic regression", "0.609 ± 0.041", "74%", "best"),
-        ("TF-IDF + linear SVM", "0.584 ± 0.057", "75%", "model"),
-        ("TF-IDF + naive Bayes", "0.565 ± 0.060", "74%", "model"),
+        ("Words + characters, logistic regression", "0.640 ± 0.031", "76%", "best"),
+        ("Words, logistic regression", "0.609 ± 0.041", "74%", "model"),
+        ("Words, linear SVM", "0.584 ± 0.057", "75%", "model"),
+        ("Words, naive Bayes", "0.565 ± 0.060", "74%", "model"),
         ("Always guess “misuse”", "0.078", "38%", "baseline"),
         ("Random guess by frequency", "0.143", "24%", "baseline"),
     )
     nx, right = X0 + 0.3, X0 + lw_ - 0.3
-    f1_x, f1_r = nx + 3.3, right - 1.4
-    columns = (("Model", nx, 3.2, "l"), ("Macro-F1 (± spread)", f1_x - 0.5, f1_r - f1_x + 0.5, "r"))
+    f1_x, f1_r = nx + 3.85, right - 1.15
+    columns = (
+        ("Model (TF-IDF features)", nx, 3.8, "l"),
+        ("Macro-F1 (± spread)", f1_x - 0.3, f1_r - f1_x + 0.3, "r"),
+    )
     for head, x, w, align in (*columns, ("Accuracy", f1_r + 0.1, right - f1_r - 0.1, "r")):
         text(s, x, 2.45, w, 0.2, head.upper(), size=9, color=MUTED, font=MONO, spc=120, align=align)
     hline(s, nx, 2.74, right - nx)
-    y, rh = 2.86, 0.49
+    y, rh = 2.84, 0.435
     for i, (name, f1, acc, kind) in enumerate(rows):
-        if i == 3:
+        if i == 4:
             hline(s, nx, y + 0.03, right - nx)
             y += 0.13
         if kind == "best":
-            box(s, nx - 0.1, y, right - nx + 0.2, rh - 0.06, fill=TEAL_PALE, line=None, radius=0.1)
-            pill(s, nx + 2.5, y + 0.08, 0.85, 0.27, "selected", fill=WHITE, size=9)
+            box(s, nx - 0.1, y, right - nx + 0.2, rh - 0.04, fill=TEAL_PALE, line=None, radius=0.1)
         ink = MUTED if kind == "baseline" else INK
         value = TEAL if kind == "best" else ink
-        ty = y + 0.065
-        text(s, nx, ty, 3.2, 0.3, name, size=12.5, bold=kind == "best", color=ink)
+        ty = y + 0.05
+        text(s, nx, ty, 3.8, 0.3, name, size=12.5, bold=kind == "best", color=ink)
         for v, x, w in ((f1, f1_x, f1_r - f1_x), (acc, f1_r + 0.1, right - f1_r - 0.1)):
             text(
                 s,
@@ -1633,10 +1645,9 @@ If they dig deeper: open the Model page on the live site. It shows these numbers
         y + 0.12,
         lw_ - 0.6,
         6.73 - 0.18 - y - 0.12,
-        "The three models differ by less than their ± spread over the five splits, so they are "
-        "close to tied. Logistic regression was chosen: highest macro-F1, and it gives each risk "
-        "type a probability directly. Macro-F1 counts every risk type equally; accuracy alone "
-        "flatters the common ones.",
+        "The highlighted model is the one we serve. Counting character patterns as well as words "
+        "adds 0.03 macro-F1, and the gain held on 25 repeated splits. Macro-F1 counts every risk "
+        "type equally; accuracy alone flatters the common ones.",
         size=10.5,
         color=MUTED,
         line=1.2,
@@ -1656,9 +1667,9 @@ If they dig deeper: open the Model page on the live site. It shows these numbers
             "TF-IDF is refit inside each split, so no test text leaks into training.",
         ),
         (
-            [P(R("0.87", color=TEAL)), P(R("0.25", color=MUTED))],
+            [P(R("0.87", color=TEAL)), P(R("0.31", color=MUTED))],
             "F1 by risk type",
-            "Highest: misuse 0.87 (566 examples). Lowest: social harm 0.25 (only 24). "
+            "Highest: misuse 0.87 (566 examples). Lowest: social harm 0.31 (only 24). "
             "Rare types score low.",
         ),
     )

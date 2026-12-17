@@ -69,10 +69,12 @@ _logger = get_logger(__name__)
 
 ASSESSMENT_NAMESPACE = "assessment"
 SUMMARY_PURPOSE = "assessment_summary"
-#: Blend weights of the ranking score; chosen offline with tools/evaluate_risk_model.py (0.75 beat
-#: the earlier 0.5 on macro-F1 and top-3 hit rate, see design/M10-EVAL-RESULTS.md).
-CLASSIFIER_WEIGHT = 0.75
-NEIGHBOUR_WEIGHT = 0.25
+#: Blend weights of the ranking score, chosen on a full weight grid with
+#: tools/evaluate_risk_model.py: macro-F1 rises up to about 0.85 and is flat from there to 1.0,
+#: so 0.85 is the flat part's weight that keeps the most neighbour evidence
+#: (design/M10-EVAL-RESULTS.md, ruling in PROGRESS.md).
+CLASSIFIER_WEIGHT = 0.85
+NEIGHBOUR_WEIGHT = 0.15
 CHECKLIST_DOMAINS = 3
 MIN_ASCII_LETTER_SHARE = 0.5
 
@@ -191,7 +193,7 @@ def rank_risks(
     shares: Mapping[str, float],
     support: Mapping[str, Sequence[int]],
 ) -> list[RankedRisk]:
-    """Blend classifier and neighbour evidence: `0.75 * p + 0.25 * share` (share only, no model)."""
+    """Blend classifier and neighbour evidence: `0.85 * p + 0.15 * share` (share only, no model)."""
     ranked: list[RankedRisk] = []
     for domain in MIT_RISK_DOMAINS:
         share = shares.get(domain, 0.0)

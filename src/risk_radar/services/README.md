@@ -53,11 +53,11 @@ full-text query).
    similarity score; shares are normalised over labelled neighbours. Subdomain shares use the same weights.
 5. Ranking score per MIT domain:
 
-   `score = 0.75 * classifier_probability + 0.25 * neighbour_share` (with a model),
+   `score = 0.85 * classifier_probability + 0.15 * neighbour_share` (with a model),
    `score = neighbour_share` (no model). Zero scores are omitted; ties follow taxonomy order. The weights
-   (`CLASSIFIER_WEIGHT`, `NEIGHBOUR_WEIGHT`) were chosen with `tools/evaluate_risk_model.py` on 25 held-out
-   folds (`design/M10-EVAL-RESULTS.md`); they are part of `input_hash`, so a stored assessment computed with
-   other weights is never reused.
+   (`CLASSIFIER_WEIGHT`, `NEIGHBOUR_WEIGHT`) are part of `input_hash`, so a stored assessment computed with
+   other weights is never reused. `tools/evaluate_risk_model.py` measures every weight from 0 to 1 on held-out
+   folds (`design/M10-EVAL-RESULTS.md`): macro-F1 rises up to about 0.85 and is flat from there to 1.0.
 6. The top 3 domains select the checklist sections (`ChecklistProvider.for_domains`) and, when a
    `MitigationService` is wired, the recommended mitigations: `AssessmentResult.mitigations` maps each of those
    domains that has matches to its mitigations, plus `mitigation_attribution` (the CC BY 4.0 line). A vector
@@ -168,4 +168,4 @@ in the Markdown report's risk table and passed to the LLM summary prompt.
 The Markdown report adds a "Recommended mitigations (MIT AI Risk Mitigation Repository)" section per domain (name,
 id, actor, lifecycle stage, linked source reference) followed by the attribution line.
 
-Last updated: v0.3.33
+Last updated: v0.3.34

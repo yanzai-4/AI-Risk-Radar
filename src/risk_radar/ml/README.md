@@ -5,8 +5,11 @@ Risk-domain text classifiers: candidate comparison, training, model registry and
 ## Classes
 - `base.py` (contract, main thread): `RiskModel`, `ActiveModelProvider`, `TRAINING_COLUMNS`, `PREDICTION_INPUT_COLUMNS`.
 - `candidates.py`: `CandidateSpec(name, params, build)`; `build(random_state)` returns an unfitted `Pipeline`.
-  `DEFAULT_CANDIDATES` = `tfidf_logreg`, `tfidf_linear_svc` (calibrated, so probabilities exist), `tfidf_complement_nb`.
-  Adding a candidate means adding a spec.
+  `DEFAULT_CANDIDATES` = `tfidf_logreg`, `tfidf_wordchar_logreg` (word TF-IDF joined with character 3-5-gram
+  TF-IDF in a `FeatureUnion`, same balanced logistic regression), `tfidf_linear_svc` (calibrated, so probabilities
+  exist), `tfidf_complement_nb`. Adding a candidate means adding a spec. `tfidf_wordchar_logreg` was added in v0.3.34
+  after `tools/evaluate_risk_model.py` showed +0.03 macro-F1 over `tfidf_logreg` on 25 folds
+  (`design/M10-EVAL-RESULTS.md`).
 - `model.py`: `SklearnRiskModel(pipeline, labels, version)` implements `RiskModel`; `predict_proba` returns one
   `{label: prob}` per text in `labels` order, renormalised to sum 1; empty input gives `[]`. Read-only, thread-safe.
 - `trainer.py`: `ModelTrainer(candidates, *, cv_folds=5, random_state=42)`.
@@ -37,4 +40,4 @@ Risk-domain text classifiers: candidate comparison, training, model registry and
 - Missing training columns → `DataQualityError`; empty frame, no labelled rows or < 2 usable classes → `InputValidationError`.
 - Unknown version or missing artifact file → `NotFoundError`; unreadable/mismatched artifact → `DataQualityError`.
 
-Last updated: v0.3.31
+Last updated: v0.3.34

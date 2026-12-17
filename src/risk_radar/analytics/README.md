@@ -36,4 +36,4 @@ pandas analytics over active incidents: trends, top organizations, risk distribu
 - Reversed or out-of-range years, unknown risk domain, `n` outside 1..100, unknown role/granularity/level, blank slug →
   `InputValidationError`.
 
-Last updated: v0.3.33
+Last updated: v0.3.34

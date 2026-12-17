@@ -10,14 +10,14 @@ domain; macro-F1, accuracy and the top-3 hit rate are computed from those scores
 the neighbour vote and their blend are compared like for like.
 
 Methods:
-- the three production candidates (`DEFAULT_CANDIDATES`);
-- logistic regression on the app's embeddings, and on TF-IDF features joined with the embeddings;
+- the production candidates (`DEFAULT_CANDIDATES`);
+- logistic regression on the app's embeddings, and on word TF-IDF joined with the embeddings;
 - the neighbour vote: the 10 most similar training incidents, weighted by cosine score with the
   production `neighbour_distribution`; a second row uses the production pool, where incidents
   without a source label also vote, with the label the fold's classifier predicts for them;
-- the blend `w * classifier + (1 - w) * neighbour share` for a grid of `w`; the production weight
-  is `CLASSIFIER_WEIGHT`, and each blend also reports how many risk domains reach the High and
-  Elevated levels of a risk check.
+- the blend `w * classifier + (1 - w) * neighbour share` for `w` from 0 to 1 in steps of 0.05, on
+  both neighbour pools; the production weight is `CLASSIFIER_WEIGHT`, and each blend also reports
+  how many risk domains reach the High and Elevated levels of a risk check.
 """
 
 from __future__ import annotations
@@ -52,13 +52,15 @@ SPLITS = 5
 NEIGHBOURS = 10
 TOP_N = 3
 #: The candidate production serves; the reference of every paired comparison.
-ACTIVE = "tfidf_logreg"
-WEIGHTS: tuple[float, ...] = (0.0, 0.25, 0.5, 0.75, 1.0)
+ACTIVE = "tfidf_wordchar_logreg"
+#: The candidate whose word TF-IDF features are joined with the embeddings.
+WORD_TFIDF = "tfidf_logreg"
+WEIGHTS: tuple[float, ...] = tuple(round(i * 0.05, 2) for i in range(21))
 EMBEDDING = "embedding_logreg"
 COMBINED = "tfidf_embedding_logreg"
 VOTE = "neighbour_vote"
 VOTE_PRODUCTION = "neighbour_vote_production_pool"
-BLEND_PRODUCTION = f"blend_{CLASSIFIER_WEIGHT:.2f}_production_pool"
+PRODUCTION_SUFFIX = "_production_pool"
 #: Gate of `design/M10-MODEL-EVAL-PLAN.md`.
 GATE_MODEL_GAIN = 0.03
 GATE_MODEL_FOLDS = 0.8
@@ -93,9 +95,9 @@ class Dataset:
     extra_docs: np.ndarray
 
 
-def blend_name(weight: float) -> str:
-    """Return the result key of the blend with this classifier weight."""
-    return f"blend_{weight:.2f}"
+def blend_name(weight: float, *, production_pool: bool = False) -> str:
+    """Return the result key of the blend with this classifier weight on one neighbour pool."""
+    return f"blend_{weight:.2f}{PRODUCTION_SUFFIX if production_pool else ''}"
 
 
 def load_frames(settings: Settings) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -164,7 +166,7 @@ def embedding_scores(data: Dataset, train: np.ndarray, test: np.ndarray) -> np.n
 
 def combined_scores(data: Dataset, train: np.ndarray, test: np.ndarray) -> np.ndarray:
     """Score the test rows with logistic regression on TF-IDF features joined with embeddings."""
-    spec = next(c for c in DEFAULT_CANDIDATES if c.name == ACTIVE)
+    spec = next(c for c in DEFAULT_CANDIDATES if c.name == WORD_TFIDF)
     tfidf = spec.build(SEED).named_steps["tfidf"]
     x_train = hstack([tfidf.fit_transform(data.texts[train]), csr_matrix(data.docs[train])]).tocsr()
     x_test = hstack([tfidf.transform(data.texts[test]), csr_matrix(data.docs[test])]).tocsr()
@@ -224,7 +226,7 @@ def record(result: MethodResult, scores: np.ndarray, y_true: np.ndarray) -> None
 def evaluate(data: Dataset, repeats: int) -> tuple[dict[str, MethodResult], list[np.ndarray]]:
     """Run every method on the repeated folds; return the results and each fold's test index."""
     names = [c.name for c in DEFAULT_CANDIDATES] + [EMBEDDING, COMBINED, VOTE, VOTE_PRODUCTION]
-    names += [blend_name(w) for w in WEIGHTS] + [BLEND_PRODUCTION]
+    names += [blend_name(w, production_pool=pool) for pool in (False, True) for w in WEIGHTS]
     results = {name: MethodResult() for name in names}
     folds = RepeatedStratifiedKFold(n_splits=SPLITS, n_repeats=repeats, random_state=SEED)
     tests: list[np.ndarray] = []
@@ -255,10 +257,9 @@ def evaluate(data: Dataset, repeats: int) -> tuple[dict[str, MethodResult], list
         )
         record(results[VOTE_PRODUCTION], production_vote, y_true)
         for weight in WEIGHTS:
-            blend = weight * active_scores + (1 - weight) * vote
-            record(results[blend_name(weight)], blend, y_true)
-        shipped = CLASSIFIER_WEIGHT * active_scores + (1 - CLASSIFIER_WEIGHT) * production_vote
-        record(results[BLEND_PRODUCTION], shipped, y_true)
+            for pool, shares in ((False, vote), (True, production_vote)):
+                blend = weight * active_scores + (1 - weight) * shares
+                record(results[blend_name(weight, production_pool=pool)], blend, y_true)
     return results, tests
 
 
@@ -311,13 +312,16 @@ def print_report(
     print(header)
     for name in [c.name for c in DEFAULT_CANDIDATES] + [EMBEDDING, COMBINED, VOTE, VOTE_PRODUCTION]:
         print(summary_row(name, results[name], reference))
-    print(f"\n### Blend `w * {ACTIVE} + (1 - w) * {VOTE}`\n")
-    print(header)
-    for weight in WEIGHTS:
-        print(summary_row(blend_name(weight), results[blend_name(weight)], reference))
-    print(summary_row(BLEND_PRODUCTION, results[BLEND_PRODUCTION], reference))
+    print_weight_grid(results)
     print_levels(results)
-    shown = [ACTIVE, EMBEDDING, COMBINED, VOTE, blend_name(CLASSIFIER_WEIGHT), BLEND_PRODUCTION]
+    shown = [
+        ACTIVE,
+        WORD_TFIDF,
+        COMBINED,
+        VOTE_PRODUCTION,
+        blend_name(0.5, production_pool=True),
+        blend_name(CLASSIFIER_WEIGHT, production_pool=True),
+    ]
     print("\n### F1 per risk domain (pooled out-of-fold, mean over repeats)\n")
     print("| Risk domain | Incidents | " + " | ".join(f"`{n}`" for n in shown) + " |")
     print("|---|---|" + "---|" * len(shown))
@@ -328,20 +332,49 @@ def print_report(
     print_gate(results)
 
 
+def print_weight_grid(results: dict[str, MethodResult]) -> None:
+    """Print every blend weight on both neighbour pools, compared with the production weight."""
+    shipped = results[blend_name(CLASSIFIER_WEIGHT, production_pool=True)]
+    print(f"\n### Blend `w * {ACTIVE} + (1 - w) * neighbour share`, every weight\n")
+    print(
+        "The labelled pool holds training incidents only; in the production pool incidents"
+        " without a source label also vote, with the label the fold's classifier predicts."
+        f" Production uses w = {CLASSIFIER_WEIGHT:.2f}; the last two columns compare each"
+        " weight with it on the production pool.\n"
+    )
+    print(
+        f"| w | Labelled pool: macro-F1 | Accuracy | Top-{TOP_N} | Production pool: macro-F1"
+        f" | Accuracy | Top-{TOP_N} | Gain vs w = {CLASSIFIER_WEIGHT:.2f} | Folds better |\n"
+        "|---|---|---|---|---|---|---|---|---|"
+    )
+    for weight in WEIGHTS:
+        lab = results[blend_name(weight)]
+        prod = results[blend_name(weight, production_pool=True)]
+        gain, wins = paired(prod, shipped)
+        mark = " (production)" if weight == CLASSIFIER_WEIGHT else ""
+        print(
+            f"| {weight:.2f}{mark} | {np.mean(lab.macro_f1):.3f} ± {np.std(lab.macro_f1):.3f}"
+            f" | {np.mean(lab.accuracy):.3f} | {np.mean(lab.top_n):.3f}"
+            f" | {np.mean(prod.macro_f1):.3f} ± {np.std(prod.macro_f1):.3f}"
+            f" | {np.mean(prod.accuracy):.3f} | {np.mean(prod.top_n):.3f}"
+            f" | {gain:+.3f} | {wins}/{len(shipped.macro_f1)} |"
+        )
+
+
 def print_levels(results: dict[str, MethodResult]) -> None:
     """Print how many risk domains each blend puts at the High and Elevated levels."""
     print(
-        f"\n### Risk levels per check (High >= {HIGH_RISK_SCORE},"
+        f"\n### Risk levels per check on the production pool (High >= {HIGH_RISK_SCORE},"
         f" Elevated >= {ELEVATED_RISK_SCORE})\n"
     )
     print(
-        "| Method | Domains at High | Domains at Elevated or High | True domain at High"
+        "| w | Domains at High | Domains at Elevated or High | True domain at High"
         " | True domain at Elevated or High |\n|---|---|---|---|---|"
     )
-    for name in [blend_name(w) for w in WEIGHTS] + [BLEND_PRODUCTION]:
-        r = results[name]
+    for weight in WEIGHTS:
+        r = results[blend_name(weight, production_pool=True)]
         print(
-            f"| `{name}` | {np.mean(r.high):.2f} | {np.mean(r.flagged):.2f}"
+            f"| {weight:.2f} | {np.mean(r.high):.2f} | {np.mean(r.flagged):.2f}"
             f" | {np.mean(r.true_high):.3f} | {np.mean(r.true_flagged):.3f} |"
         )
 
@@ -350,7 +383,8 @@ def print_gate(results: dict[str, MethodResult]) -> None:
     """Print whether a new candidate or another blend weight passes the plan's gate."""
     reference = results[ACTIVE]
     print("\n### Gate\n")
-    for name in (EMBEDDING, COMBINED):
+    others = [c.name for c in DEFAULT_CANDIDATES if c.name != ACTIVE]
+    for name in (*others, EMBEDDING, COMBINED):
         gain, wins = paired(results[name], reference)
         folds = len(reference.macro_f1)
         passed = gain >= GATE_MODEL_GAIN and wins >= GATE_MODEL_FOLDS * folds
@@ -359,19 +393,18 @@ def print_gate(results: dict[str, MethodResult]) -> None:
             f" {wins}/{folds} folds (need >= {GATE_MODEL_FOLDS * folds:.0f}):"
             f" {'PASS' if passed else 'no change'}"
         )
-    shipped = results[blend_name(CLASSIFIER_WEIGHT)]
+    shipped = results[blend_name(CLASSIFIER_WEIGHT, production_pool=True)]
+    passing = []
     for weight in WEIGHTS:
-        if weight == CLASSIFIER_WEIGHT:
-            continue
-        other = results[blend_name(weight)]
-        gain, wins = paired(other, shipped)
-        top_n = float(np.mean(other.top_n) - np.mean(shipped.top_n))
-        passed = gain >= GATE_BLEND_GAIN and top_n >= 0
-        print(
-            f"- blend w={weight:.2f} vs w={CLASSIFIER_WEIGHT:.2f}: macro-F1 {gain:+.3f}"
-            f" (need >= {GATE_BLEND_GAIN}), top-{TOP_N} {top_n:+.3f} (need >= 0), better in"
-            f" {wins}/{len(shipped.macro_f1)} folds: {'PASS' if passed else 'no change'}"
-        )
+        other = results[blend_name(weight, production_pool=True)]
+        gain, _ = paired(other, shipped)
+        if gain >= GATE_BLEND_GAIN and np.mean(other.top_n) >= np.mean(shipped.top_n):
+            passing.append(f"{weight:.2f}")
+    print(
+        f"- blend weight (production pool, need >= {GATE_BLEND_GAIN} macro-F1 over"
+        f" w = {CLASSIFIER_WEIGHT:.2f} and top-{TOP_N} not lower):"
+        f" {'PASS for w = ' + ', '.join(passing) if passing else 'no other weight passes'}"
+    )
 
 
 def print_trainer_check(data: Dataset) -> None:

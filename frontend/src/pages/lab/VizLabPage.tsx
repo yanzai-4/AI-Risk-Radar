@@ -218,8 +218,8 @@ export default function VizLabPage() {
           </ol>
           <h3 className="vl-subtitle">{t("model.formula")}</h3>
           <div className="vl-split" role="img" aria-label={t("model.formula.aria", { mw: pct(MODEL_WEIGHT), sw: pct(SIMILAR_WEIGHT) })}>
-            <span className="vl-split-part is-a" style={{ flexGrow: MODEL_WEIGHT }}><b>{pct(MODEL_WEIGHT)}%</b>{t("model.formula.model")}</span>
-            <span className="vl-split-part is-b" style={{ flexGrow: SIMILAR_WEIGHT }}><b>{pct(SIMILAR_WEIGHT)}%</b>{t("model.formula.similar")}</span>
+            <span className="vl-split-part is-a" style={{ flex: `${MODEL_WEIGHT} 0 0` }} title={t("model.formula.model")}><b>{pct(MODEL_WEIGHT)}%</b>{MODEL_WEIGHT >= 0.3 && t("model.formula.model")}</span>
+            <span className="vl-split-part is-b" style={{ flex: `${SIMILAR_WEIGHT} 0 0` }} title={t("model.formula.similar")}><b>{pct(SIMILAR_WEIGHT)}%</b>{SIMILAR_WEIGHT >= 0.3 && t("model.formula.similar")}</span>
           </div>
         </Card>
         <Card title={t("model.confusion")} note="Color = share of the true row. Diagonal = right.">

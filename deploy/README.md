@@ -3,7 +3,7 @@
 Purpose: run the FastAPI backend on the shared EC2 host `apps-1` (with gamecut and misescene) and ship every
 `main` commit there from GitHub Actions. The web app is a static build on AWS Amplify (`amplify.yml` at the repo root).
 
-Last updated: v0.2.27
+Last updated: v0.3.34
 
 ## What runs where
 
@@ -69,6 +69,14 @@ Host keys are pinned (`StrictHostKeyChecking yes`). There is no `pull_request` t
 
 ## Rollback and operations
 
+- Retrain after a release that changes `ml/candidates.py` or the training code (a release does not run the
+  pipeline): on the host,
+  `sudo runuser -u riskradar -- bash -c 'set -a; . /etc/riskradar/riskradar.env; set +a; cd /opt/riskradar/current && exec .venv/bin/risk-radar ingest --stages train_model,predict_risks'`,
+  then `sudo systemctl restart riskradar` so the API loads the new active model, and compare
+  `GET /api/v1/models/active` with the numbers in the docs.
+- Amplify builds on a GitHub push webhook and matches it by repository name. After renaming the repo, open the app in
+  the Amplify console, App settings, Branch settings, Reconnect Repository; then redeliver the last push from the
+  repo's webhook page (or push a commit) to start a build. Without this, pushes are accepted (HTTP 202) and ignored.
 - Automatic: a release that is not ready within 90 s is replaced by the previous one.
 - Manual: `ls -t /opt/riskradar/releases`, then `sudo riskradar-release <older sha>` (a kept release is reused without
   a tarball), or point the link by hand:

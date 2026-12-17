@@ -127,13 +127,13 @@ def test_offline_assessment_without_model(make_service: Factory) -> None:
 def test_combined_score_uses_classifier_and_neighbours(
     make_service: Factory, fakes: SimpleNamespace
 ) -> None:
-    """With a model the score is 0.75 * probability + 0.25 * neighbour share."""
+    """With a model the score is 0.85 * probability + 0.15 * neighbour share."""
     model = fakes.FixedModel({DT: 0.9, SAFETY: 0.1})
     result = make_service(model=model).assess(AssessmentRequest(description=TEXT, k=5))
     assert result.model_version == "abc123"
     assert WARN_NO_MODEL not in result.warnings
     for r in result.ranked_risks:
-        blend = 0.75 * r.classifier_probability + 0.25 * r.neighbour_share
+        blend = 0.85 * r.classifier_probability + 0.15 * r.neighbour_share
         assert r.score == pytest.approx(blend, abs=2e-6)
     assert result.ranked_risks[0].domain == DT
 
