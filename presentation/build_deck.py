@@ -1583,8 +1583,8 @@ def backup_model(prs, img) -> None:
 [Backup B3 · for: "How accurate is the model?", "How did you validate it?" or "How would you improve it?"]
 Short answer: Macro-F1 is 0.64 across seven unbalanced risk types. Random guessing would get about 0.14, and accuracy is 76%. It is strong on common types, like misuse at 0.87, and weak on rare ones, like social harm at 0.31, which had only 24 labeled examples. That is why the app shows the top three risks and the real similar incidents next to the scores.
 Method: trained on 1,496 incidents labeled by the MIT AI Incident Tracker, which is an LLM pipeline and not human reviewers. Our model only sees the title and description; the tracker read every news report. Validation is 5-fold stratified cross-validation. TF-IDF is refit inside each split, so no test text leaks into training. We compared four models and chose macro-F1 on purpose, because accuracy hides the rare types: always guessing "misuse" already gets 38% accuracy but only 0.08 macro-F1.
-The ± is the spread over the five splits, 0.03 to 0.06. The three models that only count words are within one spread of each other, so they are close to tied. The fourth uses the same logistic regression but also counts character patterns, pieces of words three to five letters long. That catches word variants, like "deepfake" and "deepfakes", that word counts treat as unrelated. It scores 0.64. To be sure the gain is real, we repeated the comparison on 25 splits: it beat the word-only model in WC_WINS of 25, by 0.03 on average. That is the model we serve.
-F1 by risk type: F1 is the balance of precision and recall for one type, and macro-F1 is the average of the seven. Highest is misuse, 0.87 with 566 examples; lowest is social harm, 0.31 with only 24. The weak spots follow the amount of data, not a bug.
+Left chart: one bar per model, longer is better. The ± is the spread over the five splits, 0.03 to 0.06; on the slide it is the thin line at the end of each bar. The two grey bars are blind guesses with no model. The three models that only count words are within one spread of each other, so they are close to tied. The fourth uses the same logistic regression but also counts character patterns, pieces of words three to five letters long. That catches word variants, like "deepfake" and "deepfakes", that word counts treat as unrelated. It scores 0.64. To be sure the gain is real, we repeated the comparison on 25 splits: it beat the word-only model in WC_WINS of 25, by 0.03 on average. That is the model we serve.
+Right chart, F1 by risk type: F1 is the balance of precision and recall for one type, and macro-F1 is the average of the seven. Highest is misuse, 0.87 with 566 examples; lowest is social harm, 0.31 with only 24. The two orange bars are the rare types. The weak spots follow the amount of data, not a bug.
 The mistakes make sense: misinformation and misuse are confused most, because a deepfake scam is both, but each incident has only one label.
 What else we tried on the 25 splits: training on the 384-number vectors from semantic search instead of word counts scores lower, 0.58. Word counts plus those vectors scores 0.62, less than word counts plus character patterns. Tuning the mix of model and similar incidents also helped: 85/15 beats the old 50/50 by about 0.03 (backup B1).
 How to improve: more labels for the rare types (our next step, human review of uncertain labels), and a human-checked sample to measure how noisy the tracker's labels are.
@@ -1592,95 +1592,203 @@ If they dig deeper: open the Model page on the live site. It shows these numbers
 """.replace("WC_WINS", WC_WINS),
     )
     backup_chrome(s, img, 3, "Risk-type model")
-    lw_ = 7.2
-    box(s, X0, 1.8, lw_, 4.93)
-    label(s, X0 + 0.3, 2.02, lw_ - 0.6, "Four candidate models · 5-fold cross-validation")
-    # Source: GET /api/v1/models/active (v0.3.34): fold means, macro-F1 spread, no-model baselines.
-    rows = (
-        ("Words + characters, logistic regression", "0.640 ± 0.031", "76%", "best"),
-        ("Words, logistic regression", "0.609 ± 0.041", "74%", "model"),
-        ("Words, linear SVM", "0.584 ± 0.057", "75%", "model"),
-        ("Words, naive Bayes", "0.565 ± 0.060", "74%", "model"),
-        ("Always guess “misuse”", "0.078", "38%", "baseline"),
-        ("Random guess by frequency", "0.143", "24%", "baseline"),
+    # Source: GET /api/v1/models/active (v0.3.34): fold means, macro-F1 spread over the five
+    # splits, no-model baselines, and F1 per risk type with its number of training incidents.
+    models = (
+        ("Words + characters", "logistic regression", 0.640, 0.031, "76%", "best"),
+        ("Words only", "logistic regression", 0.609, 0.041, "74%", "model"),
+        ("Words only", "linear SVM", 0.584, 0.057, "75%", "model"),
+        ("Words only", "naive Bayes", 0.565, 0.060, "74%", "model"),
+        ("Random guess", "no model", 0.143, 0.0, "24%", "baseline"),
+        ("Always guess “misuse”", "no model", 0.078, 0.0, "38%", "baseline"),
     )
+    types = (
+        ("Misuse", 0.87, "566"),
+        ("Safety and failures", 0.77, "313"),
+        ("Bias and toxicity", 0.71, "243"),
+        ("Privacy and security", 0.68, "112"),
+        ("Misinformation", 0.67, "196"),
+        ("Human-AI interaction", 0.49, "42"),
+        ("Social harm", 0.31, "24"),
+    )
+    top, ph, lw_ = 1.8, 4.0, 7.0
+    head_y, row_y = top + 0.62, top + 0.92
+
+    # Left: one bar per model, macro-F1 from 0 to 0.7, with the spread as a whisker.
+    box(s, X0, top, lw_, ph)
+    label(s, X0 + 0.3, top + 0.2, lw_ - 0.6, "Four models and two blind guesses · macro-F1")
     nx, right = X0 + 0.3, X0 + lw_ - 0.3
-    f1_x, f1_r = nx + 3.85, right - 1.15
-    columns = (
-        ("Model (TF-IDF features)", nx, 3.8, "l"),
-        ("Macro-F1 (± spread)", f1_x - 0.3, f1_r - f1_x + 0.3, "r"),
-    )
-    for head, x, w, align in (*columns, ("Accuracy", f1_r + 0.1, right - f1_r - 0.1, "r")):
-        text(s, x, 2.45, w, 0.2, head.upper(), size=9, color=MUTED, font=MONO, spc=120, align=align)
-    hline(s, nx, 2.74, right - nx)
-    y, rh = 2.84, 0.435
-    for i, (name, f1, acc, kind) in enumerate(rows):
+    bx, scale_w, f1_max, rh = nx + 2.15, 2.05, 0.7, 0.44
+    grid_h = len(models) * rh + 0.1
+    for head, x, w, align in (
+        ("Model", nx, 2.0, "l"),
+        ("Macro-F1 ± spread over 5 splits", bx, 3.3, "l"),
+        ("Accuracy", right - 0.9, 0.9, "r"),
+    ):
+        text(
+            s,
+            x,
+            head_y,
+            w,
+            0.2,
+            head.upper(),
+            size=8.5,
+            color=MUTED,
+            font=MONO,
+            spc=100,
+            align=align,
+        )
+    for tick in (0.0, 0.2, 0.4, 0.6):
+        tx = bx + tick / f1_max * scale_w
+        box(s, tx, row_y, 0.008, grid_h, fill=BORDER, line=None, radius=0)
+        text(
+            s,
+            tx - 0.3,
+            row_y + grid_h + 0.02,
+            0.6,
+            0.18,
+            f"{tick:g}",
+            size=8.5,
+            color=FAINT,
+            font=MONO,
+            align="c",
+        )
+    y = row_y
+    for i, (name, kind_note, f1, spread, acc, kind) in enumerate(models):
         if i == 4:
-            hline(s, nx, y + 0.03, right - nx)
-            y += 0.13
-        if kind == "best":
-            box(s, nx - 0.1, y, right - nx + 0.2, rh - 0.04, fill=TEAL_PALE, line=None, radius=0.1)
-        ink = MUTED if kind == "baseline" else INK
-        value = TEAL if kind == "best" else ink
-        ty = y + 0.05
-        text(s, nx, ty, 3.8, 0.3, name, size=12.5, bold=kind == "best", color=ink)
-        for v, x, w in ((f1, f1_x, f1_r - f1_x), (acc, f1_r + 0.1, right - f1_r - 0.1)):
-            text(
-                s,
-                x,
-                ty,
-                w,
-                0.3,
-                v,
-                size=12.5,
-                bold=kind != "baseline",
-                color=value,
-                font=MONO,
-                align="r",
-            )
+            y += 0.1
+        best, blind = kind == "best", kind == "baseline"
+        if best:
+            box(s, nx - 0.12, y + 0.02, right - nx + 0.24, rh - 0.04, fill=TEAL_PALE, line=None)
+            pill(s, nx + 1.22, y + 0.235, 0.62, 0.17, "served", fill=WHITE, size=7.5)
+        ink = MUTED if blind else INK
+        text(s, nx, y + 0.045, 2.1, 0.22, name, size=12, bold=best, color=ink)
+        text(s, nx, y + 0.245, 1.2, 0.16, kind_note, size=8.5, color=FAINT)
+        end = f1 / f1_max * scale_w
+        bar = TEAL if best else (BORDER if blind else TEAL_SOFT)
+        box(s, bx, y + 0.135, end, 0.18, fill=bar, line=None, radius=0.04)
+        if spread:
+            half = spread / f1_max * scale_w
+            hline(s, bx + end - half, y + 0.225, 2 * half, color=INK, lw=1.25)
+            for cap in (bx + end - half, bx + end + half):
+                box(s, cap - 0.006, y + 0.175, 0.012, 0.1, fill=INK, line=None, radius=0)
+        value = f"{f1:.3f} ± {spread:.3f}" if spread else f"{f1:.3f}"
+        if blind:  # keep the grid line from running through the number
+            box(s, bx + end + 0.06, y + 0.12, 0.56, 0.2, fill=WHITE, line=None, radius=0)
+        text(
+            s,
+            bx + end + (spread / f1_max * scale_w if spread else 0) + 0.1,
+            y + 0.115,
+            1.3,
+            0.22,
+            value,
+            size=10.5,
+            bold=best,
+            color=TEAL if best else ink,
+            font=MONO,
+        )
+        text(
+            s,
+            right - 0.9,
+            y + 0.115,
+            0.9,
+            0.22,
+            acc,
+            size=10.5,
+            bold=best,
+            color=ink,
+            font=MONO,
+            align="r",
+        )
         y += rh
+
+    # Right: F1 of the served model per risk type; the two rare types stand out.
+    gx, gw = X0 + lw_ + 0.25, CW - lw_ - 0.25
+    box(s, gx, top, gw, ph)
+    label(s, gx + 0.3, top + 0.2, gw - 0.6, "The served model, by risk type · F1")
+    tnx, tright = gx + 0.3, gx + gw - 0.3
+    tbx, tscale, trh = tnx + 1.72, 1.45, 0.385
+    for head, x, w, align in (
+        ("Risk type", tnx, 1.6, "l"),
+        ("F1", tbx, 0.6, "l"),
+        ("Examples", tright - 0.9, 0.9, "r"),
+    ):
+        text(
+            s,
+            x,
+            head_y,
+            w,
+            0.2,
+            head.upper(),
+            size=8.5,
+            color=MUTED,
+            font=MONO,
+            spc=100,
+            align=align,
+        )
+    for i, (name, f1, examples) in enumerate(types):
+        ty = row_y + i * trh
+        weak = f1 < 0.6
+        text(s, tnx, ty + 0.07, 1.7, 0.22, name, size=11.5, color=INK)
+        box(s, tbx, ty + 0.1, tscale, 0.16, fill=PAPER, line=None, radius=0.04)
+        box(
+            s,
+            tbx,
+            ty + 0.1,
+            f1 * tscale,
+            0.16,
+            fill=AMBER if weak else TEAL,
+            line=None,
+            radius=0.04,
+        )
+        text(
+            s,
+            tbx + tscale + 0.1,
+            ty + 0.07,
+            0.5,
+            0.22,
+            f"{f1:.2f}",
+            size=10.5,
+            bold=True,
+            color=AMBER if weak else INK,
+            font=MONO,
+        )
+        text(
+            s,
+            tright - 0.9,
+            ty + 0.07,
+            0.9,
+            0.22,
+            examples,
+            size=10.5,
+            color=AMBER if weak else MUTED,
+            font=MONO,
+            align="r",
+        )
     text(
         s,
-        nx,
-        y + 0.12,
-        lw_ - 0.6,
-        6.73 - 0.18 - y - 0.12,
-        "The highlighted model is the one we serve. Counting character patterns as well as words "
-        "adds 0.03 macro-F1, and the gain held on 25 repeated splits. Macro-F1 counts every risk "
-        "type equally; accuracy alone flatters the common ones.",
-        size=10.5,
+        tnx,
+        row_y + len(types) * trh + 0.06,
+        gw - 0.6,
+        0.2,
+        "Few examples, low score: the two rare types are the weak spot.",
+        size=9.5,
         color=MUTED,
-        line=1.2,
     )
 
-    gx, gw = X0 + lw_ + 0.25, CW - lw_ - 0.25
+    # Bottom: three facts that frame the two charts.
     facts = (
-        (
-            "1,496",
-            "training incidents",
-            "Labeled by the MIT AI Incident Tracker, an LLM pipeline. Unbalanced: "
-            "misuse 38%, social harm 1.6%.",
-        ),
-        (
-            "5×",
-            "stratified cross-validation",
-            "TF-IDF is refit inside each split, so no test text leaks into training.",
-        ),
-        (
-            [P(R("0.87", color=TEAL)), P(R("0.31", color=MUTED))],
-            "F1 by risk type",
-            "Highest: misuse 0.87 (566 examples). Lowest: social harm 0.31 (only 24). "
-            "Rare types score low.",
-        ),
+        ("1,496", "training incidents, labeled by the MIT AI Incident Tracker (an LLM pipeline)"),
+        ("0.64", "macro-F1: the average F1 of the 7 risk types. A random guess scores 0.14"),
+        ("5×", "cross-validation. Features are rebuilt in each split, so no test text leaks"),
     )
-    fh = (4.93 - 2 * 0.215) / 3
-    for i, (big, head, what) in enumerate(facts):
-        gy = 1.8 + i * (fh + 0.215)
-        box(s, gx, gy, gw, fh)
-        size = 25 if isinstance(big, str) else 18
-        text(s, gx + 0.1, gy, 1.5, fh, big, size=size, bold=True, color=TEAL, align="c", anchor="m")
-        text(s, gx + 1.62, gy + 0.3, gw - 1.8, 0.3, head, size=13.5, bold=True)
-        text(s, gx + 1.62, gy + 0.66, gw - 1.8, 0.7, what, size=11, color=MUTED, line=1.15)
+    fy = top + ph + 0.2
+    fw, fh = (CW - 2 * 0.25) / 3, 6.73 - fy
+    for i, (big, what) in enumerate(facts):
+        fx = X0 + i * (fw + 0.25)
+        box(s, fx, fy, fw, fh, fill=TEAL_PALE, line=None, radius=0.12)
+        text(s, fx + 0.15, fy, 1.15, fh, big, size=21, bold=True, color=TEAL, align="c", anchor="m")
+        text(s, fx + 1.35, fy, fw - 1.5, fh, what, size=10.5, color=INK, line=1.15, anchor="m")
 
 
 def backup_chat(prs, img) -> None:
