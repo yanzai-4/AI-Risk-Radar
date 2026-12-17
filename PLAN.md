@@ -429,7 +429,7 @@ The base class is `RiskRadarError(code, message, details, retryable, http_status
 - **S6.1 Design (v0.1.6)**:
   - write `PRODUCT.md` (audience, purpose, constraints) following impeccable's init flow;
   - write `design/M6-UX-PLAN.md`: user scenarios, routes, interaction principles, five design libraries, tech stack, required backend changes;
-  - build the style lab `design/style-lab/`: 5 styles × 8 palettes, all on real data;
+  - build the style lab `design/style-lab/`: 5 styles × 8 palettes, all on real data (a prototype; removed from the tree after M6, see the `PROGRESS.md` rulings);
   - write the implementation plan after the user decides.
 - **S6.2 onward (v0.2.0)**: implementation. Port the five libraries into React in the chosen style, then build the pages; the required backend changes (see section 6 of the UX plan) are done alongside.
 - **S6.3 Polish and security (v0.2.1, web 1.0.0)**: three polish passes in order: unslop, make-interfaces-feel-better, web-design-guidelines; a security review with security-guidance, then simulated attack tests; check every page at four widths: phone, iPad, laptop, ultrawide. The frontend version is kept separately in `frontend/package.json`; the delivered version is 1.0.0.

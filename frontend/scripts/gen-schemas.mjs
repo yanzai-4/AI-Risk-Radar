@@ -1,7 +1,7 @@
 // Generate src/api/schemas.generated.ts (zod) from the OpenAPI snapshot. Run: node scripts/gen-schemas.mjs <openapi.json>
 import fs from "node:fs";
 
-const src = process.argv[2] ?? "../design/openapi-v0.1.9.json";
+const src = process.argv[2] ?? "../design/openapi-v0.3.0.json";
 const spec = JSON.parse(fs.readFileSync(src, "utf8"));
 const schemas = spec.components.schemas;
 

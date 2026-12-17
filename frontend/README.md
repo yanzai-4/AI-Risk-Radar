@@ -179,4 +179,4 @@ M8 pages and extensions (M9 added the dark stages and visuals):
 - Corner badge: `Web x.y.z · API a.b.c`; tooltip shows the data snapshot date.
 - Toasts: top-right; success/info/caution auto-hide, critical stays with request id and Try again.
 
-See `SECURITY.md` for the security measures.
+See `SECURITY.md` for the security measures and `CREDITS.md` for design sources, fonts and licenses.

@@ -2,6 +2,8 @@
 
 Last updated: v0.1.6 (style-lab phase). Product facts live in `PRODUCT.md`. The visual style is picked in `design/style-lab/`; no React code until a style is chosen.
 
+Note (v0.3.34): the style lab was a prototype and is no longer in the tree. Its last version is in git history at commit `9ac06da`; the chosen style lives in `frontend/src/design/` and its credits in `frontend/CREDITS.md`.
+
 ## 1. Use cases
 
 | ID | Who | Goal | Shortest path (actions) | Success criteria |
@@ -113,7 +115,7 @@ Three styles:
 - **B Radar**: radar-centered. Mimics the Cloudflare Radar data-product look (left nav, dark data area).
 - **C Pipeline**: flow-centered. A pipeline rail stays visible at the top, from description to taking action; clicking a step jumps to that part of the results.
 
-Credits are in the Credits dialog and `design/style-lab/CREDITS.md`. The 5 static styles from round 1 were rejected; their code is in git history (v0.1.6).
+Credits are in the Credits dialog and `design/style-lab/CREDITS.md` (now `frontend/CREDITS.md`). The 5 static styles from round 1 were rejected; their code is in git history (v0.1.6).
 
 **The user picked A Atlas (v0.1.8)**; B and C are dropped (code in git history). Three things were merged in from B and C:
 - Ripple contour background: laid under the galaxy; higher risk flows faster and warmer.

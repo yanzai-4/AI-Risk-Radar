@@ -1,5 +1,5 @@
 // Shared runtime for the animated effects (galaxy, radar, flow, reasoning, stream, graph, field, ticker).
-// Ported from design/style-lab/lib/fx/core.js as an ES module: no window globals, no registry; effects are imported.
+// Ported from the M6 style lab (lib/fx/core.js) as an ES module: no window globals, no registry; effects are imported.
 import type { IncidentMap } from "../api/schemas";
 
 /** Instance returned by an effect's mount(); every method is optional. */

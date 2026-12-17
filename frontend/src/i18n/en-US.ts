@@ -1,6 +1,6 @@
 // Text library (American English). Every visible word comes from here through t("key").
 // Rules: short, plain, direct; buttons are verb + object; no "Learn more", no hype, no exclamation marks.
-// Ported from design/style-lab (lib/strings.en-US.js, directions/atlas.js, lib/fx/*.js); app keys at the end.
+// Ported from the M6 style lab (lib/strings.en-US.js, directions/atlas.js, lib/fx/*.js); app keys at the end.
 export const enUS = {
   "app.name": "AI Risk Radar",
   "app.tagline": "See what went wrong for AI systems like yours.",

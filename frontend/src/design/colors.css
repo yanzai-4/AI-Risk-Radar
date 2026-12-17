@@ -1,5 +1,6 @@
 /* Color library. Every color in the product comes from these roles; nothing else may hard-code a color.
-   The product ships one palette: Frost Teal (data-palette="frost" on <html>). Sources are credited in CREDITS.md.
+   The product ships one palette: Frost Teal (data-palette="frost" on <html>). Sources are credited in
+   frontend/CREDITS.md.
 
    RESERVED: --c-critical is the one warning color. It marks high risk, errors and destructive actions only.
    It never appears in data series, brand marks, links, hovers, selection or decoration. Every use pairs it
