@@ -3,6 +3,7 @@
 import { Link2, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { FILTER_NAV } from "../../app/params";
 import { useIncidents, useLabelCoverage, useOverview, useTopOrganizations, useTrend } from "../../api/queries";
 import { notify, notifyError } from "../../app/toast";
 import { Button, Chip, Kpi, Segmented, Tooltip, type Column } from "../../components";
@@ -63,8 +64,8 @@ export default function TrendsPage() {
   const navigate = useNavigate();
   const [sp, setSp] = useSearchParams();
   const f = useMemo(() => parseFilters(sp), [sp]);
-  const setF = useCallback((patch: Partial<TrendFilters>) => setSp(writeFilters({ ...f, ...patch }), { replace: true }), [f, setSp]);
-  const resetAll = useCallback(() => setSp(writeFilters({ ...parseFilters(new URLSearchParams()), role: f.role }), { replace: true }), [f.role, setSp]);
+  const setF = useCallback((patch: Partial<TrendFilters>) => setSp(writeFilters({ ...f, ...patch }), FILTER_NAV), [f, setSp]);
+  const resetAll = useCallback(() => setSp(writeFilters({ ...parseFilters(new URLSearchParams()), role: f.role }), FILTER_NAV), [f.role, setSp]);
 
   useEffect(() => {
     document.title = `${t("trends.title")} · ${t("app.name")}`;

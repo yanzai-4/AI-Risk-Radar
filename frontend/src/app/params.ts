@@ -1,4 +1,8 @@
 // Route parameter guards: invalid params become a 404 before any page code or API call runs.
+// Also the navigation options every in-page URL filter uses.
+
+/** Options for a filter that lives in the URL: no new history step, and the page keeps its scroll position. */
+export const FILTER_NAV = { replace: true, preventScrollReset: true } as const;
 
 /** Slug format used by the API for organizations (lowercase words joined by single hyphens). */
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

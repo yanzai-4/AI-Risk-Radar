@@ -2,6 +2,7 @@
 import { ArrowLeft, Factory, MessageCircle, ShieldAlert, Store, Users } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
+import { FILTER_NAV } from "../../app/params";
 import { ApiError } from "../../api/client";
 import { useOrganization, useOrgTimeline } from "../../api/queries";
 import { Button, Chart, EmptyState, Kpi, Page, Segmented, Skeleton, type ChartInput } from "../../components";
@@ -52,7 +53,7 @@ export default function CompanyPage() {
   const [params, setParams] = useSearchParams();
   const rawRole = params.get("role");
   const role: RoleFilter = rawRole === "developer" || rawRole === "deployer" || rawRole === "harmed" ? rawRole : "all";
-  const setRole = (r: RoleFilter) => setParams(r === "all" ? {} : { role: r }, { replace: true });
+  const setRole = (r: RoleFilter) => setParams(r === "all" ? {} : { role: r }, FILTER_NAV);
   const notFound = org.error instanceof ApiError && org.error.status === 404;
   useErrorToast(notFound ? null : org.error, () => void org.refetch());
   useErrorToast(tl.error, () => void tl.refetch());

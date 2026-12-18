@@ -6,7 +6,7 @@ import type { IncidentFilters } from "../../api/queries";
 import { useIncidents, useOrganizations } from "../../api/queries";
 import type { IncidentSummary } from "../../api/schemas";
 import { Button, DataTable, EmptyState, IconButton, Page, type Column } from "../../components";
-import { isSlug, parsePositiveInt } from "../../app/params";
+import { FILTER_NAV, isSlug, parsePositiveInt } from "../../app/params";
 import { InlineError, LoadMore, OrgChips, RiskBadge } from "../../features/explore/Bits";
 import { IncidentDrawer } from "../../features/explore/IncidentDrawer";
 import { LibraryTabs } from "../../features/explore/LibraryTabs";
@@ -80,7 +80,7 @@ export default function IncidentsPage() {
         else next.set(key, String(value));
         return next;
       },
-      { replace: true },
+      FILTER_NAV,
     );
   };
   const setOpen = (id: number | null) => setParam("open", id ?? undefined);
@@ -105,7 +105,7 @@ export default function IncidentsPage() {
   const clearAll = () => {
     setText("");
     pushQuery("");
-    setParams(new URLSearchParams(), { replace: true });
+    setParams(new URLSearchParams(), FILTER_NAV);
   };
 
   const columns: Column<IncidentSummary>[] = [

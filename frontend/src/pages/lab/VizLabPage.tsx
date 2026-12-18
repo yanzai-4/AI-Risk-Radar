@@ -2,6 +2,7 @@
 // toggled with a segmented control (?d=a|b). Lab copy is dev-only and stays inline.
 import { useMemo, type CSSProperties } from "react";
 import { useSearchParams } from "react-router";
+import { FILTER_NAV } from "../../app/params";
 import { useActiveModel, useIncidents, useOrgTimeline, useTopOrganizations, useTrend } from "../../api/queries";
 import { DOMAINS } from "../../design/tokens";
 import { t } from "../../i18n";
@@ -153,7 +154,7 @@ export default function VizLabPage() {
         <Segmented
           label="Direction"
           value={dir}
-          onChange={(v) => setSp(v === "editorial" ? { d: "b" } : {}, { replace: true })}
+          onChange={(v) => setSp(v === "editorial" ? { d: "b" } : {}, FILTER_NAV)}
           options={[
             { value: "instrument", label: "A · Instrument" },
             { value: "editorial", label: "B · Editorial" },

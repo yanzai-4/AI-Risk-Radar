@@ -3,7 +3,7 @@
 The AI Risk Radar web app: React 19 + Vite 8 + TypeScript (strict). Deployed separately from the API; it talks to
 `VITE_API_BASE_URL` over CORS. No login, no cookies, no secrets in the browser.
 
-Last updated: web 1.7.4
+Last updated: web 1.7.5
 
 ## Scripts
 
@@ -52,6 +52,8 @@ src/
 `/library/incidents` · `/library/incidents/:id` (int) · `/library/fixes` · `/model` · `/status` · `/offline` · `*` 404.
 Redirects: `/assess` → `/`, `/library` → `/library/incidents`, `/labs` → `/labs/usage`. Invalid params throw a 404
 in the route loader, so pages can trust `useParams()` (`parsePositiveInt` from `app/params.ts` to read ints).
+Filters that live in the URL are written with `setSearchParams(next, FILTER_NAV)` (`app/params.ts`): no new history
+step, and the page keeps its scroll position. Without `preventScrollReset`, `ScrollRestoration` jumps to the top.
 Main nav: Assess · Trends · Companies · AI labs (`/labs/*`) · Library · Model. The footer links to `/sources`.
 `/sources` reads the static `sources.json` (so it works while the API is down): a dark lineage stage (effect `lineage`;
 the source -> site-area map is `features/labs/sourceAreas.ts`, whose test fails when a registry source has no area)

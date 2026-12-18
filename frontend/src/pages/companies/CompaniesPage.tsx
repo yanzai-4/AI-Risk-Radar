@@ -2,6 +2,7 @@
 import { ArrowRight, Factory, Search, Store, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { FILTER_NAV } from "../../app/params";
 import { useOrganizations, useTopOrganizations } from "../../api/queries";
 import { Chip, EmptyState, IconButton, Page, Segmented, Skeleton } from "../../components";
 import { InlineError } from "../../features/explore/Bits";
@@ -102,7 +103,7 @@ export default function CompaniesPage() {
     const next = new URLSearchParams();
     if (q.trim()) next.set("q", q.trim());
     if (r !== "developer") next.set("role", r);
-    setParams(next, { replace: true });
+    setParams(next, FILTER_NAV);
   };
 
   return (

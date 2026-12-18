@@ -2,6 +2,7 @@
 import { ChevronDown, ChevronUp, FilterX, Search, Wrench } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
+import { FILTER_NAV } from "../../app/params";
 import type { MitigationFilters } from "../../api/queries";
 import { useMitigations } from "../../api/queries";
 import type { MitigationPage } from "../../api/schemas";
@@ -71,7 +72,7 @@ export default function FixesPage() {
         else next.set(key, String(value));
         return next;
       },
-      { replace: true },
+      FILTER_NAV,
     );
   };
   const pushQuery = useDebouncedCallback((v: string) => setParam("query", cleanQuery(v)), 300);
@@ -88,7 +89,7 @@ export default function FixesPage() {
   const clearAll = () => {
     setText("");
     pushQuery("");
-    setParams(new URLSearchParams(), { replace: true });
+    setParams(new URLSearchParams(), FILTER_NAV);
   };
   const firstLoad = !keyset.ready && keyset.cursor == null;
 

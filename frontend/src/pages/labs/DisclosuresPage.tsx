@@ -5,6 +5,7 @@
 import { FilterX, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
+import { FILTER_NAV } from "../../app/params";
 import { useAllDisclosures, useDisclosurePages, useDisclosureStats, useLabsFile } from "../../api/queries";
 import type { DisclosureRef } from "../../api/schemas";
 import { Button, Chip, DataTable, EmptyState, ExternalLink, IconButton, Page, Segmented, Skeleton, type Column } from "../../components";
@@ -52,16 +53,16 @@ export default function DisclosuresPage() {
   // Filters <-> URL
   const [params, setParams] = useSearchParams();
   const f = parseDisclosureFilters(params);
-  const setF = (patch: Partial<DisclosureFilters>) => setParams(writeDisclosureFilters({ ...f, ...patch }), { replace: true });
+  const setF = (patch: Partial<DisclosureFilters>) => setParams(writeDisclosureFilters({ ...f, ...patch }), FILTER_NAV);
   const [text, setText] = useState(f.query);
-  const pushQuery = useDebouncedCallback((q: string) => setParams((p) => writeDisclosureFilters({ ...parseDisclosureFilters(p), query: q.trim().slice(0, 200) }), { replace: true }), 300);
+  const pushQuery = useDebouncedCallback((q: string) => setParams((p) => writeDisclosureFilters({ ...parseDisclosureFilters(p), query: q.trim().slice(0, 200) }), FILTER_NAV), 300);
   const toggleVendor = (v: Vendor) => setF({ vendors: f.vendors.includes(v) ? f.vendors.filter((x) => x !== v) : VENDORS.filter((x) => x === v || f.vendors.includes(x)) });
   const active = f.vendors.length > 0 || !!f.kind || !!f.domain || !!f.query;
   const clear = () => {
     setText("");
     // Supersede a pending debounced keyword so it cannot restore the old query after the clear.
     pushQuery("");
-    setParams(new URLSearchParams(), { replace: true });
+    setParams(new URLSearchParams(), FILTER_NAV);
   };
   const pages = useDisclosurePages(toDisclosureQuery(f, PAGE));
   const items = pages.data?.pages.flatMap((p) => p.items) ?? [];
