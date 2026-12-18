@@ -3,7 +3,7 @@
 The AI Risk Radar web app: React 19 + Vite 8 + TypeScript (strict). Deployed separately from the API; it talks to
 `VITE_API_BASE_URL` over CORS. No login, no cookies, no secrets in the browser.
 
-Last updated: web 1.7.6
+Last updated: web 1.7.7
 
 ## Scripts
 
@@ -59,7 +59,9 @@ Main nav: Assess · Trends · Companies · AI labs (`/labs/*`) · Library · Mod
 the source -> site-area map is `features/labs/sourceAreas.ts`, whose test fails when a registry source has no area)
 with a licence/attribution side panel and a table form, then category chips, search and three-column cards with
 `LicenseBadge`; `#<source id>` scrolls to an entry.
-The Model page's "Where the data comes from" list is built from `sources.json` too.
+The Model page's "Where the data comes from" list is built from `sources.json` too. Its method names are plain
+("Word and letter patterns + logistic regression", `model.cand.<id>`); the Active model card adds one line with
+the technical name (`model.tech.<id>`, TF-IDF and the classifier) for the method in use.
 
 AI labs: `features/labs/vendors.ts` fixes one series colour per vendor in every chart (OpenAI teal, Anthropic orange,
 Google blue, Microsoft green, Meta slate; series 4 is never used). `features/labs/chart.ts` holds the shared grid,

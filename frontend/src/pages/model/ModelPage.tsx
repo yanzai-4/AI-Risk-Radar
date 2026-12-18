@@ -34,6 +34,13 @@ const methodName = (id: string): string => {
   return text === key ? id : text;
 };
 
+/** Technical description of a training method (empty when unknown). */
+const methodTech = (id: string): string => {
+  const key = `model.tech.${id}`;
+  const text = t(key);
+  return text === key ? "" : `${text} ${t("model.tech.tfidf")}`;
+};
+
 /** Short risk type name from an API label ("3. Misinformation" → "Misinformation"). */
 const shortLabel = (label: string): string => {
   const d = domainIndex(label);
@@ -200,6 +207,7 @@ export default function ModelPage() {
                 </div>
               ))}
             </dl>
+            {m && methodTech(m.best_candidate) && <p className="ts-caption model-tech">{methodTech(m.best_candidate)}</p>}
           </section>
 
           <div className="model-grid">

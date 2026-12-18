@@ -18,6 +18,7 @@
 .model-facts { margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4); }
 .model-fact { display: grid; gap: var(--s-1); }
 .model-fact dd { margin: 0; }
+.model-tech { margin: 0; max-width: 90ch; }
 .model-code { font-family: var(--f-mono); font-size: var(--t-sm); overflow-wrap: anywhere; }
 
 .model-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
