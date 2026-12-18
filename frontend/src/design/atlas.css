@@ -199,6 +199,21 @@
 @media (max-width: 640px) {
   .dir-atlas .at-rail-in { min-width: 640px; }
   .dir-atlas .at-rnode .at-rlbl { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; }
+  /* Phone: the six pipeline stages fit the screen. One stage keeps its label (the current one, or the first while
+     nothing runs); the others are numbered dots whose label stays in the accessibility tree. The labs section rail
+     keeps its own scrolling layout. Browsers without :has() keep the scrolling rail above. */
+  @supports selector(:has(*)) {
+    .dir-atlas .at-rail:not(.labs-rail) .at-rail-in { min-width: 0; width: calc(100% - 2 * var(--s-4)); }
+    .dir-atlas .at-rail:not(.labs-rail) .at-rlbl { max-width: none; }
+    .dir-atlas .at-rail:not(.labs-rail):has(.is-current) .at-rnode:not(.is-current) > *,
+    .dir-atlas .at-rail:not(.labs-rail):not(:has(.is-current)) .at-rnode:not(:first-child) > * { aspect-ratio: 1; padding: 0; gap: 0; justify-content: center; }
+    .dir-atlas .at-rail:not(.labs-rail):has(.is-current) .at-rnode:not(.is-current) .at-rdot,
+    .dir-atlas .at-rail:not(.labs-rail):not(:has(.is-current)) .at-rnode:not(:first-child) .at-rdot { display: none; }
+    .dir-atlas .at-rail:not(.labs-rail):has(.is-current) .at-rnode:not(.is-current) .at-rlbl,
+    .dir-atlas .at-rail:not(.labs-rail):not(:has(.is-current)) .at-rnode:not(:first-child) .at-rlbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .dir-atlas .at-rail:not(.labs-rail) .at-rnode.is-done > * { border-color: color-mix(in oklab, var(--c-accent) 55%, transparent); }
+    .dir-atlas .at-rail:not(.labs-rail) .at-rnode.is-done .at-rnum { color: var(--c-accent); }
+  }
   .dir-atlas .at-wrap { width: calc(100% - 2 * var(--s-4)); }
 }
 @media (prefers-reduced-motion: reduce) {

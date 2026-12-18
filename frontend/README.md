@@ -3,7 +3,7 @@
 The AI Risk Radar web app: React 19 + Vite 8 + TypeScript (strict). Deployed separately from the API; it talks to
 `VITE_API_BASE_URL` over CORS. No login, no cookies, no secrets in the browser.
 
-Last updated: web 1.7.5
+Last updated: web 1.7.6
 
 ## Scripts
 
@@ -140,7 +140,9 @@ M8 pages and extensions (M9 added the dark stages and visuals):
   `labsArea`, `endDot`, `darkTip`, `reveal(i, line)`; pass `line = true` for line series so end dots arrive with the
   sweep). Tooltips inside a `.labs-stage` are dark. `company.*` texts live in `i18n/areas/company.ts`.
 - Assessment: `useCreateAssessment()` returns the mutation plus `progress` (0..1) and `phase` (rail stage). Drive
-  the shell rail with `useRailControl({active, playing, onJump})` from `app/rail`.
+  the shell rail with `useRailControl({active, playing, onJump})` from `app/rail`. At 640 px and below the rail fits
+  the screen: one stage keeps its label (the current one, or the first while idle) and the others are numbered dots
+  (`design/atlas.css`).
 - Chat: `useChat().open({assessmentId?, prompt?})` from `app/chat`.
 - Recent checks: `useRecentChecks()` from `lib/storage` (`add`, `clear`); never store anything else without a
   zod schema and a `rr:v1:` key.
